@@ -3,7 +3,7 @@ id: rfc-0255
 title: "Row Sections: Shared Extraction and Contextual Field Assembly"
 date: '2026-11-27'
 status: under-review
-updated: '2026-11-27'
+updated: '2026-11-28'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2206'
 ---
 
@@ -479,10 +479,14 @@ accumulate a parallel history of decisions.
 2. **Owned nominal extraction — owner decision and RFC-0071/0150 boundaries.**
    Resolve case B and give exact ownership/cleanup rules, or defer the feature.
    Recommend the narrower initial scope stated in case B. Borrowed Copy extraction
-   and owned anonymous records remain useful without nominal dismantling.
+   and owned anonymous records remain useful without nominal dismantling. Not affected
+   by RFC-0243's call-site conversion (2026-11-28): that consumes a whole nominal value
+   whose every field is visible, leaving no source state, so it settles none of case B's
+   replacement or remaining-state questions.
 3. **Abstract rows — RFC-0254/0208 settlement.** Adopt a substitution-stable symbolic
    projection with explicit exact/open/unknown rules, and reconcile the owner RFCs.
-   Section 3 is the recommended rule, not evidence that the owner text agrees yet.
+   Section 3 is the recommended rule. RFC-0254 adopted it (language owner, 2026-11-28):
+   exact, open and unknown bounds, absence facts, and equality only as bounds state.
 Design settlement is tracked by metel-core#2206. Acceptance requires resolving
 these blocking questions, rerunning the counterexamples and reconciling sibling
 text. No implementation is authorized before integration.

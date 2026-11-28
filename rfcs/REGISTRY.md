@@ -125,7 +125,7 @@ the curated thematic map.
 - **RFC-0250** — Named Extend Blocks (`1-under-review` ; rfcs/1-under-review/rfc-0250-named-extend-blocks.md ; date 2026-11-25 ; updated 2026-11-28)
 - **RFC-0253** — Generic Targets in Residual Type Projections (`1-under-review` ; rfcs/1-under-review/rfc-0253-generic-targets-in-residual-type-projections.md ; date 2026-11-25 ; updated 2026-11-28)
 - **RFC-0254** — Universal Row Extraction and Retiring Record Parameters (`1-under-review` ; rfcs/1-under-review/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md ; date 2026-11-25 ; updated 2026-11-28)
-- **RFC-0255** — Row Sections: Shared Extraction and Contextual Field Assembly (`1-under-review` ; rfcs/1-under-review/rfc-0255-row-sections-shared-extraction-and-contextual-field-assembly.md ; date 2026-11-27 ; updated 2026-11-27)
+- **RFC-0255** — Row Sections: Shared Extraction and Contextual Field Assembly (`1-under-review` ; rfcs/1-under-review/rfc-0255-row-sections-shared-extraction-and-contextual-field-assembly.md ; date 2026-11-27 ; updated 2026-11-28)
 - **RFC-0256** — Whole-Row Argument Expansion at Ordinary Calls (`1-under-review` ; rfcs/1-under-review/rfc-0256-whole-row-argument-expansion-at-ordinary-calls.md ; date 2026-11-27 ; updated 2026-11-27)
 
 ## Accepted (10)

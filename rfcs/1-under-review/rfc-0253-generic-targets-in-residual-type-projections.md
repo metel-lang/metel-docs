@@ -60,12 +60,16 @@ narrowed receiver signatures without a separate naming mechanism.
    when private fields remain (language owner, 2026-11-25).
 3. A transparent alias substitutes its parameters into the entire projection base and
    expands to the resulting residual as RFC-0160 requires. Its own visibility does not
-   hide inaccessible fields. Visibility is checked on the expanded type, after alias
-   expansion, generic substitution and full-width normalization (language owner,
-   2026-11-25 and 2026-11-28). Naming an alias outside its module is writing its
-   expansion: if the expansion names a field private at that site, the use is `T0009`
-   under `spec.modules.visibility.legality-3`, exactly as if the residual had been written
-   out. An alias naming a private field therefore cannot expose that field in a public
+   hide inaccessible fields. A residual is anchored on a named type, so it talks about that
+   type's representation row and is legal only where every field it names is visible
+   (RFC-0243, Settled design point 2; language owner, 2026-11-25 and 2026-11-28). The
+   check runs on the field list as written, after alias expansion and generic
+   substitution but before full-width normalization, which never makes a private field
+   name acceptable. Naming an alias outside its module is writing its expansion: if the
+   expansion names a field private at that site, the use is `T0009` under
+   `spec.modules.visibility.legality-3`, exactly as if the residual had been written
+   out. `spec.modules.visibility.legality-8` (no private field in a public signature)
+   applies to the same written list. An alias naming a private field therefore cannot expose that field in a public
    signature, including through another alias. An alias used as the base
    expands first: `Container<T>.{ .value }`, where `Container<T> := Box<T>`, names
    `Box<T>.{ .value }`. An imported alias resolves its target in its defining module,
@@ -114,9 +118,9 @@ fun peek<T>(b: &Pub<T>) { }                           // T0009: expands to a res
 fun shown<T>(b: &Box<T>.{ .value, .label }) { }       // OK: public fields only
 ```
 
-The projection is deliberately not full-width (it leaves out `label`): a full-width
-projection normalizes to `Box<T>` before the visibility check, names no field, and so is
-usable anywhere. The warning on `Pub` is new, modelled on the pointless-`pub` field warning
+Full width changes nothing here: `Box<T>.{ .value, .label, .secret }` names `secret`, so
+outside the module it is `T0009` whether written out or through an alias, although it
+normalizes to `Box<T>`. Write `Box<T>`, which names no field, instead. The warning on `Pub` is new, modelled on the pointless-`pub` field warning
 (`spec.modules.visibility.legality-5`). Exposing private parts to other modules is opaque
 views' job (RFC-0251), not an alias's.
 
@@ -205,8 +209,9 @@ All resolved; none blocks acceptance.
    nor in `R`.
 4. **Resolved (language owner, 2026-11-25; phase 2026-11-28).** Apply existing visibility
    rules after expansion and substitution; a chain of aliases cannot expose a private
-   field in a public signature. Decided 2026-11-28: visibility is checked on the expanded
-   type, after substitution and full-width normalization. Declaring the alias is legal
+   field in a public signature. Decided 2026-11-28, as RFC-0243's anchored rule: visibility
+   is checked on the expansion's field list as written, after substitution and before
+   full-width normalization. Declaring the alias is legal
    where its fields are visible; naming it where they are not is `T0009`, as if the
    residual were written out (worked example above). The checks are the existing
    `spec.modules.visibility.legality-3` and `legality-8`, with no new error code; a `pub`

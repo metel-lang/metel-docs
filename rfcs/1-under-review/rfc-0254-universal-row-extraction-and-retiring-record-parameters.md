@@ -147,20 +147,25 @@ no-entry, module-independent grant mechanism, exactly where a public/private mis
 implemented by reusing universal extraction instead of a dedicated full-field check. This is a constraint for
 `auto`'s still-deferred structural rule to honor, not a bug in anything currently specified.
 
-**What a structural bound on `T` permits (language owner, 2026-11-28).** A bound such as
-`T: .{ .name: String, .. }` grants reading and borrowing the stated fields, and by-value use only of
-fields whose types are Copy. It never moves a field out of a `T`: `T` may be a reference (`..&Point` is
+**What a structural bound on `T` permits (language owner, 2026-11-28).** RFC-0243 distinguishes a type's
+*interface row* (its public fields, what extraction yields) from its *representation row* (all its fields,
+visible only where each is visible), and gives code that does not know a type only the interface. A bound on
+`T` is such code, so it grants reading and borrowing the stated fields, and by-value use only of fields whose
+types are Copy; moving a field out is a representation operation. It never moves a field out of a `T`: `T` may be a reference (`..&Point` is
 `..Point`, section 1), a type with `Drop`, or a type with private linear state, and the body is checked once
 (RFC-0173), not per instantiation. A record pattern against a value of type `T` always needs `..`, even
 under an exact bound, and the remainder keeps the brand with its `Drop` and linearity obligations: an exact
 public row says nothing about private state, so a pattern naming every *public* field is not exhaustive.
-Code that moves fields uses a row binder, `<..R>` with `.{ R }`, whose values are anonymous records.
+Code that moves fields uses a row binder, `<..R>` with `.{ R }`: its values are anonymous records, whose
+representation is their row. A caller passes a struct to such a parameter through RFC-0243's call-site
+conversion (Settled design, point 3a), which consumes the struct and is checked against its concrete type.
 
 ```metel
 fun take<T: .{ .name: String, .. }>(v: T) -> String { v.name }   // error: moves a field out of `T`
 fun peek<T: .{ .name: String, .. }>(v: &T) -> &String { &v.name }  // OK: borrow
 fun vanish<T: .{}>(t: T) { let .{} := t; }                       // error: a pattern against `T` needs `..`
 fun take_row<..R>(v: .{ .name: String, R }) -> String { v.name }  // OK: an anonymous record, moved whole
+take_row(person)   // OK where every field of `Person` is visible and it has no Drop: converted at the call
 ```
 
 This amends `spec.types.generics.row-bounds.legality-7` (a closed bound no longer makes `..` optional when the
