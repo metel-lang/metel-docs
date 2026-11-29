@@ -3,7 +3,7 @@ id: rfc-0254
 title: "Universal Row Extraction and Retiring Record Parameters"
 date: '2026-11-25'
 status: under-review
-updated: '2026-11-28'
+updated: '2026-11-29'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2195'
 ---
 
@@ -72,7 +72,26 @@ types and visibility. An exact `.{ .x: i32, .y: i32 }` bound accepts both a
 `Point` with exactly those public fields and `&Point`, while `T: .{}`
 accepts `&i32` and rejects `&Point`. A bound preserves the actual type
 argument, its reference layers, and its access restrictions. Value-level spread
-through those layers follows [RFC-0255](rfc-0255-row-sections-shared-extraction-and-contextual-field-assembly.md).
+through those layers follows section 1a for v0.17.0, and RFC-0255 beyond it.
+
+## 1a. Value spread from a nominal source (v0.17.0 slice)
+
+**Language owner, 2026-11-29.** Struct values cannot be spread today (`.{ ..w, .v = 2 }` is `T0012`); only
+records can. Retiring the `record` kind would therefore lose record update for migrated types. This section and
+RFC-0243 point 3a admit nominal sources in a record literal's spread (`spec.types.generics.open-rows.legality-4`),
+with no new syntax. They are the slice of RFC-0255 this release needs; the rest of RFC-0255 builds on them.
+
+| Spread source | Result | Row |
+|---|---|---|
+| Borrowed struct or residual, `.{ ..&s, .x = v }` (any reference depth) | The carried **public** fields are copied, and each must be Copy (`T0033` otherwise); replaced fields are not read; `s` is untouched | Interface: module-independent, so the same inside the declaring module |
+| Owned struct or residual, `.{ ..s, .x = v }` | `s` is converted to its anonymous row and consumed (RFC-0243 point 3a): every field visible at the site, no `Drop`, no linear field; replaced fields are dropped | Representation: legal only where every field is visible |
+
+For a residual, "every field" means its present fields, and its brand must have no `Drop` impl. A borrowed spread
+never includes a private field, even inside the declaring module; code there that wants every field uses the owned
+form or names the fields. Not in this slice, and left to RFC-0255: spreading from an abstract `T` (generic code
+spreads a row binder's `.{ R }` value instead), `..{ … }` literal sections, sections as constructor or call
+arguments, arbitrary expression operands beyond today's grammar, and owned extraction that leaves private state
+behind (its case B).
 
 **A named risk, not an omission: function types and RFC-0232.** RFC-0232 (same release, "Function types" stage)
 represents a function's call signature as `dyn Callable<ROW, R>` — a row already sits inside a function type's own
