@@ -83,8 +83,8 @@ with no new syntax. They are the slice of RFC-0255 this release needs; the rest 
 
 | Spread source | Result | Row |
 |---|---|---|
-| Borrowed struct or residual, `.{ ..&s, .x = v }` (any reference depth) | The carried **public** fields are copied, and each must be Copy (`T0033` otherwise); replaced fields are not read; `s` is untouched | Interface: module-independent, so the same inside the declaring module |
-| Owned struct or residual, `.{ ..s, .x = v }` | `s` is converted to its anonymous row and consumed (RFC-0243 point 3a): every field visible at the site, no `Drop`, no linear field; replaced fields are dropped | Representation: legal only where every field is visible |
+| A source whose type is a reference to a struct or residual, `.{ ..&s, .x = v }` or `.{ ..r, .x = v }` with `r: &S` (any depth) | The carried **public** fields are copied, and each must be Copy (`T0033` otherwise); replaced fields are not read; `s` is untouched | Interface: module-independent, so the same inside the declaring module |
+| A source whose type is a struct or residual, `.{ ..s, .x = v }` | `s` is converted to its anonymous row and consumed (RFC-0243 point 3a): every field visible at the site, no `Drop`, no linear or abstract-typed field; replaced fields are dropped. This explicit form also converts a struct with private fields, inside its module | Representation: legal only where every field is visible |
 
 For a residual, "every field" means its present fields, and its brand must have no `Drop` impl. A borrowed spread
 never includes a private field, even inside the declaring module; code there that wants every field uses the owned
@@ -169,26 +169,33 @@ implemented by reusing universal extraction instead of a dedicated full-field ch
 **What a structural bound on `T` permits (language owner, 2026-11-28).** RFC-0243 distinguishes a type's
 *interface row* (its public fields, what extraction yields) from its *representation row* (all its fields,
 visible only where each is visible), and gives code that does not know a type only the interface. A bound on
-`T` is such code, so it grants reading and borrowing the stated fields, and by-value use only of fields whose
-types are Copy; moving a field out is a representation operation. It never moves a field out of a `T`: `T` may be a reference (`..&Point` is
-`..Point`, section 1), a type with `Drop`, or a type with private linear state, and the body is checked once
-(RFC-0173), not per instantiation. A record pattern against a value of type `T` always needs `..`, even
-under an exact bound, and the remainder keeps the brand with its `Drop` and linearity obligations: an exact
-public row says nothing about private state, so a pattern naming every *public* field is not exhaustive.
-Code that moves fields uses a row binder, `<..R>` with `.{ R }`: its values are anonymous records, whose
-representation is their row. A caller passes a struct to such a parameter through RFC-0243's call-site
-conversion (Settled design, point 3a), which consumes the struct and is checked against its concrete type.
+`T` is such code, so it grants reading the stated fields, copying those whose types are Copy, and shared
+borrows of them (2026-11-29). Moving a field out, assigning it, or borrowing it `&var` are representation
+operations, never allowed through an abstract `T`: `T` may be a reference (`..&Point` is `..Point`, section 1,
+and write access through references comes from the innermost layer, so `T = &Session` would make
+`t.token = …` write through a shared borrow), a type with `Drop`, or a type with private linear state, and the
+body is checked once (RFC-0173), not per instantiation. A record pattern against a value of type `T` treats the
+value as a place: it always needs `..`, even under an exact bound, binds only by copy or shared borrow, and
+neither consumes nor discards the value; an exact public row says nothing about private state, so a pattern
+naming every *public* field is not exhaustive. Code that moves or mutates fields works on anonymous records
+through a row binder: `<..R>` with `.{ R }` owned, or `&var .{ .token: Token, R }` borrowed. A borrowed row
+view accepts only anonymous-record referents (RFC-0243 point 3a). An owned struct reaches an owned `.{ R }`
+parameter through RFC-0243's conversion, implicitly when all its fields are `pub`. An abstract `T` is never
+converted: `fun launder<T: .{ .name: String, .. }>(v: T) -> String { take_row(v) }` is an error.
 
 ```metel
 fun take<T: .{ .name: String, .. }>(v: T) -> String { v.name }   // error: moves a field out of `T`
-fun peek<T: .{ .name: String, .. }>(v: &T) -> &String { &v.name }  // OK: borrow
+fun peek<T: .{ .name: String, .. }>(v: &T) -> &String { &v.name }  // OK: shared borrow
+fun poke<T: .{ .n: i64, .. }>(v: &var T) { v.n = 1; }            // error: assigns through `T`
+fun poke_row<..R>(v: &var .{ .n: i64, R }) { v.n = 1; }          // OK: an anonymous record
 fun vanish<T: .{}>(t: T) { let .{} := t; }                       // error: a pattern against `T` needs `..`
 fun take_row<..R>(v: .{ .name: String, R }) -> String { v.name }  // OK: an anonymous record, moved whole
-take_row(person)   // OK where every field of `Person` is visible and it has no Drop: converted at the call
+take_row(person)   // OK when every field of `Person` is pub and it has no Drop: converted at the call
 ```
 
-This amends `spec.types.generics.row-bounds.legality-7` (a closed bound no longer makes `..` optional when the
-matched type is a type parameter) at integration.
+This amends `spec.types.generics.row-bounds.legality-7` at integration: a closed bound no longer makes `..`
+optional when the matched type is a type parameter, and `..` there no longer "discards the rest" but leaves the
+value in place.
 
 A bound and a row literal use the syntax of RFC-0208. The `record T` binder is removed
 as a distinct generic kind; the declaration kind's retirement is RFC-0243. A plain type
@@ -235,7 +242,7 @@ unchanged machinery.
 - **Overloads are unaffected (corrected 2026-11-28).** Overloaded functions must be non-generic and are
   resolved by exact match (`metel-frontend` overload resolution; the spec has no specificity rule), so no
   candidate whose signature mentions `..T` can join an overload set, and extraction cannot change which overload
-  a call selects. Inside a generic body, selection is fixed when the body is checked (RFC-0255). The earlier
+  a call selects. Inside a generic body, selection is fixed when the body is checked (RFC-0173). The earlier
   claim that migration could add a second eligible overload was wrong; the real migration consequences are in
   section 3.
 - **A type parameter that occurs only under `..` is an error (2026-11-28).** Since `..T` is never an inference
@@ -245,12 +252,17 @@ unchanged machinery.
 
 ## 3. Migration
 
-The default rewrite is `<record T>` to `<..R>`, with `.{ R }` for every use of the parameter as a type
-and bare `R` for its row uses (RFC-0208): this keeps what `record T` provided, an anonymous record that
-blanket row impls match and that may be moved and spread freely. `<T>` with `..T` is the rewrite only where
-the code needs the argument's brand kept (for example a function returning the same nominal type it was
-given), and then the bound rules above apply: no moves out of `T`, and no anonymous-record blanket impl
-matches a nominal `T` (RFC-0243). Two things `<record T>` gave have no `<T>` form: implicit brand-forgetting
+The rewrite depends on how the parameter is used (2026-11-29):
+
+- **By value** (`fun f<record T>(v: T)`): `<..R>` with `.{ R }` for uses as a type and bare `R` for row uses
+  (RFC-0208). This keeps what `record T` provided: an anonymous record that blanket row impls match and that may
+  be moved and spread freely; a migrated struct, all of whose fields are `pub`, converts at the call (RFC-0243
+  point 3a).
+- **Borrowed** (`fun f<record T>(v: &T)`): `<T>` with a structural bound, reading only (section 2). A borrowed row
+  view `&.{ R }` accepts anonymous records only, so it is the rewrite only when no struct is ever passed.
+- **Brand kept** (a function returning the type it was given): `<T>` with `..T`, under the same bound rules.
+
+In every case no anonymous-record blanket impl matches a nominal `T` (RFC-0243). Two things `<record T>` gave have no `<T>` form: implicit brand-forgetting
 (`fun both<record R: …>(p: R) -> .{ ..R } { p }`) and matching anonymous-record blanket impls; both need
 `<..R>`. Std's blankets `extend<record R> .{ ..R }: Display/Clone/Copy` become
 `extend<..R> .{ R }: … where R: …`. The `where record T: …` constraint form is retired with the binder. Existing code that depended on the old eligibility
@@ -261,9 +273,11 @@ types remain deferred, so a new row bound alone does not grant them an aspect.
 
 ```metel
 // Before (current syntax)
-fun count<record T>(value: &T) -> i64 { … }
-// Candidate after
-fun count<T>(value: &T) -> i64 { … }
+fun count<record T>(value: &T) -> i64 { … }          // borrowed
+fun total<record T>(value: T) -> i64 { … }           // by value
+// After
+fun count<T: .{ .n: i64, .. }>(value: &T) -> i64 { … }
+fun total<..R>(value: .{ .n: i64, R }) -> i64 { … }
 ```
 
 **Resolved (language owner, 2026-11-26): no staged migration and no compatibility predicate.** Metel has no
@@ -321,9 +335,11 @@ the answer:
 - **RFC-0208 / RFC-0186:** one row kind and bare row use; this RFC replaces the record
   type-parameter eligibility gate, rather than changing the difference between a type
   and its extracted row. Explicit arguments compose with RFC-0192 as `record R`'s do (open
-  question 5). Row equations are RFC-0208's own open question 2, outside its shared binder
-  slice (metel-core#1789, delivered in the same stage); extraction adds no equation, and a
-  symbolic `..T` enters RFC-0208's algebra only as an opaque input.
+  question 5). Today's row equations (RFC-0121, `spec.types.generics.open-rows.legality-2`) carry into
+  RFC-0208's binder slice unchanged, respelled `R = ..{ .token: Token, Rest }` (metel-core#1789, delivered in the
+  same stage), so every current `<record R>` use, equations included, has a spelling after the cutover. New
+  equation solving is not part of the slice; extraction adds no equation, and a symbolic `..T` enters the algebra
+  only as an opaque input.
 - **RFC-0243 / RFC-0137:** public and present field selection, residual brands and named
   record retirement. Visibility must not depend on the use-site module or reveal private
   fields through remainders, reflection, diagnostics or inferred public interfaces.
@@ -391,7 +407,7 @@ classification (Empty) is withdrawn.
    checked once, against its declared bounds (RFC-0173), and is not rechecked per instantiation.
 4. **Equality**, following `spec.types.generics.rigid-type-parameters.legality-1`: `ρ(T)` is equal only to
    itself or to a row that the bounds state it equals: an exact bound, a row equation
-   (`where R = .{ .label: Type, ..Rest }`) or an associated-type binding. It never unifies with a concrete row
+   (`where R = ..{ .label: Type, Rest }`) or an associated-type binding. It never unifies with a concrete row
    or another parameter's row in any other way.
 5. **References.** `..&T` and `..&var T` are `ρ(T)` while `T` is abstract (the 2026-11-27 reference rule,
    section 1, applies unchanged).
@@ -450,7 +466,7 @@ Under the withdrawn rule, `g` would have type-checked by assuming `..T = .{}` an
 8. **Resolved (language owner, 2026-11-28), Cluster reconciliation.** An abstract type's extracted row is
    symbolic, not empty: it is determined by its bounds (exact, open or none, with absence facts), equal only to
    what those bounds state, and bounds over it are stated rather than derived. A structural bound grants reading
-   and borrowing, never moves (section 2). This was the last question blocking acceptance.
+   and shared borrows, by-value use only of Copy fields, never moves, assignment or `&var` borrows (section 2). This was the last question blocking acceptance.
 
 ## Decision
 

@@ -3,11 +3,13 @@ id: rfc-0208
 title: "Row-Only Generic Parameters"
 date: '2026-11-02'
 status: under-review
-updated: '2026-11-28'
+updated: '2026-11-29'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1789'
 ---
 
-> **Status — under review (2026-11-03).** review of the row-only binder
+> **Status — under review (2026-11-03).** The shared binder slice (sections 1 and 2, with today's row equations)
+> is prepared for acceptance with RFC-0243, RFC-0253 and RFC-0254 in the stage "Row visibility and named records"
+> (2026-11-29).
 
 ## Summary
 
@@ -24,7 +26,10 @@ extend<..R> .{ R }: Display where R: Display { … }
 
 1. In bound position, `T: .{ .id: i32 }` requires exactly the named field. Write
    `T: .{ .id: i32, .. }` to permit other fields. A value parameter typed `.{ .id: i32 }` names an exact anonymous
-   record type. The bound preserves the argument type and its brand. RFC-0243 governs
+   record type. A borrowed row view, `&.{ … R }` or `&var .{ … R }`, accepts only an anonymous-record referent,
+   so `*v`, whole-value assignment and the `.{ R }` blankets never act on a struct's memory (2026-11-29). An owned
+   struct reaches an owned `.{ … }` parameter only through RFC-0243's conversion (Settled design point 3a); a
+   borrowed struct goes to a bounded `&T`. The bound preserves the argument type and its brand. RFC-0243 governs
    which fields of a nominal type are eligible.
 2. A parameter bound by `<..R>` denotes labelled fields. Use `R` as a record tail
    (`.{ .id: i32, R }`), as the entire row of an anonymous record (`.{ R }`), as a row
@@ -39,24 +44,42 @@ extend<..R> .{ R }: Display where R: Display { … }
    Applying extraction to a row is a kind error with the suggested replacement `R`.
 4. Extraction observes the same visibility as the operation that made the row available.
    Under RFC-0243's public-row option, matching a public bound against a residual exposes
-   only its present public fields. Binding a remainder cannot reveal private fields.
+   only its present public fields. Binding a remainder cannot reveal private fields: a tail
+   anchored on a nominal type binds its full remaining representation, which is opaque where
+   any of it is invisible (RFC-0243 Settled design point 2).
 5. RFC-0186's `<record T>` is retired by RFC-0254, in the same v0.17.0 stage as this
    binder (2026-11-28): existing declarations are rewritten to `<..R>` with `.{ R }`, or to
    `<T>` with `..T` where the brand must be kept. Row parameters are erased.
 6. A row parameter may carry a structural bound at its binder or in a `where` clause.
    `<..R: .{ .id: i32, .. }>` and `<..R> ... where R: .{ .id: i32, .. }` impose
-   the same requirement. A closed bound is exact and `..` allows additional fields.
+   the same requirement. A closed bound is exact and `..` allows additional fields. A row
+   binder takes every row-bound form of `spec.types.generics.row-bounds`, including
+   absence bounds (`<..R: !{ .token }>`) and negative entries (`.{ !.secret, .. }`). A
+   bound's right-hand side is a shape, written `.{ … }`, not a type.
 7. `..{ .id: i32, .name: String }` is a row literal, usable where a row is expected,
    including as an explicit row argument, `f::<..{ .id: i32 }>(value)`. A row literal
    without a tail denotes exactly its listed fields. An open row literal may include a
    bound row, as in `..{ .id: i32, R }`, when `.id` is provably absent from `R`; duplicate
    or not-provably-disjoint labels are rejected. `.{ .id: i32 }` names an anonymous record
    type. `..T` extracts the available row of a type, while `R` uses an already-bound row.
-   Explicit type-argument application spelling follows RFC-0192; this example is
-   illustrative until its interaction with row arguments is integrated.
+   Explicit row arguments (`f::<..{ .id: i32 }>`) are outside the shared slice: RFC-0192 is
+   written around the retired `record R` and still rejects splice arguments, so a rewrite of
+   it owns them. Today they are rejected on row-parameter functions, and no migration needs
+   them.
+8. **Row equations carry over unchanged (2026-11-29).** Today's equations (RFC-0121,
+   `spec.types.generics.open-rows.legality-2`) are part of the slice, respelled for the
+   binder: `fun strip<..R, ..Rest>(d: .{ R }) -> .{ Rest } where R = ..{ .token: String, Rest }`.
+   That keeps every current `<record R>` use expressible after RFC-0254's cutover, including
+   several equations on one row and a method-level equation on an impl's row. New equation
+   solving, and inference across generic boundaries beyond today's rule, is a non-goal of
+   this RFC.
+9. **Kind errors, one rule.** A row where a type is expected (`v: R`, `List<R>`, `-> R`)
+   suggests `.{ R }`; a type where a row is expected (`.{ T }`, `Packet<T>` for a row
+   parameter) suggests `..T`; extraction of a row (`..R`) suggests `R`.
 
 RFC-0254 retires `record T` and makes `..T` available for every type; both land with this
-binder's shared slice in the stage "Row visibility and named records" (2026-11-28).
+binder's shared slice in the stage "Row visibility and named records" (2026-11-28). The slice is
+sections 1 and 2 of this RFC, row equations included (rule 8).
 References here to `record T` describe the language before that stage.
 
 ## Enum interaction
@@ -108,18 +131,14 @@ the declaration of the parameter to suggest the correct spelling.
 
 ## Open questions
 
-1. **Resolved (language owner, 2026-11-26).** The row-literal spelling is `..{ .name: i64 }`.
-   A `<..R>` parameter's turbofish argument is that row literal, checked by exactly
-   RFC-0192's existing rule (declaration-order pinning, the row bound, the field-wise
-   bound, disjointness) — applied to a row argument where RFC-0192 applies it to a
-   `record R` argument, since RFC-0192's rule was already stated generically over "the
-   type each argument denotes" and never assumed a record brand. No new rule is needed;
-   RFC-0192 itself should gain a line extending its scope to `<..R>` explicitly, since its
-   current text only names `record R`.
-2. **Row equations**: the left operand is the bound row `R` and a literal row on the right
-   is written `..{ .token: Token }`. An open literal may use a provably disjoint row tail,
-   `..{ .token: Token, Rest }` (language owner, 2026-11-25). Equation solving and inference
-   across generic boundaries need review.
+1. **Resolved (language owner, 2026-11-26; scope 2026-11-29).** The row-literal spelling is
+   `..{ .name: i64 }`. Explicit row arguments are outside the shared slice and owned by a
+   rewrite of RFC-0192 (rule 7), which today rejects splice arguments.
+2. **Resolved (2026-11-29): row equations.** The left operand is the bound row `R` and a
+   literal row on the right is written `..{ .token: Token }`; an open literal may use a
+   provably disjoint row tail, `..{ .token: Token, Rest }` (language owner, 2026-11-25).
+   Today's equation semantics carry into the slice unchanged (rule 8). New solving and
+   inference across generic boundaries are a non-goal of this RFC, not an open question.
 3. *(Pruned, PROCESS.md's "prune harder" rule, 2026-11-26.)* A lint or rewrite for
    `record R` parameters used only as `..R` is a tooling convenience, not a design
    question blocking acceptance.
@@ -128,15 +147,9 @@ the declaration of the parameter to suggest the correct spelling.
 5. **Tuple packs:** resolved. RFC-0151's numeric rows use the same row kind (language
    owner, 2026-11-25); positional operations remain with RFC-0125.
 6. **Residual tails:** `Handle.{ .fd, R }` preserves `Handle`'s brand and requires a
-   disjoint remainder (language owner, 2026-11-25). **Not blocking:** RFC-0146 (the other
-   half of this question, `Self.R` in receiver position) is committed to the v0.18.1
-   milestone (issue #886), a release after this one — a dated dependency that isn't
-   landing alongside this RFC either way. Worth a note for whoever picks up RFC-0146
-   then, not a question this RFC needs to answer now: RFC-0146's `where R: { fd, .. }`
-   lower bound on a receiver-only `<row R>` looks like it may already be expressible as
-   this RFC's general `Self.{ .fd, R }` splice, which would make RFC-0146's separate
-   `<row R>`/`Self.R`/`where` apparatus redundant rather than a second spelling to
-   reconcile — but that's RFC-0146's call to make against its own v0.18.1 timeline.
+   disjoint remainder (language owner, 2026-11-25); what `R` binds is RFC-0243 Settled design
+   point 2. RFC-0146's separate `Self.R` receiver form is respelled `Self.{ .fd, R }` when
+   it is integrated.
 
 ---
 
