@@ -3,7 +3,7 @@ id: rfc-0255
 title: "Row Sections: Shared Extraction and Contextual Field Assembly"
 date: '2026-11-27'
 status: under-review
-updated: '2026-11-28'
+updated: '2026-11-29'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2206'
 ---
 
@@ -24,6 +24,11 @@ let next := Point(..{ ..fields, .x = 10 });
 This is the primary proposal from the 2026-11-27 design discussion, recorded at the
 language owner's request. Its choices are proposals, not accepted resolutions.
 The RFC has no milestone assignment or implementation authorization.
+
+**v0.17.0 slice (language owner, 2026-11-29).** Spreading a concrete struct or residual in a record literal is
+defined for v0.17.0 by RFC-0254 section 1a (borrowed: public fields, Copy) and RFC-0243 Settled design point 3a
+(owned: whole-value conversion where every field is visible). This RFC builds on that slice; its own scope beyond it
+(generic value extraction, literal sections, constructor and call consumers, case B) is not scheduled.
 
 Extraction is shared; consumer policies remain explicit. Record assembly can
 replace fields, and constructors require their exact parameter row. Ordinary call
@@ -479,7 +484,9 @@ accumulate a parallel history of decisions.
 2. **Owned nominal extraction — owner decision and RFC-0071/0150 boundaries.**
    Resolve case B and give exact ownership/cleanup rules, or defer the feature.
    Recommend the narrower initial scope stated in case B. Borrowed Copy extraction
-   and owned anonymous records remain useful without nominal dismantling. Not affected
+   and owned anonymous records remain useful without nominal dismantling. The owned
+   case with no remaining state, every field visible and no `Drop`, ships in v0.17.0
+   (RFC-0243 point 3a); only the remaining-state case stays here. Not affected
    by RFC-0243's call-site conversion (2026-11-28): that consumes a whole nominal value
    whose every field is visible, leaving no source state, so it settles none of case B's
    replacement or remaining-state questions.
