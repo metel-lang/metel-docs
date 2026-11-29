@@ -3,7 +3,7 @@ id: rfc-0253
 title: "Generic Targets in Residual Type Projections"
 date: '2026-11-25'
 status: under-review
-updated: '2026-11-28'
+updated: '2026-11-29'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2194'
 ---
 
@@ -45,7 +45,12 @@ narrowed receiver signatures without a separate naming mechanism.
    is an arity error; arguments are never inferred for a projection base (2026-11-28).
    `Self` is accepted as a base and denotes the enclosing impl's target *with its
    arguments*: inside `extend<T> Box<T>`, `Self.{ .value }` is `Box<T>.{ .value }`
-   (2026-11-28).
+   (2026-11-28). `Self` as a base is an error where there is no nominal target: in an
+   aspect declaration or default method, and in an impl whose target is itself a
+   residual (`extend<T> Box<T>.{ .value, .label }`), where it would be a chained
+   projection (rule 5). A type parameter is not a base either (`type P<X> := X.{ .value }`
+   is an error): the base must resolve to a nominal type where the projection is written,
+   so its fields and their visibility are known there (2026-11-29).
    The base may use every generic argument kind accepted by its nominal declaration,
    including row arguments, subject to that declaration's kind and bound checks
    (language owner, 2026-11-25). A row argument uses RFC-0208's spelling, delivered in the
@@ -68,8 +73,12 @@ narrowed receiver signatures without a separate naming mechanism.
    name acceptable. Naming an alias outside its module is writing its expansion: if the
    expansion names a field private at that site, the use is `T0009` under
    `spec.modules.visibility.legality-3`, exactly as if the residual had been written
-   out. `spec.modules.visibility.legality-8` (no private field in a public signature)
-   applies to the same written list. An alias naming a private field therefore cannot expose that field in a public
+   out. Re-exporting an alias names it. `spec.modules.visibility.legality-8` (no private
+   field in a public signature) applies to the same written list. Residual types the
+   checker infers and the user never wrote (`let v := b.value;` leaves `b` as
+   `Box<T>.{ .label, .secret }`) are not checked against this rule, since nothing was
+   written; a diagnostic prints their private part elided, `Box<T>.{ .label, … }`
+   (2026-11-29). An alias naming a private field therefore cannot expose that field in a public
    signature, including through another alias. An alias used as the base
    expands first: `Container<T>.{ .value }`, where `Container<T> := Box<T>`, names
    `Box<T>.{ .value }`. An imported alias resolves its target in its defining module,
@@ -161,12 +170,14 @@ not viable if the same grammar excludes generic arguments in the projection base
   nested generics (`A<B<C<…>>>`), where the current `type_path` base fails at `<` at once.
 - **Residual identity.** `InferType::Residual { brand, fields }` carries no type arguments
   today. It gains the instantiation's arguments (and the brand's `NominalId`), so
-  `Box<String>.{ .value }` and `Box<i32>.{ .value }` stay distinct. Two residuals unify by
-  brand, then arguments positionally and invariantly, then equal field sets. Width
-  narrowing (a `&Box<String>`, or a wider residual, passed where `&Box<T>.{ .value }` is
-  expected, RFC-0137) unifies the arguments the same way and checks that the expected
-  fields are a subset. Every residual carries its arguments, including those produced by
-  move-narrowing (`spec.ownership.narrowing.legality-1`), not only written ones.
+  `Box<String>.{ .value }` and `Box<i32>.{ .value }` stay distinct. Two residuals unify
+  exactly: brand, then arguments positionally and invariantly, then equal field sets.
+  There is no implicit width narrowing at a call
+  (`spec.ownership.passing-a-residual-to-a-function.legality-1`: the argument "must match
+  that row exactly"); a caller narrows explicitly, `f(&b.{ .value })`. Reference
+  coercion for receivers stays with RFC-0109. Every residual carries its arguments,
+  including those produced by move-narrowing (`spec.ownership.narrowing.legality-1`),
+  not only written ones.
   Full-width normalization produces `Named(brand, args)`.
 - **`Self`.** `resolve_record_projection_type` resolves `Self` to the bare struct name
   today (`conversions.rs`). It must resolve to the impl target with its arguments, or
@@ -195,18 +206,22 @@ All resolved; none blocks acceptance.
    imported aliases. Nested aliases need no new rule: RFC-0160 already expands
    recursively, rejects cycles, and resolves turbofish through the expansion. Inference
    treats a residual's type arguments like a nominal type's: they are part of its
-   identity and unify positionally, so `fun f<T>(v: &Box<T>.{ .value })` called with a
-   projection of a `Box<String>`, or with a whole `&Box<String>` through width narrowing,
-   infers `T = String` (Implementation notes).
+   identity and unify positionally, so `fun f<T>(v: &Box<T>.{ .value })` called with an
+   exact projection of a `Box<String>`, `f(&b.{ .value })`, infers `T = String`. A whole
+   `&Box<String>` is not accepted there: residuals are never narrowed implicitly at a call
+   (Implementation notes; corrected 2026-11-29).
 3. **Resolved (language owner, 2026-11-25; tails 2026-11-28).** The base accepts every
    kind its nominal declaration accepts, including rows, with the existing kind and bound
    checks. Through aliases, a row argument is substituted like any other argument. An open
    tail over a generic base (`Box<T>.{ .value, R }`) follows the existing rule
    (`spec.types.generics.open-rows.legality-3`) unchanged: it is accepted only as a
-   parameter type and takes its argument whole. `R` binds the instantiated row's remaining
-   *public* fields; binding a remainder never reveals a private field (RFC-0208 item 4).
-   Private fields travel with the whole value but appear neither among the named fields
-   nor in `R`.
+   parameter type and takes its argument whole. `R` binds the instantiated row's whole
+   remaining representation, private fields included, so substituting it back gives the
+   argument's type (language owner, 2026-11-29; RFC-0243 Settled design point 2). Where
+   any of that remainder is not visible, `R` is opaque: it cannot be formed into `.{ R }`,
+   bounded, extracted or spread, and a `pub` signature may mention it only inside a
+   residual anchored on the same type. That is how binding a remainder never reveals a
+   private field (RFC-0208 item 4).
 4. **Resolved (language owner, 2026-11-25; phase 2026-11-28).** Apply existing visibility
    rules after expansion and substitution; a chain of aliases cannot expose a private
    field in a public signature. Decided 2026-11-28, as RFC-0243's anchored rule: visibility
