@@ -28,12 +28,12 @@ ordered pair of calls a standard vocabulary.
 
 ```metel
 let normalize := trim.then(to_lower).then(collapse_spaces);
-// normalize: |String| -> String
+// normalize: fun(String) -> String
 ```
 
 `f.then(g)` is `|x| g(f(x))`: left to right, "f then g".
 
-**Typing.** If `f : |A| -> B` and `g : |B| -> C`, then `f.then(g) : |A| -> C`. Any other
+**Typing.** If `f : fun(A) -> B` and `g : fun(B) -> C`, then `f.then(g) : fun(A) -> C`. Any other
 operand types are a type error naming which side failed to match.
 
 **Proposed capture rules.** If either function is `once`, the result is `once`. If either
@@ -105,7 +105,7 @@ cannot be specified before RFC-0190 is accepted. The [error-propagation spec](..
 `?` returns from its enclosing function or closure.
 
 **Why a pair rather than one operator.** Haskell has both (`>>>` or `.` flipped, and `>=>`)
-because plain composition cannot chain `|A| -> M<B>` with `|B| -> M<C>`. The same holds here:
+because plain composition cannot chain `fun(A) -> M<B>` with `fun(B) -> M<C>`. The same holds here:
 `parse_age.then(check_adult)` is a type error when `check_adult` takes an `i64` and `parse_age`
 returns `Result<i64, E>`.
 
@@ -117,7 +117,7 @@ composition is not attempted. A formatter should still insert spaces around both
 **Known hazards of the pair.**
 1. `f >-> g` and `f >=> g` differ by one character. A mix-up is normally a type error. The
    exception is when `g` takes the wrapped type (`f >-> handle_result` where
-   `handle_result: |Result<T, E>| -> R`): that is valid and means something different, so the
+   `handle_result: fun(Result<T, E>) -> R`): that is valid and means something different, so the
    compiler cannot catch it.
 2. `Result::and_then` already exists with different semantics, so the method form cannot be
    `and_then`; `try_then` is proposed.

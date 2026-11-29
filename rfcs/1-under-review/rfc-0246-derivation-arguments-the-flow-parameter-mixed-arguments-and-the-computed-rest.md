@@ -3,7 +3,7 @@ id: rfc-0246
 title: "Derivation arguments: the flow parameter, mixed arguments and the computed rest"
 date: '2026-11-23'
 status: under-review
-updated: '2026-11-27'
+updated: '2026-11-29'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2172'
 ---
 
@@ -33,7 +33,8 @@ In `struct S<T, U> derives A(T)`, the argument `T` is resolved in the declaratio
 
 - `derives Clone(i64)` and `derives Clone(V)` for a `V` that is not a parameter of the declaration are errors (`T0046`, "names no
   type parameter of this declaration"), as RFC-0227 says today.
-- A parameter of row or record kind is not accepted (RFC-0224 rule 7), as today.
+- A row parameter (`<..R>`, RFC-0208) is not accepted (RFC-0224 rule 7), as today for the retired `record`
+  kind (RFC-0254).
 - A deriver reads an entry through `typeinfo(Target)`, whose list of generic parameters the entries are drawn from.
 
 `Flow` denotes a sequence represented as a dense numeric row `.{ .0 = P, .1 = Q, .. }` of such values, of any width. Its meaning is fixed: the parameters the emitted impl
@@ -43,9 +44,12 @@ is **conditional on**, that is, the parameters `P` for which the impl carries th
 
 The proposed `derive` signature is a parameter list, with the flow receiving the remaining
 positional arguments after any fixed positionals. Parameters after the rest bind by keyword.
-The signature below is schematic. `Flow<Target>` denotes the variable-width flow contract
-this RFC must define. RFC-0247 currently accepts a row-bound tuple or a closed tuple as a
-rest type.
+The derivation clause supplies `Target` itself: the declaration being derived is inserted as
+the first positional argument, before the clause's written arguments bind, the same way a
+pipeline inserts its input (RFC-0204). The written arguments therefore start at the second
+parameter: in the table below, `"x"` binds `name`. The signature below is schematic.
+`Flow<Target>` denotes the variable-width flow contract this RFC must define. RFC-0247
+currently accepts a row-bound tuple or a closed tuple as a rest type.
 
 ```metel
 extend Serialize: Derivable {

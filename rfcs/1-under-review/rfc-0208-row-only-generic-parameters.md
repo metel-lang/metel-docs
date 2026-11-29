@@ -77,10 +77,12 @@ disambiguate. RFC-0125's remaining positional row operations, including renumber
 and RFC-0247's variadic call parameters are separate questions. A tuple-shaped use of
 the row binder does not by itself specify a positional splice or renumbering operation.
 
-The Function types stage owns the shared binder prerequisite for RFC-0247. The first
-slice covers binding and inferring a row, forming `.{ R }` from it, and checking
-field-wise bounds such as `where R: Display`. Effect rows and markers uses the same
-binder. Neither stage needs general inference across row equations for this slice.
+The stage "Row visibility and named records" owns the shared binder slice (language owner,
+2026-11-28; metel-core#1789, #2167), because RFC-0254 replaces `<record T>` with it. The
+slice covers binding and inferring a row, forming `.{ R }` from it, and checking field-wise
+bounds such as `where R: Display`. Function types (variadic parameters, RFC-0247) and Effect
+rows and markers use the same binder and come after that stage. None of them needs general
+inference across row equations for this slice.
 
 ## 3. Alternatives considered
 

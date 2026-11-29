@@ -3,7 +3,7 @@ id: rfc-0228
 title: "Aspects with type arguments: impl identity, bound satisfaction and method selection"
 date: '2026-11-13'
 status: under-review
-updated: '2026-11-13'
+updated: '2026-11-29'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2001'
 ---
 
@@ -42,7 +42,7 @@ fun as_int<X: Conv<i64>>(x: &X) -> i64 { x.conv() }              // calls the Co
 fun as_text<X: Conv<String>>(x: &X) -> String { x.conv() }       // calls the Conv<String> impl
 
 fun main() {
-    let l := L { n = 4 };
+    let l := L(n = 4);
     let a := as_int(&l);          // picks Conv<i64> through the bound
     let b := as_text(&l);         // picks Conv<String> through the bound
     let c: i64 := l.conv();       // T0013: multiple impls match the direct call
