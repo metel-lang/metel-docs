@@ -70,7 +70,14 @@ extend<..R> .{ R }: Display where R: Display { … }
    `spec.types.generics.open-rows.legality-2`) are part of the slice, respelled for the
    binder: `fun strip<..R, ..Rest>(d: .{ R }) -> .{ Rest } where R = ..{ .token: String, Rest }`.
    That keeps every current `<record R>` use expressible after RFC-0254's cutover, including
-   several equations on one row and a method-level equation on an impl's row. New equation
+   several equations on one row and a method-level equation on an impl's row. An equation
+   whose row ends in an anonymous tail (`where R = .{ .auth: String, .. }`) is respelled as
+   the equivalent bound, `where R: .{ .auth: String, .. }`
+   (`spec.types.generics.open-rows.legality-2`). An equation establishes its own tail's
+   disjointness: in `R = ..{ .token: String, Rest }`, `Rest` lacks `.token` by definition,
+   so rule 7's provable-absence condition holds for it. An opaque anchored tail
+   (RFC-0243 Settled design point 2) takes no equation; outside its module the direct
+   spelling, naming a private field, is rejected too, by visibility. New equation
    solving, and inference across generic boundaries beyond today's rule, is a non-goal of
    this RFC.
 9. **Kind errors, one rule.** A row where a type is expected (`v: R`, `List<R>`, `-> R`)
@@ -147,8 +154,9 @@ the declaration of the parameter to suggest the correct spelling.
 5. **Tuple packs:** resolved. RFC-0151's numeric rows use the same row kind (language
    owner, 2026-11-25); positional operations remain with RFC-0125.
 6. **Residual tails:** `Handle.{ .fd, R }` preserves `Handle`'s brand and requires a
-   disjoint remainder (language owner, 2026-11-25); what `R` binds is RFC-0243 Settled design
-   point 2. RFC-0146's separate `Self.R` receiver form is respelled `Self.{ .fd, R }` when
+   disjoint remainder (language owner, 2026-11-25); what `R` binds, and that an opaque `R` takes
+   no `where` clause or explicit row argument, is RFC-0243 Settled design point 2. The rewrite
+   of RFC-0192 that will own explicit row arguments inherits that restriction. RFC-0146's separate `Self.R` receiver form is respelled `Self.{ .fd, R }` when
    it is integrated.
 
 ---

@@ -78,7 +78,8 @@ narrowed receiver signatures without a separate naming mechanism.
    checker infers and the user never wrote (`let v := b.value;` leaves `b` as
    `Box<T>.{ .label, .secret }`) are not checked against this rule, since nothing was
    written; a diagnostic prints their private part elided, `Box<T>.{ .label, … }`
-   (2026-11-29). An alias naming a private field therefore cannot expose that field in a public
+   (2026-11-29). The same applies to the inferred binding of an opaque tail `R`
+   (RFC-0243 Settled design point 2). An alias naming a private field therefore cannot expose that field in a public
    signature, including through another alias. An alias used as the base
    expands first: `Container<T>.{ .value }`, where `Container<T> := Box<T>`, names
    `Box<T>.{ .value }`. An imported alias resolves its target in its defining module,

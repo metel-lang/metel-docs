@@ -52,7 +52,7 @@ For ordinary structural matching and extraction, the row is module-independent:
 | Function type (`\|A, B\| -> R`, `dyn Callable<..>`) | Empty; never the parameter row (see below) |
 | `Never` | Empty, vacuously: no value exists to have fields |
 | Aspect object (`dyn A`) | Empty; the underlying type is erased, nothing to read statically |
-| Type parameter or associated type not yet instantiated | Symbolic, determined by its bounds: equal to the stated row under an exact bound, the stated fields plus an opaque remainder under an open bound, fully opaque with no structural bound (Cluster reconciliation below) |
+| Type parameter or associated type not yet instantiated | Symbolic, determined by its bounds: equal to the stated row under an exact bound, the stated fields plus an unknown remainder under an open bound, fully unknown with no structural bound (Cluster reconciliation below; "unknown" here is not RFC-0243's opaque anchored tail) |
 
 **The classification is total, by one governing principle (language owner, 2026-11-26), not a list of unrelated
 special cases:** a type's extracted row is the maximal set of (label, type) pairs *statically* known, at the point
@@ -259,7 +259,8 @@ The rewrite depends on how the parameter is used (2026-11-29):
   be moved and spread freely; a migrated struct, all of whose fields are `pub`, converts at the call (RFC-0243
   point 3a).
 - **Borrowed** (`fun f<record T>(v: &T)`): `<T>` with a structural bound, reading only (section 2). A borrowed row
-  view `&.{ R }` accepts anonymous records only, so it is the rewrite only when no struct is ever passed.
+  view `&.{ R }` accepts anonymous records only, so it is the rewrite only when no struct is ever passed. A `&var T`
+  parameter that writes fields has no generic form for structs in v0.17.0 (RFC-0243 Migration).
 - **Brand kept** (a function returning the type it was given): `<T>` with `..T`, under the same bound rules.
 
 In every case no anonymous-record blanket impl matches a nominal `T` (RFC-0243). Two things `<record T>` gave have no `<T>` form: implicit brand-forgetting

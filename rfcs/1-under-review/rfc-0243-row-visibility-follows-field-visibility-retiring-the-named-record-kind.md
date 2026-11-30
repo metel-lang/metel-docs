@@ -153,17 +153,28 @@ representation is visible.**
    never varies by caller. RFC-0253 checks aliases by the same rule.
 
    **An open tail binds the representation remainder (language owner, 2026-11-29).** In `Handle.{ .name, R }`, `R`
-   binds every remaining field of `Handle`, private ones included. Where any of that remainder is not visible, `R` is
-   *opaque*: it cannot be formed into `.{ R }`, bounded, extracted or spread, and it can only be passed on in another
-   residual anchored on the same type. A `pub` signature may mention such an `R` only inside an anchored residual of
-   the same type, which extends `spec.modules.visibility.legality-8`:
+   binds every remaining field of `Handle`, private ones included. `R` is *opaque* wherever the anchor's declaration
+   has a field, not named in the residual, that is not visible in the module that declares `R`'s binder; this is
+   decided at the definition (declared fields do not depend on type arguments) and never by what `R` binds at a call.
+   An opaque `R` cannot be formed into `.{ R }`, extracted or spread; it may not appear in any `where` clause (bound,
+   absence, equation or aspect bound) and may not be given an explicit row argument, so outside code cannot probe a
+   private field's name or type; it is only inferred, and diagnostics print its private part elided, as for
+   inferred residuals (RFC-0253). It can only be passed on in another residual anchored on the same type. A `pub`
+   signature may mention such an `R` only inside an anchored residual of the same type, which extends
+   `spec.modules.visibility.legality-8`. Open tails stay parameter-only
+   (`spec.types.generics.open-rows`: a tail in a return type, an annotation, a field or under `&` is a parse error);
+   the receiver form `&var self: Self.{ .fd, R }` is admitted by the stage "Narrowed drop receivers" (RFC-0147),
+   which owns that amendment:
 
    ```metel
    // Handle's module
    pub struct Handle { pub name: String, fd: i64 }
    pub fun rows<..R>(h: Handle.{ .name: String, R }) -> .{ .name: String, R } { .{ ..h } }
                                        // error: a pub signature exposes `R`, which binds the private `fd`
-   pub fun keep<..R>(h: Handle.{ .name: String, R }) -> Handle.{ .name: String, R } { h }   // OK: R stays anchored
+   pub fun fwd<..R>(h: Handle.{ .name: String, R }) -> String { inner(h) }   // OK: R is only passed on
+   // outside Handle's module:
+   fun probe<..R, ..Rest>(h: Handle.{ .name: String, R }) where R = ..{ .fd: i64, Rest } { }
+                                       // error: an opaque `R` may not appear in a `where` clause
    ```
 3. **Moving and writing need the representation, so a bound only reads (language owner, 2026-11-28 and
    2026-11-29).** A bound on an unknown `T` gives the interface. A field reached through an abstract `T` can be read,
@@ -187,8 +198,12 @@ representation is visible.**
      private leaves silently. Every migrated record qualifies. A struct with a private field converts only by an
      explicit owned spread, `.{ ..s }`, which is legal only where every field is visible (its own module).
    - **Conditions:** the value is owned; its type has no `Drop` impl (`T0036`, as today) and no field whose type is
-     linear or still abstract (a field of type `T` in generic code may be linear, so `Box<T>` converts only once
-     `T` is concrete).
+     linear or abstract, meaning it mentions a type parameter or a row binder (a field of type `T` or `List<U>` in
+     generic code may be linear, so `Box<T>` converts only once `T` is concrete).
+   - **Only at the top of a boundary:** conversion applies where the expected type at the boundary is itself an
+     anonymous record. Inside containers, enum constructors and tuple elements there is no conversion
+     (`let o: Option<.{ .x: i64 }> := Some(point)` is an error; write `Some(.{ ..point })`), and `if`/`match`
+     branches unify before reaching any boundary.
    - **Never converted:** a value whose type is a type parameter or an unresolved associated type (the check is
      against the concrete type); a method receiver, and method lookup or impl matching in general, so a struct never
      reaches an anonymous-record blanket's methods through `s.m()` (point 5); an overload candidate, since conversion
@@ -229,7 +244,8 @@ representation is visible.**
 9. **Spec work at integration.** Delete `spec.declarations.records`; amend the row-bounds rules (legality-1, -4, -7,
    -10), `spec.types.generics.open-rows` (nominal conversion sources and borrowed views, point 3a; nominal spread
    sources, RFC-0254 section 1a; legality-3 and -4), `spec.modules.visibility.legality-8` (opaque tails, point 2),
-   field access through a type parameter (read-only, point 3), the drop-receiver spelling in
+   field access through a type parameter (read-only, point 3), opaque tails in `where` clauses and diagnostics
+   (point 2), the drop-receiver spelling in
    `spec.ownership.drop-dispatch-against-a-narrowed-residual.legality-3`, the narrowing rules that cite record
    visibility, RFC-0137 section 3's worked example, and T0012's text (E3).
 
@@ -512,7 +528,10 @@ behaviours change and are listed in the release notes:
 
 - **Borrowed row views.** A `&.{ ..R }` / `&.{ .x: i64, R }` parameter no longer accepts a borrowed migrated struct
   (point 3a). Rewrite the parameter as a bounded `&T` (`<T: .{ .x: i64, .. }>(v: &T)`, read-only), or pass a borrowed
-  spread, `&.{ ..&s }`.
+  spread, `&.{ ..&s }`, which needs every public field to be Copy.
+- **Generic in-place writes.** `fun bump<record T: .{ .count: i64, .. }>(p: &var T) { p.count += 1; }` has no v0.17.0
+  form for a struct: a bounded `T` is read-only (point 3) and `&var .{ .count: i64, R }` takes anonymous records only.
+  Write a function on the concrete type, or go by value through the conversion and rebuild the struct.
 - **Rest patterns keep the brand.** `let .{ .x, ..rest } := p` binds `rest` as a residual of `p`'s type, as for any
   struct, not as an anonymous record, so it no longer reaches anonymous-record blankets (`rest.key()` becomes `T0012`
   where only a row impl provided `key`). Convert explicitly, `.{ ..rest }`, where that is wanted. Under O4 a
