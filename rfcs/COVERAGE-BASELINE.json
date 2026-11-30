@@ -5,16 +5,11 @@
     ],
     "rfc-0253": [
       "1"
-    ],
-    "rfc-0254": [
-      "1a"
     ]
   },
   "spec": [
     "spec.ownership.narrowing.legality-6",
     "spec.ownership.narrowing.legality-7",
-    "spec.types.generics.open-rows.legality-6",
-    "spec.types.generics.open-rows.legality-7",
     "spec.types.generics.open-rows.legality-8",
     "spec.types.generics.row-binders.legality-4",
     "spec.types.generics.row-binders.legality-6"
