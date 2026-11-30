@@ -132,4 +132,6 @@ assignment and the implementations of `.{ R }` never act on a nominal value's st
 
 > **Pending** metel-core#2138 the implementation accepts a borrowed named record in a borrowed open-row view.
 
+<!-- rfc.py:last_reviewed 43e8c1e259fe12c450f3e04e3bb28c0825c569d6 -->
+
 </details>
