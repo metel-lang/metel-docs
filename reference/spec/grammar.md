@@ -78,7 +78,7 @@ FunDeclParam        → "&" "var"? "self"
                     | "self"
                     | IDENTIFIER ( ":" ( OpenRecordType | OpenRecordProjectionType | Type ) )?
 GenericParams       → "<" GenericParam ( "," GenericParam )* ">"
-GenericParam        → ( "record" | "row" )? IDENTIFIER ( ":" BoundList )?
+GenericParam        → ( ".." | "record" | "row" )? IDENTIFIER ( ":" BoundList )?
 BoundList           → Bound ( "+" Bound )*
 Bound               → NegativeRowBound
                     | "!"? BoundHead
@@ -94,7 +94,7 @@ WhereClause         → "where" WhereConstraint ( "," WhereConstraint )*
 WhereConstraint     → RowEquation
                     | FieldWiseConstraint
                     | "record"? IDENTIFIER ":" BoundList
-RowEquation         → IDENTIFIER "=" ( OpenRecordType | Type )
+RowEquation         → IDENTIFIER "=" ( RowLiteralOpen | OpenRecordType | Type )
 FieldWiseConstraint → ".." IDENTIFIER ":" BoundList
 
 Statement           → WhileStatement
@@ -252,13 +252,14 @@ TupleType                → "(" Type ( "," Type )+ ")"
                          | "(" Type OneElementTupleComma ")"
 RecordType               → ".{" ( RecordTypeField ( "," RecordTypeField )* ","? )? "}"
 RecordTypeField          → Label ":" Type
-OpenRecordType           → ".{" RecordTypeField ( "," RecordTypeField )* "," RowTail ","? "}"
-                         | ".{" RowTail "," RecordTypeField ( "," RecordTypeField )* ","? "}"
-                         | ".{" RowTail ","? "}"
+OpenRecordType           → ".{" RecordTypeField ( "," RecordTypeField )* "," ( RowTail | BareRowTail ) ","? "}"
+                         | ".{" ( RowTail | BareRowTail ) "," RecordTypeField ( "," RecordTypeField )* ","? "}"
+                         | ".{" ( RowTail | BareRowTail ) ","? "}"
 RowTail                  → ".." IDENTIFIER?
+BareRowTail              → IDENTIFIER
 RecordProjectionType     → TypePath ".{" ( Label ( "," Label )* ","? )? "}"
-OpenRecordProjectionType → TypePath ".{" Label ( "," Label )* "," RowTail ","? "}"
-                         | TypePath ".{" RowTail ","? "}"
+OpenRecordProjectionType → TypePath ".{" Label ( "," Label )* "," ( RowTail | BareRowTail ) ","? "}"
+                         | TypePath ".{" ( RowTail | BareRowTail ) ","? "}"
 FunType                  → FunTypeQualifier* "|" TypeList? "|" "->" Type
 FunTypeQualifier         → "once"
                          | "var"
@@ -271,9 +272,9 @@ RowArg                   → RowLiteral
                          | RowTail
 RowLiteral               → RowLiteralOpen
                          | RowLiteralClosed
-RowLiteralOpen           → "..{" RecordTypeField ( "," RecordTypeField )* "," RowTail ","? "}"
-                         | "..{" RowTail "," RecordTypeField ( "," RecordTypeField )* ","? "}"
-                         | "..{" RowTail ","? "}"
+RowLiteralOpen           → "..{" RecordTypeField ( "," RecordTypeField )* "," ( RowTail | BareRowTail ) ","? "}"
+                         | "..{" ( RowTail | BareRowTail ) "," RecordTypeField ( "," RecordTypeField )* ","? "}"
+                         | "..{" ( RowTail | BareRowTail ) ","? "}"
 RowLiteralClosed         → "..{" ( RecordTypeField ( "," RecordTypeField )* ","? )? "}"
 TypeArgs                 → ( RowArg | Type ) ( "," ( RowArg | Type ) )*
 TypeList                 → Type ( "," Type )*
