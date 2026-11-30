@@ -17,7 +17,7 @@ fun squared_magnitude<T: .{ .x: f64, .y: f64, .. }>(p: &T) -> f64 {
 }
 ```
 
-> **Pending** metel-core#2224 a row bound on a plain type parameter, satisfied by a struct's public fields; the implementation still requires `record` on the parameter and accepts only records.
+> **Pending** metel-core#2138 a struct satisfying a row bound through its public fields; the implementation accepts only records and anonymous records.
 
 **The trailing `..` is load-bearing.** It stands for "and a rest I am not naming," and its
 presence is what makes the bound *open*:
@@ -159,7 +159,7 @@ writing `<record T>` or `where record T: …` is an error that suggests `<..R>` 
 for a parameter used as a row, or `<T>` with a bound where the argument's own type is kept.
 `.{ .. }` alone is not a bound.
 
-> **Pending** metel-core#2224 the implementation still requires `record` on a row-bounded parameter.
+> **Pending** metel-core#2224 the implementation still accepts `<record T>` and `where record T: …`.
 
 <!-- rfc.py:last_reviewed 7aae970193f94e38bc185aef533ec5db127b3c47 -->
 
