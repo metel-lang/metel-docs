@@ -362,4 +362,24 @@ has no public field of that name and reveals nothing about private fields.
 </details>
 <!-- rfc.py:fixtures:end -->
 
+##### Legality Rule {#spec.types.generics.row-bounds.legality-11}
+
+A bound on a type parameter describes the fields a body may see, not fields it owns: it sees the
+type's interface row. Through a value of a declared type parameter `T` with a row bound, a listed
+field may be read, copied when its type is `Copy`, and borrowed shared. Assigning it (`p.x = …`,
+through `&var T` too) or borrowing it `&var` is rejected with `T0035`; moving a non-`Copy` field out
+is a use after move under move checking. A value of an abstract type parameter is never spread by
+value (`T0035`). `T` may be a reference, a type with a `Drop` impl, or a type with private linear
+fields, and the body is checked once for all of them. Code that owns or writes fields takes an
+anonymous record through a row binder ([Row binders](row-binders.md)). `Self` in a structural
+`extend` is that impl's own target, and is not affected.
+
+> **Pending** metel-core#2224 the implementation allows writes, `&var` borrows and moves through a bounded `T`.
+
+<!-- rfc.py:last_reviewed cf6d42a6d23b389dd33ce59e522195bc321c75f7 -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
+<!-- rfc.py:origins:end -->
+
 </details>

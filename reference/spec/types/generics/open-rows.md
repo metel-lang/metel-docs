@@ -534,4 +534,48 @@ fun main() {
 </details>
 <!-- rfc.py:fixtures:end -->
 
+##### Legality Rule {#spec.types.generics.open-rows.legality-6}
+
+A value spread `.{ ..s, … }` whose source is a struct, or a residual of one, is shorthand for the
+field accesses it stands for, written where the spread is: it reaches every field that ordinary
+field access reaches there, every field inside the type's own module and its public fields
+elsewhere (for a residual, its present fields of those). A borrowed source (`..&s`, or `..r` with
+`r: &S` at any depth) has its reached fields copied, each `Copy` once replaced fields are taken out
+(`T0033` otherwise), and is left untouched. A replaced field is not read from a borrowed source and
+is dropped from an owned one. A residual whose open tail is opaque
+([legality-8](#spec.types.generics.open-rows.legality-8)) is not spread; project the named fields
+first. An abstract type parameter is never spread by value
+([Row bounds](row-bounds.md#spec.types.generics.row-bounds.legality-11)).
+
+> **Pending** metel-core#2224 spreading a struct or residual; the implementation spreads only records.
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
+<!-- rfc.py:origins:end -->
+
+##### Legality Rule {#spec.types.generics.open-rows.legality-7}
+
+An owned value spread moves the fields it reaches. When it reaches every field nothing remains:
+the source is consumed and its brand forgotten, which is the one way to convert a nominal value to
+an anonymous record, written at the site (`take_row(.{ ..person })`; passing `person` itself is
+an error). An owned spread that would leave a field behind, a private field outside the type's
+module, is rejected with `T0009`. An owned source must have no `Drop` impl (`T0012`): its destructor
+needs the whole value.
+
+> **Pending** metel-core#2224 spreading a struct or residual; the implementation spreads only records.
+
+##### Legality Rule {#spec.types.generics.open-rows.legality-8}
+
+In a residual anchored on a named type, an open tail (`Handle.{ .name, R }`) binds every remaining
+field of the type, private ones included. The tail is **opaque** wherever the anchor's declaration
+has a field, not named in the residual, that is not visible in the module that declares the tail's
+binder; this is decided at the definition, never by what the tail binds at a call. An opaque tail
+cannot be formed into `.{ R }`, extracted or spread; it may not appear in any `where` clause
+(bound, absence, equation or aspect bound) and may not be given an explicit row argument. It is
+only inferred, and passed on only in another residual anchored on the same type. Diagnostics print
+its private part elided. A `pub` signature may mention it only inside an anchored residual of the
+same type ([Modules](../../modules.md#spec.modules.visibility.legality-8)).
+
+> **Pending** metel-core#2225 opaque tails.
+
 </details>
