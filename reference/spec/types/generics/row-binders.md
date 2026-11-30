@@ -59,6 +59,8 @@ erased.
 
 > **Pending** metel-core#2167 the row binder.
 
+<!-- rfc.py:last_reviewed 16eb6d0c86c0fa7402ed0b6aeef5dd92fa2a1584 -->
+
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0208](../../../../rfcs/3-integrated/rfc-0208-row-only-generic-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
@@ -72,6 +74,8 @@ bounds `<..R: !{ .token }>`, and negative entries. A bound's right-hand side is 
 
 > **Pending** metel-core#2167 bounds on a row binder.
 
+<!-- rfc.py:last_reviewed 16eb6d0c86c0fa7402ed0b6aeef5dd92fa2a1584 -->
+
 ##### Legality Rule {#spec.types.generics.row-binders.legality-3}
 
 A row equation, `where R = ..{ .label: Type, Rest }`, decomposes `R` into the named field and a
@@ -80,6 +84,8 @@ equation on its impl's row. An equation whose row ends in an anonymous tail is t
 `where R: .{ .label: Type, .. }`.
 
 > **Pending** metel-core#2167 the respelled row equation.
+
+<!-- rfc.py:last_reviewed 16eb6d0c86c0fa7402ed0b6aeef5dd92fa2a1584 -->
 
 ##### Legality Rule {#spec.types.generics.row-binders.legality-4}
 
@@ -92,6 +98,8 @@ where a row is expected (`.{ T }`, `Packet<T>` for a row parameter) is an error 
 extraction applied to a row (`..R`) is an error suggesting `R`.
 
 > **Pending** metel-core#2167 the row-binder kind errors.
+
+<!-- rfc.py:last_reviewed 16eb6d0c86c0fa7402ed0b6aeef5dd92fa2a1584 -->
 
 ##### Legality Rule {#spec.types.generics.row-binders.legality-6}
 
