@@ -10,7 +10,7 @@ bounds and generic code match against, so it sees a type's **interface row**, it
 and computes the same row in every module, including the type's own
 ([legality-1](#spec.types.generics.row-extraction.legality-1)).
 
-> **Pending** metel-core#2224 the implementation extracts a row only from `record` parameters.
+> **Pending** metel-core#2224 the implementation extracts a row only from records and anonymous records.
 
 | Type | Extracted row |
 |---|---|
@@ -77,7 +77,9 @@ enum, an array or slice, a function type, a `dyn` object and `Never`. It is the 
 module: a private field is never part of it, inside the declaring module or outside. Extraction
 evaluates nothing, moves nothing and grants no aspect.
 
-> **Pending** metel-core#2224 extraction is accepted only on `record` parameters.
+> **Pending** metel-core#2224 extraction is accepted only from records and anonymous records.
+
+<!-- rfc.py:last_reviewed 9a79703fbf6d03472740179097229540220001ab -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
