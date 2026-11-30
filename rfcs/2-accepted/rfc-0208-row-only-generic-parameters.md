@@ -2,7 +2,7 @@
 id: rfc-0208
 title: "Row-Only Generic Parameters"
 date: '2026-11-02'
-status: under-review
+status: accepted
 updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1789'
 ---
@@ -10,6 +10,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/1789'
 > **Status — under review (2026-11-03).** The shared binder slice (sections 1 and 2, with today's row equations)
 > is prepared for acceptance with RFC-0243, RFC-0253 and RFC-0254 in the stage "Row visibility and named records"
 > (2026-11-29).
+
+> **Status — accepted (2026-11-30).** Accepted as a cluster with RFC-0208, 0243, 0253 and 0254 for the v0.17.0 stage Row visibility and named records, after five adversarial review rounds (language owner, 2026-11-30)
 
 ## Summary
 
@@ -170,4 +172,9 @@ the declaration of the parameter to suggest the correct spelling.
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** Accepted (language owner, 2026-11-30), as the shared binder slice: `<..R>` binding and inference,
+bare `R` in row positions, `.{ R }`, field-wise and structural bounds (every row-bound form), row literals, today's
+row equations respelled (rule 8), one kind-error rule (rule 9), and borrowed row views of anonymous records only.
+Explicit row arguments are left to a rewrite of RFC-0192; new equation solving is a non-goal. The stage "Row
+visibility and named records" delivers it (metel-core#1789, #2167); Function types and Effect rows and markers use
+it. Accepted together with the rest of the cluster (RFC-0208, RFC-0243, RFC-0253, RFC-0254) for the v0.17.0 stage "Row visibility and named records", after five adversarial review rounds (metel-docs#776). Integration into `reference/spec/` and implementation are the stage's remaining work.

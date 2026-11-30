@@ -2,12 +2,14 @@
 id: rfc-0254
 title: "Universal Row Extraction and Retiring Record Parameters"
 date: '2026-11-25'
-status: under-review
+status: accepted
 updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2195'
 ---
 
 > **Status — under review (2026-11-25).** Scheduled for row visibility and named records design review
+
+> **Status — accepted (2026-11-30).** Accepted as a cluster with RFC-0208, 0243, 0253 and 0254 for the v0.17.0 stage Row visibility and named records, after five adversarial review rounds (language owner, 2026-11-30)
 
 ## Summary
 
@@ -493,4 +495,8 @@ Under the withdrawn rule, `g` would have type-checked by assuming `..T = .{}` an
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** Accepted (language owner, 2026-11-30). Every type has an extracted row (section 1), public-only and
+module-independent; an abstract type's row is symbolic, determined by its bounds (Cluster reconciliation); a bound on
+`T` reads and shares, never moves, assigns or `&var`-borrows (section 2); a value spread of a nominal source carries
+the fields reachable where it is written (section 1a); the `record` parameter kind is retired outright in favour of
+RFC-0208's binder, with the rewrite by use in section 3. Accepted together with the rest of the cluster (RFC-0208, RFC-0243, RFC-0253, RFC-0254) for the v0.17.0 stage "Row visibility and named records", after five adversarial review rounds (metel-docs#776). Integration into `reference/spec/` and implementation are the stage's remaining work.
