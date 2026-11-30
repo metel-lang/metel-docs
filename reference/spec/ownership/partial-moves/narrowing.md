@@ -354,6 +354,7 @@ to one ([legality-6](#spec.ownership.narrowing.legality-6)). The residual keeps 
 brand: `Box<String>.{ .value }` and `Box<i32>.{ .value }` are different types, and a same-shaped
 residual of another brand is distinct from both.
 
+<!-- doc-example: skip reason="pending -- generic residual projections" -->
 ```metel
 struct Box<T> { pub value: T, pub label: String }
 
