@@ -7,9 +7,9 @@ updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 ---
 
-> **Status — under review (2026-11-30).** Reopen terminal use of explicitly declared linear values, including author-designated operations and checked generic decomposition. The generic class and Discard rules remain settled.
+> **Status — under review (2026-11-30).** RFC-0260 owns the proposed restriction on terminal operations and the checked `Dismantle` aspect. RFC-0261 owns the accepted destructor-suppression rule (D13).
 
-> **Previously accepted baseline (2026-11-07).** Section 2.4 reopens who may end a declared linear nominal value.
+> **Previously accepted baseline (2026-11-07).** The rules below specify the linear ownership baseline.
 > Accepted (inert in v0.16.0, because every type is `Discard` there): the class keywords (`copy`, `linear` reserved),
 > `Linear` as a declared aspect, `Discard` as a compiler-computed capability written as a bound (`T: Discard`), bare `T`
 > as possibly linear, and the generic-class model, decision D7: generic types are **open by default** and the class of
@@ -19,7 +19,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 > section 6). The elimination rules are accepted in design and take effect with the `linear` release: a partial move
 > out of a nominal aggregate needs the aggregate known `Discard` (D11); destructuring patterns consume their scrutinee,
 > which removes narrowing through a pattern, while explicit field moves still narrow (D12, with the class-dependent
-> variant kept as a fallback if needed); a `Drop` type is dismantled only by an inherent method marked `dismantle self` (D13);
+> variant kept as a fallback if needed); destructor suppression (D13) is specified by RFC-0261;
 > a field whose type mentions no type parameter and is linear forces `linear` on a generic type, a syntactic rule backed by the checked public `Discard` condition (D10, D19); a closure that captures a linear value must be declared `linear`, and a function type that is not `linear`
 > is `Discard` (D14, RFC-0194). **Deferred (2026-11-07):** binding-level qualifiers (D15, RFC-0220), parked as a draft; the
 > wrapper-type and bracket patterns of the decision register give must-use for an affine type meanwhile. The reasoning and the alternatives are in the decision register
@@ -210,32 +210,11 @@ not depend on how the class was determined.
 - A fiat `linear record` (no linear field) is allowed: destructuring it is an explicit consumption, so it cannot be
   dropped, but with public fields it does not protect a protocol against outside code; a `linear struct` with private
   fields can.
-- **A type with a `Drop` impl is dismantled through `dismantle self`** (D13). This receiver form
-  takes ownership of `self` and permits a total destructuring of the receiver in an inherent method in
-  the type's defining module. Every field is bound or skipped. Skipped fields must be `Discard`, and
-  each bound field must be moved on or legally dropped. Total destructuring of the marked receiver
-  suppresses its outer destructor. Nested field destructors still run for fields that are dropped.
-  An intact receiver passed to an ordinary consuming function retains its usual destructor behavior.
-  The marker is illegal on borrowed receivers, aspect default and impl methods, and methods outside
-  the defining module. A type with a `Drop` impl cannot be destructured, partially moved, or used in a
-  record spread outside a dismantling method. This restriction also applies to a type with a conditional
-  `Drop` impl. An instance for which the impl does not apply has no outer destructor to suppress.
-  Callers use ordinary method syntax. For example, let `Logged<T>` have one field `value: T` and
-  implement `Drop` only when `T: Discard`. Its `into_inner` is available for either class of `T`.
-
-  ```metel
-  extend<T> Logged<T> {
-      pub fun into_inner(dismantle self) -> T {
-          let Logged { value } := self;
-          value
-      }
-  }
-  ```
 - This extends the existing enum rule (matching a variant and moving its payload consumes the enum wholly).
 **Structural types are the exception.** An anonymous record or a tuple has no declaration: its class is computed from
 its components (as `Copy` is for a tuple), so a field move narrows it and the leftover's class is recomputed, with the
 obligation travelling with the moved value. Destructuring any aggregate and rebuilding an anonymous record or tuple from
-the pieces is available as an escape hatch (except for a type with a `Drop` impl outside a dismantling method).
+the pieces is available as an escape hatch (subject to RFC-0261 for types with a `Drop` impl).
 
 **`Clone` is not contraction (decided 2026-11-05).** `Clone` is explicit creation of another value, not the
 implicit duplication that linearity forbids, so a linear type may have a **written** `Clone`: the author asserts that
@@ -332,7 +311,7 @@ reasoning that RFC-0213 section 3 keeps out of v0.16.0.
   no `T`, so its unconditional impl is legal), and a conditional `extend<T: Discard> Foo<T>: Drop` is the way to give a generic
   type a destructor without closing it to linear arguments. A conditional impl adds no bound to the type declaration.
   `Foo<Tx>` then exists, is linear and has no destructor. This is the same exclusion check as for `Copy` and `Drop` at
-  an instantiation (RFC-0213). A type with any `Drop` impl is dismantled only by a marked dismantling method, by total destructuring that suppresses the destructor (section 2).
+  an instantiation (RFC-0213). RFC-0261 specifies how a marked method takes apart a type with a `Drop` impl.
 - **Methods.** In a generic impl the bound attaches to the method (`where T: Discard`), so `Option<Tx>` exists and
   `unwrap_or` is available only when `T: Discard`.
 - **Conformance.** An impl method's requirements must be entailed by the impl's bounds, as for any aspect (an impl
@@ -523,88 +502,6 @@ transaction as well.
 The first release with linear types uses explicit handling for paths that must discharge an obligation. Scope-exit
 shorthand, such as a deferred consuming action or a propagation operator with a named cleanup, is a follow-up design.
 
-### 2.4 Design alternative under consideration: a checked `Dismantle` operation
-
-The proposed rule restricts terminal use of explicitly linear nominal values to author-designated
-operations, including inside the defining module. A public field can still be borrowed or read by
-copy. An owning pattern that ends the receiver requires designation even when all its fields are
-public and discardable. Section 2 describes the previously accepted baseline. The choice of
-designation, public exposure and caller-visible proof remains open.
-[Prior-art report and worked cases](../../architecture/reports/linear-terminal-operations-prior-art.md)
-
-**What a successful call proves.** On every normal return, including an early return carrying
-`Err` or `None`, the original receiver's outer ownership obligation has ended. A total owning
-pattern on that receiver supplies the evidence. Moving the receiver through a local preserves
-its identity. Delegation to an operation with the same checked guarantee can establish the
-postcondition. An implementation that enqueues the intact receiver and returns unit fails:
-the queue still owns it. Section 2.2's ordinary `Finish::finish(self)` permits that transfer.
-Only the designated operation gains dismantling authority. An unrelated method called
-`dismantle` follows the ordinary rules.
-
-**Canonical parts.** RFC-0082 supplies the associated type, projection and equality constraint.
-An author can expose a decomposition that preserves the obligations of the returned fields:
-
-```metel
-aspect Dismantle {
-    type Parts;
-    fun dismantle(self) -> Parts;
-}
-
-linear struct Parcel<T> { contents: T }
-
-extend<T> Parcel<T>: Dismantle {
-    type Parts := T;
-    fun dismantle(self) -> T {
-        let Parcel { contents } := self;
-        contents
-    }
-}
-
-pub fun open<T: Dismantle>(x: T) -> T::Parts { x.dismantle() }
-
-pub fun retire<T: Dismantle<Parts = ()>>(x: T) { x.dismantle(); }
-```
-
-Opening a `Parcel<Tx>` ends the parcel and returns a live transaction. The caller can move
-that transaction to a recovery queue. `retire(parcel)` fails because its parts are `Tx`.
-A third helper that calls `drop(x.dismantle())` needs `where T::Parts: Discard`. It accepts
-`Parcel<i64>` and rejects `Parcel<Tx>`. No bound on the contents is needed to *open* either
-parcel. Implicit drops still require `Discard`, with the public contract and private inference
-rules of section 2.2. A `Dismantle` bound licenses an explicit call and by itself cannot
-satisfy an implicit drop.
-
-**Who may open a declared linear type?** The recommended design keeps `Linear` and public `Dismantle` independent. An author can designate several terminal operations and expose a canonical decomposition when useful. Three alternatives give different answers for a transaction
-whose public operations are `commit` and `rollback`:
-
-1. **`Linear` requires `Dismantle`.** Every explicitly linear nominal type provides the operation,
-   and a caller with `T: Linear` may invoke it. For `Tx`, choosing a raw handle as `Parts`
-   lets any such caller obtain the handle. Choosing unit requires a public default action.
-   Returning a linear `PendingSettlement` can keep the choice of commit or rollback live, but
-   that state in turn owes a canonical operation if it is declared linear.
-2. **`Dismantle` requires `Linear`.** A parcel opts into public decomposition. A transaction
-   can omit the capability. To remove the receiver spelling for these transactions, this
-   alternative allows owning patterns anywhere in the defining module. A private
-   `take_id(tx: Tx) -> i64` can unpack `Tx` for both `commit` and `rollback`. Another function
-   in the same module can also unpack it directly. The module controls outside access, while
-   a unique internal opening point is an author convention.
-3. **Require one internal operation and make public conformance opt-in.** A parcel publishes
-   its checked operation through `Dismantle`. A transaction keeps its checked operation
-   private. Its `commit` and `rollback` methods can each call it to obtain the handle, then
-   apply the chosen database operation. If failure must return the original live transaction
-   for retry, that path must retain it through the fallible step. A public super-aspect would
-   give outside generic callers the same authority. This option therefore needs a distinct
-   language rule for the private operation and its public exposure.
-
-**Scope of the decision.** The proposed designated opening point applies to explicitly linear
-nominal declarations. An ordinary `Pair<T>` still computes its class from its fields.
-`swap<T>(p: Pair<T>)` can unpack and rebuild `Pair<Tx>` with both transactions live and no
-bound on `T`. An owning row conversion or spread of a declared linear nominal value would
-have to respect the chosen opening rule too (RFC-0215 and RFC-0255).
-
-**Boundary with destructor suppression.** The accepted receiver in resolution 9 concerns bypassing
-an outer destructor in a total owning pattern. Its specification belongs with `Drop`. This review
-concerns authority to end a linear receiver and the postcondition a generic caller can rely on.
-Forwarding an intact receiver can satisfy the existing receiver rule but cannot prove terminal use.
 
 ---
 
@@ -635,7 +532,7 @@ Forwarding an intact receiver can satisfy the existing receiver rule but cannot 
 7. **Binding-level strengthening** is deferred to RFC-0220.
 8. **Discharging a linear value on an early exit** (section 2.3). Code handles the consuming action explicitly
    on each affected exit path. Scope-exit shorthand is deferred.
-9. **Dismantling receiver** (section 2). An inherent method in the defining module uses `dismantle self`.
+9. *(Moved to RFC-0261.)* Destructor suppression for an inherent receiver.
 10. **Discard capability** (section 2.2). The spelling is `Discard`. Eligible private functions infer
     positive bounds and public functions state them. Support for `T: !Discard` is deferred.
 11. **Printing** (section 2.2). `print` and `println` take `&T` in the first linear release.
@@ -686,7 +583,7 @@ Forwarding an intact receiver can satisfy the existing receiver rule but cannot 
 
 ## Decision
 
-**Outcome:** Reopened for review on 2026-11-30 for terminal use of explicitly linear nominal values (§2.4). The earlier acceptance was on 2026-11-05. The language owner settled the generic-class and elimination rules
+**Outcome:** Under review after the split. The earlier acceptance was on 2026-11-05. The checked terminal-operation proposal is RFC-0260, which would amend section 2. The language owner settled the generic-class and elimination rules
 on 2026-11-07. The per-path exit rule and the remaining first-release surface decisions are in sections 2–2.3.
 
 **Release gate:** metel-core#1828 tracks integration and implementation of the linear design.

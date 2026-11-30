@@ -1121,9 +1121,12 @@ implementation).
   questions, none look acceptance-blocking on their face; UQ3 (no stated reference
   rule for `Linear`) is explicitly flagged as RFC-0089's to close, not this RFC's.
 - **RFC-0089** *(under review, reopened 2026-11-30; #953)* — Linear types, the ownership classes,
-  and generic `Discard` requirements. Section 2.4 reopens authority to end an explicitly linear
-  nominal value and the guarantee a generic caller can obtain. Sections 3 to 5 moved to RFC-0215.
-  [Terminal operations prior-art report](../architecture/reports/linear-terminal-operations-prior-art.md).
+  and generic `Discard` requirements. Sections 3 to 5 moved to RFC-0215.
+- **RFC-0260** *(draft)* — Terminal operations for explicitly linear nominal types and the
+  optional checked `Dismantle` aspect. Split from RFC-0089.
+  [Terminal operations prior art](../architecture/reports/linear-terminal-operations-prior-art.md).
+- **RFC-0261** *(accepted, carried forward from RFC-0089 D13)* — Explicit destructor suppression
+  through the marked inherent receiver.
 - **RFC-0091** *(under review 2026-09-03, opened 2026-07-09; **v0.21.1**, #954)* —
   Linear Records — per-field multiplicity via **Option C: automatic downgrade** — a
   mixed-multiplicity struct's binding type changes at the point of partial consumption

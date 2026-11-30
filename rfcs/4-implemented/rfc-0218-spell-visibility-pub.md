@@ -136,7 +136,7 @@ None blocking.
 4. ~~**Diagnostic for `public`.**~~ **Resolved 2026-11-07.** The reserved-word parse error (rule 2).
 5. The spelling of the dismantling-method marker of RFC-0089 (decision D13) moved to RFC-0089 and metel-core#1828 on
    2026-11-07: it is a different feature, effective with the `linear` release, and does not block this RFC. The constraint
-   it carries into this RFC is only that the marker must not collide with `pub`.
+   it carries into this RFC is only that the marker must not collide with `pub`. RFC-0261 now owns D13.
 
 ---
 

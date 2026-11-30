@@ -13,9 +13,9 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**258 RFCs total.** 40 draft, 66 under review, 9 accepted, 6 integrated (121 live), 101 implemented, 20 superseded, 16 refused (137 settled).
+**260 RFCs total.** 41 draft, 66 under review, 10 accepted, 6 integrated (123 live), 101 implemented, 20 superseded, 16 refused (137 settled).
 
-## Draft (40)
+## Draft (41)
 
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; date 2026-05-21)
 - **RFC-0005** — Warn on unreachable match arms (`0-draft` ; rfcs/0-draft/rfc-0005-warn-unreachable-patterns.md ; date 2026-05-21)
@@ -57,6 +57,7 @@ the curated thematic map.
 - **RFC-0257** — Whole-Row Construction Arguments (`0-draft` ; rfcs/0-draft/rfc-0257-whole-row-construction-arguments.md ; date 2026-11-27)
 - **RFC-0258** — Function Composition (`0-draft` ; rfcs/0-draft/rfc-0258-function-composition.md ; date 2026-11-27)
 - **RFC-0259** — Aspect-qualified calls (`0-draft` ; rfcs/0-draft/rfc-0259-aspect-qualified-calls.md ; date 2026-11-27)
+- **RFC-0260** — Terminal Operations for Linear Types (`0-draft` ; rfcs/0-draft/rfc-0260-terminal-operations-for-linear-types.md ; date 2026-11-30)
 
 ## Under Review (66)
 
@@ -127,7 +128,7 @@ the curated thematic map.
 - **RFC-0255** — Row Sections: Shared Extraction and Contextual Field Assembly (`1-under-review` ; rfcs/1-under-review/rfc-0255-row-sections-shared-extraction-and-contextual-field-assembly.md ; date 2026-11-27 ; updated 2026-11-30)
 - **RFC-0256** — Whole-Row Argument Expansion at Ordinary Calls (`1-under-review` ; rfcs/1-under-review/rfc-0256-whole-row-argument-expansion-at-ordinary-calls.md ; date 2026-11-27 ; updated 2026-11-30)
 
-## Accepted (9)
+## Accepted (10)
 
 - **RFC-0063** — Allocator Handles (`2-accepted` ; rfcs/2-accepted/rfc-0063-allocator-handles.md ; date 2026-06-24 ; updated 2026-07-10)
 - **RFC-0065** — Allocator and Lifetime Ergonomics (`2-accepted` ; rfcs/2-accepted/rfc-0065-allocator-ergonomics.md ; date 2026-06-27 ; updated 2026-07-20)
@@ -138,6 +139,7 @@ the curated thematic map.
 - **RFC-0119** — Record Conversions (`2-accepted` ; rfcs/2-accepted/rfc-0119-record-conversions.md ; date 2026-07-24 ; updated 2026-09-27)
 - **RFC-0141** — Aspect Objects: Explicit Allocator Placement (`2-accepted` ; rfcs/2-accepted/rfc-0141-aspect-objects-explicit-allocator-placement.md ; date 2026-08-25)
 - **RFC-0163** — Function-Type Use-Multiplicity Surface (`2-accepted` ; rfcs/2-accepted/rfc-0163-function-type-use-multiplicity-surface.md ; date 2026-09-02 ; updated 2026-09-03)
+- **RFC-0261** — Explicit Destructor Suppression (`2-accepted` ; rfcs/2-accepted/rfc-0261-explicit-destructor-suppression.md ; date 2026-11-30 ; updated 2026-11-30)
 
 ## Integrated (6)
 
