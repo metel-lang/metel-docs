@@ -354,7 +354,6 @@ to one ([legality-6](#spec.ownership.narrowing.legality-6)). The residual keeps 
 brand: `Box<String>.{ .value }` and `Box<i32>.{ .value }` are different types, and a same-shaped
 residual of another brand is distinct from both.
 
-<!-- doc-example: skip reason="pending -- generic residual projections" -->
 ```metel
 struct Box<T> { pub value: T, pub label: String }
 
@@ -368,12 +367,11 @@ fun show(v: &Value<String>) { }
 
 fun main() {
     let b := Box(value = "a".to_string(), label = "l".to_string());
-    show(&b.{ .value });      // OK: an exact residual of Box<String>
+    let v := b.{ .value };   // b.{ .value } : Box<String>.{ .value }
+    show(&v);                // OK: an exact residual of Box<String>
     // show(&b)               // rejected: a whole value is not narrowed implicitly
 }
 ```
-
-> **Pending** metel-core#2225 a residual of an instantiated generic type.
 
 Residuals unify exactly, brand first, then type arguments in order, then field sets, and a call
 never narrows an argument implicitly
@@ -396,7 +394,7 @@ resolved in its defining module, and field types are those of the declaration af
 its type arguments. The base accepts every kind of argument its declaration accepts, rows included,
 with the declaration's kind and bound checks.
 
-> **Pending** metel-core#2225 generic residual bases.
+<!-- rfc.py:last_reviewed 2d08c1a8af712dfb1b3b889a8057b6fc4d72ad34 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0253](../../../../rfcs/3-integrated/rfc-0253-generic-targets-in-residual-type-projections.md)_</span>
@@ -409,6 +407,6 @@ types unify only when all three are equal, the arguments compared positionally a
 A projection that names every field of the instantiated declaration, private fields included,
 normalizes to the instantiated nominal type.
 
-> **Pending** metel-core#2225 residual identity with type arguments.
+<!-- rfc.py:last_reviewed 2d08c1a8af712dfb1b3b889a8057b6fc4d72ad34 -->
 
 </details>
