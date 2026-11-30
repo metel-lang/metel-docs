@@ -14,9 +14,6 @@ a record type's tail (`.{ .x: f64, R }`), a struct's residual-projection tail
 
 > **Gap** GAP-TYPES-008
 
-> **Pending** metel-core#2167 the row binder; the implementation spells a row parameter `record R` and its row `..R`.
-
-<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 fun get_x<..R>(p: .{ .x: f64, R }) -> f64 { p.x }
 ```
@@ -57,7 +54,6 @@ return type and an inferred one agree. The labels it adds must be provably absen
 exactly as for a spread (`R: !{ .host }`). An anonymous tail inside a literal follows the
 positions in [legality-5](#spec.types.generics.open-rows.legality-5).
 
-<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 struct Req<..R> { pub data: .{ R } }
 
@@ -75,8 +71,6 @@ fun main() {
     assert(add_host(empty(), "a.com").build() == "GET a.com");
 }
 ```
-
-> **Pending** metel-core#2167 the row binder; the implementation spells a row parameter `record R` and its row `..R`.
 
 <!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 -->
 
@@ -227,8 +221,6 @@ A row literal's tail `R` (or anonymous `..`) extends that row with whatever fiel
 a remainder `Rest`, and simultaneously bounds `R` to carry at least that field (equivalent to
 `R: .{ .label: Type, .. }`).
 
-> **Pending** metel-core#2167 the respelled equation; the implementation writes `where R = .{ .label: Type, ..Rest }` over `record` parameters.
-
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
 <!-- rfc.py:origins:start -->
@@ -315,7 +307,6 @@ determined by its row/type.
 A row may also be the argument of a nominal type's own row parameter, written bare in the
 argument list. A bound on that row is checked at each use:
 
-<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 struct Builder<..R> { pub name: String, pub data: .{ R } }
 
@@ -331,7 +322,7 @@ fun main() {
 
 [An argument whose row lacks a required label is rejected with `T0012`](row-bounds.md#spec.types.generics.row-bounds.legality-10):
 
-<!-- doc-example: skip reason="pending -- the row binder; the T0012 is the point" -->
+<!-- doc-example: expect-fail reason="the argument's row has no `auth` field -- T0012 is the point" -->
 ```metel
 struct Builder<..R> { pub name: String, pub data: .{ R } }
 
@@ -356,7 +347,6 @@ only some of them (`.{ .x: f64, R }`); the extras bind to `R`](#spec.types.gener
 the **whole** record: the callee owns the extra fields and may move, return or drop them, so
 they need not be `Copy`:
 
-<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 fun get_x<..R>(p: .{ .x: i64, R }) -> i64 { p.x }
 
@@ -368,7 +358,6 @@ fun main() {
 
 Taking the record by reference does not move it, so the caller keeps every field:
 
-<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 fun get_x<..R>(p: &.{ .x: i64, R }) -> i64 { p.x }
 
@@ -383,7 +372,6 @@ Inside a generic body the extras are abstract, and the body owns them too, so it
 the parameter on by value with no bound. `where R: Copy` is only needed to *use* the row
 more than once:
 
-<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 fun consume<..R>(p: .{ .x: i64, R }) -> i64 { p.x }
 

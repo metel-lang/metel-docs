@@ -11,7 +11,6 @@ each introduced binding immutable. The mutable forms `var` and `let var` make
 every introduced field and remainder binding mutable. Other pattern forms
 continue to use `match`.
 
-<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 fun take_id<..R, ..Rest>(r: .{ .id: i64, R }) -> i64
 where R = ..{ .extra: i64, Rest }

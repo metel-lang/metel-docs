@@ -30,7 +30,6 @@ form of its own.
 a function signature or an `extend` target. A row that none of these positions mentions has no
 fields to constrain and is rejected.
 
-<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 aspect Mark { fun mark(&self) -> i64; }
 struct Packet<..R> { pub data: .{ R } }
@@ -50,8 +49,6 @@ fun main() {
 }
 ```
 
-> **Pending** metel-core#2167 the row binder; the implementation spells these over `record` parameters (`extend<record R> .{ ..R }`, `where ..R: A`).
-
 <details>
 <summary>Formal rules</summary>
 
@@ -62,8 +59,6 @@ fun main() {
 the same constraint to `T`'s extracted row. A field-wise constraint constrains field *contents*; it
 does not by itself constrain which labels the row has (that is a row bound, composed separately),
 and it does not constrain `T` itself.
-
-> **Pending** metel-core#2167 the row binder; the implementation spells these over `record` parameters (`extend<record R> .{ ..R }`, `where ..R: A`).
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
