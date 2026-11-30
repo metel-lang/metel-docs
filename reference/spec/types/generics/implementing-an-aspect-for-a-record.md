@@ -26,8 +26,6 @@ every structural target, and the aspect's default methods are inherited as for a
 field types a target writes must be spelled out: one that names an impl type parameter
 (`extend<T> .{ .w: T }: A`) [is rejected](#spec.types.generics.row-conditional-impls.legality-1), since no receiver's field type could equal it.
 
-> **Pending** metel-core#2138 the implementation matches a named record against row-based implementations.
-
 The second also needs overlap checking between row bounds — two shape-conditional
 implementations can be *incomparable* rather than one being more specific, so they must
 be disjoint, which is specified below. The third is most useful with a way to require an
@@ -106,9 +104,7 @@ partial move, wider again after the moved field is restored). A nominal value ne
 an implementation whose target names a brand (`extend<..R> Packet<R>: Aspect`) is an ordinary
 nominal implementation whose condition is on its row argument.
 
-> **Pending** metel-core#2138 the implementation matches a named record's row against row-based implementations.
-
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/4-implemented/rfc-0121-open-rows.md)_</span>
@@ -141,9 +137,7 @@ nominal value matches only brand-keyed implementations, and an anonymous record 
 struct converted to its anonymous row, `.{ ..s }`, is a new anonymous value and matches row-based
 implementations only as that value.
 
-> **Pending** metel-core#2138 the implementation lets a named record match both, preferring the brand-keyed impl.
-
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>

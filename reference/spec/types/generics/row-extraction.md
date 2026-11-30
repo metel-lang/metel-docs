@@ -45,7 +45,7 @@ symbolic row determined by the bounds ([legality-2](#spec.types.generics.row-ext
 "No fields are known" is not "the row is empty". A bound over an abstract row holds only when the
 bounds state it; it is never derived from emptiness:
 
-<!-- doc-example: skip reason="pending -- a non-record meeting a row bound; the errors are the point" -->
+<!-- doc-example: skip reason="fragment -- the errors are the point" -->
 ```metel
 struct Point { pub id: i32 }
 fun only_empty<T: .{}>(x: &T) -> i32 { 0 }
@@ -94,9 +94,7 @@ A field-wise bound over it holds only when stated; it is vacuously true only ove
 row or an exact empty bound. At an instantiation `T := U` the caller discharges each stated bound
 against `..U`; the generic body is checked once, against its declared bounds.
 
-> **Pending** metel-core#2138 a non-record meeting a stated bound (`h(&5)` against `T: .{}`); the implementation accepts only records for a row bound.
-
-<!-- rfc.py:last_reviewed 2d749434bc5d73b4e4b8bb267d919f43cbf120d1 -->
+<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 -->
 
 ##### Legality Rule {#spec.types.generics.row-extraction.legality-3}
 

@@ -397,9 +397,7 @@ A parameter taken through a reference (`&.{ .x: Type, R }`, `&var`) never moves 
 and forgets nothing. An anonymous-record parameter accepts no nominal argument; the caller
 converts one with an owned spread ([legality-7](#spec.types.generics.open-rows.legality-7)).
 
-> **Pending** metel-core#2138 the implementation converts a named record argument implicitly.
-
-<!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 -->
+<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/4-implemented/rfc-0121-open-rows.md), [rfc-0179](../../../../rfcs/4-implemented/rfc-0179-by-value-open-row-parameters-take-the-whole-record.md)_</span>

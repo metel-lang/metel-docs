@@ -817,9 +817,7 @@ of a struct that is not itself `pub` is not reported: `pub` puts the field in th
 which row bounds see in every module, the struct's own included
 ([Records](declarations/records.md#spec.declarations.records.legality-4)).
 
-> **Pending** metel-core#2138 dropping the warning on a `pub` field of a private struct.
-
-<!-- rfc.py:last_reviewed d95337b5b0b85493f9531237ea33245b5f0f8189 -->
+<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
