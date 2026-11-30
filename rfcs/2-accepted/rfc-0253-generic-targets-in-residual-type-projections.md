@@ -2,12 +2,14 @@
 id: rfc-0253
 title: "Generic Targets in Residual Type Projections"
 date: '2026-11-25'
-status: under-review
-updated: '2026-11-29'
+status: accepted
+updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2194'
 ---
 
 > **Status — under review (2026-11-25).** Scheduled for row visibility and named records design review
+
+> **Status — accepted (2026-11-30).** Accepted as a cluster with RFC-0208, 0243, 0253 and 0254 for the v0.17.0 stage Row visibility and named records, after five adversarial review rounds (language owner, 2026-11-30)
 
 ## Summary
 
@@ -246,4 +248,8 @@ sugar) is a surface decision separate from this capability. It moved to RFC-0109
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** Accepted (language owner, 2026-11-30). A residual projection may name an instantiated generic nominal
+type or an alias resolving to one; `Self` is the impl target with its arguments; residuals unify exactly, with no
+implicit narrowing at calls; visibility is checked on the written field list after expansion and before full-width
+normalization; open tails stay parameter-only and bind the representation remainder (opaque where hidden, RFC-0243).
+The generic named-view surface question moved to RFC-0109. Accepted together with the rest of the cluster (RFC-0208, RFC-0243, RFC-0253, RFC-0254) for the v0.17.0 stage "Row visibility and named records", after five adversarial review rounds (metel-docs#776). Integration into `reference/spec/` and implementation are the stage's remaining work.

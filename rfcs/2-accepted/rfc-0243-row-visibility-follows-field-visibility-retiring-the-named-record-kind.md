@@ -2,12 +2,14 @@
 id: rfc-0243
 title: "Row Visibility Follows Field Visibility: Retiring the Named Record Kind"
 date: '2026-11-19'
-status: under-review
+status: accepted
 updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2099'
 ---
 
 > **Status — under review (2026-11-19).** Given a design-settlement tracker (2026-11-19, #2099); unmilestoned
+
+> **Status — accepted (2026-11-30).** Accepted as a cluster with RFC-0208, 0243, 0253 and 0254 for the v0.17.0 stage Row visibility and named records, after five adversarial review rounds (language owner, 2026-11-30)
 
 ## Summary
 
@@ -663,4 +665,10 @@ RFC-0209's superseded header-entry mechanism contributes nothing further to this
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** Accepted (language owner, 2026-11-30). The accepted design is the "Settled design for acceptance"
+block in Design space; the options, examples and lean are its record. In short: each nominal type has an interface
+row (public fields) and a representation row (all fields, where visible); bounds see the interface and only read;
+residuals anchored on a named type see the representation, with opaque tails; a struct converts to its anonymous row
+only explicitly, by an owned spread, under the value-spread rule of RFC-0254 section 1a; the `record` declaration
+kind is retired, with the breaks listed in Migration; nominal row-based implementations, including RFC-0250 section
+0, are deferred. Accepted together with the rest of the cluster (RFC-0208, RFC-0243, RFC-0253, RFC-0254) for the v0.17.0 stage "Row visibility and named records", after five adversarial review rounds (metel-docs#776). Integration into `reference/spec/` and implementation are the stage's remaining work.
