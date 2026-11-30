@@ -137,7 +137,7 @@ RequestBuilder<..{ .auth: String, R }>
 and states how they compose, which simultaneously subsumes a row bound (`R = ..{ .token: Token, Rest }`
 already implies `R: .{ .token: Token, .. }`) and names the remainder:
 
-<!-- doc-example: skip reason="pending -- elided body; the row equation spelling" -->
+<!-- doc-example: skip reason="elided body -- illustrates the row equation, not runnable" -->
 ```metel
 extend<..R, ..Rest> Session<R>
 where R = ..{ .token: Token, Rest }
@@ -152,7 +152,6 @@ places an owned record's fields into a new record.
 
 Reading a field the equation promises is:
 
-<!-- doc-example: skip reason="pending -- the row equation spelling" -->
 ```metel
 fun split<..R, ..Rest>(p: .{ .token: i64, R }) -> i64
 where R = ..{ .extra: i64, Rest }
@@ -191,7 +190,7 @@ consumed and its brand forgotten, which is the one way to convert a nominal valu
 anonymous record ([legality-7](#spec.types.generics.open-rows.legality-7)). An owned spread that
 would leave fields behind is rejected.
 
-<!-- doc-example: skip reason="pending -- spreading a struct; the errors are the point" -->
+<!-- doc-example: skip reason="fragment -- the errors are the point" -->
 ```metel
 struct Ledger { pub entries: List<i64>, pub owner: String }
 pub struct Session { pub token: Token, pub id: i32, user: String }
@@ -208,8 +207,6 @@ let s3 := .{ ..&session, .id = 2 };   // copies the public `token` (Copy), repla
 Moving a spread across the module boundary changes its type: like `s.user`, a spread reaches a
 private field only inside the type's module, but where `s.user` fails to compile outside, a
 borrowed spread carries fewer fields.
-
-> **Pending** metel-core#2224 spreading a struct or residual; the implementation spreads only records.
 
 <details>
 <summary>Formal rules</summary>
@@ -547,9 +544,7 @@ is dropped from an owned one. A residual whose open tail is opaque
 first. An abstract type parameter is never spread by value
 ([Row bounds](row-bounds.md#spec.types.generics.row-bounds.legality-11)).
 
-> **Pending** metel-core#2224 spreading a struct or residual; the implementation spreads only records.
-
-<!-- rfc.py:last_reviewed c30da68486b5732b56b7a27dc94d30e209ad1741 -->
+<!-- rfc.py:last_reviewed 9436d92d3c2062018ce709b2dfcd5e8321986413 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
@@ -564,9 +559,7 @@ an error). An owned spread that would leave a field behind, a private field outs
 module, is rejected with `T0009`. An owned source must have no `Drop` impl (`T0012`): its destructor
 needs the whole value.
 
-> **Pending** metel-core#2224 spreading a struct or residual; the implementation spreads only records.
-
-<!-- rfc.py:last_reviewed c30da68486b5732b56b7a27dc94d30e209ad1741 -->
+<!-- rfc.py:last_reviewed 9436d92d3c2062018ce709b2dfcd5e8321986413 -->
 
 ##### Legality Rule {#spec.types.generics.open-rows.legality-8}
 

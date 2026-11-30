@@ -10,8 +10,6 @@ bounds and generic code match against, so it sees a type's **interface row**, it
 and computes the same row in every module, including the type's own
 ([legality-1](#spec.types.generics.row-extraction.legality-1)).
 
-> **Pending** metel-core#2224 the implementation extracts a row only from records and anonymous records.
-
 | Type | Extracted row |
 |---|---|
 | Struct | its public fields, after generic substitution |
@@ -25,7 +23,7 @@ An extracted row is a row, not a type: `..T` forgets the brand, while `T` keeps 
 bound uses it, `where ..T: Display` ("every field of `T`'s row is `Display`"), and it says nothing
 about `T` itself, which needs its own bound (`T: Display`).
 
-<!-- doc-example: skip reason="pending -- extraction from a plain type parameter" -->
+<!-- doc-example: skip reason="elided body -- illustrates extraction, not runnable" -->
 ```metel
 struct Account { pub id: i64, secret_key: [u8; 32] }
 
@@ -47,7 +45,7 @@ symbolic row determined by the bounds ([legality-2](#spec.types.generics.row-ext
 "No fields are known" is not "the row is empty". A bound over an abstract row holds only when the
 bounds state it; it is never derived from emptiness:
 
-<!-- doc-example: skip reason="pending -- symbolic rows; the errors are the point" -->
+<!-- doc-example: skip reason="pending -- a non-record meeting a row bound; the errors are the point" -->
 ```metel
 struct Point { pub id: i32 }
 fun only_empty<T: .{}>(x: &T) -> i32 { 0 }
@@ -77,9 +75,7 @@ enum, an array or slice, a function type, a `dyn` object and `Never`. It is the 
 module: a private field is never part of it, inside the declaring module or outside. Extraction
 evaluates nothing, moves nothing and grants no aspect.
 
-> **Pending** metel-core#2224 extraction is accepted only from records and anonymous records.
-
-<!-- rfc.py:last_reviewed 9a79703fbf6d03472740179097229540220001ab -->
+<!-- rfc.py:last_reviewed 62c5562f90f93126f0114c053e61c1f72eeb68eb -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
@@ -98,18 +94,16 @@ A field-wise bound over it holds only when stated; it is vacuously true only ove
 row or an exact empty bound. At an instantiation `T := U` the caller discharges each stated bound
 against `..U`; the generic body is checked once, against its declared bounds.
 
-> **Pending** metel-core#2224 symbolic rows for abstract types.
+> **Pending** metel-core#2138 a non-record meeting a stated bound (`h(&5)` against `T: .{}`); the implementation accepts only records for a row bound.
 
-<!-- rfc.py:last_reviewed cf6d42a6d23b389dd33ce59e522195bc321c75f7 -->
+<!-- rfc.py:last_reviewed 2d749434bc5d73b4e4b8bb267d919f43cbf120d1 -->
 
 ##### Legality Rule {#spec.types.generics.row-extraction.legality-3}
 
 A type parameter that occurs only under `..`, in an `extend` target or in every value-parameter
 type of a function, is an error that suggests a row binder, `<..R>`.
 
-> **Pending** metel-core#2224 the check for a type parameter used only under `..`.
-
-<!-- rfc.py:last_reviewed cf6d42a6d23b389dd33ce59e522195bc321c75f7 -->
+<!-- rfc.py:last_reviewed 2d749434bc5d73b4e4b8bb267d919f43cbf120d1 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>

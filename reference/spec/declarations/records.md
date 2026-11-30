@@ -21,7 +21,6 @@ What a named record provided follows from ordinary structs:
 | `Display`, `Clone`, `Copy` through `std::core`'s row impls | a handwritten `Display`; `derives Clone`; `copy struct` |
 | a row parameter, `record Builder<record R>` | a row binder, `struct Builder<..R>` ([Row binders](../types/generics/row-binders.md)) |
 
-<!-- doc-example: skip reason="pending -- a struct with public fields in place of a record" -->
 ```metel
 struct Handle {
     pub fd: i64,
