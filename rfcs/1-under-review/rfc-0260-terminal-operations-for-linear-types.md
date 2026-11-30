@@ -2,8 +2,12 @@
 id: rfc-0260
 title: "Terminal Operations for Linear Types"
 date: '2026-11-30'
-status: draft
+status: under-review
+updated: '2026-11-30'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2241'
 ---
+
+> **Status — under review (2026-11-30).** Review author-designated terminal operations and the checked Dismantle capability.
 
 ## Summary
 

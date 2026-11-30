@@ -7,7 +7,7 @@ updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 ---
 
-> **Status — under review (2026-11-30).** RFC-0260 owns the proposed restriction on terminal operations and the checked `Dismantle` aspect. RFC-0261 owns the accepted destructor-suppression rule (D13).
+> **Status — under review (2026-11-30).** RFC-0260 owns the proposed restriction on terminal operations and the checked `Dismantle` aspect. RFC-0261 owns review of the destructor-suppression rule (D13).
 
 > **Previously accepted baseline (2026-11-07).** The rules below specify the linear ownership baseline.
 > Accepted (inert in v0.16.0, because every type is `Discard` there): the class keywords (`copy`, `linear` reserved),

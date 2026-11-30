@@ -2,11 +2,12 @@
 id: rfc-0261
 title: "Explicit Destructor Suppression"
 date: '2026-11-30'
-status: accepted
+status: under-review
 updated: '2026-11-30'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2242'
 ---
 
-> **Status — accepted (2026-11-30).** Carry forward the accepted destructor suppression rule D13 from RFC-0089.
+> **Status — under review (2026-11-30).** Reopen D13 for review as a standalone destructor-suppression RFC.
 
 ## Summary
 
@@ -52,4 +53,4 @@ receiver remains subject to ordinary dispatch.
 
 ## Decision
 
-**Outcome:** Carries forward D13, accepted in RFC-0089 on 2026-11-07.
+**Outcome:** Pending standalone review. Section 1 carries forward D13 as previously accepted in RFC-0089 on 2026-11-07.
