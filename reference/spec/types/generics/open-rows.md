@@ -549,6 +549,8 @@ first. An abstract type parameter is never spread by value
 
 > **Pending** metel-core#2224 spreading a struct or residual; the implementation spreads only records.
 
+<!-- rfc.py:last_reviewed c30da68486b5732b56b7a27dc94d30e209ad1741 -->
+
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
@@ -563,6 +565,8 @@ module, is rejected with `T0009`. An owned source must have no `Drop` impl (`T00
 needs the whole value.
 
 > **Pending** metel-core#2224 spreading a struct or residual; the implementation spreads only records.
+
+<!-- rfc.py:last_reviewed c30da68486b5732b56b7a27dc94d30e209ad1741 -->
 
 ##### Legality Rule {#spec.types.generics.open-rows.legality-8}
 
