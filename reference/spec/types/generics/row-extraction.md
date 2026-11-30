@@ -100,12 +100,16 @@ against `..U`; the generic body is checked once, against its declared bounds.
 
 > **Pending** metel-core#2224 symbolic rows for abstract types.
 
+<!-- rfc.py:last_reviewed cf6d42a6d23b389dd33ce59e522195bc321c75f7 -->
+
 ##### Legality Rule {#spec.types.generics.row-extraction.legality-3}
 
 A type parameter that occurs only under `..`, in an `extend` target or in every value-parameter
 type of a function, is an error that suggests a row binder, `<..R>`.
 
 > **Pending** metel-core#2224 the check for a type parameter used only under `..`.
+
+<!-- rfc.py:last_reviewed cf6d42a6d23b389dd33ce59e522195bc321c75f7 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
