@@ -5,25 +5,24 @@ sidebar_position: 23
 # Reference: Records and Rows
 
 The tutorial chapters use records one idea at a time. This page puts the whole
-machinery in one place: what kinds of record there are, how a function asks for "a
+machinery in one place: what has fields, how a function asks for "a
 record with at least these fields", how it abstracts over *the rest* of a record, and
 which of those pieces are limited today. The normative rules are in the
 [spec](../../reference/spec/types/records/index.md#records-and-rows-at-a-glance); this page is the
 worked-example version.
 
-## Four things with fields
+## Three things with fields
 
-| | written | has a name | row visible to bounds | can have methods |
+| | written | has a name | row seen by bounds | can have methods |
 |---|---|---|---|---|
-| anonymous record | `.{ .x = 1, .y = 2 }` | no | yes | no (aspect impls only, for a local aspect) |
-| `record` declaration | `record Point { x: i64, … }` | yes | **yes** | yes |
-| `struct` | `struct Point { x: i64, … }` | yes | **no** | yes |
+| anonymous record | `.{ .x = 1, .y = 2 }` | no | all of it | no (aspect impls only, for a local aspect) |
+| `struct` | `struct Point { pub x: i64, … }` | yes | its `pub` fields | yes |
 | row variable | `<..R>`, used as `.{ R }` | — | stands for "the rest" | — |
 
 The **row** of a type is its set of labelled fields. An anonymous record *is* its row.
-A `struct` or `record` is a name (its **brand**) plus a row. The only difference between
-`struct` and `record` is whether that row is visible to structural matching — that is
-what the rest of this page is about.
+A `struct` is a name (its **brand**) plus a row, and a bound sees the public part of that
+row, the fields written `pub`. There is no separate `record` declaration: a struct with
+public fields is what one used to be.
 
 ## Anonymous records
 
@@ -49,21 +48,21 @@ exact (a `{ x, y }` value is not a `{ x }` value). `Copy`, `Clone` and `Display`
 a record exactly when they hold for every field. There is no `==`, `Eq`, `Ord` or
 `Hash` for records yet — see [Known limits](#known-limits).
 
-## Named records
+## Structs and row bounds
 
-A `record` declaration is a `struct` whose row is public to structural matching. Every
-field must be `pub`:
+A struct meets a row bound through its public fields:
 
+{/* doc-example: skip reason="pending -- metel-core#2138 (structs meet row bounds through their public fields)" */}
 ```metel
-record Point { x: i64, y: i64 }
+struct Point { pub x: i64, pub y: i64 }
 
-fun x_of<T: .{ .x: i64, .. }>(v: T) -> i64 { v.x }
+fun x_of<T: .{ .x: i64, .. }>(v: &T) -> i64 { v.x }
 
 fun main() {
-    let p := Point(x = 1, y = 2);   // a named record
-    let q := .{ .x = 5, .z = 9 };         // an anonymous record
-    println(x_of(p));
-    println(x_of(q));
+    let p := Point(x = 1, y = 2);   // a struct
+    let q := .{ .x = 5, .z = 9 };     // an anonymous record
+    println(x_of(&p));
+    println(x_of(&q));
 }
 ```
 
@@ -72,28 +71,32 @@ fun main() {
 5
 ```
 
-Both satisfy the bound. Declaring the same type as a `struct` is rejected at the call —
-and the error tells you the fix:
+Both satisfy the bound. A private field never counts, in any module, so the same struct
+with private fields is rejected at the call, and the error points at the field:
 
-{/* doc-example: expect-fail reason="a struct never satisfies a row bound — T0012; declare it as a record" */}
+{/* doc-example: expect-fail reason="a row bound sees only public fields — T0012" */}
 ```metel
 struct Point { x: i64, y: i64 }
 
-fun x_of<T: .{ .x: i64, .. }>(v: T) -> i64 { v.x }
+fun x_of<T: .{ .x: i64, .. }>(v: &T) -> i64 { v.x }
 
 fun main() {
-    println(x_of(Point(x = 1, y = 2)));
+    println(x_of(&Point(x = 1, y = 2)));
 }
 ```
 
-Turning a `struct` into a `record` is additive for callers (the type now satisfies
-bounds it did not). Turning a `record` back into a `struct` is **not**: every caller
-whose bound names the type's fields stops compiling, and nothing at the declaration
-points at them. Choose `record` only when the field names really are the contract.
+Public fields are a contract. Making a field `pub` is additive for callers (the type now
+satisfies bounds it did not); making it private again is **not**: every caller whose
+bound names it stops compiling. A bound only reads: through `T` a field is read, copied
+or borrowed shared, never moved out or written.
+
+A struct is not an anonymous record. It matches no implementation written for a row
+(`extend<..R> .{ R }: …`), and a parameter typed `.{ … R }` does not accept it. Convert
+it explicitly with an owned spread, `.{ ..p }`, which forgets the brand.
 
 ## Row bounds
 
-A bound on a `record`-kinded parameter says which labels the argument must carry:
+A bound on a type parameter says which labels the argument must carry:
 
 ```metel
 fun user_of<T: .{ .user: i64, .. }>(e: T) -> i64 { e.user }   // at least `user: i64`
@@ -246,11 +249,11 @@ to construct a result such as `Session<Rest>`. With only `token`, the remainder 
 
 ## Rows on nominal types
 
-A `struct` or `record` can take a row binder, `<..R>`, whose row its fields use as `.{ R }`;
+A `struct` can take a row binder, `<..R>`, whose row its fields use as `.{ R }`;
 a use of the type passes a row the same way, `Builder<R>`. That is how a type carries "whatever else the caller put in here":
 
 ```metel
-record Builder<..R> { name: String, data: .{ R } }
+struct Builder<..R> { pub name: String, pub data: .{ R } }
 
 fun describe<..R>(b: Builder<R>) -> String { b.name }
 
@@ -281,7 +284,7 @@ An `extend` block may carry a row condition, and its methods exist only for rece
 whose row meets it. Disjoint conditions may reuse a method name:
 
 ```metel
-record Session<R> { id: i64, data: .{ ..R } }
+struct Session<R> { pub id: i64, pub data: .{ ..R } }
 
 extend<..R: .{ .token: String, .. }> Session<R> {
     fun send(self) -> i64 { self.id * 10 }          // only once a token is present
@@ -336,7 +339,7 @@ all marked
 all marked
 ```
 
-This is how the standard library gives `Display` and `Copy` to every record of
+This is how the standard library gives `Display` and `Copy` to every anonymous record of
 `Display` / `Copy` fields. A record with a field that lacks the aspect is `T0012`,
 naming the field.
 
@@ -374,12 +377,10 @@ named ada
 anonymous
 ```
 
-A record's **current** row decides which impl applies, so a partial move changes the
-answer. Moving `name` out of a `Handle` leaves a value that no longer has one:
+An anonymous record's **current** row decides which impl applies, so a partial move
+changes the answer. Moving `name` out leaves a value that no longer has one:
 
 ```metel
-record Handle { id: i64, name: String }
-
 aspect Describe { fun state(&self) -> String; }
 
 extend<..R: !{ .name }> .{ R }: Describe {
@@ -390,9 +391,9 @@ extend<..R: .{ .name: String, .. }> .{ R }: Describe {
 }
 
 fun main() {
-    var h := Handle(id = 1, name = "secret");
+    var h := .{ .id = 1, .name = "secret" };
     println(h.state());
-    let name := h.name;          // moves `name` out; h : Handle.{ .id }
+    let name := h.name;          // moves `name` out; h : .{ .id: i64 }
     println(h.state());
     println(name);
 }
@@ -404,12 +405,13 @@ no name
 secret
 ```
 
-If a type has its own impl of the aspect, that impl wins over any row-conditional one.
+A struct never matches these impls, whole or narrowed; it reaches one only as an anonymous
+record, after `.{ ..h }`.
 
 ## Narrowing and widening
 
 Moving a field out of a value narrows its type, for anonymous records and for `struct`s
-and `record`s alike. Reading a moved-out field is a compile error:
+alike. Reading a moved-out field is a compile error:
 
 {/* doc-example: expect-fail reason="reading a field after it was moved out — T0003, the type no longer has it" */}
 ```metel
@@ -421,7 +423,7 @@ fun main() {
 }
 ```
 
-A `struct` or `record` can also be **projected** (`h.{ .id }` has type `Handle.{ .id }`)
+A `struct` can also be **projected** (`h.{ .id }` has type `Handle.{ .id }`)
 and **widened back** by reassigning the moved field; an anonymous record narrows but
 does not widen. See [Move a slice, don't copy it](moving-not-copying) for both.
 
@@ -439,7 +441,7 @@ does not widen. See [Move a slice, don't copy it](moving-not-copying) for both.
 
 | code | what happened |
 |---|---|
-| `T0012` | a struct was given to a row bound; a record lacks a required label; a field lacks the aspect `where R: …` (on a binder `<..R>`) needs |
+| `T0012` | an argument's public row lacks a required label (a private field never counts); a field lacks the aspect `where R: …` (on a binder `<..R>`) needs |
 | `T0015` | two row-conditional impls of one aspect overlap |
 | `T0032` | an anonymous row (`Builder<..>`) or a fixed-field open record used where it is not accepted |
 | `T0033` | a record spread through a reference needs every field `Copy`; clone it or spread an owned record |

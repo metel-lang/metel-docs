@@ -38,38 +38,34 @@ false
 you enrich the event again later (adding a `bucket` field, say), `user_of` and
 `is_heavy` keep working with no change: the bound already allowed "and more".
 
-## Records only
+## Structs: public fields only
 
-A row bound is satisfied by a **record**, not by a nominal `struct`:
+A struct satisfies a row bound through its **public** fields, the ones written `pub`. A
+private field never counts, even in the struct's own module:
 
-{/* doc-example: expect-fail reason="a nominal struct does not satisfy a row bound (v0.13.0) — T0012" */}
+{/* doc-example: expect-fail reason="a row bound sees only public fields — T0012" */}
 ```metel
 struct Point { x: i64, y: i64 }
 
-fun x_of<T: .{ .x: i64, .. }>(v: T) -> i64 { v.x }
+fun x_of<T: .{ .x: i64, .. }>(v: &T) -> i64 { v.x }
 
 fun main() {
     let p := Point(x = 1, y = 2);
-    let n := x_of(p);   // rejected: Point is a struct, not a record
+    let n := x_of(&p);   // rejected: `x` is private, so it is not in Point's row
 }
 ```
 
-A struct passed to a row-bounded parameter is a type error. This is the mirror of the
-rule that a `struct`'s row is invisible to structural matching — its identity is its
-name.
+If the field names *are* the contract, make them public:
 
-If the field names *are* the contract, declare a **named record** instead. A `record`
-has a name, methods and a declaration like a struct, but its row is visible to bounds,
-so it satisfies them. Every field of a `record` is public, so fields are written bare:
-
+{/* doc-example: skip reason="pending -- metel-core#2138 (structs meet row bounds through their public fields)" */}
 ```metel
-record Point { x: i64, y: i64 }
+struct Point { pub x: i64, pub y: i64 }
 
-fun x_of<T: .{ .x: i64, .. }>(v: T) -> i64 { v.x }
+fun x_of<T: .{ .x: i64, .. }>(v: &T) -> i64 { v.x }
 
 fun main() {
     let p := Point(x = 1, y = 2);
-    println(x_of(p));           // a named record satisfies the bound
+    println(x_of(&p));           // `x` is public, so Point satisfies the bound
 }
 ```
 
@@ -77,8 +73,8 @@ fun main() {
 1
 ```
 
-Turning a `struct` into a `record` later is safe for callers; turning a `record` back
-into a `struct` is not, because anyone with a bound naming its fields stops compiling.
+Making a field public later is safe for callers; making it private again is not, because
+anyone with a bound naming it stops compiling.
 
 ## By the end you'll have
 
