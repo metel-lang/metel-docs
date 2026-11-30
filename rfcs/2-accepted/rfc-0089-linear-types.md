@@ -3,7 +3,7 @@ id: rfc-0089
 title: "Linear Types"
 date: '2026-07-09'
 status: accepted
-updated: '2026-11-27'
+updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 ---
 
@@ -523,6 +523,90 @@ transaction as well.
 
 The first release with linear types uses explicit handling for paths that must discharge an obligation. Scope-exit
 shorthand, such as a deferred consuming action or a propagation operator with a named cleanup, is a follow-up design.
+
+### 2.4 Design alternative under consideration: a checked `Dismantle` operation
+
+Section 2 and resolution 9 specify the accepted receiver rule. This alternative asks whether a
+designated aspect method taking ordinary `self` could replace that receiver and publish a stronger
+guarantee to generic callers. The choice of authority and public exposure is open.
+
+**What a successful call proves.** On every normal return, including an early return carrying
+`Err` or `None`, the original receiver's outer ownership obligation has ended. A total owning
+pattern on that receiver supplies the evidence. Moving the receiver through a local preserves
+its identity. Delegation to an operation with the same checked guarantee can establish the
+postcondition. An implementation that enqueues the intact receiver and returns unit fails:
+the queue still owns it. Section 2.2's ordinary `Finish::finish(self)` permits that transfer.
+Only the designated operation gains dismantling authority. An unrelated method called
+`dismantle` follows the ordinary rules.
+
+**Canonical parts.** RFC-0082 supplies the associated type, projection and equality constraint.
+An author can expose a decomposition that preserves the obligations of the returned fields:
+
+```metel
+aspect Dismantle {
+    type Parts;
+    fun dismantle(self) -> Parts;
+}
+
+linear struct Parcel<T> { contents: T }
+
+extend<T> Parcel<T>: Dismantle {
+    type Parts := T;
+    fun dismantle(self) -> T {
+        let Parcel { contents } := self;
+        contents
+    }
+}
+
+pub fun open<T: Dismantle>(x: T) -> T::Parts { x.dismantle() }
+
+pub fun retire<T: Dismantle<Parts = ()>>(x: T) { x.dismantle(); }
+```
+
+Opening a `Parcel<Tx>` ends the parcel and returns a live transaction. The caller can move
+that transaction to a recovery queue. `retire(parcel)` fails because its parts are `Tx`.
+A third helper that calls `drop(x.dismantle())` needs `where T::Parts: Discard`. It accepts
+`Parcel<i64>` and rejects `Parcel<Tx>`. No bound on the contents is needed to *open* either
+parcel. Implicit drops still require `Discard`, with the public contract and private inference
+rules of section 2.2. A `Dismantle` bound licenses an explicit call and by itself cannot
+satisfy an implicit drop.
+
+**Who may open a declared linear type?** Three designs give different answers for a transaction
+whose public operations are `commit` and `rollback`:
+
+1. **`Linear` requires `Dismantle`.** Every explicitly linear nominal type provides the operation,
+   and a caller with `T: Linear` may invoke it. For `Tx`, choosing a raw handle as `Parts`
+   lets any such caller obtain the handle. Choosing unit requires a public default action.
+   Returning a linear `PendingSettlement` can keep the choice of commit or rollback live, but
+   that state in turn owes a canonical operation if it is declared linear.
+2. **`Dismantle` requires `Linear`.** A parcel opts into public decomposition. A transaction
+   can omit the capability. To remove the receiver spelling for these transactions, this
+   alternative allows owning patterns anywhere in the defining module. A private
+   `take_id(tx: Tx) -> i64` can unpack `Tx` for both `commit` and `rollback`. Another function
+   in the same module can also unpack it directly. The module controls outside access, while
+   a unique internal opening point is an author convention.
+3. **Require one internal operation and make public conformance opt-in.** A parcel publishes
+   its checked operation through `Dismantle`. A transaction keeps its checked operation
+   private. Its `commit` and `rollback` methods can each call it to obtain the handle, then
+   apply the chosen database operation. If failure must return the original live transaction
+   for retry, that path must retain it through the fallible step. A public super-aspect would
+   give outside generic callers the same authority. This option therefore needs a distinct
+   language rule for the private operation and its public exposure.
+
+**Scope of the decision.** The proposed designated opening point applies to explicitly linear
+nominal declarations. An ordinary `Pair<T>` still computes its class from its fields.
+`swap<T>(p: Pair<T>)` can unpack and rebuild `Pair<Tx>` with both transactions live and no
+bound on `T`. An owning row conversion or spread of a declared linear nominal value would
+have to respect the chosen opening rule too (RFC-0215 and RFC-0255).
+
+**Can the receiver spelling be retired entirely?** Section 2's `Logged<T>::into_inner`
+uses `dismantle self` for a separate reason: a total owning pattern can suppress the
+wrapper's conditional outer destructor and return its field. One choice keeps this receiver
+for `Drop`. Another permits affine types to implement `Dismantle` and grants the designated
+operation the same suppression on total destructuring, preserving nested field cleanup.
+The latter excludes the second alternative's `Dismantle requires Linear` relationship.
+It would also require accounting for existing inherent dismantling methods that forward the
+intact receiver, which the accepted rule allows and the proposed postcondition rejects.
 
 ---
 
