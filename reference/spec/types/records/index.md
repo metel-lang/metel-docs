@@ -40,7 +40,6 @@ non-`Copy` field would be forgotten ([Open rows](../generics/open-rows.md)).
 
 The example below uses each piece once:
 
-<!-- doc-example: skip reason="pending -- a row bound on a plain type parameter" -->
 ```metel
 struct Session<..R> { pub id: i64, pub data: .{ R } }
 

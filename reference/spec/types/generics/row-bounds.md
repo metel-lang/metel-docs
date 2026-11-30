@@ -10,7 +10,6 @@ A bound written as a row accepts any type whose row carries at least the listed 
 row a bound sees is the type's *interface row*, its public fields, the same in every module
 ([Row extraction](row-extraction.md#spec.types.generics.row-extraction.legality-1)):
 
-<!-- doc-example: skip reason="pending -- a row bound on a plain type parameter is still rejected without `record`" -->
 ```metel
 fun squared_magnitude<T: .{ .x: f64, .y: f64, .. }>(p: &T) -> f64 {
     p.x * p.x + p.y * p.y
@@ -84,7 +83,7 @@ never moved out, assigned, or borrowed `&var`
 (a reference's row is its referent's), a type with a `Drop` impl, or a type with private
 linear fields, and the body is checked once for all of them.
 
-<!-- doc-example: skip reason="pending -- illustrates the read-only rule on plain type parameters" -->
+<!-- doc-example: skip reason="fragment -- the errors are the point" -->
 ```metel
 fun peek<T: .{ .name: String, .. }>(v: &T) -> &String { &v.name }   // OK: shared borrow
 fun take<T: .{ .name: String, .. }>(v: T) -> String { v.name }      // error: moves out of `T`
@@ -158,8 +157,6 @@ constraint, and the two are equivalent. The `record` marker on a type parameter 
 writing `<record T>` or `where record T: …` is an error that suggests `<..R>` with `.{ R }`
 for a parameter used as a row, or `<T>` with a bound where the argument's own type is kept.
 `.{ .. }` alone is not a bound.
-
-> **Pending** metel-core#2224 the implementation still accepts `<record T>` and `where record T: …`.
 
 <!-- rfc.py:last_reviewed 7aae970193f94e38bc185aef533ec5db127b3c47 -->
 
@@ -281,8 +278,6 @@ must end in `..`, even under a closed bound, since an exact public row says noth
 private fields; it binds by copy or shared borrow; and it neither consumes nor discards the
 value. Naming a field the bound doesn't list is rejected regardless of `..`.
 
-> **Pending** metel-core#2224 the implementation accepts a closed-bound pattern without `..` and discards the rest.
-
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
 <!-- rfc.py:fixtures:start -->
@@ -374,9 +369,7 @@ fields, and the body is checked once for all of them. Code that owns or writes f
 anonymous record through a row binder ([Row binders](row-binders.md)). `Self` in a structural
 `extend` is that impl's own target, and is not affected.
 
-> **Pending** metel-core#2224 the implementation allows writes, `&var` borrows and moves through a bounded `T`.
-
-<!-- rfc.py:last_reviewed cf6d42a6d23b389dd33ce59e522195bc321c75f7 -->
+<!-- rfc.py:last_reviewed 2d749434bc5d73b4e4b8bb267d919f43cbf120d1 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>

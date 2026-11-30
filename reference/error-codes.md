@@ -23,7 +23,7 @@ Removed spellings get targeted messages: the `row` and `record` generic-paramete
 a row binder, `<..R>`; the `all` and unreleased `each` field-wise bound spellings ask for
 `where R: A`; a `record` declaration asks for a struct with public fields.
 
-> **Pending** metel-core#2224 the targeted messages for the retired `record` forms.
+> **Pending** metel-core#2138 the targeted message for a `record` declaration.
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
