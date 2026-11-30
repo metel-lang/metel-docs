@@ -5,6 +5,7 @@
     ]
   },
   "spec": [
+    "spec.types.generics.open-rows.legality-8",
     "spec.types.generics.row-binders.legality-4",
     "spec.types.generics.row-binders.legality-6"
   ]
