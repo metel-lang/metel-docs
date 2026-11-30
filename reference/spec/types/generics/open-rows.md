@@ -549,6 +549,10 @@ first. An abstract type parameter is never spread by value
 
 > **Pending** metel-core#2224 spreading a struct or residual; the implementation spreads only records.
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
+<!-- rfc.py:origins:end -->
+
 ##### Legality Rule {#spec.types.generics.open-rows.legality-7}
 
 An owned value spread moves the fields it reaches. When it reaches every field nothing remains:

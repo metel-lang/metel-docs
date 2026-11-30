@@ -378,4 +378,8 @@ anonymous record through a row binder ([Row binders](row-binders.md)). `Self` in
 
 <!-- rfc.py:last_reviewed cf6d42a6d23b389dd33ce59e522195bc321c75f7 -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
+<!-- rfc.py:origins:end -->
+
 </details>
