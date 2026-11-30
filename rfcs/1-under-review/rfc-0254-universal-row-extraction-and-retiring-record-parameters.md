@@ -74,25 +74,6 @@ accepts `&i32` and rejects `&Point`. A bound preserves the actual type
 argument, its reference layers, and its access restrictions. Value-level spread
 through those layers follows section 1a for v0.17.0, and RFC-0255 beyond it.
 
-## 1a. Value spread from a nominal source (v0.17.0 slice)
-
-**Language owner, 2026-11-29.** Struct values cannot be spread today (`.{ ..w, .v = 2 }` is `T0012`); only
-records can. Retiring the `record` kind would therefore lose record update for migrated types. This section and
-RFC-0243 point 3a admit nominal sources in a record literal's spread (`spec.types.generics.open-rows.legality-4`),
-with no new syntax. They are the slice of RFC-0255 this release needs; the rest of RFC-0255 builds on them.
-
-| Spread source | Result | Row |
-|---|---|---|
-| A source whose type is a reference to a struct or residual, `.{ ..&s, .x = v }` or `.{ ..r, .x = v }` with `r: &S` (any depth) | The carried **public** fields are copied, and each must be Copy (`T0033` otherwise); replaced fields are not read; `s` is untouched | Interface: module-independent, so the same inside the declaring module |
-| A source whose type is a struct or residual, `.{ ..s, .x = v }` | `s` is converted to its anonymous row and consumed (RFC-0243 point 3a): every field visible at the site, no `Drop`; replaced fields are dropped, and must be `Discard` unless the struct is known `Discard`. This explicit form also converts a struct with private fields, inside its module | Representation: legal only where every field is visible |
-
-For a residual, "every field" means its present fields, and its brand must have no `Drop` impl. A borrowed spread
-never includes a private field, even inside the declaring module; code there that wants every field uses the owned
-form or names the fields. Not in this slice, and left to RFC-0255: spreading from an abstract `T` (generic code
-spreads a row binder's `.{ R }` value instead), `..{ … }` literal sections, sections as constructor or call
-arguments, arbitrary expression operands beyond today's grammar, and owned extraction that leaves private state
-behind (its case B).
-
 **A named risk, not an omission: function types and RFC-0232.** RFC-0232 (same release, "Function types" stage)
 represents a function's call signature as `dyn Callable<ROW, R>` — a row already sits inside a function type's own
 representation. If `..F` extracted *that* row, it would conflate "this function's call signature" with "this
@@ -139,6 +120,38 @@ private state or interchangeability with `.{}`. `T: .{ .. }` imposes no field re
 and is redundant if extraction is universal. `T: .{ .id: i32, .. }` requires an accessible
 public `id` and permits other public fields; the exact form without `..` permits no
 other public fields. Matching a bound preserves `T` and does not convert its value.
+
+## 1a. Value spread from a nominal source (v0.17.0 slice)
+
+**Language owner, 2026-11-29; unified 2026-11-30.** Struct values cannot be spread today (`.{ ..w, .v = 2 }` is
+`T0012`); only records can. Retiring the `record` kind would therefore lose record update for migrated types. This
+section admits nominal sources in a record literal's spread (`spec.types.generics.open-rows.legality-4`), with no
+new syntax, by one rule shared with RFC-0255 (its section 5, rule 3):
+
+> **A value spread is shorthand for field accesses written where the spread is.** It carries every field that
+> ordinary field access can reach there: all fields inside the type's own module, its public fields elsewhere
+> (for a residual, its present fields of those). Owned, the reached fields move and any fields not reached remain
+> in the source as a residual. Borrowed, the reached fields are copied and the source is untouched.
+
+| Source | Inside the type's module (every field reached) | Elsewhere (public fields reached) |
+|---|---|---|
+| Owned, `.{ ..s, .x = v }` (the source's type is a struct or residual) | Every field moves; nothing remains, so `s` is consumed and its brand forgotten: the explicit conversion of RFC-0243 point 3a | Ships when every field is `pub`, the same whole conversion. With a private field, the private part would remain in `s` as a residual: RFC-0255's case B, rejected in v0.17.0 |
+| Borrowed, `.{ ..&s, .x = v }` or `.{ ..r, .x = v }` with `r: &S` (any depth) | Every field is copied, private ones included, and each must be Copy (`T0033` otherwise) | Public fields are copied, each Copy |
+
+In both columns replaced fields are not read from a borrowed source, and are dropped from an owned one, where they
+must be `Discard` unless the struct is known `Discard`. An owned source must have no `Drop` impl. To copy only some
+fields of a borrowed source, project first: `.{ ..&session.{ .token, .id } }`.
+
+**A value spread is not extraction.** `..T` (section 1) is a type-level operation that generic code and bounds
+match against, so it is public-only and the same in every module; a module-dependent `..T` would let one value
+conform differently by caller (RFC-0243 E6). A value spread is written against a value of a known concrete type at
+one place, like `s.user`, so it follows ordinary field visibility there; it decides no conformance. This is
+RFC-0243's two rows applied to values: a spread names its source's type, so it sees the representation row where
+that is visible.
+
+Not in this slice, and left to RFC-0255: spreading from an abstract `T` (generic code spreads a row binder's
+`.{ R }` value instead), `..{ … }` literal sections, sections as constructor or call arguments, arbitrary
+expression operands beyond today's grammar, and an owned spread that leaves a remainder (case B).
 
 ## 2. Parameters and bounds
 

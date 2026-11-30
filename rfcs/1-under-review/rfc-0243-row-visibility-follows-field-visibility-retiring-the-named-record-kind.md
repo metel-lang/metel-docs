@@ -190,9 +190,12 @@ representation is visible.**
 3a. **Conversion to a row is explicit (language owner, 2026-11-28; explicit since 2026-11-30).** A value of a nominal
    type never becomes an anonymous record implicitly: not at a call, a `let` annotation, a return, a field
    initializer, a container element or a branch. The conversion is written as an owned spread, `.{ ..s }`, or with
-   updates, `.{ ..ledger, .owner = name }` (RFC-0254 section 1a). The value is consumed (copied, if it is Copy), its
+   updates, `.{ ..ledger, .owner = name }`. A value spread is shorthand for the field accesses it stands for where it
+   is written (RFC-0254 section 1a, language owner 2026-11-30): it carries every field reachable there. When every
+   field is reachable, the owned spread is the whole conversion: the value is consumed (copied, if it is Copy), its
    brand is forgotten and every field is transferred; the fields the literal replaces are then dropped as for any
-   owned record spread (`spec.types.generics.open-rows.legality-4`).
+   owned record spread (`spec.types.generics.open-rows.legality-4`). When some field is not reachable, the owned
+   spread would leave it behind in a residual, which is RFC-0255's deferred case B and is rejected in v0.17.0.
    - **Conditions** (checked against the concrete type where the spread is written): the value is owned; every field
      is visible there, so a struct with a private field converts only in its own module; its type has no `Drop` impl
      (`T0036`, as today). Field types are not restricted (2026-11-30): a whole-value spread is total destructuring,
@@ -204,13 +207,14 @@ representation is visible.**
      (RFC-0254 section 1a).
    - **Borrowed row views do not convert.** `&.{ …R }` and `&var .{ …R }` accept only anonymous-record referents
      (language owner, 2026-11-29). A borrowed struct goes to a bounded `&T` (point 3, read-only) or is copied by a
-     borrowed spread, `.{ ..&s, … }` (RFC-0254 section 1a).
-   - **Diagnostics.** The two spreads give different rows inside the declaring module (owned: every field; borrowed:
-     public fields, each Copy), so the errors point between them:
+     borrowed spread, `.{ ..&s, … }`, which copies the reachable fields (RFC-0254 section 1a).
+   - **Diagnostics.** The owned and borrowed spreads of one source carry the same fields at the same place and differ
+     only in ownership, so the errors point between them:
      - a struct meeting an anonymous-record type suggests `.{ ..person }` where that is legal, and otherwise
-       `.{ ..&person }` when the public fields are Copy;
+       `.{ ..&person }` when the reachable fields are Copy;
      - `T0033` on a borrowed spread mentions the owned form when it is legal there;
-     - a missing-field error on a borrowed spread's result notes that private fields are never included;
+     - an owned spread rejected because a private field would remain (case B) suggests the borrowed form, or a
+       projection of the public fields, `.{ ..&person.{ .name, .id } }`;
      - a call `f(..s)` (RFC-0256, which expands fields into arguments) whose labels match no parameter, made to a
        callee with one record parameter, suggests `f(.{ ..s })`.
 
@@ -232,8 +236,9 @@ representation is visible.**
 
    pub struct Session { pub token: Token, pub id: i32, user: String }
    log_row(.{ ..session });                // outside the module: error, `user` is private here
-   let s3 := .{ ..&session, .id = 2 };     // OK anywhere: copies the public `token`, replaces `id`, leaves out
-                                           // the private `user`; needs `Token: Copy` (RFC-0254 section 1a)
+   let s3 := .{ ..&session, .id = 2 };     // outside the module: copies the public `token`, replaces `id`; the
+                                           // private `user` is not reachable here; needs `Token: Copy`
+                                           // (inside the module it would copy `user` too, so `String` fails T0033)
    fun peek<..R>(v: &.{ .id: i32, R }) { … }
    peek(&session);                         // error: a borrowed row view takes anonymous records only
    ```
@@ -537,7 +542,7 @@ legal everywhere (Settled design, point 3a). These record behaviours change and 
   write `.{ ..ledger }` at each such site. The type error suggests exactly that, so each site is a one-line change.
 - **Borrowed row views.** A `&.{ ..R }` / `&.{ .x: i64, R }` parameter no longer accepts a borrowed migrated struct
   (point 3a). Rewrite the parameter as a bounded `&T` (`<T: .{ .x: i64, .. }>(v: &T)`, read-only), or pass a borrowed
-  spread, `&.{ ..&s }`, which needs every public field to be Copy.
+  spread, `&.{ ..&s }`, which needs every field it reaches to be Copy (outside the module, the public ones).
 - **Generic in-place writes.** `fun bump<record T: .{ .count: i64, .. }>(p: &var T) { p.count += 1; }` has no v0.17.0
   form for a struct: a bounded `T` is read-only (point 3) and `&var .{ .count: i64, R }` takes anonymous records only.
   Write a function on the concrete type, or go by value through `.{ ..s }` and rebuild the struct.
