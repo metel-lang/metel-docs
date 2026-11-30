@@ -2,12 +2,14 @@
 id: rfc-0089
 title: "Linear Types"
 date: '2026-07-09'
-status: accepted
+status: under-review
 updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 ---
 
-> **Acceptance scope (2026-11-07, language owner): generic classes and the elimination rules are settled in design.**
+> **Status — under review (2026-11-30).** Reopen terminal use of explicitly declared linear values, including author-designated operations and checked generic decomposition. The generic class and Discard rules remain settled.
+
+> **Previously accepted baseline (2026-11-07).** Section 2.4 reopens who may end a declared linear nominal value.
 > Accepted (inert in v0.16.0, because every type is `Discard` there): the class keywords (`copy`, `linear` reserved),
 > `Linear` as a declared aspect, `Discard` as a compiler-computed capability written as a bound (`T: Discard`), bare `T`
 > as possibly linear, and the generic-class model, decision D7: generic types are **open by default** and the class of
@@ -80,13 +82,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 > such brand and so do not match the impl), but it is less obvious at a glance than it was.
 > No change to the mechanism.
 
-> **Status — under review (2026-07-21).** Reviewing the records/views substrate cluster together, per OBJECTIVES.md Priority 1 (reordered 2026-07-22). The cluster's first deliverable is the record/row semantics themselves -- RFC-0090 SS3 step 1's closed `{ … }` type-former plus `HasField` -- not the `ToRecord`/`FromRecord` conversions the blog names, which are tier 2 of RFC-0090 SS8 and convert into a type-former that must exist first. Thorough draft with a substantiated primary proposal; open questions remain, chiefly the RFC-0089/RFC-0090 dependency direction that Trigger 6 tracks.
 
-> **Status — draft (2026-07-24).** Deferred 2026-07-24: per-field multiplicity waits until records are implemented. The RFC-0090 coupling was introduced by accident (RFC-0089's 2026-07-09 same-day revision rewrote its floor from Option B to ToRecord), which is why Trigger 6 could observe that neither RFC states the conflict. Returned to draft so the records cluster is not gated on it and the review backlog reflects what is actually reviewable.
 
-> **Status — under review (2026-09-03).** Re-promoted 2026-09-03: the 2026-07-24 deferral condition (wait until records ship) is substantially met -- RFC-0116/0117/0118 implemented/integrated, RFC-0120 accepted; RFC-0119 (the ToRecord floor sec3 depends on) still under review but milestoned v0.13.1, ahead of this RFC's own v0.21.1 target. Milestoned v0.21.1 as a third design-settlement lane alongside RFC-0140/RFC-0003, not folded into v0.20.0's in-flight substrate milestone. metel-core#953.
 
-> **Status — accepted (2026-11-05).** Ratified in the Copy and Clone settlement sweep (metel-core#1824); spellings ratified by the language owner 2026-11-05
+
 
 ## Summary
 
@@ -526,9 +525,12 @@ shorthand, such as a deferred consuming action or a propagation operator with a 
 
 ### 2.4 Design alternative under consideration: a checked `Dismantle` operation
 
-Section 2 and resolution 9 specify the accepted receiver rule. This alternative asks whether a
-designated aspect method taking ordinary `self` could replace that receiver and publish a stronger
-guarantee to generic callers. The choice of authority and public exposure is open.
+The proposed rule restricts terminal use of explicitly linear nominal values to author-designated
+operations, including inside the defining module. A public field can still be borrowed or read by
+copy. An owning pattern that ends the receiver requires designation even when all its fields are
+public and discardable. Section 2 describes the previously accepted baseline. The choice of
+designation, public exposure and caller-visible proof remains open.
+[Prior-art report and worked cases](../../architecture/reports/linear-terminal-operations-prior-art.md)
 
 **What a successful call proves.** On every normal return, including an early return carrying
 `Err` or `None`, the original receiver's outer ownership obligation has ended. A total owning
@@ -571,7 +573,7 @@ parcel. Implicit drops still require `Discard`, with the public contract and pri
 rules of section 2.2. A `Dismantle` bound licenses an explicit call and by itself cannot
 satisfy an implicit drop.
 
-**Who may open a declared linear type?** Three designs give different answers for a transaction
+**Who may open a declared linear type?** The recommended design keeps `Linear` and public `Dismantle` independent. An author can designate several terminal operations and expose a canonical decomposition when useful. Three alternatives give different answers for a transaction
 whose public operations are `commit` and `rollback`:
 
 1. **`Linear` requires `Dismantle`.** Every explicitly linear nominal type provides the operation,
@@ -599,14 +601,10 @@ nominal declarations. An ordinary `Pair<T>` still computes its class from its fi
 bound on `T`. An owning row conversion or spread of a declared linear nominal value would
 have to respect the chosen opening rule too (RFC-0215 and RFC-0255).
 
-**Can the receiver spelling be retired entirely?** Section 2's `Logged<T>::into_inner`
-uses `dismantle self` for a separate reason: a total owning pattern can suppress the
-wrapper's conditional outer destructor and return its field. One choice keeps this receiver
-for `Drop`. Another permits affine types to implement `Dismantle` and grants the designated
-operation the same suppression on total destructuring, preserving nested field cleanup.
-The latter excludes the second alternative's `Dismantle requires Linear` relationship.
-It would also require accounting for existing inherent dismantling methods that forward the
-intact receiver, which the accepted rule allows and the proposed postcondition rejects.
+**Boundary with destructor suppression.** The accepted receiver in resolution 9 concerns bypassing
+an outer destructor in a total owning pattern. Its specification belongs with `Drop`. This review
+concerns authority to end a linear receiver and the postcondition a generic caller can rely on.
+Forwarding an intact receiver can satisfy the existing receiver rule but cannot prove terminal use.
 
 ---
 
@@ -688,7 +686,7 @@ intact receiver, which the accepted rule allows and the proposed postcondition r
 
 ## Decision
 
-**Outcome:** Accepted on 2026-11-05. The language owner settled the generic-class and elimination rules
+**Outcome:** Reopened for review on 2026-11-30 for terminal use of explicitly linear nominal values (§2.4). The earlier acceptance was on 2026-11-05. The language owner settled the generic-class and elimination rules
 on 2026-11-07. The per-path exit rule and the remaining first-release surface decisions are in sections 2–2.3.
 
 **Release gate:** metel-core#1828 tracks integration and implementation of the linear design.
