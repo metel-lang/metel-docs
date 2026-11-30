@@ -3,7 +3,7 @@ id: rfc-0208
 title: "Row-Only Generic Parameters"
 date: '2026-11-02'
 status: under-review
-updated: '2026-11-29'
+updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1789'
 ---
 
@@ -28,8 +28,8 @@ extend<..R> .{ R }: Display where R: Display { … }
    `T: .{ .id: i32, .. }` to permit other fields. A value parameter typed `.{ .id: i32 }` names an exact anonymous
    record type. A borrowed row view, `&.{ … R }` or `&var .{ … R }`, accepts only an anonymous-record referent,
    so `*v`, whole-value assignment and the `.{ R }` blankets never act on a struct's memory (2026-11-29). An owned
-   struct reaches an owned `.{ … }` parameter only through RFC-0243's conversion (Settled design point 3a); a
-   borrowed struct goes to a bounded `&T`. The bound preserves the argument type and its brand. RFC-0243 governs
+   struct reaches an owned `.{ … }` parameter only by an explicit spread, `.{ ..s }` (RFC-0243 Settled design point
+   3a; no implicit conversion); a borrowed struct goes to a bounded `&T`. The bound preserves the argument type and its brand. RFC-0243 governs
    which fields of a nominal type are eligible.
 2. A parameter bound by `<..R>` denotes labelled fields. Use `R` as a record tail
    (`.{ .id: i32, R }`), as the entire row of an anonymous record (`.{ R }`), as a row

@@ -3,7 +3,7 @@ id: rfc-0255
 title: "Row Sections: Shared Extraction and Contextual Field Assembly"
 date: '2026-11-27'
 status: under-review
-updated: '2026-11-29'
+updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2206'
 ---
 
@@ -27,7 +27,8 @@ The RFC has no milestone assignment or implementation authorization.
 
 **v0.17.0 slice (language owner, 2026-11-29).** Spreading a concrete struct or residual in a record literal is
 defined for v0.17.0 by RFC-0254 section 1a (borrowed: public fields, Copy) and RFC-0243 Settled design point 3a
-(owned: whole-value conversion where every field is visible). This RFC builds on that slice; its own scope beyond it
+(owned: whole-value conversion where every field is visible). That owned spread is the only conversion of a
+nominal value to an anonymous record; there is none implicitly (2026-11-30). This RFC builds on that slice; its own scope beyond it
 (generic value extraction, literal sections, constructor and call consumers, case B) is not scheduled.
 
 Extraction is shared; consumer policies remain explicit. Record assembly can
@@ -487,7 +488,7 @@ accumulate a parallel history of decisions.
    and owned anonymous records remain useful without nominal dismantling. The owned
    case with no remaining state, every field visible and no `Drop`, ships in v0.17.0
    (RFC-0243 point 3a); only the remaining-state case stays here. Not affected
-   by RFC-0243's call-site conversion (2026-11-28): that consumes a whole nominal value
+   by RFC-0243's explicit conversion, `.{ ..s }` (2026-11-28; explicit since 2026-11-30): that consumes a whole nominal value
    whose every field is visible, leaving no source state, so it settles none of case B's
    replacement or remaining-state questions.
 3. **Abstract rows — RFC-0254/0208 settlement.** Adopt a substitution-stable symbolic
