@@ -9,12 +9,12 @@ function say exactly that.
 
 ## Row bounds
 
-`<record T: .{ .user: i64, .. }>` is a bound: `T` is any record that **at least** has a
+`<T: .{ .user: i64, .. }>` is a bound: `T` is any record that **at least** has a
 `user: i64` field. The `..` quantifies over whatever else it carries.
 
 ```metel
-fun user_of<record T: .{ .user: i64, .. }>(e: T) -> i64 { e.user }
-fun is_heavy<record T: .{ .weight: i64, .. }>(e: T) -> boolean { e.weight >= 10 }
+fun user_of<T: .{ .user: i64, .. }>(e: T) -> i64 { e.user }
+fun is_heavy<T: .{ .weight: i64, .. }>(e: T) -> boolean { e.weight >= 10 }
 
 fun main() {
     let ev    := .{ .user = 7, .kind = "buy", .weight = 42, .line = 2 };
@@ -46,7 +46,7 @@ A row bound is satisfied by a **record**, not by a nominal `struct`:
 ```metel
 struct Point { x: i64, y: i64 }
 
-fun x_of<record T: .{ .x: i64, .. }>(v: T) -> i64 { v.x }
+fun x_of<T: .{ .x: i64, .. }>(v: T) -> i64 { v.x }
 
 fun main() {
     let p := Point(x = 1, y = 2);
@@ -65,7 +65,7 @@ so it satisfies them. Every field of a `record` is public, so fields are written
 ```metel
 record Point { x: i64, y: i64 }
 
-fun x_of<record T: .{ .x: i64, .. }>(v: T) -> i64 { v.x }
+fun x_of<T: .{ .x: i64, .. }>(v: T) -> i64 { v.x }
 
 fun main() {
     let p := Point(x = 1, y = 2);
