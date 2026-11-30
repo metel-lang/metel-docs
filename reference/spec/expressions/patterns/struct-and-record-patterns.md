@@ -200,6 +200,4 @@ the struct is accessible; outside the struct's module a private field makes the 
 the fields the pattern does not name: it keeps the brand, takes only the aspects a residual has,
 and is not an anonymous record. A struct with a `Drop` impl is not accepted.
 
-> **Pending** metel-core#2138 record patterns over a struct, and a rest that keeps the brand.
-
-<!-- rfc.py:last_reviewed 43e8c1e259fe12c450f3e04e3bb28c0825c569d6 -->
+<!-- rfc.py:last_reviewed c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca -->
