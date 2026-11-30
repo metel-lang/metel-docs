@@ -84,7 +84,7 @@ with no new syntax. They are the slice of RFC-0255 this release needs; the rest 
 | Spread source | Result | Row |
 |---|---|---|
 | A source whose type is a reference to a struct or residual, `.{ ..&s, .x = v }` or `.{ ..r, .x = v }` with `r: &S` (any depth) | The carried **public** fields are copied, and each must be Copy (`T0033` otherwise); replaced fields are not read; `s` is untouched | Interface: module-independent, so the same inside the declaring module |
-| A source whose type is a struct or residual, `.{ ..s, .x = v }` | `s` is converted to its anonymous row and consumed (RFC-0243 point 3a): every field visible at the site, no `Drop`, no linear or abstract-typed field; replaced fields are dropped. This explicit form also converts a struct with private fields, inside its module | Representation: legal only where every field is visible |
+| A source whose type is a struct or residual, `.{ ..s, .x = v }` | `s` is converted to its anonymous row and consumed (RFC-0243 point 3a): every field visible at the site, no `Drop`; replaced fields are dropped, and must be `Discard` unless the struct is known `Discard`. This explicit form also converts a struct with private fields, inside its module | Representation: legal only where every field is visible |
 
 For a residual, "every field" means its present fields, and its brand must have no `Drop` impl. A borrowed spread
 never includes a private field, even inside the declaring module; code there that wants every field uses the owned

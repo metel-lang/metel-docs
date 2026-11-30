@@ -195,14 +195,24 @@ representation is visible.**
    owned record spread (`spec.types.generics.open-rows.legality-4`).
    - **Conditions** (checked against the concrete type where the spread is written): the value is owned; every field
      is visible there, so a struct with a private field converts only in its own module; its type has no `Drop` impl
-     (`T0036`, as today) and no field whose type is linear or abstract, meaning it mentions a type parameter or a row
-     binder (`Box<T>` converts only once `T` is concrete). A value whose type is a type parameter or an unresolved
-     associated type is never spread by value (RFC-0254 section 1a).
+     (`T0036`, as today). Field types are not restricted (2026-11-30): a whole-value spread is total destructuring,
+     which `spec.ownership.ownership-classes.legality-6` already allows for a value that is not known `Discard`, and
+     the anonymous record carries any linear field's obligation forward. A field the literal *replaces* must be
+     `Discard` when the struct is not known `Discard` (`spec.types.generics.open-rows.legality-4`). So
+     `struct Wrap<U> { pub v: U, pub n: i64 }` spreads in generic code, `.{ ..w }`, and replacing `v` there needs
+     `U: Discard`. A value whose type is a type parameter or an unresolved associated type is never spread by value
+     (RFC-0254 section 1a).
    - **Borrowed row views do not convert.** `&.{ …R }` and `&var .{ …R }` accept only anonymous-record referents
      (language owner, 2026-11-29). A borrowed struct goes to a bounded `&T` (point 3, read-only) or is copied by a
      borrowed spread, `.{ ..&s, … }` (RFC-0254 section 1a).
-   - **Diagnostic.** Where a struct meets an anonymous-record type and the explicit form would be legal there, the
-     type error suggests it: "`Person` is not an anonymous record; write `.{ ..person }`".
+   - **Diagnostics.** The two spreads give different rows inside the declaring module (owned: every field; borrowed:
+     public fields, each Copy), so the errors point between them:
+     - a struct meeting an anonymous-record type suggests `.{ ..person }` where that is legal, and otherwise
+       `.{ ..&person }` when the public fields are Copy;
+     - `T0033` on a borrowed spread mentions the owned form when it is legal there;
+     - a missing-field error on a borrowed spread's result notes that private fields are never included;
+     - a call `f(..s)` (RFC-0256, which expands fields into arguments) whose labels match no parameter, made to a
+       callee with one record parameter, suggests `f(.{ ..s })`.
 
    Making the conversion explicit keeps the brand under the same rule as the rest of the language: residuals are
    never narrowed implicitly at a call (`spec.ownership.passing-a-residual-to-a-function.legality-1`), and RFC-0255
