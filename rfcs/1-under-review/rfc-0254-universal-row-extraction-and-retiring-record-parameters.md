@@ -139,8 +139,17 @@ new syntax, by one rule shared with RFC-0255 (its section 5, rule 3):
 | Borrowed, `.{ ..&s, .x = v }` or `.{ ..r, .x = v }` with `r: &S` (any depth) | Every field is copied, private ones included, and each must be Copy (`T0033` otherwise) | Public fields are copied, each Copy |
 
 In both columns replaced fields are not read from a borrowed source, and are dropped from an owned one, where they
-must be `Discard` unless the struct is known `Discard`. An owned source must have no `Drop` impl. To copy only some
+must be `Discard` unless the struct is known `Discard`. An owned source must have no `Drop` impl. A residual
+whose row has an open tail is spread only where that tail is not opaque (RFC-0243 Settled design point 2):
+what an opaque tail binds is not known at the definition, so its reached fields would vary by call; project the
+named fields first, `.{ ..&h.{ .name } }`. To copy only some
 fields of a borrowed source, project first: `.{ ..&session.{ .token, .id } }`.
+
+**Moving a spread across the module boundary changes its type.** Like `s.user`, a spread reaches private fields
+only inside the module; unlike `s.user`, which fails to compile outside, a borrowed spread moved outside simply
+carries fewer fields, and adding a private Copy field changes the type of in-module borrowed spreads. Either is
+visible only where the result is used. A lint may flag a spread whose row depends on private fields when the result
+leaves the function; the language rule stays as stated.
 
 **A value spread is not extraction.** `..T` (section 1) is a type-level operation that generic code and bounds
 match against, so it is public-only and the same in every module; a module-dependent `..T` would let one value

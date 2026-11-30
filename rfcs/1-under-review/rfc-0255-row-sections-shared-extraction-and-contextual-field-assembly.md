@@ -150,8 +150,10 @@ subject to ownership restrictions. Type-level extraction, `..T` (RFC-0254), is
 different: it is public-only even inside the declaring module, because bounds and
 generic code match against it, while a value section is field access at one place.
 
-Shared and exclusive references expose the referent’s public row through every
-reference layer, following field access and the same structural row as RFC-0254.
+Shared and exclusive references expose the fields ordinary field access reaches
+through every reference layer: every field inside the declaring module, public
+fields elsewhere (2026-11-30). Type-level extraction through references follows
+RFC-0254's public row.
 
 ```metel
 let reference := &fields;
@@ -383,7 +385,7 @@ this proposal.
 | Borrowed non-Copy token is replaced; carried fields are Copy | Accepted; original token untouched |
 | Same borrowed source materialized without replacement | Rejected if token cannot be copied |
 | Owned replacement discards a linear field | Rejected without required discard permission |
-| Struct contains private linear state | No exposure or erased obligation |
+| Struct contains private linear state | Exposed only inside the declaring module, by the explicit whole-value spread; the obligation is carried, never erased |
 | Unknown T instantiated with public fields | No empty-row equality or vacuous proof in generic body |
 | Constructor accepts password but stores private hash | Bind password; no representation bypass |
 | Source expression has observable effects | Evaluate once at its written position |
@@ -429,7 +431,11 @@ let updated := .{ ..s, .token = make_token() };
 
 Section 5 consumes an anonymous source and discards its replaced token, but
 characterizes a nominal source as selected ordinary field accesses. Under that
-characterization the old token is never accessed and remains in s. The draft must
+characterization the old token is never accessed and remains in s. **Resolved for
+v0.17.0 (2026-11-30):** inside `Source`'s module every field is reached, so `s` is
+consumed whole and the old token is dropped (it must be `Discard`, RFC-0254 section
+1a). Outside, `hidden` would remain in a residual: case B with replacement, rejected
+in v0.17.0 and owned by section 14 item 2. Originally: the draft must
 choose and specify the result, including the case where Token is linear. A shape
 bound alone does not distinguish those ownership protocols in a generic body.
 Recommendation: initially support owned anonymous-record transfer and borrowed
@@ -498,10 +504,13 @@ accumulate a parallel history of decisions.
    Recommend the narrower initial scope stated in case B. Borrowed Copy extraction
    and owned anonymous records remain useful without nominal dismantling. Under the
    unified rule (section 5, rule 3) case B is narrower: an owned section that leaves a
-   remainder is mostly an ordinary partial move, legal when the struct is known
-   `Discard` (`spec.ownership.ownership-classes.legality-6`), with the remainder the
-   residual the narrowing rules already define. What stays open is a remainder of a
-   temporary (who drops it) and replacement combined with a remainder. The case with
+   remainder is a partial move, legal only when the struct is known `Discard` and has
+   no `Drop` impl (`spec.ownership.ownership-classes.legality-6`). The remainder is
+   the unreached fields plus any reached Copy fields, which are copied and stay
+   (`spec.ownership.narrowing.legality-1`); it is the residual the narrowing rules
+   already define. When every reached field is Copy, case B is just the borrowed
+   section. What stays open is a remainder of a temporary (who drops it) and
+   replacement combined with a remainder. The case with
    no remainder ships in v0.17.0 (RFC-0243 point 3a).
 3. **Abstract rows — RFC-0254/0208 settlement.** Adopt a substitution-stable symbolic
    projection with explicit exact/open/unknown rules, and reconcile the owner RFCs.
