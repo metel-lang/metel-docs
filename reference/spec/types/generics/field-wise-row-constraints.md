@@ -9,34 +9,38 @@ row's own type as a whole — distinct from a row *bound* (`R: .{ .x: f64, .. }`
 constrains the row's shape (which labels it has), not its contents (what the field
 types can do):
 
+<!-- doc-example: skip reason="elided bodies -- illustrates the constraint forms" -->
 ```metel
-extend<record R> .{ ..R }: Display where ..R: Display { … }
-fun consume<record R>(r: .{ ..R })  where ..R: Copy     { … }
+extend<..R> .{ R }: Display where R: Display { … }
+fun consume<..R>(r: .{ R }) where R: Copy { … }
+fun log_fields<T>(x: &T) where ..T: Display { … }
 ```
 
-`..R: A` holds when every field type in `R`'s row satisfies `A`; it holds vacuously on an
-empty row. A per-field exception composes through ordinary row decomposition (`where R
-= { x: T, ..Rest }, T: SomeOtherBound, ..Rest: A`) rather than needing a
-heterogeneous form of its own.
-
-[The operand is `..` followed by the name of a `record` parameter](#spec.types.generics.field-wise-row-constraints.legality-1). `R: A` instead
-bounds the record as a whole. A type or literal row after `..` in a bound is a
-parse error; a parameter without the `record` kind is rejected with `T0012`.
+`R: A` on a row binder holds when every field type in `R` satisfies `A`. On a type parameter the
+row is extracted first: `..T: A` constrains every field of `T`'s extracted row
+([Row extraction](row-extraction.md#spec.types.generics.row-extraction.legality-2)), while `T: A`
+bounds `T` itself. Over a concrete empty row the constraint holds vacuously; over an abstract row
+it holds only when stated. A per-field exception composes through ordinary row decomposition
+(`where R = ..{ .x: T, Rest }, T: SomeOtherBound, Rest: A`) rather than needing a heterogeneous
+form of its own.
 
 [`R` must be a row the declaration can walk](#spec.types.generics.field-wise-row-constraints.legality-1): the tail of an open-row parameter
-(`.{ ..R }`), the remainder of a `where` decomposition, the tail of an `extend` target
-(`extend<record R> .{ ..R }`), or a declared `record` generic used as the row argument of a
-named type (`Packet<..R>`), in a function signature or an `extend` target. A row that
-none of these positions mentions has no fields to constrain and is rejected.
+(`.{ R }`), the remainder of a `where` decomposition, the tail of an `extend` target
+(`extend<..R> .{ R }`), or a row binder used as the row argument of a named type (`Packet<R>`), in
+a function signature or an `extend` target. A row that none of these positions mentions has no
+fields to constrain and is rejected.
 
+<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 aspect Mark { fun mark(&self) -> i64; }
-record Packet<record R> { data: .{ ..R } }
-fun duplicate<record R>(p: Packet<..R>) -> (.{ ..R }, .{ ..R }) where ..R: Copy {
+struct Packet<..R> { pub data: .{ R } }
+
+fun duplicate<..R>(p: Packet<R>) -> (.{ R }, .{ R }) where R: Copy {
     let d := p.data;
     (d, d)
 }
-extend<record R> Packet<..R>: Mark where ..R: Copy { fun mark(&self) -> i64 { 1 } }
+
+extend<..R> Packet<R>: Mark where R: Copy { fun mark(&self) -> i64 { 1 } }
 
 fun main() {
     let p := Packet(data = .{ .a = 1 });
@@ -46,16 +50,20 @@ fun main() {
 }
 ```
 
+> **Pending** metel-core#2167 the row binder; the implementation spells these over `record` parameters (`extend<record R> .{ ..R }`, `where ..R: A`).
+
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.types.generics.field-wise-row-constraints.legality-1}
 
-`where ..R: Aspect` is a `WhereConstraint` alternative, sibling to an ordinary bound
-(`ident : BoundList`) and a row equation (`ident = Type`, [Open rows](open-rows.md)
-above): it holds exactly when every field type in row `R` satisfies `Aspect`,
-vacuously on an empty row. It constrains `R`'s field *contents*; it does not by itself
-constrain which labels `R` has (that is an ordinary row bound, composed separately).
+`where R: Aspect`, with `R` a row binder, holds exactly when every field type in `R` satisfies
+`Aspect`, vacuously on a concrete empty row. `where ..T: Aspect`, with `T` a type parameter, applies
+the same constraint to `T`'s extracted row. A field-wise constraint constrains field *contents*; it
+does not by itself constrain which labels the row has (that is a row bound, composed separately),
+and it does not constrain `T` itself.
+
+> **Pending** metel-core#2167 the row binder; the implementation spells these over `record` parameters (`extend<record R> .{ ..R }`, `where ..R: A`).
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 

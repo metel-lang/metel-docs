@@ -15,12 +15,12 @@ what generic code can talk about structurally, in three increasingly general way
 
 | To say | Write | Specified in |
 |---|---|---|
-| "a record with *at least* these fields" | `<record T: .{ .x: f64, .. }>` | [Row bounds](../generics/row-bounds.md) |
-| "a record with *no* such field" | `<record T: !{ token }>` | [Row bounds](../generics/row-bounds.md) |
-| "…and name *the rest*, so a signature can carry it" | `<record R>` with `.{ .x: f64, ..R }` | [Open rows](../generics/open-rows.md) |
-| "…the rest is this field plus a remainder" | `where R = .{ .token: Token, ..Rest }` | [Open rows](../generics/open-rows.md) |
-| "every field's *type* satisfies an aspect" | `where ..R: Copy` | [Field-wise row constraints](../generics/field-wise-row-constraints.md) |
-| "this impl applies to every record of this shape" | `extend<record R: { x, .. }> .{ ..R }: A` | [Implementing an aspect for a record](../generics/implementing-an-aspect-for-a-record.md) |
+| "a type with *at least* these public fields" | `<T: .{ .x: f64, .. }>` | [Row bounds](../generics/row-bounds.md) |
+| "a type with *no* such field" | `<T: !{ .token }>` | [Row bounds](../generics/row-bounds.md) |
+| "…and name *the rest*, so a signature can carry it" | `<..R>` with `.{ .x: f64, R }` | [Row binders](../generics/row-binders.md) |
+| "…the rest is this field plus a remainder" | `where R = ..{ .token: Token, Rest }` | [Open rows](../generics/open-rows.md) |
+| "every field's *type* satisfies an aspect" | `where R: Copy`, or `where ..T: Copy` | [Field-wise row constraints](../generics/field-wise-row-constraints.md) |
+| "this impl applies to every record of this shape" | `extend<..R: .{ .x, .. }> .{ R }: A` | [Implementing an aspect for a record](../generics/implementing-an-aspect-for-a-record.md) |
 
 Which types a row bound or row-conditional impl can match is decided by the declaration
 kind, not by the fields written:
@@ -40,25 +40,26 @@ non-`Copy` field would be forgotten ([Open rows](../generics/open-rows.md)).
 
 The example below uses each piece once:
 
+<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
-record Session<record R> { id: i64, data: .{ ..R } }
+struct Session<..R> { pub id: i64, pub data: .{ R } }
 
-// A bound: any record carrying `user: i64`.
-fun user_of<record T: .{ .user: i64, .. }>(e: T) -> i64 { e.user }
+// A bound: any type carrying a public `user: i64`.
+fun user_of<T: .{ .user: i64, .. }>(e: &T) -> i64 { e.user }
 
 // A row variable: carry the rest through unchanged.
-fun keep<record R>(p: .{ .user: i64, ..R }) -> .{ .user: i64, ..R } { p }
+fun keep<..R>(p: .{ .user: i64, R }) -> .{ .user: i64, R } { p }
 
 // Row-conditional methods: which exist depends on the session's row.
-extend<record R: .{ .token: String, .. }> Session<..R> {
+extend<..R: .{ .token: String, .. }> Session<R> {
     fun send(self) -> i64 { self.id * 10 }
 }
-extend<record R: !{ .token }> Session<..R> {
+extend<..R: !{ .token }> Session<R> {
     fun login(self) -> i64 { self.id }
 }
 
 fun main() {
-    assert(user_of(.{ .user = 7, .kind = 1 }) == 7);
+    assert(user_of(&.{ .user = 7, .kind = 1 }) == 7);
     assert(keep(.{ .user = 1, .extra = 2 }).extra == 2);
 
     let anon: Session<.{ .user: i64 }> := Session(id = 2, data = .{ .user = 1 });

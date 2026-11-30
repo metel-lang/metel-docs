@@ -2,14 +2,26 @@
 id: rfc-0254
 title: "Universal Row Extraction and Retiring Record Parameters"
 date: '2026-11-25'
-status: accepted
+status: integrated
 updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2195'
+coverage:
+  "1": { spec: "spec.types.generics.row-extraction.legality-1" }
+  "1a": { spec: "spec.types.generics.open-rows.legality-6" }
+  "2": { spec: "spec.types.generics.row-bounds.legality-11" }
+  "2a": { spec: "spec.types.generics.row-extraction.legality-3" }
+  "3": { spec: "spec.types.generics.row-bounds.legality-1" }
+  "3a": { spec: "spec.types.generics.row-extraction.legality-1" }
+  "4": { kind: untestable, reason: "Survey of interactions with other RFCs; each claim it makes is specified by the rule it points to." }
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2224'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-11-25).** Scheduled for row visibility and named records design review
 
 > **Status — accepted (2026-11-30).** Accepted as a cluster with RFC-0208, 0243, 0253 and 0254 for the v0.17.0 stage Row visibility and named records, after five adversarial review rounds (language owner, 2026-11-30)
+
+> **Status — integrated (2026-11-30).** Integrated into reference/spec/ with the rest of the Row visibility cluster (RFC-0208, 0243, 0253, 0254); unimplemented parts carry Pending markers
 
 ## Summary
 

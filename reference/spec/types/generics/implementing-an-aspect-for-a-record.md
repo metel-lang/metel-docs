@@ -6,39 +6,48 @@ sidebar_position: 17
 
 [Three forms](#spec.types.generics.row-conditional-impls.legality-1), with different rules:
 
+<!-- doc-example: skip reason="elided bodies -- illustrates the three forms" -->
 ```metel
-extend { x: f64, y: f64 }: MyAspect { … }                    // one concrete row
-extend<record R: .{ .x: f64, .. }> .{ ..R }: MyAspect { … }         // every row of a given shape
-extend<record R> .{ ..R }: MyAspect { … }                         // every row
+extend .{ .x: f64, .y: f64 }: MyAspect { … }                  // one concrete row
+extend<..R: .{ .x: f64, .. }> .{ R }: MyAspect { … }          // every row of a given shape
+extend<..R> .{ R }: MyAspect { … }                            // every row
 ```
 
 [All three are permitted once the aspect is local to the implementing module](#spec.types.generics.row-conditional-impls.legality-1): the first is
-exactly one structural type, the others a *row condition* on the receiver. The receiver
-matches an impl when its row meets the condition, whether it is an anonymous record or a
-nominal [`record`](../../declarations/records.md). Methods are checked per call against the
-concrete receiver, as for every structural target, and the aspect's default methods are
-inherited as for any impl. The field types a target writes must be spelled out: one that
-names an impl type parameter (`extend<T> .{ .w: T }: A`) is rejected, since no receiver's
-field type could equal it.
+exactly one structural type, the others a *row condition* on the receiver. Each is a
+*row-based implementation*: its target is a structural row, and only an anonymous record matches
+it. A struct never does, whatever its fields; it reaches such an implementation only as an
+anonymous record, after an explicit conversion, `.{ ..s }.describe()`. An implementation whose
+target names a brand, `extend<..R> Packet<R>: A where …`, is an ordinary nominal implementation
+with a row-argument condition ([legality-1](#spec.types.generics.row-conditional-impls.legality-1)).
+
+Methods are checked per call against the concrete receiver, as for
+every structural target, and the aspect's default methods are inherited as for any impl. The
+field types a target writes must be spelled out: one that names an impl type parameter
+(`extend<T> .{ .w: T }: A`) [is rejected](#spec.types.generics.row-conditional-impls.legality-1), since no receiver's field type could equal it.
+
+> **Pending** metel-core#2138 the implementation matches a named record against row-based implementations.
 
 The second also needs overlap checking between row bounds — two shape-conditional
 implementations can be *incomparable* rather than one being more specific, so they must
 be disjoint, which is specified below. The third is most useful with a way to require an
 aspect of every field in the row ([Field-wise row
-constraints](field-wise-row-constraints.md) above, `..R: Aspect`), which a record-target
-impl accepts as `where ..R: Aspect`. The standard library implements `Display` for every record of `Display` fields this way
+constraints](field-wise-row-constraints.md) above, `R: Aspect`), which a record-target
+impl accepts as `where R: Aspect`. The standard library implements `Display` for every record of `Display` fields this way
 (its body is a built-in) and `Copy` for every record of `Copy` fields (a
 bodyless impl): such a record is copied, not moved.
 
 Two shape-conditional impls are disjoint when some label one requires the other forbids:
 
+<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 aspect Describe { fun describe(&self) -> String; }
 
-extend<record R: .{ .name: String, .. }> .{ ..R }: Describe {
+extend<..R: .{ .name: String, .. }> .{ R }: Describe {
     fun describe(&self) -> String { "named ${self.name}" }
 }
-extend<record R: !{ .name }> .{ ..R }: Describe {
+
+extend<..R: !{ .name }> .{ R }: Describe {
     fun describe(&self) -> String { "anonymous" }
 }
 
@@ -50,22 +59,22 @@ fun main() {
 
 The impl is chosen from the value's *current* row, so a partial move changes it:
 
+<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
-record Handle { id: i64, name: String }
-
 aspect Describe { fun state(&self) -> String; }
 
-extend<record R: !{ .name }> .{ ..R }: Describe {
+extend<..R: !{ .name }> .{ R }: Describe {
     fun state(&self) -> String { "no name" }
 }
-extend<record R: .{ .name: String, .. }> .{ ..R }: Describe {
+
+extend<..R: .{ .name: String, .. }> .{ R }: Describe {
     fun state(&self) -> String { "has name" }
 }
 
 fun main() {
-    var h := Handle(id = 1, name = "secret");
+    var h := .{ .id = 1, .name = "secret".to_string() };
     assert(h.state() == "has name");
-    let name := h.name;                 // h : Handle.{ .id }
+    let name := h.name;                 // h : .{ .id: i64 }
     assert(h.state() == "no name");
     assert(name == "secret");
 }
@@ -74,30 +83,34 @@ fun main() {
 [Two impls whose conditions do not exclude each other overlap and are rejected with
 `T0015`](#spec.types.generics.row-conditional-impls.legality-3):
 
-<!-- doc-example: expect-fail reason="two row-conditional impls that can both match overlap -- T0015 is the point" -->
+<!-- doc-example: skip reason="pending -- the row binder; the T0015 is the point" -->
 ```metel
 aspect Describe { fun describe(&self) -> String; }
 
-extend<record R: .{ .name: String, .. }> .{ ..R }: Describe {
+extend<..R: .{ .name: String, .. }> .{ R }: Describe {
     fun describe(&self) -> String { "a" }
 }
-extend<record R: .{ .id: i64, .. }> .{ ..R }: Describe {
+
+extend<..R: .{ .id: i64, .. }> .{ R }: Describe {
     fun describe(&self) -> String { "b" }
 }
 ```
+
+> **Pending** metel-core#2167 the row binder; the implementation spells these over `record` parameters (`extend<record R> .{ ..R }`, `where ..R: A`).
 
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.types.generics.row-conditional-impls.legality-1}
 
-A row-conditional impl (`extend<record R: .{ ... }> .{ ..R }: Aspect` or `extend<record R>
-.{ ..R }: Aspect`) resolves against a value's **current** row, not only its widest
-possible one — for a struct, that is the row of its current residual (narrower after a
-partial move, wider again after the moved field is restored), exactly the same
-current-row behavior [Named Records](../../declarations/records.md) states for `record`'s own
-row-bound satisfaction.
+A row-based implementation, one whose target is a structural row (`extend<..R: .{ ... }> .{ R }:
+Aspect`, `extend<..R> .{ R }: Aspect`, or a concrete row), matches only anonymous records, and
+resolves against a value's **current** row, not only its widest possible one (narrower after a
+partial move, wider again after the moved field is restored). A nominal value never matches it;
+an implementation whose target names a brand (`extend<..R> Packet<R>: Aspect`) is an ordinary
+nominal implementation whose condition is on its row argument.
 
+> **Pending** metel-core#2138 the implementation matches a named record's row against row-based implementations.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -127,10 +140,12 @@ row-bound satisfaction.
 
 ##### Legality Rule {#spec.types.generics.row-conditional-impls.legality-2}
 
-When a value's brand has an ordinary (brand-keyed) impl of an aspect and its row also
-satisfies a row-conditional impl of the same aspect, the brand-keyed impl is selected:
-brand-exact dispatch is checked first, and a match there short-circuits row-conditional
-resolution entirely rather than conflicting with it.
+A brand-keyed implementation and a row-based implementation never compete for the same value: a
+nominal value matches only brand-keyed implementations, and an anonymous record has no brand. A
+struct converted to its anonymous row, `.{ ..s }`, is a new anonymous value and matches row-based
+implementations only as that value.
+
+> **Pending** metel-core#2138 the implementation lets a named record match both, preferring the brand-keyed impl.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -149,7 +164,7 @@ conditions mention is required present by one and absent (or incompatibly typed)
 other — rows being open means no other fact can correlate two row conditions, so this
 is the only way two of them can be proven disjoint. Any other pair of row-conditional
 impls of the same aspect overlaps, and is rejected exactly as two overlapping ordinary
-impls are. Inside a generic body over an unconstrained `<record R>`, a row-conditional
+impls are. Inside a generic body over an unconstrained `<..R>`, a row-conditional
 method is not visible unless `R`'s own bound entails the impl's condition.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->

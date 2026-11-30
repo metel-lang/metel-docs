@@ -18,6 +18,8 @@ impl_tracking: 'https://github.com/metel-lang/metel-core/issues/949'
 impl_status: in-progress
 ---
 
+> **Amended by RFC-0243 (integrated 2026-11-30).** Section 3's eligibility is now a property of the public row: a struct satisfies row bounds through its public fields, and a narrowed residual's row is its present fields intersected with its brand's public fields. Its worked example rejecting a full-width projection now describes only the `record`-kind era.
+
 > **New RFC, formalizing the central thesis of
 > `reports/substructural-types/nominal-types-as-branded-rows.md`** — an exploration
 > document that spent 2026-07-22 through 2026-07-24 pressure-testing this exact idea

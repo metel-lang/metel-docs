@@ -346,3 +346,69 @@ value (`T0019`), with or without `--move-check`.
 <!-- rfc.py:fixtures:end -->
 
 </details>
+
+## Residuals of generic types
+
+A residual type may name an instantiated generic type, directly or through an alias that resolves
+to one ([legality-6](#spec.ownership.narrowing.legality-6)). The residual keeps the instantiated
+brand: `Box<String>.{ .value }` and `Box<i32>.{ .value }` are different types, and a same-shaped
+residual of another brand is distinct from both.
+
+<!-- doc-example: skip reason="pending -- generic residual projections" -->
+```metel
+struct Box<T> { pub value: T, pub label: String }
+
+type Value<T> := Box<T>.{ .value };
+
+extend<T> Box<T> {
+    fun get(h: Self.{ .value }) -> T { h.value }   // Self.{ .value } is Box<T>.{ .value }
+}
+
+fun show(v: &Value<String>) { }
+
+fun main() {
+    let b := Box(value = "a".to_string(), label = "l".to_string());
+    show(&b.{ .value });      // OK: an exact residual of Box<String>
+    // show(&b)               // rejected: a whole value is not narrowed implicitly
+}
+```
+
+> **Pending** metel-core#2225 a residual of an instantiated generic type.
+
+Residuals unify exactly, brand first, then type arguments in order, then field sets, and a call
+never narrows an argument implicitly
+([Residuals](residuals.md#spec.ownership.passing-a-residual-to-a-function.legality-1)). A
+projection naming every field the declaration has, private ones included, normalizes to the
+instantiated type; which fields a declaration has does not depend on its type arguments.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.ownership.narrowing.legality-6}
+
+A residual type's base is a nominal type with its type arguments (`Box<T>.{ .value }`), a
+transparent alias that resolves to one, or `Self`, which is the enclosing impl's target with its
+arguments. A generic base written without its arguments is an arity error; arguments are never
+inferred for a base. A type parameter, an arbitrary type expression and an associated-type
+projection are not bases, and `Self` is not a base in an aspect declaration, a default method or an
+impl whose target is itself a residual. An alias used as a base expands first, with its target
+resolved in its defining module, and field types are those of the declaration after substituting
+its type arguments. The base accepts every kind of argument its declaration accepts, rows included,
+with the declaration's kind and bound checks.
+
+> **Pending** metel-core#2225 generic residual bases.
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0253](../../../../rfcs/3-integrated/rfc-0253-generic-targets-in-residual-type-projections.md)_</span>
+<!-- rfc.py:origins:end -->
+
+##### Legality Rule {#spec.ownership.narrowing.legality-7}
+
+A residual type is identified by its brand, its type arguments and its field set. Two residual
+types unify only when all three are equal, the arguments compared positionally and invariantly.
+A projection that names every field of the instantiated declaration, private fields included,
+normalizes to the instantiated nominal type.
+
+> **Pending** metel-core#2225 residual identity with type arguments.
+
+</details>

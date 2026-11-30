@@ -22,20 +22,21 @@ A closure parameter may be annotated with an open record whose tail is anonymous
 records of different shapes ([open rows](../../types/generics/open-rows.md#spec.types.generics.open-rows.legality-5)).
 
 [A stand-alone closure has no generics list](capture-semantics.md#spec.functions.closures.legality-28), so it cannot declare a row parameter, and a written
-return annotation cannot name one: `|p: .{ .x: i64, ..R }| -> .{ .x: i64, ..R } { p }` is rejected
+return annotation cannot name one: `|p: .{ .x: i64, R }| -> .{ .x: i64, R } { p }` is rejected
 (`T0003`, undefined row variable `R`). Inside a generic function the closure uses the enclosing
 function's `R`. When the return type is omitted it is inferred, and keeps the row of the argument:
 
-<!-- doc-example: expect-fail reason="a stand-alone closure cannot name a row parameter" -->
+<!-- doc-example: skip reason="pending -- the row binder spelling; the error is the point" -->
 ```metel
 fun main() {
-    let f := |p: .{ .x: i64, ..R }| -> .{ .x: i64, ..R } { p };
+    let f := |p: .{ .x: i64, R }| -> .{ .x: i64, R } { p };
 }
 ```
 
+<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
-fun keep<record R>(r: .{ .x: i64, ..R }) -> i64 {
-    let f := |p: .{ .x: i64, ..R }| -> .{ .x: i64, ..R } { p };
+fun keep<..R>(r: .{ .x: i64, R }) -> i64 {
+    let f := |p: .{ .x: i64, R }| -> .{ .x: i64, R } { p };
     return f(r).x;
 }
 

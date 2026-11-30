@@ -4,69 +4,54 @@ sidebar_position: 8
 
 # Records
 
-[A `record` declaration takes the same form as a `struct`](#spec.declarations.records.legality-1):
+A record is an anonymous record type, `.{ .x: f64, .y: f64 }`
+([Anonymous records](../types/records/index.md)). There is no named record declaration:
+[`record X { … }` is an error that suggests a struct with public fields](#spec.declarations.records.legality-1).
 
+> **Pending** metel-core#2138 the implementation still accepts the `record` declaration.
+
+What a named record provided follows from ordinary structs:
+
+| A named record had | A struct gets it by |
+|---|---|
+| a row visible to row bounds | its public fields satisfy row bounds ([Row bounds](../types/generics/row-bounds.md#spec.types.generics.row-bounds.legality-4)) |
+| every field public | writing `pub` on each field |
+| record update, `.{ ..r, .x = 1 }` | spreading the struct ([Open rows](../types/generics/open-rows.md#spec.types.generics.open-rows.legality-6)) |
+| conversion to its anonymous row | an explicit owned spread, `.{ ..s }` ([Open rows](../types/generics/open-rows.md#spec.types.generics.open-rows.legality-7)) |
+| `Display`, `Clone`, `Copy` through `std::core`'s row impls | a handwritten `Display`; `derives Clone`; `copy struct` |
+| a row parameter, `record Builder<record R>` | a row binder, `struct Builder<..R>` ([Row binders](../types/generics/row-binders.md)) |
+
+<!-- doc-example: skip reason="pending -- a struct with public fields in place of a record" -->
 ```metel
-record Handle {
-    fd: i64,
-    name: String,
+struct Handle {
+    pub fd: i64,
+    pub name: String,
 }
 
 fun main() {
     let h := Handle(fd = 3, name = "x".to_string());
-    assert(h.fd == 3);
+    let row := .{ ..h };            // explicit conversion to `.{ .fd: i64, .name: String }`
+    assert(row.fd == 3);
 }
 ```
 
-A third declaration kind alongside `struct`, `enum` and `aspect`. `record X .{ ... }` is
-accepted everywhere `struct X .{ ... }` is — same declaration grammar, same construction
-syntax, same field access, same generic-parameter list, same aspect-impl coherence rules
-— with exactly one difference: a `record`'s declared row is *structurally visible*, so
-it satisfies row bounds ([Generics — Row bounds](../types/generics/row-bounds.md)) and
-row-conditional impl resolution ([Generics — Open rows](../types/generics/open-rows.md)) the way a
-plain `struct`'s row never does.
-
-`std::core` provides field-wise `Clone` for a record when every field implements `Clone`.
-
-The implementation recursively clones each field and preserves the record's type.
-This does not add `Eq`, `Ord`, or `Hash`; those aspects remain governed by their
-separate designs.
-
-A `record` may take a `record`-kinded parameter, spliced as `..R` wherever the type is named; the
-parameter stands for extra fields the user of the type supplies:
-
-```metel
-record Builder<record R> { name: String, data: .{ ..R } }
-
-fun describe<record R>(b: Builder<..R>) -> String { b.name }
-
-fun main() {
-    let a := Builder(name = "a", data = .{ .retries = 3 });
-    let b := Builder(name = "b", data = .{ .auth = "t", .retries = 1 });
-    assert(describe(a) == "a");
-    assert(describe(b) == "b");
-}
-```
-
-Records of `Copy` fields are `Copy`, and records of `Display` fields are `Display`, through
-`std::core` impls over `.{ ..R }` with `where ..R: Copy` and `where ..R: Display`
-respectively ([Field-wise row constraints](../types/generics/field-wise-row-constraints.md)).
+A struct does not match an implementation whose target is a structural row, so the standard
+library's row impls for anonymous records do not apply to it
+([Implementing an aspect for a record](../types/generics/implementing-an-aspect-for-a-record.md)).
 
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.declarations.records.legality-1}
 
-`record X { field: Type, ... }` is legal everywhere `struct X { field: Type, ... }` is,
-with an identical declaration body grammar: the same field list, the same generic
-parameter list (including a `record` type parameter used as a row), the same construction
-syntax (including shorthand field init and the zero-field forms), and the same field
-projection syntax as a `struct`'s own row.
+`record X { … }` is not a declaration form. It is an error whose diagnostic suggests
+`struct X { pub … }` with every field public, and `<..R>` for a `record`-kinded parameter of the
+declaration.
 
 <!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0120](../../../rfcs/4-implemented/rfc-0120-named-records.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0120](../../../rfcs/4-implemented/rfc-0120-named-records.md), [rfc-0243](../../../rfcs/3-integrated/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -85,12 +70,9 @@ projection syntax as a `struct`'s own row.
 
 ##### Legality Rule {#spec.declarations.records.legality-2}
 
-A `record`'s declared row is visible to structural matching: it satisfies a row bound
-(`<record T: .{ ... }>`) and is matched by row-conditional impl resolution against its
-*current* row — the row narrows as fields are moved out, exactly as it does
-for a plain `struct`'s own (invisible) row. A plain `struct`'s row is never visible to
-either mechanism, regardless of width — projecting every field a `struct` declares does
-not earn it `record`'s eligibility, only an explicit `record` declaration does.
+Structural matching sees a struct's public fields: a struct satisfies a row bound through them,
+in every module ([Row bounds](../types/generics/row-bounds.md#spec.types.generics.row-bounds.legality-4)).
+No declaration kind widens or narrows what a struct exposes to row bounds; `pub` on a field does.
 
 <!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 -->
 
@@ -110,18 +92,11 @@ not earn it `record`'s eligibility, only an explicit `record` declaration does.
 
 ##### Legality Rule {#spec.declarations.records.legality-3}
 
-Changing a `struct` declaration to `record` (or vice versa) preserves the type's name,
-brand, generic parameters and aspect impls unchanged; only the row's visibility to
-structural matching changes. A whole-value call site typechecks identically before and
-after the change in either direction. `struct` → `record` is additive for callers: it
-newly makes the type satisfy row bounds and row-conditional impls it did not before.
-`record` → `struct` is not: any caller holding a row bound or row-conditional impl
-naming the type's fields stops typechecking, with no way to find every such caller from
-the declaration site alone, since satisfaction is structural rather than declared.
-`struct` → `record` also publishes every field, including ones that were module-private,
-because every field of a `record` is public. Converting back gives each field the
-`struct` default, module-private, so a field that must stay visible needs an explicit
-`pub` again.
+A struct whose fields are all public satisfies every row bound that a record with the same
+fields satisfied. It does not match an implementation whose target is a structural row, it does
+not convert to its anonymous row implicitly, and a borrowed open-row view does not accept it; an
+owned spread, `.{ ..s }`, converts it explicitly
+([Open rows](../types/generics/open-rows.md#spec.types.generics.open-rows.legality-7)).
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -136,13 +111,8 @@ because every field of a `record` is public. Converting back gives each field th
 
 ##### Legality Rule {#spec.declarations.records.legality-4}
 
-Every field of a `record` declaration is public, and a record field carries no
-visibility modifier: its fields are written bare. A `pub` written on a `record` field
-is a compile error, reported at the modifier as a syntax error; the diagnostic names the
-field and the record, says that every record field is public so the modifier is removed,
-and points an author who wanted a private field at a `struct`. There is no way to make a
-record field private. The rule applies to every `record`, generic or not, and never to a
-`struct`.
+A struct field is module-private unless it is written `pub`, and that one modifier decides both
+access to the field and its place in the struct's row for structural matching.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 

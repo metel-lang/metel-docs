@@ -6,152 +6,139 @@ sidebar_position: 14
 
 ## Row bounds
 
-A bound written as a row accepts any type carrying at least the listed fields:
+A bound written as a row accepts any type whose row carries at least the listed fields. The
+row a bound sees is the type's *interface row*, its public fields, the same in every module
+([Row extraction](row-extraction.md#spec.types.generics.row-extraction.legality-1)):
 
+<!-- doc-example: skip reason="pending -- a row bound on a plain type parameter is still rejected without `record`" -->
 ```metel
-fun squared_magnitude<record T: .{ .x: f64, .y: f64, .. }>(p: T) -> f64 {
+fun squared_magnitude<T: .{ .x: f64, .y: f64, .. }>(p: &T) -> f64 {
     p.x * p.x + p.y * p.y
 }
 ```
 
+> **Pending** metel-core#2224 a row bound on a plain type parameter, satisfied by a struct's public fields; the implementation still requires `record` on the parameter and accepts only records.
+
 **The trailing `..` is load-bearing.** It stands for "and a rest I am not naming," and its
 presence is what makes the bound *open*:
 
+<!-- doc-example: skip reason="signatures only -- illustrates closed and open bounds" -->
 ```metel
-fun g<record T: .{ .x: f64 }>(p: T)        // closed: T's row is exactly `x`
-fun h<record T: .{ .x: f64, .. }>(p: T)    // open:  T has at least `x`
+fun g<T: .{ .x: f64 }>(p: &T)        // closed: T's public row is exactly `x`
+fun h<T: .{ .x: f64, .. }>(p: &T)    // open:  T has at least a public `x`
 ```
 
-A record pattern's own trailing `..` reads the bound's listed fields the same way
-[field access](row-bounds.md#spec.types.generics.row-bounds.legality-6) does, and — unlike field access
-— can discard the rest of an open bound's unlisted fields rather than being unable to name
-them at all:
+A closed bound is exact about the public row only: it says nothing about private fields, and
+grants no access to them.
 
+**A field may omit its type** to constrain the label only — `.{ .x, .. }` means "carries an
+`x`, whatever its type":
+
+<!-- doc-example: skip reason="signatures only -- illustrates label-only entries" -->
 ```metel
-fun describe<record T: .{ .x: f64, .. }>(p: T) -> String {
-    match (p) {
-        .{ .x, .. } => "x is ${x}, plus whatever else the caller passed",
-    }
-}
-```
-
-**The `..` is required to match an open bound at all** — its full field set isn't known
-here, so a pattern that doesn't end in `..` can never be exhaustive:
-
-```metel
-fun bad<record T: .{ .x: f64, .. }>(p: T) -> f64 {
-    match (p) {
-        .{ .x } => x,   // error: open bound's field set isn't known here; add `..`
-    }
-}
-```
-
-A closed bound's fields *are* fully known, so `..` there is optional sugar rather than a
-requirement — a pattern matching a closed bound must still name every field the bound
-lists unless it uses `..`:
-
-```metel
-fun get_x<record T: .{ .x: f64, .y: f64 }>(p: T) -> f64 {
-    match (p) {
-        .{ .x, .y } => x,       // OK: every field of the closed bound is named
-        // { x } => x,       // error: `y` isn't named and there's no `..`
-    }
-}
-```
-
-Naming a field the bound doesn't list is still rejected, `..` or not — the pattern's rest
-form discards *unnamed* fields, not fields the bound never promised are there:
-
-```metel
-fun bad2<record T: .{ .x: f64, .. }>(p: T) -> f64 {
-    match (p) {
-        .{ .x, .z, .. } => x,   // error: no field `z` on the bound
-    }
-}
-```
-
-**A field may omit its type** to constrain the label only — `{ x }` means "carries an `x`,
-whatever its type":
-
-```metel
-fun f<record T: { x, .. }>(p: T)          // has an `x` of some type
-fun g<record T: .{ .x, .y: f64, .. }>(p: T)  // any-typed `x`, `f64` `y`
+fun f<T: .{ .x, .. }>(p: &T)            // has an `x` of some type
+fun g<T: .{ .x, .y: f64, .. }>(p: &T)   // any-typed `x`, `f64` `y`
 ```
 
 Negation reuses the `!` that bounds already accept, and is the **complement** of the positive
 bound — just as `!Copy` means "does not implement `Copy`". It takes no `..`, since absence
 has no rest to quantify over:
 
+<!-- doc-example: skip reason="elided bodies -- illustrates negative bounds" -->
 ```metel
-fun send<record T: !{ token }>(t: T) -> i64 { … }        // carries no `token` at all
-fun tag<record T: !{ id: String }>(t: T) -> i64 { … }    // no `String`-typed `id`
+fun send<T: !{ .token }>(t: &T) -> i64 { … }          // carries no `token` at all
+fun tag<T: !{ .id: String }>(t: &T) -> i64 { … }      // no `String`-typed `id`
 ```
 
-Note the second form is satisfied by a record whose `id` is an `i64` — it does not have a
-`String` `id`. Write `!{ id }` for "no `id` of any type".
+Note the second form is satisfied by a type whose `id` is an `i64` — it does not have a
+`String` `id`. Write `!{ .id }` for "no `id` of any type".
 
-**[A row bound is satisfied by a record, not by a nominal struct.](row-bounds.md#spec.types.generics.row-bounds.legality-4)** The `record` marker on the
-type parameter says so at the declaration; a bare `<T: { … }>` is an error.
+The bound may be written at the parameter or in a `where` clause; the two are equivalent:
 
-The marker may be written at the parameter or in a `where` clause — the two are equivalent,
-and a parameter is record-kinded if either one carries it:
-
+<!-- doc-example: skip reason="signatures only" -->
 ```metel
-fun f<record T: .{ .x: f64, .. }>(p: T) -> f64
-fun g<T>(p: T) -> f64 where record T: .{ .x: f64, .. }
+fun f<T: .{ .x: f64, .. }>(p: &T) -> f64
+fun g<T>(p: &T) -> f64 where T: .{ .x: f64, .. }
 ```
 
-**The row bound is optional.** `<record T>` on its own means "any record, whatever its
-fields" — the only way to write that, since a bound of `.{ .. }` alone is not accepted:
+A struct satisfies a bound through its public fields. The same struct satisfies the same
+bounds in every module, including its own: a private field never counts.
 
+<!-- doc-example: skip reason="pending -- structs do not satisfy row bounds in the implementation yet" -->
 ```metel
-fun labels<record T>(x: T) -> [Symbol]   // any record; no constraint on its fields
+struct Point { pub x: f64, pub y: f64 }
+struct Session { pub token: String, user: String }
+
+fun main() {
+    assert(squared_magnitude(&Point(x = 3.0, y = 4.0)) == 25.0);
+    assert(squared_magnitude(&.{ .x = 3.0, .y = 4.0 }) == 25.0);   // an anonymous record
+}
 ```
 
+## What a bound lets a body do
+
+A bound on a type parameter describes fields the body may **see**, not fields it owns. Through
+a bounded `T` a field can be read, copied when its type is `Copy`, or borrowed shared; it is
+never moved out, assigned, or borrowed `&var`
+([legality-11](#spec.types.generics.row-bounds.legality-11)). `T` may itself be a reference
+(a reference's row is its referent's), a type with a `Drop` impl, or a type with private
+linear fields, and the body is checked once for all of them.
+
+<!-- doc-example: skip reason="pending -- illustrates the read-only rule on plain type parameters" -->
 ```metel
-squared_magnitude(.{ .x = 3.0, .y = 4.0 });   // a record — satisfies the bound
-squared_magnitude(some_point);             // a struct — does not
+fun peek<T: .{ .name: String, .. }>(v: &T) -> &String { &v.name }   // OK: shared borrow
+fun take<T: .{ .name: String, .. }>(v: T) -> String { v.name }      // error: moves out of `T`
+fun poke<T: .{ .n: i64, .. }>(v: &var T) { v.n = 1; }               // error: assigns through `T`
 ```
 
-Nominal structs do not satisfy row bounds.
+A record pattern against a value of type `T` treats the value as a place: it always ends in
+`..`, even under a closed bound, binds by copy or shared borrow, and leaves the value in place
+([legality-7](#spec.types.generics.row-bounds.legality-7)). Naming a field the bound does not
+list is rejected, `..` or not.
 
-## Why row capability is opt-in
+Code that moves or mutates fields works on an anonymous record through a row binder, whose
+representation is its row ([Row binders](row-binders.md)): `fun take<..R>(v: .{ .name: String, R })`
+owns its argument, and `fun set<..R>(v: &var .{ .n: i64, R })` writes through it.
 
-A nominal type's API is what it **declares**. An anonymous record's API is what it
-**contains**.
+## Interface and representation rows
 
-Once a type satisfies row bounds, its field names and types are part of its public interface,
-whether the author intended that or not. Renaming a field breaks every caller who wrote a
-bound mentioning it; adding one can make the type accidentally satisfy a bound its author
-never heard of. On a `struct`, a field rename is an internal change.
+Every nominal type has two rows. Its **interface row** is its public fields, the same
+everywhere; its **representation row** is all of its fields, usable only where every one of
+them is visible. An anonymous record's two rows coincide: it has no private fields, no brand
+and no `Drop` impl.
 
-That is why structural capability is opt-in rather than automatic:
-
-| | encapsulation | structural flexibility |
+| | Interface row | Representation row |
 |---|---|---|
-| `struct` | layout is private; the API is what you declare | none |
+| Contents | public fields | every field |
+| Where usable | everywhere | where every field is visible |
+| Seen by | bounds on type parameters, row binders, row-conditional impl conditions | residuals written on a named type (`Handle.{ .fd }`, `Self.{ .fd, R }`), value spreads of a known type |
+| Supports | reading, shared borrows, structural matching | moving, writing, narrowing, `Drop` receivers |
 
-Most types want the first. A value whose *shape* is genuinely the contract — a coordinate
-pair or a configuration fragment — can use an anonymous record.
+A requirement on a type the code does not know sees the interface row; one anchored on a type
+the code names sees the representation row, and is legal only where that representation is
+visible ([Modules — Visibility](../../modules.md#spec.modules.visibility.legality-3)). Matching never
+depends on the module doing it, so a value conforms to the same bounds wherever it is used.
+
+Public fields are part of a struct's interface: adding one widens what satisfies an open bound
+and narrows what satisfies an exact one.
 
 ## What satisfies which bound
 
-Both bound kinds are opted into; they differ only in *granularity*. An **aspect** bound is
-opted into per aspect, by writing an implementation. A **row** bound is opted into per type,
-by choosing the `record` kind. Nothing is implicit in either direction.
-
-Every struct is represented internally as `(brand, row)` (see [Ownership —
-Narrowing](../../ownership/partial-moves/narrowing.md)). The table's "no" is a visibility gate, not the absence
-of a row: a plain struct's row is never *visible* to row-bound satisfaction, regardless of
-narrowing or projection — including at full width, where its content is identical to a
-same-shaped record's. This preserves the same observable outcome as before, expressed on the
-branded-row mechanism itself.
+An **aspect** bound is opted into per aspect, by writing an implementation. A **row** bound is
+satisfied by a type's public fields. Every struct is represented internally as `(brand, row)`
+(see [Ownership — Narrowing](../../ownership/partial-moves/narrowing.md)); a bound sees the
+public part of that row.
 
 | | non-local aspect (`Display`) | local aspect | row bound |
 |---|---|---|---|
-| `struct` | yes, with an impl | yes, with an impl | **no** |
-| `enum` | yes, with an impl | yes, with an impl | **no** — sums, not products |
+| `struct` | yes, with an impl | yes, with an impl | yes, through its public fields |
+| `enum` | yes, with an impl | yes, with an impl | an empty row — sums, not products |
 | anonymous record | **no** — see below | yes, with an impl | yes |
+
+A row bound does not grant an aspect. A struct with matching public fields satisfies the bound,
+but receives no row-conditional implementation: only anonymous records match an impl whose
+target is a structural row ([Implementing an aspect for a
+record](implementing-an-aspect-for-a-record.md)).
 
 An anonymous record has no owning module, so the orphan rule permits an implementation only
 for an aspect local to the implementing module. Every standard-library aspect is non-local,
@@ -161,19 +148,23 @@ record](implementing-an-aspect-for-a-record.md)), printed as the [source form of
 Auto-derived aspects are unaffected — `Send` and `Sync` are computed from field composition
 rather than declared.
 
-
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.types.generics.row-bounds.legality-1}
 
-A row bound requires `record` on its type parameter, either at the parameter declaration
-or in a `where` constraint; `record` without a row bound is also a legal any-record bound.
+A row bound is written on an ordinary type parameter, at the parameter or in a `where`
+constraint, and the two are equivalent. The `record` marker on a type parameter is retired:
+writing `<record T>` or `where record T: …` is an error that suggests `<..R>` with `.{ R }`
+for a parameter used as a row, or `<T>` with a bound where the argument's own type is kept.
+`.{ .. }` alone is not a bound.
+
+> **Pending** metel-core#2224 the implementation still requires `record` on a row-bounded parameter.
 
 <!-- rfc.py:last_reviewed 7aae970193f94e38bc185aef533ec5db127b3c47 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md), [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -232,13 +223,18 @@ field type.
 
 ##### Legality Rule {#spec.types.generics.row-bounds.legality-4}
 
-Only a record satisfies a row bound; a nominal struct is rejected even when it has matching
-fields.
+A row bound is checked against the argument type's interface row: its public fields, the
+same in every module, including the type's own. A struct with matching public fields satisfies
+it; a private field never contributes, and an exact bound constrains only the public row. For a
+residual or named view, the interface row is its present fields that are public in its brand.
+An enum's row is empty.
+
+> **Pending** metel-core#2138 the implementation accepts only records for a row bound.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md), [rfc-0243](../../../../rfcs/3-integrated/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -268,8 +264,8 @@ same syntax in a generic parameter or `where` constraint denotes a row bound.
 ##### Legality Rule {#spec.types.generics.row-bounds.legality-6}
 
 A field a row bound lists is accessible via field access (`p.x`) from inside the function
-body; a field the bound doesn't list is not, even when a caller's concrete argument
-happens to carry it.
+body, for reading only ([legality-11](#spec.types.generics.row-bounds.legality-11)); a field the
+bound doesn't list is not, even when a caller's concrete argument happens to carry it.
 
 <!-- rfc.py:last_reviewed 7aae970193f94e38bc185aef533ec5db127b3c47 -->
 
@@ -280,11 +276,12 @@ happens to carry it.
 
 ##### Legality Rule {#spec.types.generics.row-bounds.legality-7}
 
-A record pattern's trailing `..` binds only the fields it names against a row-bounded
-type parameter and discards the rest, the same as it does against a named struct. It is
-required to match an open bound at all, since the bound's full field set isn't known;
-for a closed bound it is optional, but the pattern must otherwise name every field the
-bound lists. Naming a field the bound doesn't list is rejected regardless of `..`.
+A record pattern against a value whose type is a type parameter treats the value as a place: it
+must end in `..`, even under a closed bound, since an exact public row says nothing about
+private fields; it binds by copy or shared borrow; and it neither consumes nor discards the
+value. Naming a field the bound doesn't list is rejected regardless of `..`.
+
+> **Pending** metel-core#2224 the implementation accepts a closed-bound pattern without `..` and discards the rest.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -347,9 +344,10 @@ negatively; entries that cannot all hold, such as `.{ .x, !.x, .. }` and `.{ .x:
 
 ##### Legality Rule {#spec.types.generics.row-bounds.legality-10}
 
-A row bound is satisfied only by a record that has every field the bound lists, at the stated type
-where it states one. An argument whose row lacks a listed field is rejected with `T0012`, naming the
-missing label.
+A row bound is satisfied only by a type whose interface row has every field the bound lists, at
+the stated type where it states one. An argument lacking a listed field is rejected with
+`T0012`, naming the missing label; outside the declaring module the diagnostic says the type
+has no public field of that name and reveals nothing about private fields.
 
 <!-- rfc.py:last_reviewed 7aae970193f94e38bc185aef533ec5db127b3c47 -->
 
