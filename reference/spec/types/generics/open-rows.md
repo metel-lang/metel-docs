@@ -575,4 +575,6 @@ same type ([Modules](../../modules.md#spec.modules.visibility.legality-8)).
 
 > **Pending** metel-core#2225 opaque tails.
 
+<!-- rfc.py:last_reviewed db943d73ca1c609f14c412802f4bfdc61c982091 -->
+
 </details>
