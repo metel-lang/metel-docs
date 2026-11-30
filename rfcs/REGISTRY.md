@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-11-29'
+generated_on: '2026-11-30'
 ---
 
 # RFC Registry
