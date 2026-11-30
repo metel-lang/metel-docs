@@ -74,7 +74,7 @@ definitions; receiver form, ordinary parameter count and types, and result type
 must then be equal. The method's generic constraints must be
 [structurally equal](implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-13)
 to the aspect method's after normalization — neither weakened nor strengthened —
-with record kind part of the comparison. A method that does not conform is
+with row bounds part of the comparison. A method that does not conform is
 [rejected at its own declaration](implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-14)
 and does not satisfy the aspect.
 
@@ -89,11 +89,11 @@ extend Holder: CopyOnly {
 aspect AnyValue { fun keep<T>(value: T) -> T; }
 
 extend Holder: AnyValue {
-    fun keep<record T>(value: T) -> T { value }   // rejected: strengthened (T0012)
+    fun keep<T: .{ .x: i64, .. }>(value: T) -> T { value }   // rejected: strengthened (T0012)
 }
 ```
 
-> **Gap** GAP-DECLARATIONS-002: a widening, such as a plain `<T>` implementing an aspect's `<record T>`, is rejected as a conservative wrong-no.
+> **Gap** GAP-DECLARATIONS-002: a widening, such as a plain `<T>` implementing an aspect's `<T: .{ .x: i64, .. }>`, is rejected as a conservative wrong-no.
 
 <details>
 <summary>Formal rules</summary>

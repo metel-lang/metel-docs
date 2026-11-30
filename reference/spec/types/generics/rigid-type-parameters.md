@@ -25,12 +25,12 @@ the definition otherwise](#spec.types.generics.rigid-type-parameters.legality-2)
 
 ##### Legality Rule {#spec.types.generics.rigid-type-parameters.legality-1}
 
-Inside a generic function or method, each declared type parameter, including `record`
-parameters used as a row (`..R`) and the parameters of the enclosing `extend`, is equal only to itself or to a
+Inside a generic function or method, each declared type parameter, including row
+binders (`<..R>`) and the parameters of the enclosing `extend`, is equal only to itself or to a
 type that the definition's declared bounds state is equal to it. Unifying it with a
 concrete type, or with another declared parameter, in any other way is a type error
 (`T0001`) at the definition. The declared bounds state equalities in exactly two places:
-a row equation (`where R = .{ .label: Type, ..Rest }`, in which `Rest` is derived from `R`
+a row equation (`where R = ..{ .label: Type, Rest }`, in which `Rest` is derived from `R`
 and lacks the named labels, so `R` never equals `Rest`) and an associated-type binding
 (`T: Iterable<Item = X>` makes `T::Item` equal to `X`). A closure inside the body
 sees the enclosing parameters as rigid; a nested function does not see them and declares its own
@@ -81,8 +81,9 @@ declares `m`; a field access `x.label` on a row-bounded parameter iff a row boun
 names `label`, at the type that bound declares; a method of a conditional impl on a
 type built from `T` iff the impl's conditions are entailed by `Γ`. A use not granted by
 `Γ` is `T0035`. Passing `x` where a callee requires `U: A` is entailed iff `A ∈ Γ(T)`,
-and otherwise is `T0012`. `where ..R: A` grants `A` to the fields of `R`, not to `R`,
-and is forwarded only to another `where ..R: A` bound. `T::Assoc` is an opaque
+and otherwise is `T0012`. A field-wise bound (`where R: A` on a row binder, `where ..T: A` on a
+type parameter) grants `A` to the fields of the row, not to `T`, and is forwarded only to another
+field-wise bound. `T::Assoc` is an opaque
 projection equal only to itself or to what an associated-type binding in `Γ` declares. A
 bare parameter is not callable. Impl resolution for a type built from `T` assumes `Γ`.
 

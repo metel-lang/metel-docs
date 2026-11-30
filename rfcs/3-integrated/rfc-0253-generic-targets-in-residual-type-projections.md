@@ -2,14 +2,20 @@
 id: rfc-0253
 title: "Generic Targets in Residual Type Projections"
 date: '2026-11-25'
-status: accepted
+status: integrated
 updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2194'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2225'
+impl_status: not-started
+coverage:
+  "1": { spec: "spec.ownership.narrowing.legality-6" }
 ---
 
 > **Status — under review (2026-11-25).** Scheduled for row visibility and named records design review
 
 > **Status — accepted (2026-11-30).** Accepted as a cluster with RFC-0208, 0243, 0253 and 0254 for the v0.17.0 stage Row visibility and named records, after five adversarial review rounds (language owner, 2026-11-30)
+
+> **Status — integrated (2026-11-30).** Integrated into reference/spec/ with the rest of the Row visibility cluster (RFC-0208, 0243, 0253, 0254); unimplemented parts carry Pending markers
 
 ## Summary
 
@@ -35,7 +41,7 @@ exist, so an alias cannot currently express the corresponding residual of `Box<T
 writing `Box<T>.{ .value }`. A uniform projection type permits reusable generic
 narrowed receiver signatures without a separate naming mechanism.
 
-## Proposal
+## 1. Proposal
 
 1. In a residual type position, accept an instantiated nominal path or a transparent
    alias that resolves to a nominal type as the projection base: `Box<T>.{ .value }`.

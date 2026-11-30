@@ -14,6 +14,8 @@ impl_tracking: 'https://github.com/metel-lang/metel-core/issues/1644'
 impl_status: implemented
 ---
 
+> **Amended by RFC-0254 and RFC-0208 (integrated 2026-11-30).** The `record` parameter kind is retired: a row parameter is the binder `<..R>`, used bare, and `..T` extracts the public row of any type. See `spec.types.generics.row-binders` and `spec.types.generics.row-extraction`.
+
 > **Status — under review (2026-10-24).** design settlement committed to a release milestone (tracking issue linked).
 
 > **Revised (2026-10-27; restored by the #1653 amendment below).** An earlier draft replaced `where all R: A` with `where ..R: A`. That is dropped: `..` stays an unpacking operator everywhere, and the field-wise constraint keeps a keyword, renamed `all` to `each`. Row declarations are this RFC's alone (RFC-0187 and RFC-0188 no longer touch them).

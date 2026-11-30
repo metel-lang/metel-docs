@@ -7,18 +7,18 @@ sidebar_position: 15
 ## Row variables
 
 Open rows support row extension, decomposition, reusable type positions, and row-conditional
-implementations. [A generic parameter that stands for a record is declared `record R`](#spec.types.generics.open-rows.legality-1).
+implementations. [A generic parameter that stands for a row is declared `<..R>`](#spec.types.generics.open-rows.legality-1),
+and its bare name `R` is the row wherever a row is expected ([Row binders](row-binders.md)):
+a record type's tail (`.{ .x: f64, R }`), a struct's residual-projection tail
+(`Handle.{ .fd, R }`), and a generic argument (`Session<R>`).
 
 > **Gap** GAP-TYPES-008
 
-A `record`-kinded generic parameter used as `..R` abstracts over "the rest of a row" rather than a
-concrete shape. The binder is `record R`; every use of its *row* is written `..R`,
-distinguishing it from the record type `R` itself in every position a row can appear —
-a record type's tail (`.{ .x: f64, ..R }`), a struct's own residual projection
-(`Handle.{ ..R }`), and a generic argument (`Session<..R>`):
+> **Pending** metel-core#2167 the row binder; the implementation spells a row parameter `record R` and its row `..R`.
 
+<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
-fun get_x<record R>(p: .{ .x: f64, ..R }) -> f64 { p.x }
+fun get_x<..R>(p: .{ .x: f64, R }) -> f64 { p.x }
 ```
 
 <details>
@@ -26,51 +26,48 @@ fun get_x<record R>(p: .{ .x: f64, ..R }) -> f64 { p.x }
 
 ##### Legality Rule {#spec.types.generics.open-rows.legality-1}
 
-A generic parameter that stands for a record is declared `record R`; the *row* of such a
-parameter is written `..R` (or anonymous `..`) — in a record type's tail, a struct's own
-residual-projection tail, or generic-argument position. A bare identifier in any of these
-type positions is the record type `R` itself, never its row; `R` and `..R` are therefore never
-ambiguous with each other. The `row` kind and keyword do not exist. `..R` on a parameter
-that is not `record`-kinded is a type error.
+A generic parameter that stands for a row is declared `<..R>`; the row is written `R`, bare, in a
+record type's tail (`.{ .x: f64, R }`), a struct's residual-projection tail, or generic-argument
+position (`Session<R>`). A type is never written where a row is expected, and a row never where a
+type is expected ([Row binders](row-binders.md#spec.types.generics.row-binders.legality-5)).
 
 An open record type may occur in a reusable type position, including a function or
 instance-method parameter, a return type, a local annotation, or a nominal field.
 Its row tail is substituted and checked wherever the enclosing type is instantiated.
 
-For a branded `record` type `R`, `.{ ..R }` is the anonymous record with the same
-fields; `R` itself retains its brand. Converting an owned branded record to its
-anonymous row consumes the branded value and transfers its fields. This conversion
-is rejected if the branded type implements `Drop`, because it would bypass its
-destructor. A borrowed open-row view does not consume or alter the borrowed value;
-its brand remains available through the original value.
+A nominal value never becomes an anonymous record implicitly, at a call, an annotation, a
+return, a field or anywhere else; the conversion is written as an owned spread, `.{ ..s }`
+([legality-7](#spec.types.generics.open-rows.legality-7)). A borrowed open-row view accepts only
+an anonymous record ([Row binders](row-binders.md#spec.types.generics.row-binders.legality-6)).
 
-A struct's residual-projection tail (`Handle.{ .fd, ..R }`, `Handle.{ ..R }`) is narrower: it is
+A struct's residual-projection tail (`Handle.{ .fd, R }`, `Handle.{ R }`) is narrower: it is
 accepted only as the type of a function parameter, and anywhere else (a return type, an
 annotation, a field, under `&`) it is a parse error naming that restriction. A row argument
-to a nominal type (`Session<..R>`), an open record, or a closed projection (`Handle.{ .fd }`)
+to a nominal type (`Session<R>`), an open record, or a closed projection (`Handle.{ .fd }`)
 covers the same ground in those positions. A projection that names no fields
-(`Handle.{ ..R }`) takes a whole struct, like `.{ ..R }`, and so does one that names fields
-(`Handle.{ .fd, ..R }`); see [legality-3](#spec.types.generics.open-rows.legality-3).
+(`Handle.{ R }`) takes a whole struct, and so does one that names fields
+(`Handle.{ .fd, R }`); see [legality-3](#spec.types.generics.open-rows.legality-3). What such a
+tail binds is [legality-8](#spec.types.generics.open-rows.legality-8).
 
-A row argument is a row variable (`..R`), an anonymous `..`, or a **literal row**: an open or
-closed record type written after `..`. `Req<..{ host: String, ..R }>` is `Req` at the row `R`
-extended with `host`; `Req<..{ host: String }>` is `Req` at exactly that one field, and
-`Req<..{}>` at the empty row. A literal row is the same type the checker infers for a record
-literal with a spread, so a written return type and an inferred one agree. The labels it
-adds must be provably absent from the tail, exactly as for a spread (`R: !{ host }`), and it is
-accepted only where the generic parameter is declared `record`. An anonymous tail inside a literal
-follows the positions in [legality-5](#spec.types.generics.open-rows.legality-5).
+A row argument is a row variable (`R`), an anonymous `..`, or a **literal row** written after
+`..`: `Req<..{ .host: String, R }>` is `Req` at the row `R` extended with `host`;
+`Req<..{ .host: String }>` is `Req` at exactly that one field, and `Req<..{}>` at the empty row. A
+literal row is the same type the checker infers for a record literal with a spread, so a written
+return type and an inferred one agree. The labels it adds must be provably absent from the tail,
+exactly as for a spread (`R: !{ .host }`). An anonymous tail inside a literal follows the
+positions in [legality-5](#spec.types.generics.open-rows.legality-5).
 
+<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
-record Req<record R> { data: .{ ..R } }
+struct Req<..R> { pub data: .{ R } }
 
 fun empty() -> Req<..{}> { Req(data = .{}) }
 
-fun add_host<record R: !{ .host }>(r: Req<..R>, h: String) -> Req<..{ .host: String, ..R }> {
+fun add_host<..R: !{ .host }>(r: Req<R>, h: String) -> Req<..{ .host: String, R }> {
     Req(data = .{ .host = h, ..r.data })
 }
 
-extend<record R: .{ .host: String, .. }> Req<..R> {
+extend<..R: .{ .host: String, .. }> Req<R> {
     fun build(self) -> String { "GET " + self.data.host }
 }
 
@@ -78,6 +75,8 @@ fun main() {
     assert(add_host(empty(), "a.com").build() == "GET a.com");
 }
 ```
+
+> **Pending** metel-core#2167 the row binder; the implementation spells a row parameter `record R` and its row `..R`.
 
 <!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 -->
 
@@ -135,32 +134,34 @@ fun main() {
 
 **Extension needs no operator** — the new label goes directly in the row literal:
 
+<!-- doc-example: skip reason="a type fragment, not a program" -->
 ```metel
-RequestBuilder<.{ ..R, .auth: String }>
+RequestBuilder<..{ .auth: String, R }>
 ```
 
 **Removal from an abstract row uses a rest pattern.** A `where` equation names both halves
-and states how they compose, which simultaneously subsumes a row bound (`R = { token, ..Rest }`
-already implies `R: { token, .. }`) and names the remainder:
+and states how they compose, which simultaneously subsumes a row bound (`R = ..{ .token: Token, Rest }`
+already implies `R: .{ .token: Token, .. }`) and names the remainder:
 
+<!-- doc-example: skip reason="pending -- elided body; the row equation spelling" -->
 ```metel
-extend<record R, record Rest> Session<..R>
-where R = .{ .token: Token, ..Rest }
+extend<..R, ..Rest> Session<R>
+where R = ..{ .token: Token, Rest }
 {
-    fun authenticate(self) -> Session<..Rest> { ... }
+    fun authenticate(self) -> Session<Rest> { ... }
 }
 ```
 
-The equation constrains the *type*. In a generic body, `{ token, ..rest }` consumes a record
+The equation constrains the *type*. In a generic body, `.{ .token, ..rest }` consumes a record
 and binds its unnamed fields as an owned anonymous record. A row spread (`.{ ..rest, .auth = a }`)
-places an owned record's fields into a new record. The details and current implementation
-limit are specified below.
+places an owned record's fields into a new record.
 
 Reading a field the equation promises is:
 
+<!-- doc-example: skip reason="pending -- the row equation spelling" -->
 ```metel
-fun split<record R, record Rest>(p: .{ .token: i64, ..R }) -> i64
-where R = .{ .extra: i64, ..Rest }
+fun split<..R, ..Rest>(p: .{ .token: i64, R }) -> i64
+where R = ..{ .extra: i64, Rest }
 {
     p.token + p.extra
 }
@@ -172,11 +173,10 @@ fun main() {
 
 For a rest pattern, the checker removes the explicitly named labels from the strongest
 decomposition entailed by the scrutinee's type and declared row facts. Other known fields
-and the open tail remain. Thus, if `S = .{ .token: Token, .extra: i64, ..Rest }`, then
-`{ token, ..rest }` gives `rest: .{ .extra: i64, ..Rest }`.
-
+and the open tail remain. Thus, if `S = ..{ .token: Token, .extra: i64, Rest }`, then
+`.{ .token, ..rest }` gives `rest: .{ .extra: i64, Rest }`.
 [A presence-only bound such as
-`R: { token, .. }` proves that `token` exists but does not determine the remainder type](../../expressions/patterns/struct-and-record-patterns.md#spec.expressions.record-rest-patterns.legality-1);
+`R: .{ .token, .. }` proves that `token` exists but does not determine the remainder type](../../expressions/patterns/struct-and-record-patterns.md#spec.expressions.record-rest-patterns.legality-1);
 the pattern is rejected with a distinct “remainder type cannot be determined” diagnostic.
 
 If all fields are removed from a closed row, the remainder has empty anonymous-record type
@@ -187,17 +187,47 @@ addition when proven absent from the spread row, a replacement when proven prese
 left to right, while field order/layout is determined by the resulting row/type, not initializer
 order.
 
+A spread's source may be a struct or residual as well as an anonymous record. A value spread is
+shorthand for the field accesses it stands for, written where the spread is
+([legality-6](#spec.types.generics.open-rows.legality-6)): it carries every field ordinary field
+access reaches there, every field inside the type's own module and its public fields elsewhere.
+A borrowed source has its reached fields copied, each `Copy`, and is untouched. An owned source
+has its reached fields moved; when every field is reached nothing remains, the source is
+consumed and its brand forgotten, which is the one way to convert a nominal value to an
+anonymous record ([legality-7](#spec.types.generics.open-rows.legality-7)). An owned spread that
+would leave fields behind is rejected.
+
+<!-- doc-example: skip reason="pending -- spreading a struct; the errors are the point" -->
+```metel
+struct Ledger { pub entries: List<i64>, pub owner: String }
+pub struct Session { pub token: Token, pub id: i32, user: String }
+
+let next := .{ ..ledger, .owner = "b".to_string() };   // ledger consumed, old owner dropped
+take_row(.{ ..ledger2 });                               // the explicit conversion at a call
+take_row(ledger3);                                      // error: write `.{ ..ledger3 }`
+
+// outside Session's module:
+let s2 := .{ ..session, .id = 2 };    // error: the private `user` would remain behind
+let s3 := .{ ..&session, .id = 2 };   // copies the public `token` (Copy), replaces `id`
+```
+
+Moving a spread across the module boundary changes its type: like `s.user`, a spread reaches a
+private field only inside the type's module, but where `s.user` fails to compile outside, a
+borrowed spread carries fewer fields.
+
+> **Pending** metel-core#2224 spreading a struct or residual; the implementation spreads only records.
+
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.types.generics.open-rows.legality-2}
 
-A row literal's trailing `..R` (or anonymous `..`) extends that row with whatever
-fields `R` carries. A `where R = .{ .label: Type, ..Rest }` equation decomposes a row
-variable `R` into one named field and a remainder `Rest`, and simultaneously bounds `R`
-to carry at least that field (equivalent to `R: .{ .label: Type, .. }`).
+A row literal's tail `R` (or anonymous `..`) extends that row with whatever fields `R` carries. A
+`where R = ..{ .label: Type, Rest }` equation decomposes a row variable `R` into one named field and
+a remainder `Rest`, and simultaneously bounds `R` to carry at least that field (equivalent to
+`R: .{ .label: Type, .. }`).
 
-
+> **Pending** metel-core#2167 the respelled equation; the implementation writes `where R = .{ .label: Type, ..Rest }` over `record` parameters.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -282,14 +312,14 @@ determined by its row/type.
 
 ## Rows as nominal arguments
 
-A row may also be the argument of a nominal type's own row parameter, written
-`..R` in the argument list. A bound on that row (`where R = .{ .auth: String, .. }`) is
-checked at each use:
+A row may also be the argument of a nominal type's own row parameter, written bare in the
+argument list. A bound on that row is checked at each use:
 
+<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
-record Builder<record R> { name: String, data: .{ ..R } }
+struct Builder<..R> { pub name: String, pub data: .{ R } }
 
-fun auth_of<record R>(b: Builder<..R>) -> String where R = .{ .auth: String, .. } {
+fun auth_of<..R: .{ .auth: String, .. }>(b: Builder<R>) -> String {
     b.data.auth
 }
 
@@ -301,11 +331,11 @@ fun main() {
 
 [An argument whose row lacks a required label is rejected with `T0012`](row-bounds.md#spec.types.generics.row-bounds.legality-10):
 
-<!-- doc-example: expect-fail reason="the argument's row has no `auth` field -- T0012 is the point" -->
+<!-- doc-example: skip reason="pending -- the row binder; the T0012 is the point" -->
 ```metel
-record Builder<record R> { name: String, data: .{ ..R } }
+struct Builder<..R> { pub name: String, pub data: .{ R } }
 
-fun auth_of<record R>(b: Builder<..R>) -> String where R = .{ .auth: String, .. } {
+fun auth_of<..R: .{ .auth: String, .. }>(b: Builder<R>) -> String {
     b.data.auth
 }
 
@@ -315,19 +345,20 @@ fun main() {
 }
 ```
 
-A tail-only parameter `.{ ..R }` transfers the entire owned row, and a parameter that names
-fields (`.{ .f: T, ..R }`) takes the whole record too, so the two spellings accept the same
+A tail-only parameter `.{ R }` transfers the entire owned row, and a parameter that names
+fields (`.{ .f: T, R }`) takes the whole record too, so the two spellings accept the same
 programs and an owned remainder may hold non-`Copy` fields.
 
 ## Width subtyping
 
 **Width subtyping.** [A record with extra fields may be passed to a parameter that names
-only some of them (`.{ .x: f64, ..R }`); the extras bind to `R`](#spec.types.generics.open-rows.legality-3). By value the parameter takes
+only some of them (`.{ .x: f64, R }`); the extras bind to `R`](#spec.types.generics.open-rows.legality-3). By value the parameter takes
 the **whole** record: the callee owns the extra fields and may move, return or drop them, so
 they need not be `Copy`:
 
+<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
-fun get_x<record R>(p: .{ .x: i64, ..R }) -> i64 { p.x }
+fun get_x<..R>(p: .{ .x: i64, R }) -> i64 { p.x }
 
 fun main() {
     let wide := .{ .x = 1, .name = "ada".to_string() };
@@ -337,8 +368,9 @@ fun main() {
 
 Taking the record by reference does not move it, so the caller keeps every field:
 
+<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
-fun get_x<record R>(p: &.{ .x: i64, ..R }) -> i64 { p.x }
+fun get_x<..R>(p: &.{ .x: i64, R }) -> i64 { p.x }
 
 fun main() {
     let wide := .{ .x = 1, .name = "ada" };
@@ -348,13 +380,14 @@ fun main() {
 ```
 
 Inside a generic body the extras are abstract, and the body owns them too, so it can pass
-the parameter on by value with no bound. `where ..R: Copy` is only needed to *use* the row
+the parameter on by value with no bound. `where R: Copy` is only needed to *use* the row
 more than once:
 
+<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
-fun consume<record R>(p: .{ .x: i64, ..R }) -> i64 { p.x }
+fun consume<..R>(p: .{ .x: i64, R }) -> i64 { p.x }
 
-fun outer<record R>(s: .{ .x: i64, ..R }) -> i64 {
+fun outer<..R>(s: .{ .x: i64, R }) -> i64 {
     consume(s) + 1
 }
 
@@ -363,23 +396,23 @@ fun main() {
 }
 ```
 
+A struct reaches such a parameter only through the explicit conversion, `outer(.{ ..s })`.
+
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.types.generics.open-rows.legality-3}
 
-A by-value parameter whose type has an open row tail (`.{ .x: Type, ..R }`, or
-`Handle.{ .fd, ..R }`) takes its argument **whole**. The call needs only that the argument has
+A by-value parameter whose type has an open row tail (`.{ .x: Type, R }`, or
+`Handle.{ .fd, R }`) takes its argument **whole**. The call needs only that the argument has
 the named fields at the declared types; the fields the parameter does not name are the
 callee's to move, return or drop, so they need not be `Copy`, and a generic body that
-forwards such a parameter to another by-value open-row function needs no `where ..R: Copy`.
-A parameter taken through a reference (`&{ .x: Type, ..R }`, `&var`) never moves the value
-and forgets nothing.
+forwards such a parameter to another by-value open-row function needs no `where R: Copy`.
+A parameter taken through a reference (`&.{ .x: Type, R }`, `&var`) never moves the value
+and forgets nothing. An anonymous-record parameter accepts no nominal argument; the caller
+converts one with an owned spread ([legality-7](#spec.types.generics.open-rows.legality-7)).
 
-A nominal argument whose type has a `Drop` impl is the one exception: dropping it inside the
-callee needs drop dispatch against a narrowed residual, which is not
-implemented, so passing it to an open-row parameter is rejected with `T0036`. A plain record
-that only *contains* a `Drop` value is unaffected.
+> **Pending** metel-core#2138 the implementation converts a named record argument implicitly.
 
 <!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 -->
 
@@ -430,7 +463,7 @@ from an argument.
 > **Gap** GAP-TYPES-011
 
 A written function type cannot say it accepts any record with at least some fields. A named row
-(`|.{ .x: T, ..R }| -> U`) works for callbacks over records of one shape.
+(`fun(.{ .x: T, R }) -> U`) works for callbacks over records of one shape.
 
 > **Gap** GAP-TYPES-012
 
@@ -473,7 +506,7 @@ fun main() {
 An open record with an anonymous tail is rejected with `T0032` as a **return type**, inside a
 **written function type**, and as a **record or struct field**. In a return type or function type
 the tail has no construct that solves it, and a field's type would differ between values of one
-nominal type. A named tail (`.{ .x: T, ..R }`, `R` declared `record`) is not affected by this rule
+nominal type. A named tail (`.{ .x: T, R }`, `R` a row binder) is not affected by this rule
 and is accepted wherever `R` is in scope.
 
 <!-- doc-example: expect-fail reason="an anonymous open record has no solver in a return type -- T0032 is the point" -->

@@ -2,14 +2,21 @@
 id: rfc-0243
 title: "Row Visibility Follows Field Visibility: Retiring the Named Record Kind"
 date: '2026-11-19'
-status: accepted
+status: integrated
 updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2099'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2138'
+impl_status: not-started
+coverage:
+  "1": { spec: "spec.types.generics.row-bounds.legality-4" }
+  "2": { spec: "spec.declarations.records.legality-1" }
 ---
 
 > **Status — under review (2026-11-19).** Given a design-settlement tracker (2026-11-19, #2099); unmilestoned
 
 > **Status — accepted (2026-11-30).** Accepted as a cluster with RFC-0208, 0243, 0253 and 0254 for the v0.17.0 stage Row visibility and named records, after five adversarial review rounds (language owner, 2026-11-30)
+
+> **Status — integrated (2026-11-30).** Integrated into reference/spec/ with the rest of the Row visibility cluster (RFC-0208, 0243, 0253, 0254); unimplemented parts carry Pending markers
 
 ## Summary
 
@@ -94,7 +101,7 @@ RFC-0208), which the declaration kind makes easy to confuse.
 
 ---
 
-## Design space
+## 1. Design space
 
 **Decisions for this review (2026-11-25).** Structural bounds see the public fields of
 the matched type, consistently inside and outside its declaring module. An exact bound
@@ -514,7 +521,7 @@ If the per-field granularity of O4b is wanted regardless, it can be added later 
 
 ---
 
-## Migration
+## 2. Migration
 
 Under O2 or O3, every `record X { a, b }` becomes `struct X { pub a, pub b }` (mechanical), and the spec's struct-to-record upgrade
 section is deleted.

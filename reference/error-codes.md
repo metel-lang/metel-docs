@@ -19,9 +19,11 @@ The source text does not match the Metel grammar.
 
 **Fix:** correct the syntax at the indicated position.
 
-Removed spellings get targeted messages: the `row`
-generic-parameter kind asks for `record R`; the `all` and unreleased `each` field-wise
-bound spellings ask for `where ..R: A`.
+Removed spellings get targeted messages: the `row` and `record` generic-parameter kinds ask for
+a row binder, `<..R>`; the `all` and unreleased `each` field-wise bound spellings ask for
+`where R: A`; a `record` declaration asks for a struct with public fields.
+
+> **Pending** metel-core#2224 the targeted messages for the retired `record` forms.
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -600,8 +602,14 @@ A type satisfying `T: Copy` automatically satisfies `T: !Drop` even
 though it implements `Drop` — this is a narrow, Copy/Drop-specific exception, not a
 general rule.
 
+A row bound (`T: .{ .x: f64, .. }`) is not satisfied when the argument type's public row lacks a
+listed field ([Row bounds](spec/types/generics/row-bounds.md#spec.types.generics.row-bounds.legality-10)).
+Outside the type's declaring module the message says the type has no public field of that name and
+reveals nothing about private fields.
+
 **Fix:** implement the required aspect for the type, or (for a negative bound) remove
-the conflicting positive implementation.
+the conflicting positive implementation. For a row bound, make the field `pub`, or pass a value
+that has it.
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -1311,17 +1319,15 @@ function type.
 
 [It is `T0032` in a record or struct field, and an open record `.{ .x: T, .. }` is `T0032` in a
 return type and in a written function type](spec/types/generics/open-rows.md#spec.types.generics.open-rows.legality-5), positions whose meaning is not settled
-. A named splice (`Builder<..R>`, `R` declared `record`) and a
-tail-only `.{ ..R }` are supported everywhere. An undeclared row variable is `T0003`, and a
-`..R` argument for a non-`record` parameter (or a non-record argument for a row
-parameter) is `T0012`.
+. A named row (`Builder<R>`, `R` a row binder) and a tail-only `.{ R }` are supported everywhere.
+An undeclared row variable is `T0003`.
 
-**Fix:** name the row with a `record`-kinded generic parameter and splice it as `..R`, or take the
-open record as a parameter, a `let` annotation or a closure parameter. What works instead depends on the position, and the message says so:
+**Fix:** name the row with a row binder, `<..R>`, or take the open record as a parameter, a `let`
+annotation or a closure parameter. What works instead depends on the position, and the message says so:
 
 - a **named function's, method's or aspect method declaration's return type**: write the record in full
-  (`-> .{ .x: i64, .y: i64 }`), name a `record` or a type alias for it, or name a `record` row
-  parameter when the row comes from an argument (`-> .{ .x: i64, ..R }`). Leaving the type out never infers it:
+  (`-> .{ .x: i64, .y: i64 }`), name a type alias for it, or name a row binder when the row
+  comes from an argument (`-> .{ .x: i64, R }`). Leaving the type out never infers it:
   the function returns `()`. For a private function with typed parameters and no generics, a
   closure that infers its return type is the other spelling;
 - a **closure's return annotation**: omit the annotation, and the exact record is inferred, or
@@ -1369,7 +1375,7 @@ overloaded, so different parameter types do not make two same-named methods dist
 
 [Blocks whose coverage is provably disjoint may reuse a name](spec/declarations/aspects/implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-8) — `extend W<i64>` and
 `extend W<String>`, bounds that contradict (`T: Tag` and `T: !Tag`), or row bounds that
-contradict on a shared label (`record R: { token, .. }` and `record R: !{ token }`) — and a call
+contradict on a shared label (`R: .{ .token, .. }` and `R: !{ .token }`) — and a call
 dispatches to the block the receiver satisfies. The overlap test is the one
 [T0015](#t0015--conflicting-implementation) applies to aspect impls.
 
@@ -1426,14 +1432,14 @@ parameter, is [T0001](#t0001--type-mismatch-or-an-impl-that-is-not-allowed).
 ### T0036 — Open-row use of a `Drop` brand
 
 A by-value open-row parameter over a nominal type that has a `Drop` impl
-(`fun f<record R>(h: Handle.{ .fd, ..R })` given a `Handle`) would drop a narrowed
+(`fun f<..R>(h: Handle.{ .fd, R })` given a `Handle`) would drop a narrowed
 `Handle.{ .fd }` in the callee. [Drop dispatch against a narrowed residual is not
 implemented, so the call is rejected](spec/types/generics/open-rows.md#spec.types.generics.open-rows.legality-3). A plain record
 that only contains a `Drop` value is not affected.
 
-An owned conversion from a branded `record` to its anonymous row is also rejected when
-the brand implements `Drop`: transferring its fields would bypass its destructor. A
-borrowed open-row view does not consume the record.
+An owned spread that converts a nominal value to its anonymous row, `.{ ..s }`, is also rejected
+when the type implements `Drop`: transferring its fields would bypass its destructor
+([Open rows](spec/types/generics/open-rows.md#spec.types.generics.open-rows.legality-7)).
 
 **Fix:** take the value by reference, or give the parameter the whole type.
 

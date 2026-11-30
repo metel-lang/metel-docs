@@ -12,7 +12,7 @@ The ban of [Ownership classes legality-6](../classes.md#spec.ownership.ownership
 away must not silently skip the destructor's work](#spec.ownership.drop-dispatch-against-a-narrowed-residual.legality-1). Dispatch is **row-bounded**: a `Drop`
 impl's required field set is the residual row its `drop` method's receiver is declared
 with — the fields named in a projected receiver (`fun drop(&var self: Self.{ .fd })`) or
-in its `where` clause (`fun drop<record R>(&var self: Self.R) where R: { fd, .. }`).
+in its row tail (`fun drop<..R>(&var self: Self.{ .fd, R })`).
 
 A `drop`
 method whose receiver is the bare `&var self` requires the struct's whole row, and no
@@ -74,7 +74,7 @@ value's current row does not satisfy that type's `Drop` impl's required field se
 
 A `Drop` impl's `drop` method may declare its `&var self` receiver as a residual type of
 `Self` — a field projection (`&var self: Self.{ .a, .b }`) or a row parameter constrained
-by an open lower bound (`fun drop<record R>(&var self: Self.R) where R: { a, b, .. }`). The
+by its residual tail (`fun drop<..R>(&var self: Self.{ .a, .b, R })`). The
 fields named by that declaration are the impl's required field set (legality-1). A bare
 `&var self` names every field.
 

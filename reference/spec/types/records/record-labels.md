@@ -5,7 +5,7 @@ sidebar_position: 8
 # Record labels
 
 [The fields of an anonymous record are **labels**](#spec.types.record-labels.legality-1), written with a leading dot: `.{ .x = 1.0, .y = 2.0 }`, the pattern `.{ .x, .y }`, the type
-`.{ .x: f64, ..R }`, the row bound `.{ .x: i64, .. }` and the projection list `Handle.{ .fd, ..R }`. A label is `.name` or `.0`. Field selection
+`.{ .x: f64, R }`, the row bound `.{ .x: i64, .. }` and the projection list `Handle.{ .fd, R }`. A label is `.name` or `.0`. Field selection
 (`p.x`), struct and enum members, declarations, struct and enum patterns, parameter lists and keyword arguments keep their bare names.
 
 <details>
@@ -128,7 +128,7 @@ trailing `..`, as before.
 
 ##### Legality Rule {#spec.types.record-labels.legality-6}
 
-A projection keeps its spelling, `Handle.{ .fd, ..R }` and `value.{ .fd }`: it follows a type or value path, and an anonymous record never does. Struct, enum and
+A projection keeps its spelling, `Handle.{ .fd, R }` and `value.{ .fd }`: it follows a type or value path, and an anonymous record never does. Struct, enum and
 named-record declarations, patterns and construction keep their braces, and field selection `p.x` is unchanged.
 
 <!-- rfc.py:last_reviewed e6c1939a30bbbc10df0fcb9f1c2ca4524163a573 -->

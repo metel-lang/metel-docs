@@ -761,6 +761,16 @@ projecting it (`t.{ .offset }`), or writing it in a residual type (`Token.{ .off
 outside the declaring module is the same `T0009`. A residual of public fields only
 (`Token.{ .kind }`) is unrestricted.
 
+The check reads a residual type's field list as written, after alias expansion and substitution
+of type arguments and before a projection of every field normalizes to the plain type: naming
+every field, a private one included, is `T0009` outside the module even though the type
+normalizes to the struct. Naming an alias, or re-exporting it, writes its expansion, so an alias
+whose expansion names a private field cannot be used outside the field's module. A residual type
+the checker infers and nobody wrote is not checked by this rule, and a diagnostic prints its
+private fields elided (`Box<T>.{ .label, … }`).
+
+> **Pending** metel-core#2225 checking aliases by their expansion, and eliding inferred residuals.
+
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
 <!-- rfc.py:origins:start -->
@@ -805,7 +815,11 @@ construct the value.
 
 Declaring a field `pub` on a struct that is not itself `pub` produces a compiler
 warning: the field cannot be reached across a module boundary through a private type,
-so the `pub` marker on it has no effect from outside the declaring module.
+so the `pub` marker on it has no effect from outside the declaring module. A `pub` type alias
+whose expansion names a private field produces the same warning, since no other module can name
+it ([legality-3](#spec.modules.visibility.legality-3)).
+
+> **Pending** metel-core#2225 the warning on a `pub` alias that names a private field.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -867,6 +881,14 @@ the module's API. The declaration is rejected with `T0009`. Private functions, a
 methods (which take their visibility from the aspect), and residuals that name only
 `pub` fields are unrestricted. Naming a private field of *another* module's struct is
 already rejected by [legality-3](#spec.modules.visibility.legality-3).
+
+The same holds for an opaque residual tail, one that binds a field not visible to other modules
+([Open rows](types/generics/open-rows.md#spec.types.generics.open-rows.legality-8)): a `pub`
+signature may mention it only inside a residual anchored on the same type
+(`pub fun fwd<..R>(h: Handle.{ .name: String, R }) -> String`), never as `.{ R }`, as a row
+argument, or in a `where` clause, so the private field's name and type never reach the API.
+
+> **Pending** metel-core#2225 opaque tails in public signatures.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
