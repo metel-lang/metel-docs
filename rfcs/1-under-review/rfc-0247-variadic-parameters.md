@@ -3,7 +3,7 @@ id: rfc-0247
 title: "Variadic parameters"
 date: '2026-11-23'
 status: under-review
-updated: '2026-11-23'
+updated: '2026-11-29'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2173'
 ---
 
@@ -95,7 +95,7 @@ or a call to a function that is itself generic over the row. This RFC does not a
 A variadic declaration can be used as a function value at a known arity supplied by the expected callable type:
 
 ```metel
-let f: |String, i64, String| := log;       // R = .{ .0: i64, .1: String }
+let f: fun(String, i64, String) -> () := log;   // R = .{ .0: i64, .1: String }
 ```
 
 The expected positional `Args` row supplies every fixed positional parameter and fixes `R` from the remaining
@@ -106,12 +106,19 @@ is an error. This conversion requires no generic variadic `Callable` impl or typ
 
 ### 5. Overloads
 
-First determine which candidates can bind the call. Check the candidate's positional and keyword parameters,
-rest shape and bounds, argument types, and the defaults requested by a final `..` (RFC-0248). Among viable
-candidates, fixed arity takes priority over open rest. A declaration with a closed rest counts as fixed arity,
-as does one with individually declared parameters. Existing overload rules apply among fixed-arity candidates.
-If two or more viable open-rest candidates remain and there is no viable fixed-arity candidate, the call is
-ambiguous. The number of leading parameters and the rest's field-wise bounds do not break that tie.
+Overloaded functions are non-generic and resolved by exact argument-type match today
+(`spec.functions.keyword-arguments.legality-5`; the compiler rejects a generic overload). This RFC does not
+change that in v0.17.0 (2026-11-29):
+
+- A function with an **open rest** (`..rest: .{ R }`) is generic, so it cannot be overloaded: declaring a
+  second function of the same name is the existing error for a generic overload.
+- A function with a **closed rest** (`..point: .{ .0: i64, .1: i64 }`) has fixed arity and a concrete
+  signature. It may join an overload set, where the packed rest counts as its trailing positional slots and the
+  existing exact-match rule applies.
+
+Ranking open-rest candidates against fixed-arity ones (fixed arity first, ambiguity between open rests) is a
+change to the overload mechanism, which RFC-0228 resolution 5 assigns to the overload audit
+(metel-core#2112). It is recorded there as a proposal, not adopted here.
 
 ---
 
@@ -149,7 +156,7 @@ ambiguous. The number of leading parameters and the rest's field-wise bounds do 
 ## Costs
 
 - **Parser and checker.** One parameter kind, the packing of extras at a call, and keyword-only parameters after the rest. Overload resolution
-  gains a specificity rule.
+  is unchanged (section 5).
 - **Per-call instantiation of a row.** `R` is inferred per call. The checker already instantiates row parameters, and the evaluator is
   indifferent to arity, but each variadic function adds instantiations the tree-walker never specialises.
 - **A feature expressible without itself.** Because an explicit tuple parameter already works, the justification is readability and
@@ -171,13 +178,15 @@ ambiguous. The number of leading parameters and the rest's field-wise bounds do 
    remains with RFC-0125 or a follow-up. Rest parameters do not wait for call-site expansion.
 4. **Function values.** Resolved. The expected callable type fixes the arity. Callable values that can be
    invoked at multiple arities are deferred.
-5. **Overloads.** Resolved. Among viable candidates, fixed arity (including closed rest) takes priority over
-   open rest. Two or more remaining open-rest matches are ambiguous.
+5. **Overloads.** Resolved for v0.17.0 (2026-11-29). An open-rest function cannot be overloaded; a closed rest
+   is fixed arity and follows the existing exact-match rule. Ranking open rests against fixed arity moves to
+   the overload audit (metel-core#2112).
 6. **Defaults before the rest.** Settled by RFC-0248 §5. Explicit arguments fill fixed positions before
    the rest. Only the final bare `..` supplies defaults.
 7. **Derivation flows.** Owned by RFC-0246. A derivation-specific `Flow` contract is outside this RFC.
-8. **Placement.** Function types owns this RFC and the basic RFC-0208 binder prerequisite
-   (metel-core#1789 and #2167). Direct calls and conversion at a concrete callable arity need binding
+8. **Placement.** Function types owns this RFC. The basic RFC-0208 binder it needs (metel-core#1789
+   and #2167) is delivered earlier, by the stage "Row visibility and named records" (language owner,
+   2026-11-28). Direct calls and conversion at a concrete callable arity need binding
    and inferring `<..R>`, materializing `.{ R }`, and field-wise bounds. They do not depend on
    general row-equation inference or RFC-0125's generic positional renumbering.
 

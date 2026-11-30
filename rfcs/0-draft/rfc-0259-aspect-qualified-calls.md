@@ -71,7 +71,10 @@ inherent methods are separate topics.
 ## Open questions
 
 1. Choose a spelling and disambiguate it from associated functions, type and
-   module paths, and ordinary explicit generic arguments.
+   module paths, and ordinary explicit generic arguments. In expression position
+   `Conv<i64>::conv(&item)` reads as a comparison chain (`Conv < i64 > …`); that is
+   why Metel's expression grammar writes generic arguments as `::<`. The candidate
+   that fits the existing grammar is `Conv::<i64>::conv(&item)`.
 2. Decide how the receiver is passed for shared, exclusive, and owned methods,
    including whether implicit receiver borrowing applies to the chosen spelling.
 3. Decide whether the first slice includes calls through aspect objects and

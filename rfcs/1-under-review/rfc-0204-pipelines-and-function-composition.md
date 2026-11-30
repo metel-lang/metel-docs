@@ -3,7 +3,7 @@ id: rfc-0204
 title: "Pipelines"
 date: '2026-11-01'
 status: under-review
-updated: '2026-11-27'
+updated: '2026-11-29'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1754'
 ---
 
@@ -36,12 +36,19 @@ xs |> filter(is_odd) |> map(times_ten) |> fold(0, add)
 1. The left operand supplies the first positional argument of the right-hand call.
    The operand is evaluated once under ordinary argument evaluation order.
 2. The right-hand stage must be a written call with parentheses. `x |> trim()`
-   lowers to `trim(x)`. `x |> trim` is an error.
+   lowers to `trim(x)`. `x |> trim` is an error. The callee is a path: a function,
+   or an associated function (`x |> Parser::new()` is `Parser::new(x)`), with or
+   without explicit generic arguments (`x |> parse::<i64>()`). A method call on
+   another receiver inserts after the receiver: `x |> log.write()` is
+   `log.write(x)`. Any other callee, such as a call result (`x |> make()()`) or a
+   parenthesized expression, is an error; write the call directly.
 3. Pipelines associate to the left and bind more loosely than other binary operators.
    `x |> f(a) |> g(b)` lowers to `g(f(x, a), b)`.
    In particular, `a || b |> f()` lowers to `f(a || b)`. To apply `||` to the
    pipeline's result, write `(a |> f()) || b`. The ungrouped `a |> f() || b`
-   is an error because the right-hand side is a Boolean expression.
+   is an error because the right-hand side is a Boolean expression. The same
+   holds for every other operator: `xs |> len() == 0`, `x |> f() + 1` and
+   `x |> f() as i64` are errors; write `(xs |> len()) == 0`.
 4. The resulting call uses ordinary name lookup and overload resolution. A same-named
    method on the piped input does not participate. The receiver method can be
    called explicitly as `x.f(a)`.

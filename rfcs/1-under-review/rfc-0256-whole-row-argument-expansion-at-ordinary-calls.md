@@ -3,7 +3,7 @@ id: rfc-0256
 title: "Whole-Row Argument Expansion at Ordinary Calls"
 date: '2026-11-27'
 status: under-review
-updated: '2026-11-27'
+updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2207'
 ---
 
@@ -48,7 +48,10 @@ changed by ordinary positional expansion.
 ## 1. Syntax and targets
 
 A function, associated-function or method call may contain one section argument,
-using RFC-0255's `..expr` or `..{ entries }` spelling:
+using RFC-0255's `..expr` or `..{ entries }` spelling. It expands the fields into
+arguments; it is not `f(.{ ..s })`, which passes one anonymous record (RFC-0243
+Settled design point 3a). Where an expansion's labels match no parameter of a callee
+with one record parameter, the diagnostic suggests `f(.{ ..s })`:
 
 ```metel
 consume(..make_args());

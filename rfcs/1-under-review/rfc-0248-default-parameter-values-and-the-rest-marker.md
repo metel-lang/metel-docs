@@ -3,7 +3,7 @@ id: rfc-0248
 title: "Default parameter values and the rest marker"
 date: '2026-11-24'
 status: under-review
-updated: '2026-11-27'
+updated: '2026-11-29'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2181'
 ---
 
@@ -137,10 +137,12 @@ draw()         // error: the empty tuple does not match the closed rest type
 
 ### 6. Overloads
 
-A call with `..` considers only the overload candidates that can bind the requested defaults under sections 2
-and 5. This is a viability check before overload selection. When RFC-0247's rest parameters participate, its
-fixed-arity preference applies among the viable candidates. Selection uses the declared signatures. Only the
-selected call evaluates its defaults, after evaluating the explicit arguments.
+Overload sets stay non-generic and exact-match in v0.17.0 (RFC-0228 resolution 5; RFC-0247 section 5). A call
+with `..` considers only the candidates that can bind the requested defaults under sections 2 and 5: each
+candidate's explicit arguments must match its parameter types exactly, and every parameter `..` binds must have a
+default. If exactly one candidate remains, it is selected; otherwise the call is ambiguous (`T0013`). Selection
+uses the declared signatures and never evaluates a default. Only the selected call evaluates its defaults, after
+evaluating the explicit arguments. Any further ranking belongs to the overload audit (metel-core#2112).
 
 ### 7. Documentation and diagnostics
 
@@ -197,7 +199,7 @@ struct literals to calls.
 
 - **A call that uses defaults writes `..`.** That is one token more than Kotlin or Swift, and it is the point.
 - **Evaluation at the call.** A default is code that runs at each call that uses it, in the callee's parameter scope.
-- **Overloads.** `..` adds a filter to candidate selection (section 6).
+- **Overloads.** `..` filters the existing exact-match candidates; it adds no ranking (section 6).
 
 ---
 

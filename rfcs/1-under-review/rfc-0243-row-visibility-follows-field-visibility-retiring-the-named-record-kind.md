@@ -3,7 +3,7 @@ id: rfc-0243
 title: "Row Visibility Follows Field Visibility: Retiring the Named Record Kind"
 date: '2026-11-19'
 status: under-review
-updated: '2026-11-28'
+updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2099'
 ---
 
@@ -24,9 +24,13 @@ left after the decisions below. **The core questions are decided** (2026-11-25):
 declaration kind is retired, and a nominal type must explicitly opt in to a row-based aspect *implementation*. The opt-in
 mechanism is deferred, all of it, including RFC-0250 section 0's narrow named form (language owner, 2026-11-28): v0.17.0
 ships no way for a nominal type to receive a row-based implementation, and a struct migrated from a `record` loses any
-plain-aspect blanket match it had, an accepted break (see Migration). What remains open is enums, generic
-grants, opaque views, and residual matching, each tracked below against the RFC or decision that owns it; a few non-blocking
-tooling questions were pruned rather than carried forward (see Open questions).
+blanket match it had, an accepted break (see Migration). Residual matching is decided (open question 5). What remains
+open is enums (RFC-0210), grants and derivation selection (RFC-0250), opaque views (RFC-0251) and aspects on residuals
+(RFC-0214, RFC-0217); a few non-blocking tooling questions were pruned rather than carried forward (see Open
+questions). The Settled design block in Design space states what is accepted: each nominal type has an interface
+row (its public fields) and a representation row (all fields, where visible); bounds see the first and read only,
+residuals anchored on a named type see the second, and a struct converts to its anonymous row only explicitly, by
+an owned spread `.{ ..s }`, where all its fields are visible.
 
 This is a design draft, now mostly settled. Proposed row bounds and binders follow RFC-0208. Other new spellings below are illustrative.
 
@@ -63,7 +67,7 @@ wants_a_record(h)   // T0012: `Handle` is a struct, but a struct never satisfies
    by `extend` only). Neither capability is settled by RFC-0209's own mechanism anymore — (a) is this RFC's own
    Decisions block, and (b) is RFC-0250 section 0's named `using` form.
 3. **RFC-0202.** A struct never satisfies a row bound, so a tuple struct (RFC-0151 section 7) cannot satisfy `Tuple` or `Dense`
-   without the colon-list's checked `satisfying` entry (RFC-0202 section 6), now specified.
+   without the colon-list's checked `satisfying` entry (RFC-0202 section 6), now specified but not in v0.17.0.
 4. **No partial exposure.** A struct cannot expose some fields to matching, and a `record` must publish all of them. A type with a
    public `token` and a private `user` can be neither matched on `token` nor kept private on `user`.
 5. **Core and the formal model.** RFC-0241 would carry one nominal-with-row kind instead of two that differ by a flag.
@@ -97,8 +101,9 @@ asserts nothing about private fields and does not grant access to or constructio
 nominal type must explicitly opt in to a row-based aspect implementation. Anonymous
 records continue to match applicable row implementations automatically. A derive request
 authorizes its selected derivation to inspect the target's private fields, without exposing
-those fields to ordinary structural bounds. The mechanism selecting the derivation and
-the treatment of residual aspects remain open. These decisions refine the options below.
+those fields to ordinary structural bounds (a direction only: no new authority ships in v0.17.0,
+Settled design point 7). The mechanism selecting the derivation
+(RFC-0250, RFC-0238) and the treatment of residual aspects (RFC-0214, RFC-0217) remain open. These decisions refine the options below.
 For a residual or named view, structural matching sees the intersection of the fields
 present in the residual and the public fields of its brand. The named `record`
 declaration kind is retired (language owner, 2026-11-25).
@@ -119,6 +124,143 @@ The scope decision above stands without exception: v0.17.0 retires the `record` 
 bounds see the public row, and no nominal type receives a row-based implementation, named or
 otherwise. Where the options and examples below cite RFC-0250 section 0 or RFC-0202 section 6
 as a grant, they describe the deferred design, not what ships.
+
+**Settled design for acceptance (language owner, 2026-11-28).** What v0.17.0 integrates and implements from this
+RFC, after an adversarial review of it and its siblings (RFC-0253, RFC-0254). This block is authoritative where the
+options, examples and lean below say otherwise.
+
+**Two rows per type.** Every nominal type has an *interface row*, its public fields, the same everywhere, and a
+*representation row*, all its fields, visible only where every one of them is visible. An anonymous record's two
+rows coincide: it has no private fields, no brand and no `Drop`. The interface row supports reading, borrowing and
+structural matching; the representation row supports narrowing, moving fields out, `Drop` receivers and
+construction. Points 1 to 3 are one rule: **a structural requirement on a type the code does not know sees the
+interface row; one anchored on a type the code names sees the representation row, and is legal only where that
+representation is visible.**
+
+1. **Requirements on an unknown type see the interface row.** Bounds on type parameters and row binders, and the
+   conditions of row-conditional impls, see a type's extracted row as RFC-0254 section 1 defines it: public fields
+   only, the same inside and outside the declaring module; for a residual or named view, its present fields
+   intersected with its brand's public fields. An exact bound constrains only that public row.
+2. **Requirements anchored on a named type see the representation row.** A residual written on a named nominal type,
+   `Handle.{ .fd }`, `Handle.{ .fd, R }`, or the same through `Self` or an alias that expands to one, narrows that
+   type's full row, private fields included, and is legal only where that representation is visible: every field it
+   names must be visible there (`spec.modules.visibility.legality-3`). This is what RFC-0146 to RFC-0148's receivers
+   and `spec.ownership.drop-dispatch-against-a-narrowed-residual.legality-3` rely on:
+   `fun drop<..R>(&var self: Self.{ .fd, R })` works on a private `fd` (the spec's current spelling of the same
+   receiver is `Self.R where R: { fd, .. }`, respelled at integration). It is not a `Self` exception: `Self` is a name
+   for the type. It does not revive E6's rejected site-visible row, because an anchored requirement is fixed where it
+   is written; a caller elsewhere can name it only if it involves public fields (otherwise `T0009`), so its meaning
+   never varies by caller. RFC-0253 checks aliases by the same rule.
+
+   **An open tail binds the representation remainder (language owner, 2026-11-29).** In `Handle.{ .name, R }`, `R`
+   binds every remaining field of `Handle`, private ones included. `R` is *opaque* wherever the anchor's declaration
+   has a field, not named in the residual, that is not visible in the module that declares `R`'s binder; this is
+   decided at the definition (declared fields do not depend on type arguments) and never by what `R` binds at a call.
+   An opaque `R` cannot be formed into `.{ R }`, extracted or spread; it may not appear in any `where` clause (bound,
+   absence, equation or aspect bound) and may not be given an explicit row argument, so outside code cannot probe a
+   private field's name or type; it is only inferred, and diagnostics print its private part elided, as for
+   inferred residuals (RFC-0253). It can only be passed on in another residual anchored on the same type. A `pub`
+   signature may mention such an `R` only inside an anchored residual of the same type, which extends
+   `spec.modules.visibility.legality-8`. Open tails stay parameter-only
+   (`spec.types.generics.open-rows`: a tail in a return type, an annotation, a field or under `&` is a parse error);
+   the receiver form `&var self: Self.{ .fd, R }` is admitted by the stage "Narrowed drop receivers" (RFC-0147),
+   which owns that amendment:
+
+   ```metel
+   // Handle's module
+   pub struct Handle { pub name: String, fd: i64 }
+   pub fun rows<..R>(h: Handle.{ .name: String, R }) -> .{ .name: String, R } { .{ ..h } }
+                                       // error: a pub signature exposes `R`, which binds the private `fd`
+   pub fun fwd<..R>(h: Handle.{ .name: String, R }) -> String { inner(h) }   // OK: R is only passed on
+   // outside Handle's module:
+   fun probe<..R, ..Rest>(h: Handle.{ .name: String, R }) where R = ..{ .fd: i64, Rest } { }
+                                       // error: an opaque `R` may not appear in a `where` clause
+   ```
+3. **Moving and writing need the representation, so a bound only reads (language owner, 2026-11-28 and
+   2026-11-29).** A bound on an unknown `T` gives the interface. A field reached through an abstract `T` can be read,
+   copied if its type is Copy, or shared-borrowed. It is never moved out, assigned, or `&var`-borrowed: `T` may be a
+   shared reference (`..&Session` is `..Session`, and write access through references comes from the innermost
+   layer, `spec.expressions.references`), a `Drop` type or a type with private linear state, and the body is checked
+   once (RFC-0173). A pattern against a value of type `T` treats it as a place: it always needs `..`, binds only by
+   copy or shared borrow, and neither consumes nor discards the value; `spec.types.generics.row-bounds.legality-7`
+   ("discards the rest") is amended accordingly (RFC-0254 section 2). Code that moves or mutates fields generically
+   works on an anonymous record: `fun take_row<..R>(v: .{ .name: String, R })` owns its argument, and
+   `fun set<..R>(v: &var .{ .token: Token, R })` writes through it. A bound says what the code can see; a row type
+   says what it owns.
+3a. **Conversion to a row is explicit (language owner, 2026-11-28; explicit since 2026-11-30).** A value of a nominal
+   type never becomes an anonymous record implicitly: not at a call, a `let` annotation, a return, a field
+   initializer, a container element or a branch. The conversion is written as an owned spread, `.{ ..s }`, or with
+   updates, `.{ ..ledger, .owner = name }`. A value spread is shorthand for the field accesses it stands for where it
+   is written (RFC-0254 section 1a, language owner 2026-11-30): it carries every field reachable there. When every
+   field is reachable, the owned spread is the whole conversion: the value is consumed (copied, if it is Copy), its
+   brand is forgotten and every field is transferred; the fields the literal replaces are then dropped as for any
+   owned record spread (`spec.types.generics.open-rows.legality-4`). When some field is not reachable, the owned
+   spread would leave it behind in a residual, which is RFC-0255's deferred case B and is rejected in v0.17.0.
+   - **Conditions** (checked against the concrete type where the spread is written): the value is owned; every field
+     is visible there, so a struct with a private field converts only in its own module; its type has no `Drop` impl
+     (`T0036`, as today). Field types are not restricted (2026-11-30): a whole-value spread is total destructuring,
+     which `spec.ownership.ownership-classes.legality-6` already allows for a value that is not known `Discard`, and
+     the anonymous record carries any linear field's obligation forward. A field the literal *replaces* must be
+     `Discard` when the struct is not known `Discard` (`spec.types.generics.open-rows.legality-4`). So
+     `struct Wrap<U> { pub v: U, pub n: i64 }` spreads in generic code, `.{ ..w }`, and replacing `v` there needs
+     `U: Discard`. A value whose type is a type parameter or an unresolved associated type is never spread by value
+     (RFC-0254 section 1a).
+   - **Borrowed row views do not convert.** `&.{ …R }` and `&var .{ …R }` accept only anonymous-record referents
+     (language owner, 2026-11-29). A borrowed struct goes to a bounded `&T` (point 3, read-only) or is copied by a
+     borrowed spread, `.{ ..&s, … }`, which copies the reachable fields (RFC-0254 section 1a).
+   - **Diagnostics.** The owned and borrowed spreads of one source carry the same fields at the same place and differ
+     only in ownership, so the errors point between them:
+     - a struct meeting an anonymous-record type suggests `.{ ..person }` where that is legal, and otherwise
+       `.{ ..&person }` when the reachable fields are Copy;
+     - `T0033` on a borrowed spread mentions the owned form when it is legal there;
+     - an owned spread rejected because a private field would remain (case B) suggests the borrowed form, or a
+       projection of the public fields, `.{ ..&person.{ .name, .id } }`;
+     - a call `f(..s)` (RFC-0256, which expands fields into arguments) whose labels match no parameter, made to a
+       callee with one record parameter, suggests `f(.{ ..s })`.
+
+   Making the conversion explicit keeps the brand under the same rule as the rest of the language: residuals are
+   never narrowed implicitly at a call (`spec.ownership.passing-a-residual-to-a-function.legality-1`), and RFC-0255
+   admits no implicit spreading by argument type. Consumption and the loss of the brand's methods and aspects are
+   visible where they happen. Nothing else needs an exception: method receivers, impl matching, overload resolution,
+   containers and inference never see a conversion, because none exists implicitly. The spec's implicit conversion
+   of named records (`spec.types.generics.open-rows`, "converting an owned branded record to its anonymous row", and
+   the nominal-argument case of `legality-3`) is removed with the `record` kind. This is not RFC-0255's case B,
+   which concerns partial extraction with replacement and stays deferred there.
+
+   ```metel
+   struct Ledger { pub entries: List<i64>, pub owner: String }    // a migrated record
+   take_row(ledger);                       // error: `Ledger` is not an anonymous record; write `.{ ..ledger }`
+   take_row(.{ ..ledger });                // OK: ledger consumed, brand forgotten
+   let next := .{ ..ledger2, .owner = "b".to_string() };         // OK: old owner dropped
+   let o: Option<.{ .entries: List<i64>, .owner: String }> := Some(.{ ..ledger3 });
+
+   pub struct Session { pub token: Token, pub id: i32, user: String }
+   log_row(.{ ..session });                // outside the module: error, `user` is private here
+   let s3 := .{ ..&session, .id = 2 };     // outside the module: copies the public `token`, replaces `id`; the
+                                           // private `user` is not reachable here; needs `Token: Copy`
+                                           // (inside the module it would copy `user` too, so `String` fails T0033)
+   fun peek<..R>(v: &.{ .id: i32, R }) { … }
+   peek(&session);                         // error: a borrowed row view takes anonymous records only
+   ```
+4. **The `record` declaration kind is retired.** `record X { a, b }` is rewritten by hand to `struct X { pub a, pub b }`;
+   no migration tool ships. The `record` *parameter* kind is retired by RFC-0254 in the same stage.
+5. **Row-based implementations, defined.** A row-based implementation is an impl whose target is a structural row
+   (`.{ R }`, `.{ .x: T, R }`). In v0.17.0 no nominal type matches one: only anonymous records do. An impl whose target
+   names a brand (`extend<..R> Session<R>: Describe where R: …`) is an ordinary nominal impl with a row-argument
+   condition, unaffected. The explicit opt-in for nominal types (RFC-0250, including section 0) is deferred.
+6. **The accepted break, enumerated (see Migration).** Std's record blankets for `Display`, `Clone` and `Copy`, and any
+   user blanket over `.{ ..R }`, stop applying to migrated records.
+7. **Derive authority.** Existing compiler derivations are unchanged. No new private-field authority ships; how a
+   selected derivation is chosen and what it may inspect is RFC-0250's general case together with RFC-0238.
+8. **Owners for what stays open.** Enums and variant rows: RFC-0210. Grants, provider selection and derivation
+   selection: RFC-0250. Opaque views: RFC-0251. Aspects on residuals: RFC-0214 and RFC-0217.
+9. **Spec work at integration.** Delete `spec.declarations.records`; amend the row-bounds rules (legality-1, -4, -7,
+   -10), `spec.types.generics.open-rows` (the implicit branded-record conversion removed and borrowed views
+   restricted, point 3a; nominal spread sources, RFC-0254 section 1a; legality-3 and -4), `spec.modules.visibility.legality-8` (opaque tails, point 2),
+   field access through a type parameter (read-only, point 3), opaque tails in `where` clauses and diagnostics
+   (point 2), the drop-receiver spelling in
+   `spec.ownership.drop-dispatch-against-a-narrowed-residual.legality-3`, the narrowing rules that cite record
+   visibility, RFC-0137 section 3's worked example, and T0012's text (E3).
 
 Five questions, answered independently by the options below.
 
@@ -237,8 +379,8 @@ impl resolution is still gated on RFC-0121, and the borrow examples cannot run b
 
 ```metel
 struct Session { pub token: Token, user: String }       // O2: only `token` is public, so only `token` matches
-fun refresh<T: .{ .token: Token }>(t: &var T) { … }
-refresh(&var session);                                  // OK from any module
+fun token_of<T: .{ .token: Token }>(t: &T) -> &Token { &t.token }
+token_of(&session);                                     // OK from any module (reads only, point 3)
 ```
 
 In this proposed bound, `T` retains the Session brand. Extracting `..T` for public structural matching yields only `token`; a row binder matching the remaining fields receives an empty row.
@@ -262,8 +404,9 @@ e.add("run-1", 0.5);
 
 Under V1, `add` must take the whole `&var self`, which also borrows `label`.
 
-**E3. A better diagnostic (O2, O3).** T0012 stops saying "declare it as a record" and says that a field is private or not exposed, a
-local fix at the field.
+**E3. A better diagnostic (O2, O3).** T0012 stops saying "declare it as a record". Outside the declaring module it says the type
+has no public field `.user`, revealing nothing about private fields (RFC-0254 section 4); inside the module it may add that the
+field is private, a local fix at the field.
 
 **E4. Accidental conformance (O2).**
 
@@ -283,7 +426,8 @@ argument for keeping an opt-in.
 
 **E5. Adding a public field (O2).** A library adds `pub port: i64` to `Config { pub host: String }`. If two other libraries'
 blanket impls over `{ host }` and `{ port }` provide the same method name for *different* aspects, `cfg.describe()` becomes
-ambiguous in downstream code that did not change. For the *same* aspect the overlap should be rejected at the impls' definition,
+ambiguous in downstream code that did not change. Under an *exact* bound the effect runs the other way: a type that matched
+`T: .{ .host: String }` stops matching once `port` is public, so making a field `pub` can break callers. For the *same* aspect the overlap should be rejected at the impls' definition,
 whatever structs exist: the implemented row-conditional coherence rule rejects conditions that are not provably disjoint
 (RFC-0121 and `spec.types.generics.row-conditional-impls.legality-3`). The remaining hazard is a
 call-site ambiguity across aspects, resolved by a qualified call. Adding a *private* field is invisible outside the module.
@@ -300,7 +444,8 @@ an explicit `disjoint` declaration.
 
 ```metel
 let r := session.to_record();        // consumes `session`; illegal outside the module (private `user`)
-refresh(&var r);                     // mutates the record, not the original
+touch(&var r);                       // `fun touch<..R>(r: &var .{ .token: Token, R })`: mutates the record,
+                                     // not the original
 session := Session::from_record(r);  // needs every field visible; bypasses constructor invariants
 ```
 
@@ -333,7 +478,8 @@ never this form.
 record Handle { fd: i64, name: String }   →   struct Handle { pub fd: i64, pub name: String }
 ```
 
-Mechanical. Only the declaration kind goes away; `record` as a parameter kind (`<record T: …>`, RFC-0186) stays. Under O4 the exact
+Mechanical. This RFC retires the declaration kind; RFC-0254 retires `record` as a parameter kind (`<record T: …>`, RFC-0186) in
+the same stage. Under O4 the exact
 equivalent is `struct Handle { pub fd: i64, pub name: String } derives Exposed`, which changes no existing struct.
 
 ---
@@ -344,7 +490,8 @@ Stated so the discussion has a target. Points 1 and 3 are now decided (2026-11-2
 non-binding lean.
 
 1. **Bounds see the public row** (the bound half of O2). **Decided.** The caller passes the value explicitly, a bound only
-   reads fields already public, and adding a public field can only widen what satisfies a bound, so gating bounds buys little.
+   reads fields already public, so gating bounds buys little. Adding a public field widens what satisfies an open bound
+   and narrows what satisfies an exact one (E5).
 2. **Impl granting is per (type, aspect).** A predicate aspect (no methods) is granted through the colon list's checked
    `satisfying` entry, specified: RFC-0202 section 6. A by-reference-only aspect backed by an existing row-conditional
    impl is granted through `extend T: A using Name;`, always named: the narrow case is specified, RFC-0250 section 0,
@@ -354,7 +501,7 @@ non-binding lean.
 3. **Retire the `record` declaration kind.** **Decided.** A record is now a struct with public fields plus whatever grant
    mechanism applies — RFC-0202 section 6 for a predicate aspect, RFC-0250 section 0 for a behavior-bearing one, the rest
    of RFC-0250 for the general case. None of these grants ships in v0.17.0, so the retirement does not wait for them;
-   until one does, a handwritten impl is the only way back. The `record` parameter kind stays.
+   until one does, a handwritten impl is the only way back. The `record` parameter kind is retired by RFC-0254.
 4. **Opaque views (V2) with D1**, staged after reference rules and borrow checking, because they need disjointness reasoning.
 5. **`ToRecord` unchanged** (O6): convert when you want a different value, grant when you want the same one accepted.
 6. **Label namespacing later** (O7), in the label RFCs. It composes with the above: adoption only narrows what a field matches.
@@ -374,26 +521,58 @@ section is deleted.
 plain aspect's blanket row-conditional impl loses that implementation when it becomes a struct, and v0.17.0 offers no
 grant to restore it (RFC-0250 section 0 is deferred). v0.17.0 ships no migration tool (language owner, 2026-11-28):
 the rewrite is done by hand, and the loss is a documented breaking change in the release notes. The author restores
-the behavior with a handwritten `extend X: A { … }`, or leaves it lost. Anonymous records are unaffected: they keep matching blanket impls automatically. Under O4 a record becomes `struct … derives Exposed`. `Copy` is already `declared` (RFC-0212), so any type —
-record or struct — already needs a header entry (`derives Clone`/`copy struct`) for it today, independent of this RFC; a migrated
-record needing the same entry is nothing new. Existing structs start satisfying bounds under O2 and O3; under O1
-and O4 they do not.
+the behavior with a handwritten `extend X: A { … }`, or leaves it lost. Anonymous records are unaffected: they keep matching blanket impls automatically.
+
+Std gives every named record three aspects through blankets today (`stdlib/core.mtl`: `extend<record R> .{ ..R }: Display`,
+`: Clone` and `: Copy`, each where every field has the aspect). After retirement none applies to a migrated struct. The
+release notes list each with its remedy:
+
+| Lost blanket | Remedy on the migrated struct |
+|---|---|
+| `Display` | a handwritten `extend X: Display { … }` (no derivation exists) |
+| `Clone` | `derives Clone` |
+| `Copy` | `copy struct` (with `derives Clone`) |
+
+The blankets themselves stay for anonymous records, respelled with RFC-0208's binder (RFC-0254 section 3). Record
+update, `.{ ..ledger, .owner = x }`, keeps working: a migrated record has only `pub` fields, so its owned spread is
+legal everywhere (Settled design, point 3a). These record behaviours change and are listed in the release notes:
+
+- **Conversion is written.** A named record converted implicitly to an anonymous record wherever one was expected: a
+  by-value open-row argument (`take_row(ledger)`), a `let` annotation, a return, a field. A migrated struct does not;
+  write `.{ ..ledger }` at each such site. The type error suggests exactly that, so each site is a one-line change.
+- **Borrowed row views.** A `&.{ ..R }` / `&.{ .x: i64, R }` parameter no longer accepts a borrowed migrated struct
+  (point 3a). Rewrite the parameter as a bounded `&T` (`<T: .{ .x: i64, .. }>(v: &T)`, read-only), or pass a borrowed
+  spread, `&.{ ..&s }`, which needs every field it reaches to be Copy (outside the module, the public ones).
+- **Generic in-place writes.** `fun bump<record T: .{ .count: i64, .. }>(p: &var T) { p.count += 1; }` has no v0.17.0
+  form for a struct: a bounded `T` is read-only (point 3) and `&var .{ .count: i64, R }` takes anonymous records only.
+  Write a function on the concrete type, or go by value through `.{ ..s }` and rebuild the struct.
+- **Rest patterns keep the brand.** `let .{ .x, ..rest } := p` binds `rest` as a residual of `p`'s type, as for any
+  struct, not as an anonymous record, so it no longer reaches anonymous-record blankets (`rest.key()` becomes `T0012`
+  where only a row impl provided `key`). Convert explicitly, `.{ ..rest }`, where that is wanted.
+
+Under O4 a record would become `struct … derives Exposed`. Existing structs start satisfying bounds under O2 and O3;
+under O1 and O4 they do not.
 
 ## Interactions
 
 - **RFC-0120** (implemented): superseded in part by O2, O3 or O4 (the kind goes; the capability moves).
 - **RFC-0137** (integrated): section 3's eligibility becomes a property of the public (or exposed) row instead of a brand flag. Its
   worked example (`h.{ .fd, .name }` rejected "because if it satisfied the bound, declaring `record` would buy nothing") describes the
-  outcome O2 accepts. Residuals: whether a narrowed residual's public row is the intersection with the narrowing is open.
-- **RFC-0109** section 8: V2 is its open "opacity" question. Self-view narrowing never crosses the module boundary, so it is unaffected.
+  outcome O2 accepts. Residuals: a narrowed residual's public row is its present fields intersected with the brand's public
+  fields (open question 5).
+- **RFC-0109** section 8: V2 is its open "opacity" question. Self-view narrowing never crosses the module boundary, and `Self`
+  residuals, like any residual anchored on a named type, see the representation row (Settled design, point 2), so it is
+  unaffected.
 - **RFC-0209** (superseded by this RFC and RFC-0250): originally the per-aspect gate O3 was framed on; O3's actual
   mechanism no longer needs it. Its open question 4 (a template reading fields the module keeps private) lapsed with it
-  and is unowned — it would resurface if RFC-0250's general case ever needs private-field authority.
-- **RFC-0119** (accepted): unchanged under every option except O6 B.
+  and moves to RFC-0250's general case, the only design that could need private-field authority.
+- **RFC-0119** (accepted): unchanged under every option except O6 B, with one lapse: RFC-0120 section 1 gave record types
+  `to_record`/`from_record` "for free" as tier 3, which lapses with the kind (on paper only; it was never implemented).
 - **RFC-0121, RFC-0060**: row-conditional impls and their coherence; O3 narrows the first, and the same-aspect overlap check in E5
   depends on the second.
-- **RFC-0202**: tuple structs with public numeric fields satisfy `Tuple` and `Dense` directly under O2 and O3, via section
-  6's colon-list `satisfying` entry — the predicate-aspect half of O3's spelling.
+- **RFC-0202**: shape predicates (`Tuple`, `Dense`) are not granted ambiently to nominal types in v0.17.0. A tuple struct would
+  receive them only through section 6's colon-list `satisfying` entry, which is not in this release. A tuple struct with a
+  private `.2` has a public row `.0, .1` that must not read as a closed `Tuple` (RFC-0151 section 5a).
 - **RFC-0250**: section 0's `extend T: A using Name;` is O3's spelling for a by-reference-only plain aspect backed by an
   existing row-conditional impl, always named; this RFC's migration gap is its motivating example. Deferred from v0.17.0
   (2026-11-28), so the gap ships open (see Migration).
@@ -401,7 +580,8 @@ and O4 they do not.
   what RFC-0202's `satisfying` refines for the predicate-aspect case above.
 - **RFC-0221, RFC-0188, RFC-0175**: the dotted-label rule (bare members versus row labels) supports "a struct's fields are not labels
   until projected through the exposed row"; O7 lives here.
-- **RFC-0186, RFC-0192, RFC-0208**: the `record` and `..R` parameter kinds, unchanged.
+- **RFC-0186, RFC-0192, RFC-0208**: the `record` parameter kind is retired by RFC-0254, replaced by RFC-0208's `<..R>`
+  binder; both land in the same stage as this RFC.
 - **RFC-0116, RFC-0225**: anonymous records keep matching every template.
 - **RFC-0151**: tuples as rows; tuple structs.
 - **RFC-0241** section 7.3 and 7.9: one nominal-with-row kind in Core; opaque views as abstract places are the worked example for
@@ -422,7 +602,8 @@ and O4 they do not.
 ## Risks
 
 - **Accidental conformance** is the real semantic cost of dropping the opt-in for impls (E4). O3, O4, O5 and O7 each address it.
-- **Public fields become a matching contract** under O2 and O3: adding one is visible to bounds. It is bounded and explicit (E5).
+- **Public fields become a matching contract** under O2 and O3: adding one is visible to bounds, and breaks callers that use an
+  exact bound. It is bounded and explicit (E5).
 - **Two visibility axes** (access versus matching) under O4, and a per-(type, aspect) axis under O3's actual mechanism
   (RFC-0202 section 6, RFC-0250 section 0).
 - **Opaque views need a place algebra** the borrow checker does not have yet.
@@ -438,8 +619,9 @@ and O4 they do not.
 3. **Resolved for the narrow case:** a plain aspect's opt-in is `extend T: A using Name;` (RFC-0250 section 0), always
    named, and deferred from v0.17.0 (2026-11-28). RFC-0209's header-entry mechanism, which this question originally asked about extending to plain aspects, is
    superseded — the question of a header-entry-style grant lapses with it rather than carrying forward as unresolved.
-4. A selected derivation may inspect private fields as decided above. How that authority is represented and constrained
-   remains open — tracked with RFC-0250, since it only arises for the general (not the narrow, by-reference-only) case.
+4. A selected derivation may inspect private fields as decided above, as a direction; no new authority ships in
+   v0.17.0 (Settled design point 7). How that authority is represented and constrained is owned by RFC-0250's
+   general case with RFC-0238.
 5. A narrowed residual's public row is its present fields intersected with the brand's
    public fields. RFC-0137 section 3's worked example needs amendment at integration.
 6. **Enums:** variant rows and first-class variant types are under review in RFC-0210. A
@@ -467,8 +649,10 @@ a question this RFC needs to carry.
 
 ## Implementation notes
 
-Not started. v0.17.0 (stage "Row visibility and named records", metel-core#2138) ships two things: the public-row bounds
-rule, and retiring the `record` declaration kind with RFC-0137 section 3 and the spec chapter amended. No migration tool
+Not started. v0.17.0 (stage "Row visibility and named records", metel-core#2138) ships: the public-row bounds rule
+with read-only access through a bounded `T`; anchored residuals with opaque tails; explicit conversion to a row by
+nominal spread sources (point 3a, RFC-0254 section 1a), removing the implicit record conversion; and retiring the `record` declaration kind with RFC-0137 section 3
+and the spec chapter amended. No migration tool
 ships (see Migration), and T0012 stops advising "declare it as a record". Deferred
 (2026-11-28): RFC-0250 section 0's named `using` form, and any other row-based implementation for a nominal type. Later,
 in no fixed order: the colon-list `satisfying` entry (RFC-0202 section 6); RFC-0250; then opaque views after
