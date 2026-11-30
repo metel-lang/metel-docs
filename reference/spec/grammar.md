@@ -257,9 +257,9 @@ OpenRecordType           → ".{" RecordTypeField ( "," RecordTypeField )* "," (
                          | ".{" ( RowTail | BareRowTail ) ","? "}"
 RowTail                  → ".." IDENTIFIER?
 BareRowTail              → IDENTIFIER
-RecordProjectionType     → TypePath ".{" ( Label ( "," Label )* ","? )? "}"
-OpenRecordProjectionType → TypePath ".{" Label ( "," Label )* "," ( RowTail | BareRowTail ) ","? "}"
-                         | TypePath ".{" ( RowTail | BareRowTail ) ","? "}"
+RecordProjectionType     → TypePath ( "<" TypeArgs ">" )? ".{" ( Label ( "," Label )* ","? )? "}"
+OpenRecordProjectionType → TypePath ( "<" TypeArgs ">" )? ".{" Label ( "," Label )* "," ( RowTail | BareRowTail ) ","? "}"
+                         | TypePath ( "<" TypeArgs ">" )? ".{" ( RowTail | BareRowTail ) ","? "}"
 FunType                  → FunTypeQualifier* "|" TypeList? "|" "->" Type
 FunTypeQualifier         → "once"
                          | "var"
