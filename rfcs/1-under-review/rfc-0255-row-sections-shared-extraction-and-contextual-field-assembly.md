@@ -168,7 +168,8 @@ An abstract empty public row must never justify disposing of unknown private sta
 
 Aliases, remainders, reflection and inferred interfaces cannot expose private
 fields through extraction. Opaque types expose only their public structural
-contract. Privileged full-representation extraction remains deferred and separate.
+contract. Privileged full-representation extraction remains deferred and separate, except
+the whole-value owned spread of RFC-0243 Settled design point 3a, which ships in v0.17.0.
 
 ## 5. Ownership and evaluation
 
@@ -183,7 +184,9 @@ ownership checking. This is not runtime filtering or repeated source evaluation.
    alone does not permit moving out without replacement.
 3. Extraction from a nominal place has the authority of the selected ordinary
    field accesses. Moves leave the appropriate branded residual. Fields outside
-   the public row remain with the source, including all private fields.
+   the public row remain with the source, including all private fields, except in
+   the whole-value owned spread of RFC-0243 Settled design point 3a, which consumes
+   the source and carries every field.
 4. A temporary is evaluated once. Untransferred state retains its cleanup and
    linear obligations; unsupported cleanup or partial moves cause rejection.
 5. Extraction never implicitly clones, generates references, suppresses Drop,
