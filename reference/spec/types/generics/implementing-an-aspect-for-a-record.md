@@ -39,7 +39,6 @@ bodyless impl): such a record is copied, not moved.
 
 Two shape-conditional impls are disjoint when some label one requires the other forbids:
 
-<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 aspect Describe { fun describe(&self) -> String; }
 
@@ -59,7 +58,6 @@ fun main() {
 
 The impl is chosen from the value's *current* row, so a partial move changes it:
 
-<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 aspect Describe { fun state(&self) -> String; }
 
@@ -83,7 +81,7 @@ fun main() {
 [Two impls whose conditions do not exclude each other overlap and are rejected with
 `T0015`](#spec.types.generics.row-conditional-impls.legality-3):
 
-<!-- doc-example: skip reason="pending -- the row binder; the T0015 is the point" -->
+<!-- doc-example: expect-fail reason="two row-conditional impls that can both match overlap -- T0015 is the point" -->
 ```metel
 aspect Describe { fun describe(&self) -> String; }
 
@@ -95,8 +93,6 @@ extend<..R: .{ .id: i64, .. }> .{ R }: Describe {
     fun describe(&self) -> String { "b" }
 }
 ```
-
-> **Pending** metel-core#2167 the row binder; the implementation spells these over `record` parameters (`extend<record R> .{ ..R }`, `where ..R: A`).
 
 <details>
 <summary>Formal rules</summary>

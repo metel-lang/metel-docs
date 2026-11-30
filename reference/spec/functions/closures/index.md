@@ -26,14 +26,13 @@ return annotation cannot name one: `|p: .{ .x: i64, R }| -> .{ .x: i64, R } { p 
 (`T0003`, undefined row variable `R`). Inside a generic function the closure uses the enclosing
 function's `R`. When the return type is omitted it is inferred, and keeps the row of the argument:
 
-<!-- doc-example: skip reason="pending -- the row binder spelling; the error is the point" -->
+<!-- doc-example: expect-fail reason="a stand-alone closure cannot name a row parameter -- the error is the point" -->
 ```metel
 fun main() {
     let f := |p: .{ .x: i64, R }| -> .{ .x: i64, R } { p };
 }
 ```
 
-<!-- doc-example: skip reason="pending -- the row binder" -->
 ```metel
 fun keep<..R>(r: .{ .x: i64, R }) -> i64 {
     let f := |p: .{ .x: i64, R }| -> .{ .x: i64, R } { p };

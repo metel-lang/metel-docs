@@ -3,10 +3,6 @@
     "rfc-0137": [
       "5"
     ],
-    "rfc-0208": [
-      "1",
-      "2"
-    ],
     "rfc-0253": [
       "1"
     ],
@@ -21,11 +17,7 @@
   "spec": [
     "spec.ownership.narrowing.legality-6",
     "spec.ownership.narrowing.legality-7",
-    "spec.types.generics.row-binders.legality-1",
-    "spec.types.generics.row-binders.legality-2",
-    "spec.types.generics.row-binders.legality-3",
     "spec.types.generics.row-binders.legality-4",
-    "spec.types.generics.row-binders.legality-5",
     "spec.types.generics.row-binders.legality-6",
     "spec.types.generics.row-extraction.legality-1",
     "spec.types.generics.row-extraction.legality-2",
