@@ -3,7 +3,7 @@ id: rfc-0243
 title: "Row Visibility Follows Field Visibility: Retiring the Named Record Kind"
 date: '2026-11-19'
 status: under-review
-updated: '2026-11-29'
+updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2099'
 ---
 
@@ -29,8 +29,8 @@ open is enums (RFC-0210), grants and derivation selection (RFC-0250), opaque vie
 (RFC-0214, RFC-0217); a few non-blocking tooling questions were pruned rather than carried forward (see Open
 questions). The Settled design block in Design space states what is accepted: each nominal type has an interface
 row (its public fields) and a representation row (all fields, where visible); bounds see the first and read only,
-residuals anchored on a named type see the second, and a struct with only public fields converts to its anonymous
-row at calls, annotations, returns and spreads, keeping what named records could do.
+residuals anchored on a named type see the second, and a struct converts to its anonymous row only explicitly, by
+an owned spread `.{ ..s }`, where all its fields are visible.
 
 This is a design draft, now mostly settled. Proposed row bounds and binders follow RFC-0208. Other new spellings below are illustrative.
 
@@ -187,47 +187,45 @@ representation is visible.**
    works on an anonymous record: `fun take_row<..R>(v: .{ .name: String, R })` owns its argument, and
    `fun set<..R>(v: &var .{ .token: Token, R })` writes through it. A bound says what the code can see; a row type
    says what it owns.
-3a. **Conversion to a row (language owner, 2026-11-28 and 2026-11-29).** A value of a concrete nominal type is
-   converted to its anonymous row where it meets a declared anonymous-record type at a typed boundary, as named
-   records are today (`spec.types.generics.open-rows`, "converting an owned branded record to its anonymous row"): a
-   by-value argument (`take_row(person)`), a `let` annotation, a return value, a field initializer, and the source of
-   an owned spread (`.{ ..ledger, .owner = name }`). The value is consumed (copied, if it is Copy), its brand is
-   forgotten and every field is transferred; in a spread, the fields the literal replaces are then dropped as for any
+3a. **Conversion to a row is explicit (language owner, 2026-11-28; explicit since 2026-11-30).** A value of a nominal
+   type never becomes an anonymous record implicitly: not at a call, a `let` annotation, a return, a field
+   initializer, a container element or a branch. The conversion is written as an owned spread, `.{ ..s }`, or with
+   updates, `.{ ..ledger, .owner = name }` (RFC-0254 section 1a). The value is consumed (copied, if it is Copy), its
+   brand is forgotten and every field is transferred; the fields the literal replaces are then dropped as for any
    owned record spread (`spec.types.generics.open-rows.legality-4`).
-   - **Implicit only when every field is `pub`**, so that the interface and representation rows coincide and nothing
-     private leaves silently. Every migrated record qualifies. A struct with a private field converts only by an
-     explicit owned spread, `.{ ..s }`, which is legal only where every field is visible (its own module).
-   - **Conditions:** the value is owned; its type has no `Drop` impl (`T0036`, as today) and no field whose type is
-     linear or abstract, meaning it mentions a type parameter or a row binder (a field of type `T` or `List<U>` in
-     generic code may be linear, so `Box<T>` converts only once `T` is concrete).
-   - **Only at the top of a boundary:** conversion applies where the expected type at the boundary is itself an
-     anonymous record. Inside containers, enum constructors and tuple elements there is no conversion
-     (`let o: Option<.{ .x: i64 }> := Some(point)` is an error; write `Some(.{ ..point })`), and `if`/`match`
-     branches unify before reaching any boundary.
-   - **Never converted:** a value whose type is a type parameter or an unresolved associated type (the check is
-     against the concrete type); a method receiver, and method lookup or impl matching in general, so a struct never
-     reaches an anonymous-record blanket's methods through `s.m()` (point 5); an overload candidate, since conversion
-     is not an exact match.
+   - **Conditions** (checked against the concrete type where the spread is written): the value is owned; every field
+     is visible there, so a struct with a private field converts only in its own module; its type has no `Drop` impl
+     (`T0036`, as today) and no field whose type is linear or abstract, meaning it mentions a type parameter or a row
+     binder (`Box<T>` converts only once `T` is concrete). A value whose type is a type parameter or an unresolved
+     associated type is never spread by value (RFC-0254 section 1a).
    - **Borrowed row views do not convert.** `&.{ …R }` and `&var .{ …R }` accept only anonymous-record referents
      (language owner, 2026-11-29). A borrowed struct goes to a bounded `&T` (point 3, read-only) or is copied by a
      borrowed spread, `.{ ..&s, … }` (RFC-0254 section 1a).
+   - **Diagnostic.** Where a struct meets an anonymous-record type and the explicit form would be legal there, the
+     type error suggests it: "`Person` is not an anonymous record; write `.{ ..person }`".
 
-   This keeps what retired records could do at these boundaries, which struct values could not do before
-   (`T0012`); it is not RFC-0255's case B, which concerns partial extraction with replacement and stays deferred
-   there.
+   Making the conversion explicit keeps the brand under the same rule as the rest of the language: residuals are
+   never narrowed implicitly at a call (`spec.ownership.passing-a-residual-to-a-function.legality-1`), and RFC-0255
+   admits no implicit spreading by argument type. Consumption and the loss of the brand's methods and aspects are
+   visible where they happen. Nothing else needs an exception: method receivers, impl matching, overload resolution,
+   containers and inference never see a conversion, because none exists implicitly. The spec's implicit conversion
+   of named records (`spec.types.generics.open-rows`, "converting an owned branded record to its anonymous row", and
+   the nominal-argument case of `legality-3`) is removed with the `record` kind. This is not RFC-0255's case B,
+   which concerns partial extraction with replacement and stays deferred there.
 
    ```metel
    struct Ledger { pub entries: List<i64>, pub owner: String }    // a migrated record
-   let next := .{ ..ledger, .owner = "b".to_string() };          // OK: ledger consumed, old owner dropped
-   let row: .{ .entries: List<i64>, .owner: String } := ledger2;  // OK: converted at the annotation
+   take_row(ledger);                       // error: `Ledger` is not an anonymous record; write `.{ ..ledger }`
+   take_row(.{ ..ledger });                // OK: ledger consumed, brand forgotten
+   let next := .{ ..ledger2, .owner = "b".to_string() };         // OK: old owner dropped
+   let o: Option<.{ .entries: List<i64>, .owner: String }> := Some(.{ ..ledger3 });
 
    pub struct Session { pub token: Token, pub id: i32, user: String }
-   log_row(session);                      // error everywhere: `user` is private, so no implicit conversion;
-                                          // in Session's module write `log_row(.{ ..session })`
-   let s3 := .{ ..&session, .id = 2 };    // OK anywhere: copies the public `token`, replaces `id`, leaves out
-                                          // the private `user`; needs `Token: Copy` (RFC-0254 section 1a)
+   log_row(.{ ..session });                // outside the module: error, `user` is private here
+   let s3 := .{ ..&session, .id = 2 };     // OK anywhere: copies the public `token`, replaces `id`, leaves out
+                                           // the private `user`; needs `Token: Copy` (RFC-0254 section 1a)
    fun peek<..R>(v: &.{ .id: i32, R }) { … }
-   peek(&session);                        // error: a borrowed row view takes anonymous records only
+   peek(&session);                         // error: a borrowed row view takes anonymous records only
    ```
 4. **The `record` declaration kind is retired.** `record X { a, b }` is rewritten by hand to `struct X { pub a, pub b }`;
    no migration tool ships. The `record` *parameter* kind is retired by RFC-0254 in the same stage.
@@ -242,8 +240,8 @@ representation is visible.**
 8. **Owners for what stays open.** Enums and variant rows: RFC-0210. Grants, provider selection and derivation
    selection: RFC-0250. Opaque views: RFC-0251. Aspects on residuals: RFC-0214 and RFC-0217.
 9. **Spec work at integration.** Delete `spec.declarations.records`; amend the row-bounds rules (legality-1, -4, -7,
-   -10), `spec.types.generics.open-rows` (nominal conversion sources and borrowed views, point 3a; nominal spread
-   sources, RFC-0254 section 1a; legality-3 and -4), `spec.modules.visibility.legality-8` (opaque tails, point 2),
+   -10), `spec.types.generics.open-rows` (the implicit branded-record conversion removed and borrowed views
+   restricted, point 3a; nominal spread sources, RFC-0254 section 1a; legality-3 and -4), `spec.modules.visibility.legality-8` (opaque tails, point 2),
    field access through a type parameter (read-only, point 3), opaque tails in `where` clauses and diagnostics
    (point 2), the drop-receiver spelling in
    `spec.ownership.drop-dispatch-against-a-narrowed-residual.legality-3`, the narrowing rules that cite record
@@ -520,23 +518,25 @@ release notes list each with its remedy:
 | `Clone` | `derives Clone` |
 | `Copy` | `copy struct` (with `derives Clone`) |
 
-The blankets themselves stay for anonymous records, respelled with RFC-0208's binder (RFC-0254 section 3). Passing a migrated
-struct by value to an open-row parameter (`.{ .x: i64, R }`), annotating or returning it as an anonymous-record type,
-and spreading it into a record literal (`.{ ..ledger, .owner = x }`) keep working through the conversion to a row
-(Settled design, point 3a): a migrated record has only `pub` fields, so it always converts implicitly. Two record
-behaviours change and are listed in the release notes:
+The blankets themselves stay for anonymous records, respelled with RFC-0208's binder (RFC-0254 section 3). Record
+update, `.{ ..ledger, .owner = x }`, keeps working: a migrated record has only `pub` fields, so its owned spread is
+legal everywhere (Settled design, point 3a). These record behaviours change and are listed in the release notes:
 
+- **Conversion is written.** A named record converted implicitly to an anonymous record wherever one was expected: a
+  by-value open-row argument (`take_row(ledger)`), a `let` annotation, a return, a field. A migrated struct does not;
+  write `.{ ..ledger }` at each such site. The type error suggests exactly that, so each site is a one-line change.
 - **Borrowed row views.** A `&.{ ..R }` / `&.{ .x: i64, R }` parameter no longer accepts a borrowed migrated struct
   (point 3a). Rewrite the parameter as a bounded `&T` (`<T: .{ .x: i64, .. }>(v: &T)`, read-only), or pass a borrowed
   spread, `&.{ ..&s }`, which needs every public field to be Copy.
 - **Generic in-place writes.** `fun bump<record T: .{ .count: i64, .. }>(p: &var T) { p.count += 1; }` has no v0.17.0
   form for a struct: a bounded `T` is read-only (point 3) and `&var .{ .count: i64, R }` takes anonymous records only.
-  Write a function on the concrete type, or go by value through the conversion and rebuild the struct.
+  Write a function on the concrete type, or go by value through `.{ ..s }` and rebuild the struct.
 - **Rest patterns keep the brand.** `let .{ .x, ..rest } := p` binds `rest` as a residual of `p`'s type, as for any
   struct, not as an anonymous record, so it no longer reaches anonymous-record blankets (`rest.key()` becomes `T0012`
-  where only a row impl provided `key`). Convert explicitly, `.{ ..rest }`, where that is wanted. Under O4 a
-record would become `struct … derives Exposed`. Existing structs start satisfying bounds under O2 and O3; under O1
-and O4 they do not.
+  where only a row impl provided `key`). Convert explicitly, `.{ ..rest }`, where that is wanted.
+
+Under O4 a record would become `struct … derives Exposed`. Existing structs start satisfying bounds under O2 and O3;
+under O1 and O4 they do not.
 
 ## Interactions
 
@@ -635,8 +635,8 @@ a question this RFC needs to carry.
 ## Implementation notes
 
 Not started. v0.17.0 (stage "Row visibility and named records", metel-core#2138) ships: the public-row bounds rule
-with read-only access through a bounded `T`; anchored residuals with opaque tails; the conversion to a row (point 3a)
-and nominal spread sources (RFC-0254 section 1a); and retiring the `record` declaration kind with RFC-0137 section 3
+with read-only access through a bounded `T`; anchored residuals with opaque tails; explicit conversion to a row by
+nominal spread sources (point 3a, RFC-0254 section 1a), removing the implicit record conversion; and retiring the `record` declaration kind with RFC-0137 section 3
 and the spec chapter amended. No migration tool
 ships (see Migration), and T0012 stops advising "declare it as a record". Deferred
 (2026-11-28): RFC-0250 section 0's named `using` form, and any other row-based implementation for a nominal type. Later,

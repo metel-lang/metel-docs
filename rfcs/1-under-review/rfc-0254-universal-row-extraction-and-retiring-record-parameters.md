@@ -3,7 +3,7 @@ id: rfc-0254
 title: "Universal Row Extraction and Retiring Record Parameters"
 date: '2026-11-25'
 status: under-review
-updated: '2026-11-29'
+updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2195'
 ---
 
@@ -180,8 +180,8 @@ neither consumes nor discards the value; an exact public row says nothing about 
 naming every *public* field is not exhaustive. Code that moves or mutates fields works on anonymous records
 through a row binder: `<..R>` with `.{ R }` owned, or `&var .{ .token: Token, R }` borrowed. A borrowed row
 view accepts only anonymous-record referents (RFC-0243 point 3a). An owned struct reaches an owned `.{ R }`
-parameter through RFC-0243's conversion, implicitly when all its fields are `pub`. An abstract `T` is never
-converted: `fun launder<T: .{ .name: String, .. }>(v: T) -> String { take_row(v) }` is an error.
+parameter only by an explicit spread, `take_row(.{ ..person })` (RFC-0243 point 3a). An abstract `T` is never
+spread by value: `fun launder<T: .{ .name: String, .. }>(v: T) -> String { take_row(.{ ..v }) }` is an error.
 
 ```metel
 fun take<T: .{ .name: String, .. }>(v: T) -> String { v.name }   // error: moves a field out of `T`
@@ -190,7 +190,8 @@ fun poke<T: .{ .n: i64, .. }>(v: &var T) { v.n = 1; }            // error: assig
 fun poke_row<..R>(v: &var .{ .n: i64, R }) { v.n = 1; }          // OK: an anonymous record
 fun vanish<T: .{}>(t: T) { let .{} := t; }                       // error: a pattern against `T` needs `..`
 fun take_row<..R>(v: .{ .name: String, R }) -> String { v.name }  // OK: an anonymous record, moved whole
-take_row(person)   // OK when every field of `Person` is pub and it has no Drop: converted at the call
+take_row(.{ ..person })   // OK where every field of `Person` is visible and it has no Drop
+take_row(person)          // error: write `.{ ..person }` (no implicit conversion)
 ```
 
 This amends `spec.types.generics.row-bounds.legality-7` at integration: a closed bound no longer makes `..`
@@ -256,8 +257,7 @@ The rewrite depends on how the parameter is used (2026-11-29):
 
 - **By value** (`fun f<record T>(v: T)`): `<..R>` with `.{ R }` for uses as a type and bare `R` for row uses
   (RFC-0208). This keeps what `record T` provided: an anonymous record that blanket row impls match and that may
-  be moved and spread freely; a migrated struct, all of whose fields are `pub`, converts at the call (RFC-0243
-  point 3a).
+  be moved and spread freely; a caller passes a migrated struct as `.{ ..s }` (RFC-0243 point 3a).
 - **Borrowed** (`fun f<record T>(v: &T)`): `<T>` with a structural bound, reading only (section 2). A borrowed row
   view `&.{ R }` accepts anonymous records only, so it is the rewrite only when no struct is ever passed. A `&var T`
   parameter that writes fields has no generic form for structs in v0.17.0 (RFC-0243 Migration).
