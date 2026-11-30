@@ -354,7 +354,6 @@ to one ([legality-6](#spec.ownership.narrowing.legality-6)). The residual keeps 
 brand: `Box<String>.{ .value }` and `Box<i32>.{ .value }` are different types, and a same-shaped
 residual of another brand is distinct from both.
 
-<!-- doc-example: skip reason="pending -- generic residual projections" -->
 ```metel
 struct Box<T> { pub value: T, pub label: String }
 
@@ -395,7 +394,7 @@ resolved in its defining module, and field types are those of the declaration af
 its type arguments. The base accepts every kind of argument its declaration accepts, rows included,
 with the declaration's kind and bound checks.
 
-<!-- rfc.py:last_reviewed ddf70099798cb8cec26970f49659ae8e6496bd5f -->
+<!-- rfc.py:last_reviewed 2d08c1a8af712dfb1b3b889a8057b6fc4d72ad34 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0253](../../../../rfcs/3-integrated/rfc-0253-generic-targets-in-residual-type-projections.md)_</span>
@@ -408,6 +407,6 @@ types unify only when all three are equal, the arguments compared positionally a
 A projection that names every field of the instantiated declaration, private fields included,
 normalizes to the instantiated nominal type.
 
-<!-- rfc.py:last_reviewed ddf70099798cb8cec26970f49659ae8e6496bd5f -->
+<!-- rfc.py:last_reviewed 2d08c1a8af712dfb1b3b889a8057b6fc4d72ad34 -->
 
 </details>

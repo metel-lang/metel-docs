@@ -573,8 +573,6 @@ only inferred, and passed on only in another residual anchored on the same type.
 its private part elided. A `pub` signature may mention it only inside an anchored residual of the
 same type ([Modules](../../modules.md#spec.modules.visibility.legality-8)).
 
-> **Pending** metel-core#2225 opaque tails.
-
-<!-- rfc.py:last_reviewed db943d73ca1c609f14c412802f4bfdc61c982091 -->
+<!-- rfc.py:last_reviewed 080d3f6fba57775abaec1da9e6c86a5a2fb6c92f -->
 
 </details>

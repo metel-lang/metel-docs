@@ -769,9 +769,7 @@ whose expansion names a private field cannot be used outside the field's module.
 the checker infers and nobody wrote is not checked by this rule, and a diagnostic prints its
 private fields elided (`Box<T>.{ .label, … }`).
 
-> **Pending** metel-core#2225 checking aliases by their expansion, and eliding inferred residuals.
-
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed d95337b5b0b85493f9531237ea33245b5f0f8189 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
@@ -819,9 +817,7 @@ so the `pub` marker on it has no effect from outside the declaring module. A `pu
 whose expansion names a private field produces the same warning, since no other module can name
 it ([legality-3](#spec.modules.visibility.legality-3)).
 
-> **Pending** metel-core#2225 the warning on a `pub` alias that names a private field.
-
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed d95337b5b0b85493f9531237ea33245b5f0f8189 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
@@ -888,9 +884,7 @@ signature may mention it only inside a residual anchored on the same type
 (`pub fun fwd<..R>(h: Handle.{ .name: String, R }) -> String`), never as `.{ R }`, as a row
 argument, or in a `where` clause, so the private field's name and type never reach the API.
 
-> **Pending** metel-core#2225 opaque tails in public signatures.
-
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 080d3f6fba57775abaec1da9e6c86a5a2fb6c92f -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
