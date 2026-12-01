@@ -130,6 +130,6 @@ A borrowed row view, `&.{ … R }` or `&var .{ … R }`, accepts only a referenc
 record or tuple. A reference to a struct or residual is rejected, so dereferencing, whole-value
 assignment and the implementations of `.{ R }` never act on a nominal value's storage.
 
-> **Pending** metel-core#2138 the implementation accepts a borrowed named record in a borrowed open-row view.
+<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 -->
 
 </details>

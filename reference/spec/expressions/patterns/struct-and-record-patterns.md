@@ -74,19 +74,23 @@ ends in `..` may name any subset, including none.
 
 ## Record rest patterns
 
-An anonymous-record or nominal `record` pattern may end in `..name`. The binding receives
-the owned anonymous record made from all fields not named by the pattern. Bare `..` remains
-discard-only.
+A record pattern may end in `..name`. The binding receives the owned value made from all
+fields the pattern does not name: an anonymous record when the scrutinee is one, and a
+residual of the struct's type when the scrutinee is a struct or a residual of one, so the
+rest keeps the brand ([legality-4](#spec.expressions.record-rest-patterns.legality-4)). Bare
+`..` remains discard-only.
 
 [The named fields must be entailed present](#spec.expressions.record-rest-patterns.legality-1); the row facts must also determine
 the remainder type. A presence-only bound without a decomposition is insufficient. Removing
-all fields from a closed row produces `.{}`. Structs, `Drop` types, and borrowed scrutinees are
-not accepted by this form.
+all fields from a closed row produces `.{}`. `Drop` types and borrowed scrutinees are not
+accepted by this form.
 
 Every named field is bound by the pattern and follows the
 ordinary ownership rules for pattern bindings; every unmentioned field moves into the
-remainder binding. Matching consumes the scrutinee as a whole. A nominal `record` is
-eligible only when all of its fields are public, and the remainder loses the nominal brand.
+remainder binding. Matching consumes the scrutinee as a whole. A struct is eligible where
+every one of its fields is accessible: everywhere inside its own module, and outside it only
+when all of its fields are public. A residual rest converts to an anonymous record only by an
+owned spread, `.{ ..rest }`.
 
 ```metel
 match (value) { // value : .{ .token: Token, .extra: i64, ..Rest }
@@ -187,3 +191,13 @@ After `.label:` the pattern may be any pattern, not only a name: a literal (`.0:
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InYwXzE2XzBfdHVwbGVfbWF0Y2hfaXNfZXhoYXVzdGl2ZV9maWVsZF93aXNlLm10bCIsInNvdXJjZSI6Ii8vIHYwLjE2LjAgaW50ZWdyYXRpb246IHR1cGxlcyBhcyByb3dzIHggZmllbGQtd2lzZSBtYXRjaCBleGhhdXN0aXZlbmVzcy4gQSBtYXRjaCBvdmVyIGEgdHVwbGUgb2YgZW51bXMgaXMgZXhoYXVzdGl2ZSB3aGVuXG4vLyBldmVyeSBjb21iaW5hdGlvbiBvZiB0aGUgZmllbGRzIGlzIGNvdmVyZWQuXG5lbnVtIENvbG9yIHsgUmVkLCBHcmVlbiwgQmx1ZSB9XG5mdW4gY29kZShhOiBDb2xvciwgYjogQ29sb3IpIC0+IGk2NCB7XG4gICAgbWF0Y2ggKChhLCBiKSkge1xuICAgICAgICAoQ29sb3I6OlJlZCwgXykgPT4gMSxcbiAgICAgICAgKENvbG9yOjpHcmVlbiwgQ29sb3I6OlJlZCkgPT4gMixcbiAgICAgICAgKENvbG9yOjpHcmVlbiwgXykgPT4gMyxcbiAgICAgICAgKENvbG9yOjpCbHVlLCBfKSA9PiA0LFxuICAgIH1cbn1cbmZ1biBtYWluKCkge1xuICAgIGFzc2VydChjb2RlKENvbG9yOjpSZWQsIENvbG9yOjpCbHVlKSA9PSAxKTtcbiAgICBhc3NlcnQoY29kZShDb2xvcjo6R3JlZW4sIENvbG9yOjpSZWQpID09IDIpO1xuICAgIGFzc2VydChjb2RlKENvbG9yOjpHcmVlbiwgQ29sb3I6OkJsdWUpID09IDMpO1xuICAgIGFzc2VydChjb2RlKENvbG9yOjpCbHVlLCBDb2xvcjo6R3JlZW4pID09IDQpO1xufVxuIn1dLCJocmVmIjoiaHR0cHM6Ly9naXRodWIuY29tL21ldGVsLWxhbmcvbWV0ZWwtY29yZS9ibG9iL3YwLjE2LjAvbWV0ZWwtaW50ZXJwcmV0ZXIvdGVzdHMvaW50ZWdyYXRpb24vc291cmNlcy9ldmFsdWF0b3IvaW50ZWdyYXRpb24vdjBfMTZfMF90dXBsZV9tYXRjaF9pc19leGhhdXN0aXZlX2ZpZWxkX3dpc2UubXRsIiwibmFtZSI6InYwXzE2XzBfdHVwbGVfbWF0Y2hfaXNfZXhoYXVzdGl2ZV9maWVsZF93aXNlLm10bCJ9"></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.expressions.record-rest-patterns.legality-4}
+
+A record pattern accepts a struct, or a residual of one, as its scrutinee where every field of
+the struct is accessible; outside the struct's module a private field makes the pattern an error
+(`T0009`). The rest binding of such a pattern, `..rest`, is a residual of the struct's type with
+the fields the pattern does not name: it keeps the brand, takes only the aspects a residual has,
+and is not an anonymous record. A struct with a `Drop` impl is not accepted.
+
+<!-- rfc.py:last_reviewed c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca -->

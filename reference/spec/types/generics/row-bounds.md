@@ -16,8 +16,6 @@ fun squared_magnitude<T: .{ .x: f64, .y: f64, .. }>(p: &T) -> f64 {
 }
 ```
 
-> **Pending** metel-core#2138 a struct satisfying a row bound through its public fields; the implementation accepts only records and anonymous records.
-
 **The trailing `..` is load-bearing.** It stands for "and a rest I am not naming," and its
 presence is what makes the bound *open*:
 
@@ -63,14 +61,20 @@ fun g<T>(p: &T) -> f64 where T: .{ .x: f64, .. }
 A struct satisfies a bound through its public fields. The same struct satisfies the same
 bounds in every module, including its own: a private field never counts.
 
-<!-- doc-example: skip reason="pending -- structs do not satisfy row bounds in the implementation yet" -->
 ```metel
 struct Point { pub x: f64, pub y: f64 }
 struct Session { pub token: String, user: String }
 
+fun squared_magnitude<T: .{ .x: f64, .y: f64, .. }>(p: &T) -> f64 {
+    p.x * p.x + p.y * p.y
+}
+fun token_of<T: .{ .token: String }>(s: &T) -> String { s.token.clone() }
+
 fun main() {
     assert(squared_magnitude(&Point(x = 3.0, y = 4.0)) == 25.0);
     assert(squared_magnitude(&.{ .x = 3.0, .y = 4.0 }) == 25.0);   // an anonymous record
+    let s := Session(token = "t".to_string(), user = "u".to_string());
+    assert(token_of(&s) == "t");   // exact: the private `user` is not in the row
 }
 ```
 
@@ -226,9 +230,7 @@ it; a private field never contributes, and an exact bound constrains only the pu
 residual or named view, the interface row is its present fields that are public in its brand.
 An enum's row is empty.
 
-> **Pending** metel-core#2138 the implementation accepts only records for a row bound.
-
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md), [rfc-0243](../../../../rfcs/3-integrated/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md)_</span>

@@ -8,8 +8,6 @@ A record is an anonymous record type, `.{ .x: f64, .y: f64 }`
 ([Anonymous records](../types/records/index.md)). There is no named record declaration:
 [`record X { … }` is an error that suggests a struct with public fields](#spec.declarations.records.legality-1).
 
-> **Pending** metel-core#2138 the implementation still accepts the `record` declaration.
-
 What a named record provided follows from ordinary structs:
 
 | A named record had | A struct gets it by |
@@ -47,7 +45,7 @@ library's row impls for anonymous records do not apply to it
 `struct X { pub … }` with every field public, and `<..R>` for a `record`-kinded parameter of the
 declaration.
 
-<!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 -->
+<!-- rfc.py:last_reviewed c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0120](../../../rfcs/4-implemented/rfc-0120-named-records.md), [rfc-0243](../../../rfcs/3-integrated/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md)_</span>

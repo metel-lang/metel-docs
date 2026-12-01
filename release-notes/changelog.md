@@ -4,6 +4,41 @@ title: "Metel Language Changelog"
 
 # Changelog
 
+## v0.17.0
+
+**Unreleased.** This section collects the release's changes as they land; it is finalized when v0.17.0 is cut.
+
+**Breaking changes:**
+
+- The `record` declaration is retired (RFC-0243, `metel-core#2138`). `record X { … }` is a parse error that asks for
+  `struct X { pub … }`, and for a row binder `<..R>` in place of a `record`-kinded parameter. The repository's own
+  sources, fixtures and documentation were rewritten by hand; no migration tool ships.
+- Row bounds see a type's public row, the same in every module (RFC-0243). A struct meets a row bound through its
+  `pub` fields, and a private field never counts, even in the struct's own module; a residual meets one through its
+  present public fields, and any other type through an empty row. An exact bound constrains only the public row,
+  so a public field is part of a struct's interface. `T0012` names the public row it checked.
+- A migrated record no longer matches std's row impls for anonymous records. Restore what it used:
+
+  | Lost | Remedy on the struct |
+  |---|---|
+  | `Display` | a handwritten `extend X: Display { … }` |
+  | `Clone` | `derives Clone` (not yet possible for a struct with a row parameter, `metel-core#2245`) |
+  | `Copy` | `copy struct` |
+
+  Any user impl written for a row (`extend<..R> .{ R }: A`) stops applying to it the same way.
+- Converting a struct to an anonymous record is written: an owned spread, `.{ ..s }`. A struct passed to a
+  `.{ .x: T, R }` parameter, assigned to an anonymous-record annotation or returned as one is an error; a borrowed
+  row view, `&.{ … R }`, takes anonymous records only, so read a struct through a bounded `&T` instead.
+- The rest of a record pattern over a struct keeps the brand: in `let .{ .x, ..rest } := s`, `rest` is a residual of
+  `s`'s type, not an anonymous record, so it no longer reaches anonymous-record impls. Convert it with `.{ ..rest }`.
+  A record pattern decomposes a struct only where every field is accessible (`T0009` outside its module otherwise).
+- `pub` on a field of a private struct is no longer reported as inert: it puts the field in the struct's row.
+
+**Bug fixes:**
+
+- An ordinary type parameter `T` can no longer be returned as `.{ ..T }`, even when `T` has a structural bound.
+  A value already typed as the anonymous record of a row binder can still pass through unchanged (`metel-core#2246`).
+
 ## v0.16.0
 
 **Released 2026-11-20.** The surface stage "Call and record syntax" (`metel-core#1869`), the settlement of `Copy` and `Clone`, and

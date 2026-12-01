@@ -811,13 +811,13 @@ construct the value.
 
 ##### Legality Rule {#spec.modules.visibility.legality-5}
 
-Declaring a field `pub` on a struct that is not itself `pub` produces a compiler
-warning: the field cannot be reached across a module boundary through a private type,
-so the `pub` marker on it has no effect from outside the declaring module. A `pub` type alias
-whose expansion names a private field produces the same warning, since no other module can name
-it ([legality-3](#spec.modules.visibility.legality-3)).
+A `pub` type alias whose expansion names a private field produces a compiler warning, since
+no other module can name it ([legality-3](#spec.modules.visibility.legality-3)). A `pub` field
+of a struct that is not itself `pub` is not reported: `pub` puts the field in the struct's row,
+which row bounds see in every module, the struct's own included
+([Records](declarations/records.md#spec.declarations.records.legality-4)).
 
-<!-- rfc.py:last_reviewed d95337b5b0b85493f9531237ea33245b5f0f8189 -->
+<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>

@@ -1139,6 +1139,9 @@ implementation).
   alongside RFC-0089 (companion issue), same v0.21.1 lane, same reasoning.
 - **RFC-0049** *(superseded 2026-10-29 by RFC-0194)* — `linear fun` Type System. Built on the refused RFC-0046; its
   questions (unconsumed closures, captured linear values, subtyping) are answered by RFC-0194 against the shipped closure model.
+- **RFC-0262** *(under review, #2259)* — Inferred Closure Capabilities and Named Capture Initializers. Infer
+  literal call capabilities from capture ownership and mutation, check the written public
+  callable contract, and generalize clone capture to a named creation-time initializer.
 - **RFC-0050** *(**integrated 2026-09-01**; v0.13.0, #803; impl metel-core#925)* —
   Closure Capture Lists — `[&var count, &config, buf, prefix.clone()]` prefix on a closure
   literal. Specifiers: `&var`/`&` by reference; **bare `ident` = by-value** (copy for
