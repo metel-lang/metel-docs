@@ -111,6 +111,11 @@ body (`self` when it consumes a capture, `&var self` when it mutates one, `&self
 - `Send` and `Sync` from the fields (RFC-0080 once it exists), with the RFC-0153 rule that a mutating closure is not `Sync`
   falling out of its `&var self` receiver instead of being a special case.
 
+[RFC-0262](rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)
+specifies when a literal may omit its qualifiers, how expected types check the result, and
+how named capture initializers supply environment fields. The marker mapping and the written
+callable type remain governed here.
+
 A named function is the same with no fields: unit-like, `Copy`, `Callable` with the markers of a pure call.
 
 **Rule 5.** A value of an environment type (a closure, a named function, a user type that implements `Callable`) is stored
