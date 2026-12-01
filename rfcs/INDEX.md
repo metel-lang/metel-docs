@@ -1120,28 +1120,13 @@ implementation).
   to match, ahead of the linear-types cluster below that also needs it. Seven open
   questions, none look acceptance-blocking on their face; UQ3 (no stated reference
   rule for `Linear`) is explicitly flagged as RFC-0089's to close, not this RFC's.
-- **RFC-0089** *(accepted 2026-11-05, sections 1 to 2.2; opened 2026-07-09; sections 3 to 5 moved to RFC-0215; #953)* —
-  Linear Types — the four-point multiplicity lattice (`0`/`1`/`affine`/`ω`, extending
-  RFC-0071's affine default rather than assuming Rust's three-point ω-default
-  background); `Linear` as a marker aspect via RFC-0096's auto-impl mechanism;
-  `Copy`+`Drop` mutual exclusion falls out as a **derived consequence** of `ω`
-  permitting contraction, not a separately-stated rule (cross-link: RFC-0162 Open
-  Question 2 wants exactly this kind of soundness argument for relaxing it). §2.1
-  proposes `linear struct Foo { ... }` sugar for `extend Foo: Linear {}`, and a
-  matching `affine struct` desugaring to the negative pair `!Copy + !Linear` — worth
-  reviewing alongside **RFC-0162's P4** (`copy struct Foo { ... }`, under review for
-  v0.14.0), the same declaration-keyword-for-a-lattice-position idea from the other
-  end. Re-promoted from `0-draft` 2026-09-03: the 2026-07-24 records deferral is
-  substantially met (RFC-0116/0117/0118 implemented/integrated, RFC-0120 accepted;
-  RFC-0119, the actual `ToRecord` floor §3 depends on, is `1-under-review` but
-  milestoned v0.13.1, ahead of this RFC). Milestoned v0.21.1 as a third
-  design-settlement lane alongside RFC-0140/RFC-0003 (implementation deferred until
-  acceptance), not folded into v0.20.0's already-large in-flight substrate milestone.
-  §3's partial-consumption design needs a real pass against RFC-0119's actual (not
-  assumed) shape before this RFC can be accepted, not just reviewed. **Split 2026-11-05:** sections 3 to 5
-  (partial consumption, the brand-carrying conversion, `NonLinear<T>`) moved to RFC-0215; this RFC is now the lattice,
-  the `Linear` aspect (declared, checked against the fields; amended 2026-11-06) and the class keywords (`copy`, `linear`), a design-level dependency of the
-  Copy/Clone settlement (RFC-0206).
+- **RFC-0089** *(under review, reopened 2026-11-30; #953)* — Linear types, the ownership classes,
+  and generic `Discard` requirements. Sections 3 to 5 moved to RFC-0215.
+- **RFC-0260** *(under review, #2241)* — Terminal operations for explicitly linear nominal types and the
+  optional checked `Dismantle` aspect. Split from RFC-0089.
+  [Terminal operations prior art](https://github.com/metel-lang/metel-docs/blob/main/architecture/reports/linear-terminal-operations-prior-art.md).
+- **RFC-0261** *(under review, #2242)* — Explicit destructor suppression
+  through the marked inherent receiver.
 - **RFC-0091** *(under review 2026-09-03, opened 2026-07-09; **v0.21.1**, #954)* —
   Linear Records — per-field multiplicity via **Option C: automatic downgrade** — a
   mixed-multiplicity struct's binding type changes at the point of partial consumption
