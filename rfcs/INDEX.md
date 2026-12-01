@@ -1124,7 +1124,7 @@ implementation).
   and generic `Discard` requirements. Sections 3 to 5 moved to RFC-0215.
 - **RFC-0260** *(under review, #2241)* — Terminal operations for explicitly linear nominal types and the
   optional checked `Dismantle` aspect. Split from RFC-0089.
-  [Terminal operations prior art](../architecture/reports/linear-terminal-operations-prior-art.md).
+  [Terminal operations prior art](https://github.com/metel-lang/metel-docs/blob/main/architecture/reports/linear-terminal-operations-prior-art.md).
 - **RFC-0261** *(under review, #2242)* — Explicit destructor suppression
   through the marked inherent receiver.
 - **RFC-0091** *(under review 2026-09-03, opened 2026-07-09; **v0.21.1**, #954)* —
