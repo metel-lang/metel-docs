@@ -51,7 +51,7 @@ from dispatch on residuals. RFC-0147 and RFC-0148 consider which residuals can d
 destructor. The marked owning pattern suppresses the outer destructor, while an intact
 receiver remains subject to ordinary dispatch.
 
-[Prior-art survey and exit-path examples](../../architecture/reports/explicit-destructor-suppression-prior-art.md)
+[Prior-art survey and exit-path examples](https://github.com/metel-lang/metel-docs/blob/main/architecture/reports/explicit-destructor-suppression-prior-art.md)
 
 ## Decision
 

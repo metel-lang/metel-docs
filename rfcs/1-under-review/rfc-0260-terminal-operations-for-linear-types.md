@@ -28,7 +28,7 @@ For `linear struct Receipt { pub id: i64 }`, a client can read `receipt.id`. An 
 and `cancel` as distinct operations. A retryable operation can open the receiver on success
 and return the original receiver on failure.
 
-[Prior art and worked cases](../../architecture/reports/linear-terminal-operations-prior-art.md)
+[Prior art and worked cases](https://github.com/metel-lang/metel-docs/blob/main/architecture/reports/linear-terminal-operations-prior-art.md)
 
 ## 2. Checked generic decomposition
 
