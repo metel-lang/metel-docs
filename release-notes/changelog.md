@@ -59,6 +59,10 @@ title: "Metel Language Changelog"
 - Constructing a generic struct from an anonymous field of type `.{ R }` preserves its row binder.
   This also works for fixed prefixes, nested generic fields and enum payloads (`metel-core#2232`).
 
+- A method's type or row parameter can shadow an enclosing generic of the same name.
+  Its signature and body use the method binder, while `Self` and the receiver keep the enclosing
+  target's arguments (`metel-core#2254`).
+
 ## v0.16.0
 
 **Released 2026-11-20.** The surface stage "Call and record syntax" (`metel-core#1869`), the settlement of `Copy` and `Clone`, and
