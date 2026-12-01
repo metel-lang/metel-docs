@@ -369,14 +369,14 @@ else in this design is an existing rule applied to one new value type, not a new
 - **RFC-0071 (Ownership and Move Semantics, `3-integrated`)** — supplies affine ownership,
   `Copy`/`Drop` exclusion, and drop ordering, which §2/§5 depend on directly. No changes
   requested to RFC-0071 itself.
-- **RFC-0063 (Allocator Handles, `2-accepted`)** and **RFC-0065 (Allocator Ergonomics,
-  `2-accepted`)** — supply the allocator-tag sendability rules §3/§8 apply unchanged, and
+- **RFC-0063 (Allocator Handles, `1-under-review`)** and **RFC-0065 (Allocator Ergonomics,
+  `1-under-review`)** — supply the allocator-tag sendability rules §3/§8 apply unchanged, and
   the elision this RFC's examples assume.
-- **RFC-0066 (Allocated-Value Extraction, `2-accepted`)** and **RFC-0067 (Lifetime
+- **RFC-0066 (Allocated-Value Extraction, `1-under-review`)** and **RFC-0067 (Lifetime
   Anchors, `1-under-review`)** — supply the move-out form §7 reuses and the `&r var T`
   borrow-checker guarantee §4 depends on entirely. §4 is a real ergonomic tension in
   RFC-0067's own design surfacing here, not a defect in either RFC.
-- **RFC-0068 (Struct-Owned Allocators, `2-accepted`)** — the mechanism §6 applies to
+- **RFC-0068 (Struct-Owned Allocators, `1-under-review`)** — the mechanism §6 applies to
   handler structs with no modification.
 - **RFC-0072 (Negative Bounds, `4-implemented`)** — supplies `T: !Drop`, referenced in the
   summary table for scoped-allocator continuation internals.
@@ -493,11 +493,11 @@ review might reasonably decide don't block acceptance.*
   `reports/substructural-types/nominal-types-as-branded-rows.md` — §11's row machinery
 - RFC-0071 (Ownership and Move Semantics, `3-integrated`) — affine ownership, `Drop`,
   drop ordering
-- RFC-0063 (Allocator Handles, `2-accepted`), RFC-0065 (Allocator Ergonomics,
-  `2-accepted`) — allocator-tag sendability
-- RFC-0066 (Allocated-Value Extraction, `2-accepted`) — move-out form reused in §7
+- RFC-0063 (Allocator Handles, `1-under-review`), RFC-0065 (Allocator Ergonomics,
+  `1-under-review`) — allocator-tag sendability
+- RFC-0066 (Allocated-Value Extraction, `1-under-review`) — move-out form reused in §7
 - RFC-0067 (Lifetime Anchors, `1-under-review`) — the `&r var T` guarantee §4 depends on
-- RFC-0068 (Struct-Owned Allocators, `2-accepted`) — §6's handler-state mechanism
+- RFC-0068 (Struct-Owned Allocators, `1-under-review`) — §6's handler-state mechanism
 - RFC-0072 (Negative Bounds, `4-implemented`) — `T: !Drop`
 - RFC-0010 (String Interpolation, `4-implemented`) — §12's undeclared-effect-site finding
 - RFC-0113 (Context Parameters, `1-under-review`) — §11's labeling discipline

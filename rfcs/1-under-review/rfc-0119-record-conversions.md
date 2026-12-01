@@ -2,9 +2,9 @@
 id: rfc-0119
 title: "Record Conversions"
 date: '2026-07-24'
-status: accepted
+status: under-review
 tracking: 'https://github.com/metel-lang/metel-core/issues/790'
-updated: '2026-09-27'
+updated: '2026-12-01'
 ---
 
 > **Extracted from RFC-0090 §8 (tier 2) on 2026-07-24** (superseded; see RFC-0116's header
@@ -43,6 +43,8 @@ updated: '2026-09-27'
 > `2-accepted` bar.
 
 > **Status — accepted (2026-09-27).** All ten open questions closed 2026-09-27, reviewed once more before this transition (two stale RFC-stage citations found and fixed). Design settled per PROCESS.md's 2-accepted bar.
+
+> **Status — under review (2026-12-01).** Reopen explicit record conversions after the row visibility changes
 
 ## Summary
 

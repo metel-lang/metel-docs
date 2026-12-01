@@ -2,9 +2,9 @@
 id: rfc-0066
 title: "Allocated Value Extraction"
 date: '2026-06-27'
-updated: '2026-10-30'
-status: accepted
-tracking: 'https://github.com/metel-lang/metel-core/issues/1630'
+updated: '2026-12-01'
+status: under-review
+tracking: 'https://github.com/metel-lang/metel-core/issues/2261'
 ---
 
 > **Status — under review.** Rewritten syntax 2026-07-05. This RFC is the trigger for
@@ -37,6 +37,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/1630'
 > **Status — under review (2026-10-26).** RFC-0185 amendment: extraction made explicit (*ptr)
 
 > **Status — accepted (2026-10-30).** RFC-0185 amendment reviewed: extraction is explicit (*ptr); dependent RFC-0067/0143 text and examples aligned
+
+> **Status — under review (2026-12-01).** Reopen extraction in the current typed-handle and custody model
 
 ## Summary
 

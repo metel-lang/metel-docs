@@ -82,7 +82,7 @@ implementation of any kind, **not even growth logic**.
    `Copy` precisely because it owns nothing." Structurally incapable of being an owning,
    growable buffer.
 3. **No runtime-sized buffer-allocation primitive exists in Metel's design, even on
-   paper.** RFC-0063 (Allocator Handles, `2-accepted`) is the RFC most often cited as
+   paper.** RFC-0063 (Allocator Handles, `1-under-review`) is the RFC most often cited as
    "where `List`'s buffer comes from." Checked directly: it never mentions `List` (zero
    matches), and its entire specified surface (`@a T`, `@a expr`, §1–§8) is
    **single-value allocation only**. Its own §9 items 3–4 state, in its own words, that

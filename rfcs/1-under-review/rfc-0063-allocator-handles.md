@@ -2,8 +2,9 @@
 id: rfc-0063
 title: "Allocator Handles"
 date: '2026-06-24'
-updated: '2026-07-10'
-status: accepted
+updated: '2026-12-01'
+status: under-review
+tracking: 'https://github.com/metel-lang/metel-core/issues/2116'
 ---
 
 > **Status — under review.** Rewritten 2026-07-05 from the original "Region Handles"
@@ -67,6 +68,8 @@ status: accepted
 > This RFC moves to **accepted** on that basis.
 
 > **Status — accepted (2026-07-10).** Phase 0 ratification sweep: split model consistency-checked (RFC-0063 sec9 items 1/2/5 synced with roadmap-2026-07-07 Phase 0 decision; RFC-0066/0068 stale titles fixed); sweeping the cluster from under-review to accepted per reports/implementation/roadmap-2026-07-07.md Phase 0.
+
+> **Status — under review (2026-12-01).** Reopen for reconciliation with the current memory model
 
 ## Summary
 

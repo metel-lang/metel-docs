@@ -748,12 +748,12 @@ Each stage should include rejecting tests from section 13, not just success-path
 
 - [RFC-0242 — Library-Defined References and Generalized Place Access](../0-draft/rfc-0242-library-defined-references-and-generalized-place-access.md) — proposed revised custody/validity/access model.
 - [RFC-0241 — Metel-Core](../0-draft/rfc-0241-metel-core-a-formal-semantic-foundation-for-metel.md) — formal semantic foundation.
-- [RFC-0063 — Allocator Handles](../2-accepted/rfc-0063-allocator-handles.md).
-- [RFC-0065 — Allocator and Lifetime Ergonomics](../2-accepted/rfc-0065-allocator-ergonomics.md).
-- [RFC-0066 — Allocated Value Extraction](../2-accepted/rfc-0066-allocated-value-extraction.md).
-- [RFC-0068 — Struct-Owned Allocators](../2-accepted/rfc-0068-struct-owned-allocators.md).
-- [RFC-0073 — AutoAlloc](../2-accepted/rfc-0073-auto-alloc.md).
-- [RFC-0077 — Allocator Generics](../2-accepted/rfc-0077-allocator-generics.md).
+- [RFC-0063 — Allocator Handles](rfc-0063-allocator-handles.md).
+- [RFC-0065 — Allocator and Lifetime Ergonomics](rfc-0065-allocator-ergonomics.md).
+- [RFC-0066 — Allocated Value Extraction](rfc-0066-allocated-value-extraction.md).
+- [RFC-0068 — Struct-Owned Allocators](rfc-0068-struct-owned-allocators.md).
+- [RFC-0073 — AutoAlloc](rfc-0073-auto-alloc.md).
+- [RFC-0077 — Allocator Generics](rfc-0077-allocator-generics.md).
 - [RFC-0141 — Aspect Objects: Explicit Allocator Placement](../2-accepted/rfc-0141-aspect-objects-explicit-allocator-placement.md).
 - [RFC-0139 — Garbage-Collected Allocators](rfc-0139-garbage-collected-allocators-and-allocator-determined-pointer-types.md).
 - [RFC-0159 — Abstract Regions and a Dedicated Identity Channel](rfc-0159-abstract-regions-and-a-dedicated-identity-channel.md).
