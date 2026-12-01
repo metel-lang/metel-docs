@@ -22,7 +22,7 @@ title: "Metel Language Changelog"
   | Lost | Remedy on the struct |
   |---|---|
   | `Display` | a handwritten `extend X: Display { … }` |
-  | `Clone` | `derives Clone` (not yet possible for a struct with a row parameter, `metel-core#2245`) |
+  | `Clone` | `derives Clone`, or a handwritten `extend<..R> X<R>: Clone where R: Clone` when fields depend on the row |
   | `Copy` | `copy struct` |
 
   Any user impl written for a row (`extend<..R> .{ R }: A`) stops applying to it the same way.
@@ -46,6 +46,11 @@ title: "Metel Language Changelog"
 - A closure can restore moved-out fields of an anonymous record it captures by value, even when the captured row
   is empty. The closure keeps the original field types and starts with the current row, including when its body is
   reconstructed at a polymorphic call. An explicit clone capture leaves the source available (`metel-core#2244`).
+
+- A nominal impl with `where R: Clone` can call `clone()` on an anonymous field of type `.{ R }` or
+  `.{ .label: T, R }` when the fixed fields also implement `Clone`. Generic method signatures now retain the
+  instantiated type for `Self`. Derivations preserve row arguments when their flows are independent of the row
+  (`metel-core#2245`).
 
 ## v0.16.0
 
