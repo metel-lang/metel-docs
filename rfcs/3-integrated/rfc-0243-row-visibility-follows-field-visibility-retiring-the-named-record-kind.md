@@ -539,7 +539,7 @@ release notes list each with its remedy:
 | Lost blanket | Remedy on the migrated struct |
 |---|---|
 | `Display` | a handwritten `extend X: Display { … }` (no derivation exists) |
-| `Clone` | `derives Clone` |
+| `Clone` | `derives Clone`, or a handwritten `extend<..R> X<R>: Clone where R: Clone` when fields depend on the row |
 | `Copy` | `copy struct` (with `derives Clone`) |
 
 The blankets themselves stay for anonymous records, respelled with RFC-0208's binder (RFC-0254 section 3). Record
