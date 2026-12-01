@@ -39,6 +39,10 @@ title: "Metel Language Changelog"
 - An ordinary type parameter `T` can no longer be returned as `.{ ..T }`, even when `T` has a structural bound.
   A value already typed as the anonymous record of a row binder can still pass through unchanged (`metel-core#2246`).
 
+- Local declaration clauses now apply in nested blocks, including `copy struct`, `derives Clone` and colon-list grants.
+  A shadowing type receives its own grants. Nested declarations and their generated impls follow the same clause
+  and overlap checks as module declarations (`metel-core#2243`).
+
 ## v0.16.0
 
 **Released 2026-11-20.** The surface stage "Call and record syntax" (`metel-core#1869`), the settlement of `Copy` and `Clone`, and
