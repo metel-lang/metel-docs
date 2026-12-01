@@ -52,6 +52,10 @@ title: "Metel Language Changelog"
   instantiated type for `Self`. Derivations preserve row arguments when their flows are independent of the row
   (`metel-core#2245`).
 
+- Methods can use their enclosing `extend` block's row binders in parameter types, return types
+  and `where` clauses. An owned, shared or mutable argument using the receiver's row binder
+  must match the row inferred from the receiver (`metel-core#2227`).
+
 ## v0.16.0
 
 **Released 2026-11-20.** The surface stage "Call and record syntax" (`metel-core#1869`), the settlement of `Copy` and `Clone`, and
