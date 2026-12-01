@@ -2,12 +2,14 @@
 id: rfc-0089
 title: "Linear Types"
 date: '2026-07-09'
-status: accepted
-updated: '2026-11-27'
+status: under-review
+updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 ---
 
-> **Acceptance scope (2026-11-07, language owner): generic classes and the elimination rules are settled in design.**
+> **Status — under review (2026-11-30).** RFC-0260 owns the proposed restriction on terminal operations and the checked `Dismantle` aspect. RFC-0261 owns review of the destructor-suppression rule (D13).
+
+> **Previously accepted baseline (2026-11-07).** The rules below specify the linear ownership baseline.
 > Accepted (inert in v0.16.0, because every type is `Discard` there): the class keywords (`copy`, `linear` reserved),
 > `Linear` as a declared aspect, `Discard` as a compiler-computed capability written as a bound (`T: Discard`), bare `T`
 > as possibly linear, and the generic-class model, decision D7: generic types are **open by default** and the class of
@@ -17,7 +19,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 > section 6). The elimination rules are accepted in design and take effect with the `linear` release: a partial move
 > out of a nominal aggregate needs the aggregate known `Discard` (D11); destructuring patterns consume their scrutinee,
 > which removes narrowing through a pattern, while explicit field moves still narrow (D12, with the class-dependent
-> variant kept as a fallback if needed); a `Drop` type is dismantled only by an inherent method marked `dismantle self` (D13);
+> variant kept as a fallback if needed); destructor suppression (D13) is specified by RFC-0261;
 > a field whose type mentions no type parameter and is linear forces `linear` on a generic type, a syntactic rule backed by the checked public `Discard` condition (D10, D19); a closure that captures a linear value must be declared `linear`, and a function type that is not `linear`
 > is `Discard` (D14, RFC-0194). **Deferred (2026-11-07):** binding-level qualifiers (D15, RFC-0220), parked as a draft; the
 > wrapper-type and bracket patterns of the decision register give must-use for an affine type meanwhile. The reasoning and the alternatives are in the decision register
@@ -80,13 +82,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 > such brand and so do not match the impl), but it is less obvious at a glance than it was.
 > No change to the mechanism.
 
-> **Status — under review (2026-07-21).** Reviewing the records/views substrate cluster together, per OBJECTIVES.md Priority 1 (reordered 2026-07-22). The cluster's first deliverable is the record/row semantics themselves -- RFC-0090 SS3 step 1's closed `{ … }` type-former plus `HasField` -- not the `ToRecord`/`FromRecord` conversions the blog names, which are tier 2 of RFC-0090 SS8 and convert into a type-former that must exist first. Thorough draft with a substantiated primary proposal; open questions remain, chiefly the RFC-0089/RFC-0090 dependency direction that Trigger 6 tracks.
 
-> **Status — draft (2026-07-24).** Deferred 2026-07-24: per-field multiplicity waits until records are implemented. The RFC-0090 coupling was introduced by accident (RFC-0089's 2026-07-09 same-day revision rewrote its floor from Option B to ToRecord), which is why Trigger 6 could observe that neither RFC states the conflict. Returned to draft so the records cluster is not gated on it and the review backlog reflects what is actually reviewable.
 
-> **Status — under review (2026-09-03).** Re-promoted 2026-09-03: the 2026-07-24 deferral condition (wait until records ship) is substantially met -- RFC-0116/0117/0118 implemented/integrated, RFC-0120 accepted; RFC-0119 (the ToRecord floor sec3 depends on) still under review but milestoned v0.13.1, ahead of this RFC's own v0.21.1 target. Milestoned v0.21.1 as a third design-settlement lane alongside RFC-0140/RFC-0003, not folded into v0.20.0's in-flight substrate milestone. metel-core#953.
 
-> **Status — accepted (2026-11-05).** Ratified in the Copy and Clone settlement sweep (metel-core#1824); spellings ratified by the language owner 2026-11-05
+
 
 ## Summary
 
@@ -211,32 +210,11 @@ not depend on how the class was determined.
 - A fiat `linear record` (no linear field) is allowed: destructuring it is an explicit consumption, so it cannot be
   dropped, but with public fields it does not protect a protocol against outside code; a `linear struct` with private
   fields can.
-- **A type with a `Drop` impl is dismantled through `dismantle self`** (D13). This receiver form
-  takes ownership of `self` and permits a total destructuring of the receiver in an inherent method in
-  the type's defining module. Every field is bound or skipped. Skipped fields must be `Discard`, and
-  each bound field must be moved on or legally dropped. Total destructuring of the marked receiver
-  suppresses its outer destructor. Nested field destructors still run for fields that are dropped.
-  An intact receiver passed to an ordinary consuming function retains its usual destructor behavior.
-  The marker is illegal on borrowed receivers, aspect default and impl methods, and methods outside
-  the defining module. A type with a `Drop` impl cannot be destructured, partially moved, or used in a
-  record spread outside a dismantling method. This restriction also applies to a type with a conditional
-  `Drop` impl. An instance for which the impl does not apply has no outer destructor to suppress.
-  Callers use ordinary method syntax. For example, let `Logged<T>` have one field `value: T` and
-  implement `Drop` only when `T: Discard`. Its `into_inner` is available for either class of `T`.
-
-  ```metel
-  extend<T> Logged<T> {
-      pub fun into_inner(dismantle self) -> T {
-          let Logged { value } := self;
-          value
-      }
-  }
-  ```
 - This extends the existing enum rule (matching a variant and moving its payload consumes the enum wholly).
 **Structural types are the exception.** An anonymous record or a tuple has no declaration: its class is computed from
 its components (as `Copy` is for a tuple), so a field move narrows it and the leftover's class is recomputed, with the
 obligation travelling with the moved value. Destructuring any aggregate and rebuilding an anonymous record or tuple from
-the pieces is available as an escape hatch (except for a type with a `Drop` impl outside a dismantling method).
+the pieces is available as an escape hatch (subject to RFC-0261 for types with a `Drop` impl).
 
 **`Clone` is not contraction (decided 2026-11-05).** `Clone` is explicit creation of another value, not the
 implicit duplication that linearity forbids, so a linear type may have a **written** `Clone`: the author asserts that
@@ -333,7 +311,7 @@ reasoning that RFC-0213 section 3 keeps out of v0.16.0.
   no `T`, so its unconditional impl is legal), and a conditional `extend<T: Discard> Foo<T>: Drop` is the way to give a generic
   type a destructor without closing it to linear arguments. A conditional impl adds no bound to the type declaration.
   `Foo<Tx>` then exists, is linear and has no destructor. This is the same exclusion check as for `Copy` and `Drop` at
-  an instantiation (RFC-0213). A type with any `Drop` impl is dismantled only by a marked dismantling method, by total destructuring that suppresses the destructor (section 2).
+  an instantiation (RFC-0213). RFC-0261 specifies how a marked method takes apart a type with a `Drop` impl.
 - **Methods.** In a generic impl the bound attaches to the method (`where T: Discard`), so `Option<Tx>` exists and
   `unwrap_or` is available only when `T: Discard`.
 - **Conformance.** An impl method's requirements must be entailed by the impl's bounds, as for any aspect (an impl
@@ -524,6 +502,7 @@ transaction as well.
 The first release with linear types uses explicit handling for paths that must discharge an obligation. Scope-exit
 shorthand, such as a deferred consuming action or a propagation operator with a named cleanup, is a follow-up design.
 
+
 ---
 
 > **Sections 3 to 5 moved to RFC-0215 on 2026-11-05.** Partial consumption through `ToRecord`, the brand-carrying
@@ -553,7 +532,7 @@ shorthand, such as a deferred consuming action or a propagation operator with a 
 7. **Binding-level strengthening** is deferred to RFC-0220.
 8. **Discharging a linear value on an early exit** (section 2.3). Code handles the consuming action explicitly
    on each affected exit path. Scope-exit shorthand is deferred.
-9. **Dismantling receiver** (section 2). An inherent method in the defining module uses `dismantle self`.
+9. *(Moved to RFC-0261.)* Destructor suppression for an inherent receiver.
 10. **Discard capability** (section 2.2). The spelling is `Discard`. Eligible private functions infer
     positive bounds and public functions state them. Support for `T: !Discard` is deferred.
 11. **Printing** (section 2.2). `print` and `println` take `&T` in the first linear release.
@@ -604,7 +583,7 @@ shorthand, such as a deferred consuming action or a propagation operator with a 
 
 ## Decision
 
-**Outcome:** Accepted on 2026-11-05. The language owner settled the generic-class and elimination rules
+**Outcome:** Under review after the split. The earlier acceptance was on 2026-11-05. The checked terminal-operation proposal is RFC-0260, which would amend section 2. The language owner settled the generic-class and elimination rules
 on 2026-11-07. The per-path exit rule and the remaining first-release surface decisions are in sections 2–2.3.
 
 **Release gate:** metel-core#1828 tracks integration and implementation of the linear design.
