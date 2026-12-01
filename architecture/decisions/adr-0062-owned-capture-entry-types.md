@@ -51,3 +51,15 @@ anonymous-row captures, explicit captures shadowed or unused by generic bodies,
 and rejection of incomplete restoration, missing fields, capture after a whole
 move, and outer source reuse. #1406 supplies the inference-side preservation of
 narrowed captures; this change is its separate ownership-analysis follow-up.
+
+## Follow-up for anonymous record restoration
+
+Metel-core#2244 extends entry snapshots to every capture mode. Ownership analysis
+reads the snapshot and the capture list directly. An owned capture can consume the
+source. A clone or borrow checks the source's availability and leaves it in place.
+
+The closure body needs the original owning binding type to check assignments to
+missing fields. It starts with the entry move state so reads and dispatch use the
+current row. Restoration changes only the closure's state. For polymorphic
+closures, the original type and the moved field projections are also retained for
+construction at call time.
