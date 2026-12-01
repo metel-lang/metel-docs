@@ -56,6 +56,9 @@ title: "Metel Language Changelog"
   and `where` clauses. An owned, shared or mutable argument using the receiver's row binder
   must match the row inferred from the receiver (`metel-core#2227`).
 
+- Constructing a generic struct from an anonymous field of type `.{ R }` preserves its row binder.
+  This also works for fixed prefixes, nested generic fields and enum payloads (`metel-core#2232`).
+
 ## v0.16.0
 
 **Released 2026-11-20.** The surface stage "Call and record syntax" (`metel-core#1869`), the settlement of `Copy` and `Clone`, and
