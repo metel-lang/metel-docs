@@ -43,6 +43,10 @@ title: "Metel Language Changelog"
   A shadowing type receives its own grants. Nested declarations and their generated impls follow the same clause
   and overlap checks as module declarations (`metel-core#2243`).
 
+- A closure can restore moved-out fields of an anonymous record it captures by value, even when the captured row
+  is empty. The closure keeps the original field types and starts with the current row, including when its body is
+  reconstructed at a polymorphic call. An explicit clone capture leaves the source available (`metel-core#2244`).
+
 ## v0.16.0
 
 **Released 2026-11-20.** The surface stage "Call and record syntax" (`metel-core#1869`), the settlement of `Copy` and `Clone`, and
