@@ -34,6 +34,11 @@ title: "Metel Language Changelog"
   A record pattern decomposes a struct only where every field is accessible (`T0009` outside its module otherwise).
 - `pub` on a field of a private struct is no longer reported as inert: it puts the field in the struct's row.
 
+**Bug fixes:**
+
+- An ordinary type parameter `T` can no longer be returned as `.{ ..T }`, even when `T` has a structural bound.
+  A value already typed as the anonymous record of a row binder can still pass through unchanged (`metel-core#2246`).
+
 ## v0.16.0
 
 **Released 2026-11-20.** The surface stage "Call and record syntax" (`metel-core#1869`), the settlement of `Copy` and `Clone`, and
