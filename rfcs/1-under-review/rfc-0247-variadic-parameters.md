@@ -95,7 +95,7 @@ or a call to a function that is itself generic over the row. This RFC does not a
 A variadic declaration can be used as a function value at a known arity supplied by the expected callable type:
 
 ```metel
-let f: fun(String, i64, String) -> () := log;   // R = .{ .0: i64, .1: String }
+let f: fun(String, i64, String): () := log;   // R = .{ .0: i64, .1: String }
 ```
 
 The expected positional `Args` row supplies every fixed positional parameter and fixes `R` from the remaining
@@ -130,7 +130,7 @@ change to the overload mechanism, which RFC-0228 resolution 5 assigns to the ove
 | Homogeneous rest, `..xs: i64` collecting into a sequence of `i64` | Needs a collection with an unknown length, which a row of fixed arity does not. A bound on the row (`where R: Is<i64>`-style) covers the common case without one. Left to a later RFC. |
 | `*args` or `...args` spelling | `..` already means "the rest" in row tails, spreads and patterns, and the RFC-0208 binder is `..R`. |
 | A keyword rest (`**kwargs`) | A named label that binds no parameter is an error today (`T0039`) and keeping it so catches misspelled keywords. |
-| Variadic function types, `|A, ..R| -> Ret` | A function's arity is a call fact, and `Callable<Args, Ret>` already has a row for it. A variadic type adds a third thing that is neither a row nor an aspect. |
+| Variadic function types, `fun(A, ..R): Ret` | A function's arity is a call fact, and `Callable<Args, Ret>` already has a row for it. A variadic type adds a third thing that is neither a row nor an aspect. |
 | Fold the feature into RFC-0125 | RFC-0125 is about operations that recurse by position (`cons`, `uncons`, `curry`) and proposes building nothing yet. A rest parameter does not need any of them, so it should not wait. |
 
 ---

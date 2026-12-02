@@ -160,7 +160,7 @@ parameters `<>`:
 fun first[r]<T>(items: &r List<T>) -> &r T
 fun same[s](x: Node@s, y: Node@s) -> Node@s
 struct Rc[b]<T> { … }
-forall[b] fun(BrandToken[b]) -> R          // higher-ranked introduction
+forall[b] fun(BrandToken[b]): R          // higher-ranked introduction
 ```
 
 **`[]` is not available.** The 2026-07 allocator/lifetime split deliberately freed it for
@@ -194,7 +194,7 @@ RFC-0050's Resolved Question 4 is updated in parallel to record this contention.
   one unknown storage region with no binder. Only APIs relating *several* abstract storage
   positions need an explicit index (`fun same[s](x: Node@s, y: Node@s) -> Node@s`).
 - **Brand / region introduction creates a fresh rigid index** (`region b { … }` — keyword
-  open). Higher-ranked introduction must have a form (`forall[b] fun(BrandToken[b]) ->
+  open). Higher-ranked introduction must have a form (`forall[b] fun(BrandToken[b]):
   R`); a channel that is elegant first-order but incoherent under `forall` is incomplete.
 
 ---

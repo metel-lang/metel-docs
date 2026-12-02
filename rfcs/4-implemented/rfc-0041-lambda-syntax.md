@@ -90,7 +90,7 @@ let f: (Int) -> Int = (x: Int) -> Int { x };
 Function parameters and return types that accept closures also use the new form:
 
 ```metel
-fun apply(f: |Int| -> Int, x: Int) -> Int { f(x) }
+fun apply(f: fun(Int): Int, x: Int) -> Int { f(x) }
 ```
 
 ### Named function declarations are unchanged

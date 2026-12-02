@@ -176,7 +176,7 @@ If a closure leaves the lexical scope of a non-linear local that it can still re
 Example:
 
 ```metel
-fun make_counter() -> || -> Int {
+fun make_counter() -> fun(): Int {
     var n := 0;
     let p := &var n;
     return || -> Int {

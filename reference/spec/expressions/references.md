@@ -202,12 +202,12 @@ fun main() -> i64 {
 }
 ```
 
-Function references (`&|| -> T` and `&var || -> T`) are callable directly, the same way:
+Function references (`&fun(): T` and `&var fun(): T`) are callable directly, the same way:
 
 ```metel
 fun main() -> i64 {
     let f := || { return 42; };
-    let r: &|| -> i64 := &f;
+    let r: &fun(): i64 := &f;
     return r();       // auto-deref: calls through the reference directly
 }
 ```
@@ -215,7 +215,7 @@ fun main() -> i64 {
 This applies uniformly: a closure or named function stored behind a reference can be called as if it were the function value itself. A common use is passing arrays of function references:
 
 ```metel
-fun apply_all(fns: Array<&|| -> ()>) {
+fun apply_all(fns: Array<&fun(): ()>) {
     for (let f in fns) {
         f();          // auto-deref each element
     }

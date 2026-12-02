@@ -102,7 +102,7 @@ let total := List::from([1, 2, 3, 4])
 
 ## Interactions
 
-- **RFC-0154 (function type spelling):** sections produce values of `|A| -> B`.
+- **RFC-0240 (function type spelling):** sections produce values of `fun(A): B`.
 - **RFC-0134 / RFC-0153 / RFC-0157 (closure qualifiers, default capture):** governs capture of
   sections.
 - **RFC-0011 (operator overloading, under review):** `ops::*` are the operator aspects' methods, so

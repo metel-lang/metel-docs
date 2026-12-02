@@ -9,7 +9,7 @@ A **type alias** gives an existing type a name:
 <!-- doc-example: skip reason="type-alias syntax, pending a develop-latest that parses it" -->
 ```metel
 type Bytes := List<u8>;
-type Handler := once var |Request, &Config| -> Response;
+type Handler := once var fun(Request, &Config): Response;
 type Pair<A, B> := (A, B);
 ```
 

@@ -232,6 +232,7 @@ LiteralPattern         → SUFFIXED_FLOAT
                        | "false"
 
 Type                     → FunType
+                         | RetiredFunType
                          | MutReferenceType
                          | ReferenceType
                          | BracketArrayType
@@ -261,7 +262,8 @@ BareRowTail              → IDENTIFIER
 RecordProjectionType     → TypePath ( "<" TypeArgs ">" )? ".{" ( Label ( "," Label )* ","? )? "}"
 OpenRecordProjectionType → TypePath ( "<" TypeArgs ">" )? ".{" Label ( "," Label )* "," ( RowTail | BareRowTail ) ","? "}"
                          | TypePath ( "<" TypeArgs ">" )? ".{" ( RowTail | BareRowTail ) ","? "}"
-FunType                  → FunTypeQualifier* "|" TypeList? "|" "->" Type
+FunType                  → FunTypeQualifier* "fun" "(" TypeList? ")" ":" Type
+RetiredFunType           → FunTypeQualifier* ( "|" TypeList? "|" | "fun" "(" TypeList? ")" ) "->" Type
 FunTypeQualifier         → "once"
                          | "var"
                          | "copy"

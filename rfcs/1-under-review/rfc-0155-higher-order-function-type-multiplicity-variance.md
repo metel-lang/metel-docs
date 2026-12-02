@@ -28,8 +28,8 @@ things it deliberately did not:
 
 1. **Higher-order variance.** When a function type appears *inside another
    function type's parameter*, the direction flips (contravariance): a slot
-   `g: fun(once fun(T) -> U) -> V` should reject an argument of type
-   `fun(many fun(T) -> U) -> V` and accept `fun(once fun(T) -> U) -> V`, the
+   `g: fun(once fun(T): U): V` should reject an argument of type
+   `fun(many fun(T): U): V` and accept `fun(once fun(T): U): V`, the
    reverse of the first-order rule. Nested in a *return* position it does not
    flip. Depth-`n` alternation follows the usual co-/contravariant parity. This
    RFC either specifies that rule in full or commits to permanently restricting
@@ -49,7 +49,7 @@ things it deliberately did not:
 First-order widening is enough for RFC-0134's own stdlib signatures (`each`,
 `map`, `fold` — the callback is a direct parameter, never nested). Higher-order
 combinators are where the nested case bites: a function that takes *another*
-function which itself takes a callback (`fun retry(op: fun(fun() -> Result) -> Result)`)
+function which itself takes a callback (`fun retry(op: fun(fun(): Result): Result)`)
 cannot be checked soundly without a settled contravariance rule, and today
 RFC-0152 simply does not widen there — an exact match is required at any nesting
 depth below the first. That is a safe under-approximation (it only rejects
@@ -88,7 +88,7 @@ range rather than a fixed slot.
 
 The maximal version: introduce `⊤`/`⊥` function types (or bound the axes with a
 two-point lattice per axis and take the product), allow the relation to appear in
-bounds (`f: F where F <: many fun(T) -> U`), and thread it through inference as a
+bounds (`f: F where F <: many fun(T): U`), and thread it through inference as a
 constraint rather than an at-the-site check. Costs: a new subtyping judgement the
 rest of the checker must respect, decidability and coherence obligations, and a
 collision with RFC-0121 row polymorphism if both try to own "structural

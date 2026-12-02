@@ -146,7 +146,7 @@ satisfies(A, T):
         return satisfies(A, T')                          (RFC-0061 §5.1/§5.2)
     if T is &U or &mut U:
         return A's reference rule, applied to U           (aspect-specific — see below)
-    if T is fun(...) -> _  (a bare function pointer, not a closure):
+    if T is fun(...): _  (a bare function pointer, not a closure):
         return A's function-pointer rule — typically a fixed constant, not a
         recursion, since a bare function pointer carries no captured state to
         recurse into (RFC-0061 §7.2: Send/Sync both unconditionally `Yes`)

@@ -150,7 +150,7 @@ extend OpenFile {
     fun close(self) { let OpenFile { file } := self; file.close_now(); }
 }
 
-fun with_file<T>(path: String, use_it: |&File| -> T) -> T {     // cleanup guaranteed by the bracket
+fun with_file<T>(path: String, use_it: fun(&File): T) -> T {     // cleanup guaranteed by the bracket
     let f := open(path);
     let r := use_it(&f);
     f.close_now();

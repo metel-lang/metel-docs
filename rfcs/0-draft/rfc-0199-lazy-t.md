@@ -8,7 +8,7 @@ status: draft
 ## Summary
 
 Add `Lazy<T>` to the standard library: a value whose computation is deferred until first
-demanded and then cached. A `Lazy<T>` owns a **call-once closure** (`once || -> T`, RFC-0134)
+demanded and then cached. A `Lazy<T>` owns a **call-once closure** (`once fun(): T`, RFC-0134)
 and a result slot. Because the thunk is `once`, "evaluated at most once" is enforced by the
 ownership checker rather than by a runtime flag, and the thunk's captures are dropped at a
 deterministic point (when it is forced, or when the unforced `Lazy` is dropped).
@@ -40,7 +40,7 @@ and dropped exactly when the thunk runs or the `Lazy` dies.
 
 ```metel
 enum LazyState<T> {
-    Pending { thunk: once || -> T },
+    Pending { thunk: once fun(): T },
     Done    { value: T },
     Poisoned,                       // the thunk panicked mid-evaluation
 }
@@ -54,12 +54,12 @@ pub struct Lazy<T> { state: LazyState<T> }
 
 ```metel
 extend<T> Lazy<T> {
-    pub fun new(thunk: once || -> T) -> Lazy<T>;      // defer
+    pub fun new(thunk: once fun(): T) -> Lazy<T>;      // defer
     pub fun ready(value: T) -> Lazy<T>;               // already evaluated
     pub fun force(&var self) -> &T;                   // evaluate if needed, borrow result
     pub fun into_value(self) -> T;                    // consume, evaluate if needed, move out
     pub fun is_forced(&self) -> boolean;
-    pub fun map<U>(self, f: once |T| -> U) -> Lazy<U>;   // builds a new thunk; forces nothing
+    pub fun map<U>(self, f: once fun(T): U) -> Lazy<U>;   // builds a new thunk; forces nothing
 }
 ```
 
@@ -145,7 +145,7 @@ enum Stream<T> { Nil, Cons { head: T, tail: Lazy<Stream<T>> } }
    dead code and can be removed.
 4. **Allocation.** Recursive uses (`Stream`) need the thunk on the heap; how this is spelled
    depends on RFC-0063/0143 (allocator placement).
-5. **Should `map` require `once`?** A `Lazy::map` over a multi-use `|T| -> U` could be `Copy`/
+5. **Should `map` require `once`?** A `Lazy::map` over a multi-use `fun(T): U` could be `Copy`/
    `Clone`-friendly, but would complicate the signature.
 
 ---

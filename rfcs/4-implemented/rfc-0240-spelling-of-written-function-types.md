@@ -2,13 +2,13 @@
 id: rfc-0240
 title: "Spelling of Written Function Types"
 date: '2026-11-16'
-status: integrated
+status: implemented
 updated: '2026-12-02'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2134'
 coverage:
   "1": { spec: "spec.functions.first-class-functions.legality-1" }
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2272'
-impl_status: not-started
+impl_status: implemented
 ---
 
 > **Status — under review (2026-11-22).** Taken to review as part of the metel-core v0.17.0 plan (#2134)
@@ -16,6 +16,8 @@ impl_status: not-started
 > **Status — accepted (2026-12-02).** Accept the standalone colon-delimited function type syntax with ordinary type grouping. RFC-0232 owns the generic alias and callable semantics.
 
 > **Status — integrated (2026-12-02).** Specified colon-delimited function types, including qualifier scope, grouping, and the distinction from declaration and closure return annotations.
+
+> **Status — implemented (2026-12-02).** The compiler parses colon-delimited function types, diagnoses retired spellings, and passes spec-anchored fixtures for grouping, tuple parameters, and closure annotations.
 
 ## Summary
 

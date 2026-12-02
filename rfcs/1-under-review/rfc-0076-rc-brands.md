@@ -158,7 +158,7 @@ primitive:
 ```metel
 // Standard library
 fun with_brand<R, F>(f: F) -> R
-    where F: forall<brand 'b> fun(PhantomBrand<'b>) -> R
+    where F: forall<brand 'b> fun(PhantomBrand<'b>): R
 
 // Usage
 let result = with_brand(fun<brand 'b>(token: PhantomBrand<'b>) -> I32 {
@@ -383,7 +383,7 @@ is linear — it cannot be dropped without joining:
 struct JoinToken<brand 'b, T> { _brand: PhantomBrand<'b> }
 
 fun fork<brand 'b, T, F>(f: F) -> JoinToken<'b, T>
-    where F: forall<brand 'b> fun() -> T + Send
+    where F: forall<brand 'b> fun(): T + Send
 
 fun join<brand 'b, T>(token: JoinToken<'b, T>) -> T
 

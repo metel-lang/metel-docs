@@ -55,7 +55,7 @@ An ordinary `File` is dropped (and closed) at scope end. `linear let f` says "th
 | binding | `linear let x := e;`, `linear var x := e;` |
 | parameter and receiver | `fun close(linear f: File)`, `fun m(linear self)` |
 | return | `-> linear File` |
-| function type | `\|linear File\| -> ()`, `\|T\| -> linear U` |
+| function type | `fun(linear File): ()`, `fun(T): linear U` |
 | field | `struct Pool { linear conn: Conn }` |
 
 `linear` is contextual (RFC-0207) and is written first, like the other prefix keywords. A binding of an intrinsically `linear` type needs no qualifier: the type already forces it.
