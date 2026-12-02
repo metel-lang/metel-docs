@@ -115,7 +115,7 @@ ForInit             → ExpressionStatement
                     | ";"
 ForInStatement      → "for" "(" ( "let" "var"? | "var" )? IDENTIFIER "in" Expression ")" Block
 
-Expression           → LogicalOrExpression
+Expression           → PipelineExpression
 StatementExpression  → AssignmentExpression
                      | Expression
 AssignmentExpression → UnaryExpression AssignOp Expression
@@ -125,6 +125,7 @@ AssignOp             → "+="
                      | "/="
                      | "%="
                      | "=" !( "=" | ">" )
+PipelineExpression   → LogicalOrExpression ( "|>" PostfixExpression )*
 LogicalOrExpression  → LogicalAndExpression ( "||" LogicalAndExpression )*
 LogicalAndExpression → ComparisonExpression ( "&&" ComparisonExpression )*
 ComparisonExpression → RangeExpression ( ( "==" | "!=" | "<=" | ">=" | "<" | ">" ) RangeExpression )?
