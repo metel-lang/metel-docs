@@ -13,7 +13,7 @@ fun add(a: i64, b: i64) -> i64 {
     return a + b;
 }
 
-fun apply(f: |i64| -> i64, x: i64) -> i64 {
+fun apply(f: fun(i64): i64, x: i64) -> i64 {
     return f(x);
 }
 
@@ -25,7 +25,7 @@ fun main() -> i64 {
 ```
 
 Write the type of a function or closure as `fun(ParamTypes): ReturnType`. The
-examples on this page use the pipe spelling accepted by the current interpreter.
+colon is followed by the required result type.
 
 A named function declared with its own `<T>` generics (`fun identity<T>(x: T) -> T
 { ... }`) may always be called directly (`identity(3)`, `identity::<i64>(3)`).
@@ -75,17 +75,11 @@ Each prefix qualifier applies to the function type whose `fun` it precedes.
 Function declarations and explicit closure return annotations use `->`. The
 pipe spelling and `fun(P0, ..., Pn) -> R` are syntax errors in type position.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2272" reason="The interpreter and its fixtures still use the pipe spelling until the function type syntax migration lands." -->
-
-<!-- rfc.py:last_reviewed b9ddfd53995f5a5e6b23a5a2a8be84fcb03d67c6 -->
+<!-- rfc.py:last_reviewed bc426962f2dc91be3e0885915d9d74e521ce4b02 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md), [rfc-0240](../../../rfcs/3-integrated/rfc-0240-spelling-of-written-function-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md), [rfc-0240](../../../rfcs/4-implemented/rfc-0240-spelling-of-written-function-types.md)_</span>
 <!-- rfc.py:origins:end -->
-
-<!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2272: The interpreter and its fixtures still use the pipe spelling until the function type syntax migration lands._</span>
-<!-- rfc.py:exemption:rendered:end -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -169,7 +163,7 @@ written type and is not recoverable downstream.
 
 ##### Legality Rule {#spec.functions.first-class-functions.legality-5}
 
-`copy` is a qualifier on a written function type, written in the same prefix position as `once` and `var` and in any order with them: `copy fun(T): U`, `copy once |T| -> U`, `copy var |T| -> U`. It is contextual: it is a qualifier only before a function type, a class keyword only before `struct`, `enum` or `record` ([declaration clauses](../declarations/aspects/declaration-clauses.md#spec.declarations.aspects.declaration-clauses.legality-6)), and an ordinary identifier elsewhere.
+`copy` is a qualifier on a written function type, written in the same prefix position as `once` and `var` and in any order with them: `copy fun(T): U`, `copy once fun(T): U`, `copy var fun(T): U`. It is contextual: it is a qualifier only before a function type, a class keyword only before `struct`, `enum` or `record` ([declaration clauses](../declarations/aspects/declaration-clauses.md#spec.declarations.aspects.declaration-clauses.legality-6)), and an ordinary identifier elsewhere.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -259,7 +253,7 @@ A value of type `copy fun(T): U` satisfies `Copy` and, by the entailment of `Cop
 
 ##### Legality Rule {#spec.functions.first-class-functions.legality-10}
 
-`copy var |T| -> U` is a copyable function whose call mutates its own captured state. Each copy owns an independent copy of that state, so copies diverge as they are called. A `[&var x]` capture, which aliases state the closure does not own, is not `Copy` and so cannot be `copy` (legality-6).
+`copy var fun(T): U` is a copyable function whose call mutates its own captured state. Each copy owns an independent copy of that state, so copies diverge as they are called. A `[&var x]` capture, which aliases state the closure does not own, is not `Copy` and so cannot be `copy` (legality-6).
 
 <!-- rfc.py:last_reviewed 58b51abc04d9a96abb3604f28b34f09b66dcaa36 -->
 

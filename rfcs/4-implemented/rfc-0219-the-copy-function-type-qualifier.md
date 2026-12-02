@@ -28,7 +28,7 @@ impl_status: implemented
 A written function type can spell `once` and `var` but not copyability. RFC-0166 settled the bare case: a written `|T| -> U` is **move-only**, and a copyable function value flows into it by moving. This RFC adds the missing spelling:
 
 ```metel
-fun duplicate_callback(f: copy |i64| -> i64) -> () {
+fun duplicate_callback(f: copy fun(i64): i64) -> () {
     let g := f;        // a copy of the callback
     let h := f;        // another; f is still usable
 }
@@ -65,7 +65,7 @@ The Copy and Clone settlement (RFC-0206, RFC-0207, RFC-0089) answered the two qu
 ## 2. Worked examples
 
 ```metel
-fun fanout(f: copy |i64| -> i64) -> i64 {
+fun fanout(f: copy fun(i64): i64) -> i64 {
     let g := f;                  // independent copies of the callback
     let h := f;
     g(1) + h(2)
@@ -77,8 +77,8 @@ let name := "x";
 fanout([name] |x: i64| -> i64 { x + name.len() });   // error: capturing `name` (String, not Copy) prevents `copy`
 
 fun double(x: i64) -> i64 { x * 2 }
-fun at_most_once(f: copy once |i64| -> i64) -> i64 { f(1) }   // accepts a copyable (hence reusable) callable; this slot calls it at most once
-fun once_only(f: |i64| -> i64) -> i64 { f(1) }    // bare: f may be called once, as a move
+fun at_most_once(f: copy once fun(i64): i64) -> i64 { f(1) }   // accepts a copyable (hence reusable) callable; this slot calls it at most once
+fun once_only(f: fun(i64): i64) -> i64 { f(1) }    // bare: f may be called once, as a move
 once_only(double);               // ok: a copyable value flows in by moving
 ```
 
@@ -86,7 +86,7 @@ Combining it with the integrated closure rules:
 
 ```metel
 // RFC-0153 `var` with `copy` (rule 7): each copy owns its own counter.
-fun two_counters(make: copy var || -> i64) -> i64 {
+fun two_counters(make: copy var fun(): i64) -> i64 {
     var a := make;                 // a copy of the callable, with its own state
     var b := make;                 // another, independent
     a() + a() + b()                // 0 + 1 + 0 when `make` counts from zero
@@ -99,9 +99,9 @@ var shared := 1;
 fanout([&var shared] |x: i64| -> i64 { x });  // error (T0001): `[&var shared]` is not Copy, so it prevents `copy`
 
 // RFC-0166 directions: copy flows into bare by moving, bare does not flow into copy.
-fun keep(f: |i64| -> i64) -> i64 { f(1) }
-fun relay(f: copy |i64| -> i64) -> i64 { keep(f) + f(2) }   // ok: `f` is copyable, so `keep(f)` takes a copy and `f` stays usable
-fun accept_copy(f: |i64| -> i64) -> i64 { fanout(f) }        // error (T0001): a bare (move-only) value is not accepted where `copy` is required
+fun keep(f: fun(i64): i64) -> i64 { f(1) }
+fun relay(f: copy fun(i64): i64) -> i64 { keep(f) + f(2) }   // ok: `f` is copyable, so `keep(f)` takes a copy and `f` stays usable
+fun accept_copy(f: fun(i64): i64) -> i64 { fanout(f) }        // error (T0001): a bare (move-only) value is not accepted where `copy` is required
 ```
 
 ---

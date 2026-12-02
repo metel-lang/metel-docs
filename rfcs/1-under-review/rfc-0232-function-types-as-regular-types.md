@@ -14,15 +14,15 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2060'
 
 ## Summary
 
-A written function type is not a type former of its own. `|A, B| -> R` is the erased callable type
+A written function type is not a type former of its own. `fun(A, B): R` is the erased callable type
 `dyn Callable<.{ .0: A, .1: B }, R>` together with marker aspects that say what the callable may do, and the qualifiers
 `once`, `var` and `copy` are the markers:
 
 ```metel
-|i64| -> i64                  // dyn Callable<.{ .0: i64 }, i64> + CallMany + CallShared      (as today: many, reading, move-only)
-once |i64| -> i64             // dyn Callable<.{ .0: i64 }, i64>
-var |i64| -> i64              // dyn Callable<.{ .0: i64 }, i64> + CallMany
-copy |i64| -> i64             // dyn Callable<.{ .0: i64 }, i64> + CallMany + CallShared + Copy
+fun(i64): i64                  // dyn Callable<.{ .0: i64 }, i64> + CallMany + CallShared      (as today: many, reading, move-only)
+once fun(i64): i64             // dyn Callable<.{ .0: i64 }, i64>
+var fun(i64): i64              // dyn Callable<.{ .0: i64 }, i64> + CallMany
+copy fun(i64): i64             // dyn Callable<.{ .0: i64 }, i64> + CallMany + CallShared + Copy
 ```
 
 The parameters are one record, the row of the call's argument labels, so a function of any arity is one generic impl
@@ -45,7 +45,7 @@ Measured on `develop`, 2026-11-16.
    `InferType::Fun` the same; metel-core#702 counts 68 and 47 match sites. `Copy` of a function type is the `copy`
    qualifier (RFC-0219), answered by a special arm of the resolver (`infer_type_satisfies_aspect`); `Clone` is the provided
    one of a `Copy` type; `Send` and `Sync` do not exist for it (RFC-0080). A user cannot write `F: Copy` and mean the same
-   as `copy |T| -> U`, and cannot write an impl over "every function type".
+   as `copy fun(T): U`, and cannot write an impl over "every function type".
 2. **Widening is a bespoke `unify` rule.** A copyable function is accepted where a move-only one is expected, a many one
    where a once one is, a reading one where a mutating one is (RFC-0152, RFC-0166), at the first function level only.
    `unify` cannot tell which side is expected, so it accepts both directions and the real check is repeated at call
@@ -71,19 +71,18 @@ RFC-0240 owns the surface spelling `fun(P...): R`. This RFC owns the generic
 spelling `Fun<Args, Ret>`, an ordinary standard library alias for the erased
 callable with the default markers of the bare written function type.
 `Args` is the argument row, so `Fun<.{ .0: i64 }, String>` describes the same
-callable as `fun(i64): String`. The pipe spellings in the original discussion
-refer to the prior surface.
+callable as `fun(i64): String`.
 
-**Rule 1.** `|P₀, …, Pₙ| -> R` with qualifiers `Q` is `dyn Callable<.{ .0: P₀, …, .n: Pₙ }, R> + markers(Q)`, with
+**Rule 1.** `fun(P₀, …, Pₙ): R` with qualifiers `Q` is `dyn Callable<.{ .0: P₀, …, .n: Pₙ }, R> + markers(Q)`, with
 `markers` given by the table:
 
 | Written | Markers on the `dyn` |
 |---|---|
-| `|P…| -> R` | `CallMany + CallShared` |
-| `once |P…| -> R` | none |
-| `var |P…| -> R` | `CallMany` |
-| `once var |P…| -> R` | none (a once, mutating call takes `var self`) |
-| `copy |P…| -> R` | the markers above, plus `Copy` |
+| `fun(P…): R` | `CallMany + CallShared` |
+| `once fun(P…): R` | none |
+| `var fun(P…): R` | `CallMany` |
+| `once var fun(P…): R` | none (a once, mutating call takes `var self`) |
+| `copy fun(P…): R` | the markers above, plus `Copy` |
 
 The bare form keeps today's meaning (many, reading) and its move-only use (RFC-0166); `copy` adds the permission to
 duplicate (RFC-0219), `once` and `var` remove `CallMany` and `CallShared` as RFC-0161 section 3 defines them. A qualifier
@@ -180,7 +179,7 @@ Not required at once; each is a consequence, in the order they become possible:
   kept; they are re-expressed as markers (section 1) and the first-level restriction of RFC-0152 and RFC-0166 is relaxed
   by variance (section 3, decision 3).
 - **RFC-0151, RFC-0206, RFC-0224.** `Args` is a row; an environment type derives `Copy` through the flow machinery.
-- **RFC-0154.** The surface `|T| -> U` and its nesting rules are unchanged; only its meaning is stated.
+- **RFC-0154 and RFC-0240.** RFC-0154 defines the pipe form for closures. RFC-0240 defines the `fun(T): U` surface and its nesting rules.
 - **metel-core#702.** The function half of its proposal; its tuple half is done (RFC-0151).
 
 ---
@@ -189,10 +188,10 @@ Not required at once; each is a consequence, in the order they become possible:
 
 1. **RFC-0161 as written.** Keep `Type::Fun` as a flat, three-axis type and add `dyn Callable` beside it. Two ways to hold
    a callable, with the markers duplicated as enum axes and as aspects, and `+ Copy` vacuous on the erased form (so
-   `copy |T| -> U` and `dyn Callable + Copy` could not be the same thing). Rejected as the end state, kept as the first
+   `copy fun(T): U` and `dyn Callable + Copy` could not be the same thing). Rejected as the end state, kept as the first
    step.
 2. **Rust's model, no erased written type.** A written function type is always a bound `F: Fn(A) -> R`; `dyn` is explicit
-   and boxed. Rejected: it removes the written `|T| -> U` from struct fields, array elements and signatures, which
+   and boxed. Rejected: it removes the written `fun(T): U` from struct fields, array elements and signatures, which
    RFC-0154 and the whole closure cluster keep, and it makes a non-generic higher-order function a generic one.
 3. **A nominal `Fn<Args, Ret>` struct with marker parameters.** One type, but the markers become type arguments, so
    widening is a conversion between types of different argument lists, not a subset check, and a closure's environment

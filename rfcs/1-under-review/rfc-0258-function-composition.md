@@ -32,12 +32,12 @@ ordered pair of calls a standard vocabulary.
 
 ```metel
 let normalize := trim.then(to_lower).then(collapse_spaces);
-// normalize: fun(String) -> String
+// normalize: fun(String): String
 ```
 
 `f.then(g)` is `|x| g(f(x))`: left to right, "f then g".
 
-**Typing.** If `f : fun(A) -> B` and `g : fun(B) -> C`, then `f.then(g) : fun(A) -> C`. Any other
+**Typing.** If `f : fun(A): B` and `g : fun(B): C`, then `f.then(g) : fun(A): C`. Any other
 operand types are a type error naming which side failed to match.
 
 **Proposed capture rules.** If either function is `once`, the result is `once`. If either
@@ -80,7 +80,7 @@ the rest are in rough order of preference:
 | `>->` (**preferred**) | No | Starts with `>`, so it can be skimmed as a comparison. Distinct from `->`, which it does not overload. Forms a pair with `>=>`. |
 | `-\|>` | No | One character from `\|>`; needs a `"-" ~ !"\|>"` lookahead against binary minus; UML association with inheritance. |
 | `\|>>` | No | Longest-match ordering against `\|>`, `\|\|`, `\|`; extra bar clutter next to closures; looks like a sibling of `\|>` but binds tighter. |
-| `->` | No | Overloads the type arrow: `\|x: i64\| -> i64 { x } -> double` has two meanings of `->` on one line. |
+| `->` | No | Overloads the closure return arrow: `\|x: i64\| -> i64 { x } -> double` has two meanings of `->` on one line. |
 | `then` (infix keyword) | No | A new contextual keyword, which is the hardest of these to retract once code uses it. |
 | `>>` | **Yes** | The conflict above. Parses fine otherwise: the PEG closes generics with a literal `>`, so `List<List<T>>` is unaffected. |
 | `>>` plus `>>>` for shifts | Moved | Taxes shifts, which low-level and hashing code uses constantly (RFC-0176), and `>>>` is *unsigned* shift in Java, JavaScript and C#, a silent trap when porting code. |
@@ -109,7 +109,7 @@ cannot be specified before RFC-0190 is accepted. The [error-propagation spec](..
 `?` returns from its enclosing function or closure.
 
 **Why a pair rather than one operator.** Haskell has both (`>>>` or `.` flipped, and `>=>`)
-because plain composition cannot chain `fun(A) -> M<B>` with `fun(B) -> M<C>`. The same holds here:
+because plain composition cannot chain `fun(A): M<B>` with `fun(B): M<C>`. The same holds here:
 `parse_age.then(check_adult)` is a type error when `check_adult` takes an `i64` and `parse_age`
 returns `Result<i64, E>`.
 
@@ -121,7 +121,7 @@ composition is not attempted. A formatter should still insert spaces around both
 **Known hazards of the pair.**
 1. `f >-> g` and `f >=> g` differ by one character. A mix-up is normally a type error. The
    exception is when `g` takes the wrapped type (`f >-> handle_result` where
-   `handle_result: fun(Result<T, E>) -> R`): that is valid and means something different, so the
+   `handle_result: fun(Result<T, E>): R`): that is valid and means something different, so the
    compiler cannot catch it.
 2. `Result::and_then` already exists with different semantics, so the method form cannot be
    `and_then`; `try_then` is proposed.

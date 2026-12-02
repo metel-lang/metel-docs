@@ -63,6 +63,10 @@ union_type = { type_no_union ~ ("|" ~ type_no_union)+ }
 
 `A | B | C`. Rules, all positional — no lexer state, no backtracking:
 
+> The grammar sketches below use the original pipe-delimited type form. RFC-0240
+> gives `fun(A): B` a full type in its result slot. This proposal needs to settle
+> precedence between that slot and the proposed union operator.
+
 1. **Infix only. No leading or trailing `|`.** `A | B`, never `| A | B` (unlike OCaml /
    Rust `enum` bodies). This is the whole reconciliation with RFC-0154: a `|` at the
    *head* of a type position — or after `->`, `,`, `(`, `[`, or a `once` / `var` / `&`

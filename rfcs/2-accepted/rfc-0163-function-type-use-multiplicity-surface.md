@@ -88,7 +88,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/936'
 >   own boundary before any downstream annotation can coerce the result; the
 >   annotation never flows back into the arms (H4).
 > - **The nested-limitation bridge is a first-order boundary *before* the call**
->   (`let adapter: |i64| -> i64 := …; g(adapter)`); passing a fresh literal into
+>   (`let adapter: fun(i64): i64 := …; g(adapter)`); passing a fresh literal into
 >   the nested slot is itself rejected (H5).
 > - **`Erased ≠ Move`** is backed by a *mandatory* typed-AST unit test; the only
 >   alternative is a fully-specified `Move`-only model that still forbids `Copy`
@@ -131,10 +131,10 @@ capability widening only at first-order sites and requires exact capability
 matching below the first nested function level.
 
 Written function types can spell `once` and `var`, but cannot spell the
-use-multiplicity axis. Consequently `|T| -> U` is ambiguous: it may be a
+use-multiplicity axis. Consequently `fun(T): U` is ambiguous: it may be a
 requirement for a `Copy` callable, a requirement for a move-only callable, or
 an axis-agnostic callable type. The ambiguity becomes observable in generic
-higher-order APIs such as `map(f: |T| -> U)`: a concrete `Copy` named function
+higher-order APIs such as `map(f: fun(T): U)`: a concrete `Copy` named function
 and a function-type annotation must be reconciled without silently turning the
 RFC-0152 first-order limit into a general nested widening rule.
 
@@ -192,7 +192,7 @@ ownership contract incomplete precisely where higher-order functions need it.
 A bare function type erases its use multiplicity:
 
 ```metel
-fun map<T, U>(xs: List<T>, f: |T| -> U) -> List<U> { /* ... */ }
+fun map<T, U>(xs: List<T>, f: fun(T): U) -> List<U> { /* ... */ }
 ```
 
 It accepts either a `Copy` or a move-only function value. It does **not** give
@@ -203,15 +203,15 @@ This RFC adds `copy` as a function-type qualifier for an API that requires a
 copyable callable:
 
 ```metel
-fun duplicate_callback(f: copy |i64| -> i64) -> () { /* may copy `f` */ }
+fun duplicate_callback(f: copy fun(i64): i64) -> () { /* may copy `f` */ }
 ```
 
 `copy` composes with the existing qualifiers in the same prefix position:
 
 ```metel
-copy once |T| -> U
-copy var |T| -> U
-copy once var |T| -> U
+copy once fun(T): U
+copy var fun(T): U
+copy once var fun(T): U
 ```
 
 As with `once` and `var`, the type spelling's qualifier order is
@@ -246,7 +246,7 @@ captures. Per RFC-0134 a function value satisfies **no value aspects**, `Copy`
 included; `use_multiplicity` is the move checker's fact, not aspect membership.
 So `copy` does **not** make a callable satisfy a `Copy` / `Clone` bound and does
 not interact with RFC-0162's regular-value model at all. Duplicating a callback
-is expressed by writing `copy |T| -> U` — the function type itself — never by an
+is expressed by writing `copy fun(T): U` — the function type itself — never by an
 `F: Copy` constraint on a type parameter.
 
 > **Relationship to RFC-0162 (`5-superseded`; its direction is RFC-0206 and RFC-0207).** This disjointness is a
@@ -255,7 +255,7 @@ is expressed by writing `copy |T| -> U` — the function type itself — never b
 > which the value-side `copy` (a declaration keyword, `copy struct Foo`) and this
 > RFC's function-type `copy` become **one keyword naming one property of
 > values**, with the aspect-vs-`use_multiplicity`-field split an implementation
-> detail of where the fact is stored. Under P4 a `copy |T| -> U` value would
+> detail of where the fact is stored. Under P4 a `copy fun(T): U` value would
 > then satisfy a regular-value `F: Copy` bound — restoring the `dup<F: Copy>`
 > shape this RFC's adversarial review removed as unavailable today. RFC-0163
 > **neither blocks nor depends on** that outcome: if P4 is adopted, the
@@ -324,7 +324,7 @@ genuinely inferred type can all be the same `Type::Fun`. It is carried
 Every `Type::Fun` node in an **expected type** carries a boolean `written`:
 "the source literally spelled a function type at *this node's* position." It is:
 
-- **Per node.** In `|copy |B| -> C| -> ()`, the outer node and the inner
+- **Per node.** In `fun(copy fun(B): C): ()`, the outer node and the inner
   parameter node each carry their own `written`. Only the node that is *the whole
   expected type at a value-flow site* (the first-order node) can erase; a
   `Type::Fun` node nested inside another matches exactly regardless of its
@@ -338,12 +338,12 @@ Every `Type::Fun` node in an **expected type** carries a boolean `written`:
 - **Monotone through normalization.** Transparent-alias expansion (RFC-0160),
   associated-type resolution, and generic substitution copy each node's `written`
   **verbatim** into wherever the fragment lands, including fragments spliced into
-  an aggregate. `type W<T> := (T,); let y: W<|i64| -> i64> := (add_one,)` — after
+  an aggregate. `type W<T> := (T,); let y: W<fun(i64): i64> := (add_one,)` — after
   expansion the tuple's element node is a `written` `Type::Fun` (the source spelled
   it at the generic argument), and the element is the whole expected type for
   `add_one`'s flow, so it erases. A field typed `W<F>` carries the flag on its
   own inner node and each construction derives the field's expected type from the
-  declared type with the flag intact. `type Cb := |i64| -> i64` — the `written`
+  declared type with the flag intact. `type Cb := fun(i64): i64` — the `written`
   node from `Cb`'s definition travels to every use of `Cb`.
 
 The expected type threaded through checking is this node-annotated tree, produced
@@ -394,7 +394,7 @@ RFC-0134 is **preserved**, not erased:
   happens at a type-variable parameter (there is no `written` node to coerce
   against), so `identity(add_one)` does **not** erase. Erasure of an `F`-typed
   value happens **once**, if and when the body coerces it across a `written` bare
-  boundary (`let x: |i64| -> i64 := f;`) — not on every read. `let x := f;`
+  boundary (`let x: fun(i64): i64 := f;`) — not on every read. `let x := f;`
   inside the body is unannotated, so `x` simply takes `f`'s type (already
   `Erased` if `f` was, by absorption; still `Copy` if it was).
 - **A closure capture of a function value** follows RFC-0134: `[add_one] |x:
@@ -413,14 +413,14 @@ checking strategy:
    a written parameter, an ascription, a `return`-subexpression under a declared
    return, or a `?` under a declared return demands that type — the join's result
    axis is that node's: a `written` bare node ⇒ `Erased`; a `written` `copy` node
-   ⇒ every arm must independently be `Copy`. `fun f(c) -> |i64| -> i64 { if (c) {
+   ⇒ every arm must independently be `Copy`. `fun f(c) -> fun(i64): i64 { if (c) {
    add_one } else { add_one } }` ⇒ `Erased`.
 2. **Otherwise** the join's result axis is the information-lattice LUB of its
    arms: `Copy ⊔ Copy = Copy` · `Move ⊔ Move = Move` · everything else `= Erased`.
    A homogeneous move-only join stays `Move`, keeping a future exact-`move`
    proof.
 3. **No retro-flow.** An expected type that first appears *outside* the join —
-   `let h := if (c) { m } else { m }; let e: |i64| -> i64 := h;` — does not
+   `let h := if (c) { m } else { m }; let e: fun(i64): i64 := h;` — does not
    re-open case 1. It coerces `h`'s already-completed type (`Move`) at `let e`;
    the arms and `m` are untouched.
 
@@ -463,7 +463,7 @@ parameter, return, element, or field *of another function type*, decided after
 alias expansion — the use axis is matched **exactly**, exactly as `once` / `var`
 are: bare ↔ bare, `copy` ↔ `copy`, and nothing else. No erasure and no
 `copy`↔bare relaxation at a nested position, in either direction. Given
-contravariant parameter position, `|copy |B| -> C| -> ()` and `||B| -> C| -> ()`
+contravariant parameter position, `fun(copy fun(B): C): ()` and `fun(fun(B): C): ()`
 do not match either way; a mismatch is a type error.
 
 This keeps every axis below the first nesting literally exact (`once`, `var`, and
@@ -475,10 +475,10 @@ first-order coercion above is the only new latitude, and there is no recursive
 flow that is not itself unsound. In
 
 ```metel
-fun apply(g: ||i64| -> i64| -> i64) -> i64 { g(add_one) }
+fun apply(g: fun(fun(i64): i64): i64) -> i64 { g(add_one) }
 ```
 
-`g`'s parameter is a nested bare `|i64| -> i64`; `add_one` is concrete `Copy`;
+`g`'s parameter is a nested bare `fun(i64): i64`; `add_one` is concrete `Copy`;
 `Copy` ≠ bare *at a nested position* is a type error — even though a callee
 holding a bare callback cannot copy it. This is RFC-0155's under-approximation,
 taken deliberately rather than pre-deciding variance.
@@ -490,11 +490,11 @@ first**: bind the adapter through a written bare annotation, so it is already
 `Erased` before it reaches `g`, and the nested match is then bare ↔ bare exact:
 
 ```metel
-let adapter: |i64| -> i64 := |x: i64| { add_one(x) };  // first-order coercion → Erased
+let adapter: fun(i64): i64 := |x: i64| { add_one(x) };  // first-order coercion → Erased
 g(adapter);                                            // nested bare ↔ bare: exact match
 ```
 
-An expression ascription `g((|x: i64| { add_one(x) }) : |i64| -> i64)` does the
+An expression ascription `g((|x: i64| { add_one(x) }) : fun(i64): i64)` does the
 same. `3-integrated` carries `g(add_one)` and `g(|x| { add_one(x) })` as
 **negative** fixtures and the `adapter` form as the **positive** one.
 
@@ -518,12 +518,12 @@ It may not be copied merely because the runtime value happened to be `Copy`.
 For example:
 
 ```metel
-fun consume(f: |i64| -> i64) -> () {
+fun consume(f: fun(i64): i64) -> () {
     let saved := f;       // move: permitted
     saved(1);
 }
 
-fun duplicate(f: copy |i64| -> i64) -> () {
+fun duplicate(f: copy fun(i64): i64) -> () {
     let a := f;           // copy: permitted
     let b := f;
     a(1);
@@ -553,7 +553,7 @@ The ordinary higher-order signature remains useful for both categories of
 callable:
 
 ```metel
-fun map<T, U>(xs: List<T>, f: |T| -> U) -> List<U> { /* call `f` for each item */ }
+fun map<T, U>(xs: List<T>, f: fun(T): U) -> List<U> { /* call `f` for each item */ }
 fun add_one(x: i64) -> i64 { x + 1 }
 
 let mapped := map([1, 2], add_one);
@@ -579,8 +579,8 @@ fun identity<F>(f: F) -> F { f }
 
 // 2. Written function type. Bare erases (`relabel` returns `Erased` even for a
 //    `Copy` input); `copy` requires a copyable callable and may duplicate it.
-fun relabel(f: |i64| -> i64) -> |i64| -> i64 { f }
-fun fork(f: copy |i64| -> i64) -> (copy |i64| -> i64, copy |i64| -> i64) { (f, f) }
+fun relabel(f: fun(i64): i64) -> fun(i64): i64 { f }
+fun fork(f: copy fun(i64): i64) -> (copy fun(i64): i64, copy fun(i64): i64) { (f, f) }
 ```
 
 **There is no `F: Copy` route to a duplicable callback.** RFC-0134 gives a
@@ -592,7 +592,7 @@ is a separate change owned by RFC-0161 / RFC-0162 and is out of scope here.
 **A generic body cannot ascribe its way past the missing bound.**
 
 ```metel
-fun adapt<F>(f: F) -> |i64| -> i64 { f : |i64| -> i64 }   // rejected
+fun adapt<F>(f: F) -> fun(i64): i64 { f : fun(i64): i64 }   // rejected
 ```
 
 Inside its own body a declared generic parameter `F` is **rigid against a
@@ -600,9 +600,8 @@ function-type ascription** *unless the function's own declared constraints on `F
 prove the shape* — a `where F: Bound`, a `where F::Assoc = X` equality, or an
 RFC-0036 conditional-impl obligation that establishes `F` is that function type.
 An ascription alone never unifies `F`. In v0.13.0 there is **no** function-shape
-or callable bound to write (that is RFC-0161), so `fun adapt<F>(f: F) -> |i64| ->
-i64 { f : |i64| -> i64 }` is always rejected and an adapter takes a written
-function parameter (`f: |i64| -> i64`), not `F`. Once RFC-0161 lands, `where F:
+or callable bound to write (that is RFC-0161), so `fun adapt<F>(f: F) -> fun(i64): i64 { f : fun(i64): i64 }` is always rejected and an adapter takes a written
+function parameter (`f: fun(i64): i64`), not `F`. Once RFC-0161 lands, `where F:
 Callable<i64, i64>` would make the ascription legal — the rule is scoped so that
 addition needs no amendment here.
 
@@ -660,10 +659,10 @@ closure *spelling*; this changes function-type *semantics*).
   fields, enum variants, and pattern bindings, across the corpus, the stdlib, and
   the docs / tutorial examples. `native(@…)` path segments are exempt (host FFI
   identifiers, already keyword-permissive) and are left alone.
-- **Bare callback params that copy the callback.** A signature `f: |T| -> U`
+- **Bare callback params that copy the callback.** A signature `f: fun(T): U`
   whose body duplicates `f` previously relied on the frontend normalising a
   written function type to concrete `Copy`. Under this RFC that body is a
-  use-after-move error; the fix is `f: copy |T| -> U`. Signatures that only call,
+  use-after-move error; the fix is `f: copy fun(T): U`. Signatures that only call,
   store, move, or return `f` once need no change.
 
   The audit **runs the move checker over the whole corpus explicitly** — not
@@ -710,13 +709,13 @@ set:
 
 **First-order, accepted**
 
-- `Copy → bare` — a named `add_one` into `map(xs, f: |i64| -> i64)`; result binds,
+- `Copy → bare` — a named `add_one` into `map(xs, f: fun(i64): i64)`; result binds,
   the callback's `Copy`-ness is dropped (observably: cannot be copied downstream).
 - `Move → bare` — a closure capturing an owned non-`Copy` value into the same
   `map`; accepted, runs.
 - `Erased → bare` — the `Erased` result of one `map`-shaped call fed straight
   into another bare slot; stays `Erased` (round-trip; alias in between).
-- `Copy → copy` — `fork(f: copy |i64| -> i64)` duplicating `f` and calling both
+- `Copy → copy` — `fork(f: copy fun(i64): i64)` duplicating `f` and calling both
   copies.
 
 **First-order, rejected**
@@ -728,22 +727,20 @@ set:
 
 **Nested (exact — no erasure, no `copy`↔bare)**
 
-- `copy` param vs bare param, contravariant: `sink(cb: ||B| -> C| -> ())` given a
-  value of type `|copy |B| -> C| -> ()` — rejected.
+- `copy` param vs bare param, contravariant: `sink(cb: fun(fun(B): C): ())` given a
+  value of type `fun(copy fun(B): C): ()` — rejected.
 - bare param vs `copy` param, the other direction — also rejected.
 - nested `once` / `var` mismatch still rejected exactly as before — erasure did
   not touch it.
-- **The acknowledged limitation and its bridge**: `fun apply(g: ||i64| -> i64|
-  -> i64) { g(add_one) }` and `g(|x: i64| { add_one(x) })` are both **negative**
-  (concrete `Copy` into a nested bare slot); `let adapter: |i64| -> i64 := |x:
+- **The acknowledged limitation and its bridge**: `fun apply(g: fun(fun(i64): i64): i64) { g(add_one) }` and `g(|x: i64| { add_one(x) })` are both **negative**
+  (concrete `Copy` into a nested bare slot); `let adapter: fun(i64): i64 := |x:
   i64| { add_one(x) }; g(adapter);` and the equivalent ascription are the
   **positive** cases (first-order erasure, then a bare↔bare nested match).
-- **Alias / projection / substitution at the boundary**: `type Cb := |i64| ->
-  i64; fun h(g: |Cb| -> ())` — after expansion the `Cb` node sits *nested* under
-  `g`, so it matches exactly, not by erasure. `type Direct := |i64| -> i64; fun
+- **Alias / projection / substitution at the boundary**: `type Cb := fun(i64): i64; fun h(g: fun(Cb): ())` — after expansion the `Cb` node sits *nested* under
+  `g`, so it matches exactly, not by erasure. `type Direct := fun(i64): i64; fun
   p(f: Direct)` — a *first-order* node — still erases. `type W<T> := (T,); let y:
-  W<|i64| -> i64> := (add_one,);` — the substituted tuple-element node is
-  `written` and first-order → erases. A `struct S { cb: W<|i64| -> i64> }` field
+  W<fun(i64): i64> := (add_one,);` — the substituted tuple-element node is
+  `written` and first-order → erases. A `struct S { cb: W<fun(i64): i64> }` field
   write and a resolved associated-type projection that lands on a written
   function type each carry the per-node `written` flag through.
 
@@ -762,24 +759,24 @@ set:
 **Generic**
 
 - `identity<F>(f: F) -> F` preserves `Copy` (result copyable) and preserves
-  `Move` / `Erased` verbatim; `relabel(f: |i64| -> i64) -> |i64| -> i64` erases
+  `Move` / `Erased` verbatim; `relabel(f: fun(i64): i64) -> fun(i64): i64` erases
   (result `Erased`). `identity(add_one)` does **not** erase.
 - `fun dup<F: Copy>(f: F)` does **not** accept `add_one` — a function value
   satisfies no value aspect (RFC-0134) — a negative fixture.
-- `fun adapt<F>(f: F) -> |i64| -> i64 { f : |i64| -> i64 }` — rejected (no
+- `fun adapt<F>(f: F) -> fun(i64): i64 { f : fun(i64): i64 }` — rejected (no
   function-shape bound on `F`); a negative fixture.
 - unconstrained `fun bad<F>(f: F) -> (F, F) { (f, f) }` — use-after-move on the
   second `f`.
 - a closure capturing a `Copy` function value — `[add_one] |x: i64| { add_one(x)
   }` — is `Copy` and duplicable (RFC-0134, not erased by capture).
 
-**Reassignment / inferred vs declared return** — `var f: |i64| -> i64 :=
+**Reassignment / inferred vs declared return** — `var f: fun(i64): i64 :=
 add_one; f = add_one;` erases each RHS at the declared binding type; `fun
 inferred() { add_one }` (inferred return) does not erase, `fun declared() ->
-|i64| -> i64 { add_one }` does.
+fun(i64): i64 { add_one }` does.
 
-**Two-stage join** — `let h := if (c) { m } else { m }; let e: |i64| -> i64 :=
-h;` keeps `h` at `Move` (LUB) then erases `e`; `let e: |i64| -> i64 := if (c) {
+**Two-stage join** — `let h := if (c) { m } else { m }; let e: fun(i64): i64 :=
+h;` keeps `h` at `Move` (LUB) then erases `e`; `let e: fun(i64): i64 := if (c) {
 m } else { m };` erases each arm. A fixture pair proving the annotation does not
 flow back into the un-annotated join's arms.
 
@@ -844,7 +841,7 @@ outcome. The settled shape:
   constraints (`where F: Bound`, an assoc-type equality, an RFC-0036 obligation) prove the
   shape — impossible in v0.13.0 without RFC-0161, so `fun adapt<F>(f: F) -> |…| .{ .f : |…| }`
   is always rejected; Migration sweeps for the pattern (F2, F7, H1, H6, I3, J4). ("Store a
-  callback and call it repeatedly" — `fun later(f: |i64| -> i64) -> i64 { f(1) + f(2) }` —
+  callback and call it repeatedly" — `fun later(f: fun(i64): i64) -> i64 { f(1) + f(2) }` —
   still works; only *retaining independent copies* needs `copy`, I4.)
 - **One directional relation in inference**; the resolved axis is part of the `Type::Fun`
   on every typed node and flows through substitution / instantiation / joins; the

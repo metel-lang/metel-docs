@@ -4,7 +4,7 @@ sidebar_position: 15
 
 # Structural Aspect Bounds
 
-Arrays (`[T]`), tuples (`(A, B)`, …), and function types (`|A| -> B`) are
+Arrays (`[T]`), tuples (`(A, B)`, …), and function types (`fun(A): B`) are
 **structural types** — built into the language rather than declared by a user, with no
 name that can serve as an impl target the ordinary way. For the orphan rule (above),
 structural type constructors are treated as belonging to `std::core`: a user module
@@ -56,9 +56,9 @@ already exists and outlives it, not from a buffer the implementation just alloca
 
 A tuple is a row ([Tuples](../../types/tuples.md#spec.types.tuples.legality-4)), so it satisfies an aspect bound through the row impls of `Display`, `Clone` and `Copy`: `(i64, i64)` is all three, `(i64, String)` is `Display` and `Clone` but not `Copy`, and a bound it does not meet is a `T0012` error. A tuple has no `Eq`, `Ord` or `Hash` until operators dispatch through aspects.
 
-**Function types.** A plain function and a closure share one type, `|A| -> B` (see [Functions — First-Class Functions](../../functions/first-class-functions.md)) — [there is no separate `fun(A) -> B` function-pointer type or syntax](#spec.declarations.structural-aspect-bounds.legality-7); `fun(A) -> B` is a parse error. There is [no `Callable<A, B>` aspect to bound a function type by](#spec.declarations.structural-aspect-bounds.legality-8).
+**Function types.** A plain function and a closure share one type, `fun(A): B` (see [Functions — First-Class Functions](../../functions/first-class-functions.md)) — [there is no separate `fun(A) -> B` function-pointer type or syntax](#spec.declarations.structural-aspect-bounds.legality-7); `fun(A) -> B` is a parse error. There is [no `Callable<A, B>` aspect to bound a function type by](#spec.declarations.structural-aspect-bounds.legality-8).
 
-A closure value keeps its own copyability until it flows into a slot with a written function type, where it becomes move-only ([First-Class Functions](../../functions/first-class-functions.md)), and [there is no working `Clone`](#spec.declarations.structural-aspect-bounds.legality-9): `.clone()` on a `|A| -> B` receiver fails to typecheck (`T0003`, no method on a function type: it implements no aspect) regardless of annotation.
+A closure value keeps its own copyability until it flows into a slot with a written function type, where it becomes move-only ([First-Class Functions](../../functions/first-class-functions.md)), and [there is no working `Clone`](#spec.declarations.structural-aspect-bounds.legality-9): `.clone()` on a `fun(A): B` receiver fails to typecheck (`T0003`, no method on a function type: it implements no aspect) regardless of annotation.
 
 [`Display`, `Eq`, `Ord`, `Hash`, `Send`, `Sync`, and `Drop` do not apply to function types either — there is no canonical string form, function equality is undecidable in general, and there is no state to drop.](#spec.declarations.structural-aspect-bounds.legality-10)
 
@@ -182,7 +182,7 @@ and through a local aspect implementation for its tuple type; a bound it does no
 
 ##### Legality Rule {#spec.declarations.structural-aspect-bounds.legality-7}
 
-Function values have the ordinary function type `|A| -> B`; there is no separate
+Function values have the ordinary function type `fun(A): B`; there is no separate
 function-pointer type.
 
 <!-- rfc.py:last_reviewed e7d2c1d4 -->

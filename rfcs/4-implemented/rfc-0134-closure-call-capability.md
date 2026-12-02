@@ -70,7 +70,7 @@ confirmed, reproduced soundness hole, accepted by the release interpreter with
 `--move-check` on:
 
 ```metel
-fun call(f: || -> String) -> String { f() }
+fun call(f: fun(): String) -> String { f() }
 
 fun main() {
     let s := "hello";

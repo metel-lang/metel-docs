@@ -87,7 +87,7 @@ the example above is an error, and the fix-it writes `[t] linear || { close(t); 
 RFC-0089 declares a type's class and checks it against its fields. A closure's captured environment is the same kind
 of aggregate, so the same check applies: **a closure that captures a `Linear` value by value must be declared
 `linear`**, and the compiler reports the missing keyword at the capture. The keyword sits in the literal's prefix
-(`[t] linear || .{ ... }`) and in a function type (`linear || -> ()`). Its position follows `copy`, `once` and `var`
+(`[t] linear || .{ ... }`) and in a function type (`linear fun(): ()`). Its position follows `copy`, `once` and `var`
 (RFC-0219): order-insensitive in a type, first in a literal's prefix. `linear` implies `once`, and a `linear` closure
 may have no linear capture at all (a fiat `linear`, a must-call callback). `copy` and `linear` are mutually exclusive.
 
@@ -145,7 +145,7 @@ A parameter's written function type says how the callee may use the closure (RFC
 | `once` (affine: the callee may drop it) | yes | yes | **no** |
 | `linear` (the callee consumes it exactly once) | yes | yes | yes |
 
-`-> linear || -> ()` names a **linear callable type**. A binding of a linear type needs no qualifier, so the caller may
+`-> linear fun(): ()` names a **linear callable type**. A binding of a linear type needs no qualifier, so the caller may
 write a plain `let`; RFC-0220's rule that a linear result is bound with `linear let` concerns the `-> linear T`
 return *qualifier* on a type that is not itself linear.
 
@@ -166,7 +166,7 @@ The written spelling of "must-call" is `linear` (decided 2026-11-06); a reusable
 A one-shot cleanup registered by a function and run by its caller:
 
 ```metel
-fun with_guard(g: Guard) -> linear || -> () {   // a linear callable type: a plain `let done := with_guard(..)` is legal (see below)
+fun with_guard(g: Guard) -> linear fun(): () {   // a linear callable type: a plain `let done := with_guard(..)` is legal (see below)
     [g] linear || { release(g); }                // linear closure returned: caller must call it
 }
 
@@ -186,7 +186,7 @@ fun not_consumed(t: Token) { let f := [t] linear || { }; f(); }              // 
 fun undeclared(t: Token)   { let f := [t] || { close(t); }; f(); }           // captures linear `t`: write `linear`
 fun cloned(t: Token)       { let f := [t.clone()] linear || { close(t); }; } // f is never called, and the original `t` is never consumed (the clone also needs `Token: Clone`)
 
-fun run_maybe(f: once || -> ()) { }                                          // affine `once`: the callee may drop it
+fun run_maybe(f: once fun(): ()) { }                                          // affine `once`: the callee may drop it
 fun passes(t: Token)       { let f := [t] linear || { close(t); }; run_maybe(f); } // rejected: would let the obligation vanish
 ```
 
@@ -232,7 +232,7 @@ fun passes(t: Token)       { let f := [t] linear || { close(t); }; run_maybe(f);
 ## Open question
 
 **How is "must-call" written in a function type? Resolved 2026-11-06: `linear`**, a modifier in the same prefix
-position as `copy`, `once` and `var` (`linear || -> ()`). The candidates considered were a stronger form of `once`
+position as `copy`, `once` and `var` (`linear fun(): ()`). The candidates considered were a stronger form of `once`
 and a `Linear` bound on a type parameter. The modifier won because it is explicit, uniform with `copy` (RFC-0219) and
 needs no new bound form. `copy` and `linear` are mutually exclusive, and `linear` implies `once`.
 

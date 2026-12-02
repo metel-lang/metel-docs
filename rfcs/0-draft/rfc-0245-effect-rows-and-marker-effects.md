@@ -24,7 +24,7 @@ effect Console { fun read_line() -> String; }      // an operation interface (RF
 fun load_config(fs: &ReadDirectory, path: &String) -> Result<String, ReadError> effects .{ .FileRead } { .. }
 fun uppercase(s: &String) -> String effects .{} { .. }                         // the empty row: no tracked effects
 
-fun apply<T, U, ..E>(x: T, f: once |T| -> U effects .{ ..E }) -> U effects .{ ..E } { f(x) }
+fun apply<T, U, ..E>(x: T, f: once fun(T): U effects .{ ..E }) -> U effects .{ ..E } { f(x) }
 
 apply(3, |n| n + 1);                    // E is inferred: the closure has no tracked effects
 apply(3, |n| { retry_forever(); n });   // E is .{ .Diverge } and the caller's own row must allow it
@@ -188,7 +188,7 @@ bounded context. An operation entry is never dropped this way (rule 4a): a coerc
 
 ### 3. Callables and RFC-0232
 
-A written function type carries its row after the result: `once |T| -> U effects .{ ..E }`. By RFC-0232 a written function type is
+A written function type carries its row after the result: `once fun(T): U effects .{ ..E }`. By RFC-0232 a written function type is
 `dyn Callable<Args, Ret>` with markers; the row is one more component of that type. Two properties follow.
 
 - **The direction of widening is the reverse of a capability marker.** For `Copy`, `CallMany` and `CallShared` a callable that
@@ -329,7 +329,7 @@ guarantee; its content is the same under either position.
 
 Under position A, two spellings are candidates, to be chosen in review (Open questions 1):
 
-1. **A positive callable marker**, working name `NoPanic`, in the marker mechanism of RFC-0232 (`|T| -> U + NoPanic effects .{ … }`):
+1. **A positive callable marker**, working name `NoPanic`, in the marker mechanism of RFC-0232 (`fun(T): U + NoPanic effects .{ … }`):
    presence is the guarantee. It is **not a row entry**, for a reason of polarity: a marker adds guarantees (a callable that has it is
    accepted more widely), while a row entry adds effects (a callable that has more is accepted less widely), so the two widen in
    opposite directions and do not belong in one set.

@@ -118,7 +118,7 @@ reasoning. Consequences:
 ```metel
 type Pair<A, B> := (A, B);
 type Cache<K, V> := Map<K, List<V>>;
-type Predicate<T> := |T| -> bool;
+type Predicate<T> := fun(T): bool;
 ```
 
 Generic parameters and their bounds follow the ordinary declaration rules. Turbofish
@@ -144,10 +144,10 @@ call_multiplicity, use_multiplicity, call_mutation)` — the qualifiers `once` /
 *part of the type*, so an alias captures them:
 
 ```metel
-type Reducer<T> := |T, T| -> T;              // many reading
-type Sink<T>    := var |T| -> ();            // FnMut-shaped
-type Consumer<T> := once |T| -> ();          // FnOnce-shaped
-type Middleware := |Handler| -> (|Request| -> Response);   // returns a function -> §5 parens
+type Reducer<T> := fun(T, T): T;              // many reading
+type Sink<T>    := var fun(T): ();            // FnMut-shaped
+type Consumer<T> := once fun(T): ();          // FnOnce-shaped
+type Middleware := fun(Handler): (fun(Request): Response);   // returns a function -> §5 parens
 ```
 
 **What the alias does not carry: the capture list.** `[&var count, buf]` is on the

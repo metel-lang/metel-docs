@@ -116,7 +116,7 @@ its effects.
 A default is a property of a declaration, so `..` works only in a direct call to a named function, method or associated function,
 like a keyword argument (RFC-0223: a keyword in a call through a function value is `T0041`). A call through a function value is
 positional and binds every parameter. The type of a function with defaults is its full-arity type: `pad` above is a
-`fun(String, i64, String) -> String` (RFC-0240), and assigning it to a value of that type is unchanged.
+`fun(String, i64, String): String` (RFC-0240), and assigning it to a value of that type is unchanged.
 
 ### 5. Rest parameters (RFC-0247)
 

@@ -43,8 +43,8 @@ bodies follow the stdlib, with the drops identified by the review-10 audit.
 ```metel
 extend<T> Option<T> {
     fun is_some(&self) -> boolean { .. }
-    fun map<U>(self, f: |T| -> U) -> Option<U> { .. }
-    fun and_then<U>(self, f: |T| -> Option<U>) -> Option<U> { .. }
+    fun map<U>(self, f: fun(T): U) -> Option<U> { .. }
+    fun and_then<U>(self, f: fun(T): Option<U>) -> Option<U> { .. }
     fun unwrap_or(self, d: T) -> T { .. }          // drops `d` or the payload
 }
 extend<T> Option<T> { fun ok_or<E>(self, e: E) -> Result<T, E> { .. } }   // drops `e`
@@ -83,7 +83,7 @@ fun swap<T>(a: T, b: T) -> (T, T) { (b, a) }
 ### P4. A callback API
 
 ```metel
-fun apply<T, U>(x: T, f: |T| -> U) -> U { f(x) }
+fun apply<T, U>(x: T, f: fun(T): U) -> U { f(x) }
 ```
 
 - **X:** **0.** A non-`linear` function type is `Discard`, and `x` and the result move through.

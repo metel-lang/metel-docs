@@ -37,8 +37,8 @@ accept linear arguments without opting in. It records a measurement. It does not
 // A. Continuation and handler plumbing
 fun resume<R, F>(k: Continuation<R, F>, v: R) -> F { .. }          // moves v into the continuation
 fun abort<R, F>(k: Continuation<R, F>) { .. }                       // drops k (Continuation states Discard)
-fun handle_with<H, T>(h: H, body: |H| -> T) -> T { .. }             // h moves into body
-fun then<R, F, G>(k: Continuation<R, F>, f: |F| -> G) -> Continuation<R, G> { .. }
+fun handle_with<H, T>(h: H, body: fun(H): T) -> T { .. }             // h moves into body
+fun then<R, F, G>(k: Continuation<R, F>, f: fun(F): G) -> Continuation<R, G> { .. }
 
 // B. Standard handlers
 fun state_put<S: Discard>(h: &var StateHandler<S>, s: S) { .. }     // drops the old state
@@ -46,13 +46,13 @@ fun state_take<S>(h: &var StateHandler<Option<S>>) -> Option<S> { .. }
 fun reader_ask<E>(h: &ReaderHandler<E>) -> &E { .. }
 fun writer_tell<W>(h: &var WriterHandler<W>, w: W) { .. }           // moves w into the log
 fun writer_into_log<W>(h: WriterHandler<W>) -> List<W> { .. }
-fun catch<T, E>(body: || -> Result<T, E>, on_err: |E| -> T) -> T { .. }
+fun catch<T, E>(body: fun(): Result<T, E>, on_err: fun(E): T) -> T { .. }
 fun unwrap_or<T: Discard, E: Discard>(r: Result<T, E>, d: T) -> T { .. }   // drops d or the error
 
 // C. Control and resources
-fun bracket<R, T>(acquire: || -> R, use_it: |&R| -> T, release: |R| -> ()) -> T { .. }
-fun finally<T>(body: || -> T, cleanup: || -> ()) -> T { .. }
-fun with_transaction<Tx, T>(tx: Tx, f: |&var Tx| -> T) -> (Tx, T) { .. }
+fun bracket<R, T>(acquire: fun(): R, use_it: fun(&R): T, release: fun(R): ()) -> T { .. }
+fun finally<T>(body: fun(): T, cleanup: fun(): ()) -> T { .. }
+fun with_transaction<Tx, T>(tx: Tx, f: fun(&var Tx): T) -> (Tx, T) { .. }
 
 // D. Choice and results
 fun choose<T: Discard>(a: T, b: T, first: boolean) -> T { .. }      // drops the loser
@@ -60,7 +60,7 @@ fun collect_all<T>(xs: List<T>) -> List<T> { .. }
 fun first_success<T: Discard, E: Discard>(rs: List<Result<T, E>>) -> Option<T> { .. }   // drops the rest
 
 // E. Generators and relays
-fun yield_all<T>(xs: List<T>, emit: |T| -> ()) { xs.consume_each(emit); }
+fun yield_all<T>(xs: List<T>, emit: fun(T): ()) { xs.consume_each(emit); }
 fun take_n<T: Discard>(xs: List<T>, n: i64) -> List<T> { .. }       // drops the tail
 fun zip_effects<A, B>(a: A, b: B) -> (A, B) { (a, b) }
 
@@ -74,8 +74,8 @@ fun zip_effects<A, B>(a: A, b: B) -> (A, B) { (a, b) }
 // A. Continuation and handler plumbing
 fun resume<R: ?Discard, F: ?Discard>(k: Continuation<R, F>, v: R) -> F { .. }
 fun abort<R: ?Discard, F: ?Discard>(k: Continuation<R, F>) { .. }
-fun handle_with<H: ?Discard, T: ?Discard>(h: H, body: |H| -> T) -> T { .. }
-fun then<R: ?Discard, F: ?Discard, G: ?Discard>(k: Continuation<R, F>, f: |F| -> G) -> Continuation<R, G> { .. }
+fun handle_with<H: ?Discard, T: ?Discard>(h: H, body: fun(H): T) -> T { .. }
+fun then<R: ?Discard, F: ?Discard, G: ?Discard>(k: Continuation<R, F>, f: fun(F): G) -> Continuation<R, G> { .. }
 
 // B. Standard handlers
 fun state_put<S>(h: &var StateHandler<S>, s: S) { .. }              // S is discardable by default
@@ -83,13 +83,13 @@ fun state_take<S: ?Discard>(h: &var StateHandler<Option<S>>) -> Option<S> { .. }
 fun reader_ask<E: ?Discard>(h: &ReaderHandler<E>) -> &E { .. }
 fun writer_tell<W: ?Discard>(h: &var WriterHandler<W>, w: W) { .. }
 fun writer_into_log<W: ?Discard>(h: WriterHandler<W>) -> List<W> { .. }
-fun catch<T: ?Discard, E: ?Discard>(body: || -> Result<T, E>, on_err: |E| -> T) -> T { .. }
+fun catch<T: ?Discard, E: ?Discard>(body: fun(): Result<T, E>, on_err: fun(E): T) -> T { .. }
 fun unwrap_or<T, E>(r: Result<T, E>, d: T) -> T { .. }
 
 // C. Control and resources
-fun bracket<R: ?Discard, T: ?Discard>(acquire: || -> R, use_it: |&R| -> T, release: |R| -> ()) -> T { .. }
-fun finally<T: ?Discard>(body: || -> T, cleanup: || -> ()) -> T { .. }
-fun with_transaction<Tx: ?Discard, T: ?Discard>(tx: Tx, f: |&var Tx| -> T) -> (Tx, T) { .. }
+fun bracket<R: ?Discard, T: ?Discard>(acquire: fun(): R, use_it: fun(&R): T, release: fun(R): ()) -> T { .. }
+fun finally<T: ?Discard>(body: fun(): T, cleanup: fun(): ()) -> T { .. }
+fun with_transaction<Tx: ?Discard, T: ?Discard>(tx: Tx, f: fun(&var Tx): T) -> (Tx, T) { .. }
 
 // D. Choice and results
 fun choose<T>(a: T, b: T, first: boolean) -> T { .. }
@@ -97,7 +97,7 @@ fun collect_all<T: ?Discard>(xs: List<T>) -> List<T> { .. }
 fun first_success<T, E>(rs: List<Result<T, E>>) -> Option<T> { .. }
 
 // E. Generators and relays
-fun yield_all<T: ?Discard>(xs: List<T>, emit: |T| -> ()) { xs.consume_each(emit); }
+fun yield_all<T: ?Discard>(xs: List<T>, emit: fun(T): ()) { xs.consume_each(emit); }
 fun take_n<T>(xs: List<T>, n: i64) -> List<T> { .. }
 fun zip_effects<A: ?Discard, B: ?Discard>(a: A, b: B) -> (A, B) { (a, b) }
 
@@ -162,7 +162,7 @@ struct WriterHandler<W: ?Discard> { .. }
 | Functions linear callers are blocked on under "essential only" | n/a | **11** |
 
 The 5 functions that drop have an alternative design that accepts linear values: hand the dropped value to a consumer
-(`choose` with a `dispose: |T| -> ()`), return it (`state_put` returns the old state), or take the rest as a
+(`choose` with a `dispose: fun(T): ()`), return it (`state_put` returns the old state), or take the rest as a
 `List` result (`take_n` returns the tail). That changes the API in both models.
 
 ## 6. What the measurement says

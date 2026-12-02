@@ -91,11 +91,11 @@ has a written qualifier.
 Examples use the current pipe spelling for callable types.
 
 ```metel
-fun take_once(callback: once || -> String) -> String {
+fun take_once(callback: once fun(): String) -> String {
     callback()
 }
 
-fun read_twice(callback: || -> i64) -> i64 {
+fun read_twice(callback: fun(): i64) -> i64 {
     callback() + callback()
 }
 
@@ -114,12 +114,12 @@ fun main() {
     assert(tick() == 2);
 }
 
-pub fun compute(callback: once || -> String) -> String {
+pub fun compute(callback: once fun(): String) -> String {
     callback()
 }
 ```
 
-With a written reusable `|| -> String` contract, a callback that returns an
+With a written reusable `fun(): String` contract, a callback that returns an
 owned non-`Copy` capture is rejected. Adding `once` to that literal cannot make it fit.
 If the API permits one call, its callable parameter should expose the `once` contract.
 

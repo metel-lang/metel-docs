@@ -100,7 +100,7 @@ Four aspects govern concurrency syntax:
 ```metel
 aspect Spawnable {
     type Output;
-    fun spawn(f: fun() -> Self::Output) -> Fiber<Self::Output>;
+    fun spawn(f: fun(): Self::Output) -> Fiber<Self::Output>;
 }
 
 aspect Sendable<T> {

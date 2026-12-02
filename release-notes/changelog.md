@@ -10,6 +10,10 @@ title: "Metel Language Changelog"
 
 **Breaking changes:**
 
+- Write function types as `fun(T): U` (RFC-0240, metel-core#2272). Prefix qualifiers
+  precede `fun`, as in `copy fun(i64): i64`. Write `()` for a unit result. Function
+  declarations and explicit closure return annotations still use `->`.
+
 - The `record` declaration is retired (RFC-0243, `metel-core#2138`). `record X { … }` is a parse error that asks for
   `struct X { pub … }`, and for a row binder `<..R>` in place of a `record`-kinded parameter. The repository's own
   sources, fixtures and documentation were rewritten by hand; no migration tool ships.
