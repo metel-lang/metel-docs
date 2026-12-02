@@ -13,7 +13,7 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**262 RFCs total.** 40 draft, 69 under review, 2 accepted, 6 integrated (117 live), 103 implemented, 20 superseded, 22 refused (145 settled).
+**263 RFCs total.** 40 draft, 70 under review, 2 accepted, 6 integrated (118 live), 103 implemented, 20 superseded, 22 refused (145 settled).
 
 ## Draft (40)
 
@@ -58,7 +58,7 @@ the curated thematic map.
 - **RFC-0259** — Aspect-qualified calls (`0-draft` ; rfcs/0-draft/rfc-0259-aspect-qualified-calls.md ; date 2026-11-27)
 - **RFC-0264** — Named Closure Environments (`0-draft` ; rfcs/0-draft/rfc-0264-named-closure-environments.md ; date 2026-12-02)
 
-## Under Review (69)
+## Under Review (70)
 
 - **RFC-0003** — Concurrency Model (`1-under-review` ; rfcs/1-under-review/rfc-0003-concurrency-model.md ; date 2026-05-20 ; updated 2026-08-27)
 - **RFC-0011** — Operator Overloading Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0011-operator-overloading.md ; date 2026-05-21 ; updated 2026-11-15)
@@ -129,6 +129,7 @@ the curated thematic map.
 - **RFC-0260** — Terminal Operations for Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0260-terminal-operations-for-linear-types.md ; date 2026-11-30 ; updated 2026-11-30)
 - **RFC-0261** — Explicit Destructor Suppression (`1-under-review` ; rfcs/1-under-review/rfc-0261-explicit-destructor-suppression.md ; date 2026-11-30 ; updated 2026-11-30)
 - **RFC-0262** — Inferred Closure Capabilities and Named Capture Initializers (`1-under-review` ; rfcs/1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-01)
+- **RFC-0265** — First-Class Callable Defaults (`1-under-review` ; rfcs/1-under-review/rfc-0265-first-class-callable-defaults.md ; date 2026-12-02 ; updated 2026-12-02)
 
 ## Accepted (2)
 
