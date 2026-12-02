@@ -61,7 +61,7 @@ fun wrap(f: fun(i64): String) -> fun(i64): String {
 - The earlier `fun(T) -> U` design follows the declaration spelling more
   closely. A declaration taking and returning callables places several
   arrows in one signature.
-- Go and Zig put the result directly after the parameter list. A colon gives
+- [Go](https://go.dev/ref/spec#Function_types) and [Zig](https://ziglang.org/documentation/#Functions) put the result directly after the parameter list. A colon gives
   the reader an explicit boundary in nested signatures.
 - The generic alias can express the same signature when the parameter row
   is already available. RFC-0232 owns that spelling and its availability.
