@@ -2,8 +2,8 @@
 id: rfc-0065
 title: "Allocator and Lifetime Ergonomics"
 date: '2026-06-27'
-updated: '2026-12-01'
-status: under-review
+updated: '2026-12-02'
+status: refused
 tracking: 'https://github.com/metel-lang/metel-core/issues/2263'
 ---
 
@@ -57,6 +57,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2263'
 > **Status — accepted (2026-07-10).** Phase 0 ratification sweep: split model consistency-checked (RFC-0063 sec9 items 1/2/5 synced with roadmap-2026-07-07 Phase 0 decision; RFC-0066/0068 stale titles fixed); sweeping the cluster from under-review to accepted per reports/implementation/roadmap-2026-07-07.md Phase 0.
 
 > **Status — under review (2026-12-01).** Reopen allocator and lifetime elision for design review
+
+> **Status — refused (2026-12-02).** Refuse the elision rules tied to allocator-tagged types and implicit placement. Borrow and lifetime elision remain with RFC-0067 and RFC-0122.
 
 ## Summary
 
