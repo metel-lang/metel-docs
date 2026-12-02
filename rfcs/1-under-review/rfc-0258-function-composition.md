@@ -2,8 +2,12 @@
 id: rfc-0258
 title: "Function Composition"
 date: '2026-11-27'
-status: draft
+status: under-review
+updated: '2026-12-02'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2269'
 ---
+
+> **Status — under review (2026-12-02).** Scheduled for v0.17.0 design settlement.
 
 ## Summary
 
