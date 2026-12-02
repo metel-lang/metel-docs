@@ -663,7 +663,7 @@ naturally with the lifetime/borrow system.
 
 ## References
 
-- RFC-0063 (Allocator Handles, accepted) — `@a T` allocator-owned value types. Note this
+- RFC-0063 (Allocator Handles, refused) — `@a T` allocator-owned value types. Note this
   RFC was rewritten 2026-07-05 from the original "Region Handles" draft, splitting the
   allocator from the lifetime anchor (RFC-0067); the `@[r] T` bracket syntax this RFC
   previously cited no longer exists. `Rc` and `Arc` are library structs, not allocators

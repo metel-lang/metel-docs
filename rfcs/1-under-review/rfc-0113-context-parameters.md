@@ -46,7 +46,7 @@ instance, not the other way round.
 
 ### 1. The allocator cluster spent four elision rules on one general problem
 
-RFC-0065 (accepted) is almost entirely about threading one value through a call tree
+RFC-0065 (refused) is almost entirely about threading one value through a call tree
 without writing it everywhere. Its §1 elides the allocator in type position, §1a handles
 the tag-only case, §1b elides it in *call-argument* position, and §2 does the same for
 lifetime anchors. All four share one stated invariant — "elision is legal only when the
@@ -335,7 +335,7 @@ other — which is evidence for the decomposition thesis rather than an extra ru
 - `reports/substructural-types/allocators-as-emergent-synthesis.md` §1–§2 — the
   decomposition table this RFC fills the missing row of, and the precise statement of what
   context parameters do and do not replace.
-- RFC-0065 (Allocator Ergonomics, accepted) — §1/§1a/§1b, the four elision rules this
+- RFC-0065 (Allocator Ergonomics, refused) — §1/§1a/§1b, the four elision rules this
   generalizes; its 2026-07-20 second pass is the reverted-shadowing precedent behind §3.1.
 - RFC-0076 (Brand Types, under review) — the capability-token pattern whose invented `given`
   keyword this replaces (§5).

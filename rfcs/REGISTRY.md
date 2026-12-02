@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-01'
+generated_on: '2026-12-02'
 ---
 
 # RFC Registry
@@ -13,7 +13,7 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**261 RFCs total.** 40 draft, 69 under review, 9 accepted, 6 integrated (124 live), 101 implemented, 20 superseded, 16 refused (137 settled).
+**261 RFCs total.** 40 draft, 70 under review, 2 accepted, 6 integrated (118 live), 101 implemented, 20 superseded, 22 refused (143 settled).
 
 ## Draft (40)
 
@@ -58,7 +58,7 @@ the curated thematic map.
 - **RFC-0258** — Function Composition (`0-draft` ; rfcs/0-draft/rfc-0258-function-composition.md ; date 2026-11-27)
 - **RFC-0259** — Aspect-qualified calls (`0-draft` ; rfcs/0-draft/rfc-0259-aspect-qualified-calls.md ; date 2026-11-27)
 
-## Under Review (69)
+## Under Review (70)
 
 - **RFC-0003** — Concurrency Model (`1-under-review` ; rfcs/1-under-review/rfc-0003-concurrency-model.md ; date 2026-05-20 ; updated 2026-08-27)
 - **RFC-0011** — Operator Overloading Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0011-operator-overloading.md ; date 2026-05-21 ; updated 2026-11-15)
@@ -77,6 +77,7 @@ the curated thematic map.
 - **RFC-0099** — Dot-Separated Module Paths (`1-under-review` ; rfcs/1-under-review/rfc-0099-dot-separated-module-paths.md ; date 2026-07-13 ; updated 2026-08-23)
 - **RFC-0109** — Self-View Narrowing (`1-under-review` ; rfcs/1-under-review/rfc-0109-self-view-narrowing-and-reference-destructuring-patterns.md ; date 2026-07-18 ; updated 2026-11-28)
 - **RFC-0113** — Context Parameters (`1-under-review` ; rfcs/1-under-review/rfc-0113-context-parameters.md ; date 2026-07-21 ; updated 2026-08-23)
+- **RFC-0119** — Record Conversions (`1-under-review` ; rfcs/1-under-review/rfc-0119-record-conversions.md ; date 2026-07-24 ; updated 2026-12-01)
 - **RFC-0122** — Borrow Checking (`1-under-review` ; rfcs/1-under-review/rfc-0122-borrow-checking.md ; date 2026-07-24 ; updated 2026-09-01)
 - **RFC-0124** — Sequence Types: Fixed Arrays, Slices, and the Growable List (`1-under-review` ; rfcs/1-under-review/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md ; date 2026-07-25 ; updated 2026-09-01)
 - **RFC-0125** — Variadic Generics (`1-under-review` ; rfcs/1-under-review/rfc-0125-variadic-generics.md ; date 2026-07-25 ; updated 2026-11-14)
@@ -130,15 +131,8 @@ the curated thematic map.
 - **RFC-0261** — Explicit Destructor Suppression (`1-under-review` ; rfcs/1-under-review/rfc-0261-explicit-destructor-suppression.md ; date 2026-11-30 ; updated 2026-11-30)
 - **RFC-0262** — Inferred Closure Capabilities and Named Capture Initializers (`1-under-review` ; rfcs/1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-01)
 
-## Accepted (9)
+## Accepted (2)
 
-- **RFC-0063** — Allocator Handles (`2-accepted` ; rfcs/2-accepted/rfc-0063-allocator-handles.md ; date 2026-06-24 ; updated 2026-07-10)
-- **RFC-0065** — Allocator and Lifetime Ergonomics (`2-accepted` ; rfcs/2-accepted/rfc-0065-allocator-ergonomics.md ; date 2026-06-27 ; updated 2026-07-20)
-- **RFC-0066** — Allocated Value Extraction (`2-accepted` ; rfcs/2-accepted/rfc-0066-allocated-value-extraction.md ; date 2026-06-27 ; updated 2026-10-30)
-- **RFC-0068** — Struct-Owned Allocators (`2-accepted` ; rfcs/2-accepted/rfc-0068-struct-owned-allocators.md ; date 2026-06-28 ; updated 2026-07-10)
-- **RFC-0073** — AutoAlloc (`2-accepted` ; rfcs/2-accepted/rfc-0073-auto-alloc.md ; date 2026-06-29 ; updated 2026-07-10)
-- **RFC-0077** — Allocator Generics (`2-accepted` ; rfcs/2-accepted/rfc-0077-allocator-generics.md ; date 2026-06-29 ; updated 2026-07-10)
-- **RFC-0119** — Record Conversions (`2-accepted` ; rfcs/2-accepted/rfc-0119-record-conversions.md ; date 2026-07-24 ; updated 2026-09-27)
 - **RFC-0141** — Aspect Objects: Explicit Allocator Placement (`2-accepted` ; rfcs/2-accepted/rfc-0141-aspect-objects-explicit-allocator-placement.md ; date 2026-08-25)
 - **RFC-0163** — Function-Type Use-Multiplicity Surface (`2-accepted` ; rfcs/2-accepted/rfc-0163-function-type-use-multiplicity-surface.md ; date 2026-09-02 ; updated 2026-09-03)
 
@@ -278,7 +272,7 @@ the curated thematic map.
 - **RFC-0209** — Per-Aspect Row Visibility (`5-superseded` ; rfcs/5-superseded/rfc-0209-per-aspect-row-visibility.md ; date 2026-11-02 ; updated 2026-11-26)
 - **RFC-0226** — Explicit and inferred nominal construction (`5-superseded` ; rfcs/5-superseded/rfc-0226-constructors-in-the-value-namespace.md ; date 2026-11-11 ; updated 2026-11-11)
 
-## Refused (16)
+## Refused (22)
 
 - **RFC-0025** — Region Allocation (`6-refused` ; rfcs/6-refused/rfc-0025-region-allocation.md ; date 2026-05-24)
 - **RFC-0028** — Memory and Reference Model (`6-refused` ; rfcs/6-refused/rfc-0028-memory-and-reference-model.md ; date 2026-05-24)
@@ -287,8 +281,14 @@ the curated thematic map.
 - **RFC-0048** — Region × Pointer Interaction (`6-refused` ; rfcs/6-refused/rfc-0048-region-pointer-interaction.md ; date 2026-06-04)
 - **RFC-0051** — RegionFree Exit Constraint (`6-refused` ; rfcs/6-refused/rfc-0051-regionfree-exit-constraint.md ; date 2026-06-04)
 - **RFC-0056** — Explicit Region Parameters (`6-refused` ; rfcs/6-refused/rfc-0056-explicit-region-parameters.md ; date 2026-06-05)
+- **RFC-0063** — Allocator Handles (`6-refused` ; rfcs/6-refused/rfc-0063-allocator-handles.md ; date 2026-06-24 ; updated 2026-12-02)
 - **RFC-0064** — Structured Fork-Join Parallelism (`6-refused` ; rfcs/6-refused/rfc-0064-fork-join-parallelism.md ; date 2026-06-25 ; updated 2026-07-17)
+- **RFC-0065** — Allocator and Lifetime Ergonomics (`6-refused` ; rfcs/6-refused/rfc-0065-allocator-ergonomics.md ; date 2026-06-27 ; updated 2026-12-02)
+- **RFC-0066** — Allocated Value Extraction (`6-refused` ; rfcs/6-refused/rfc-0066-allocated-value-extraction.md ; date 2026-06-27 ; updated 2026-12-02)
+- **RFC-0068** — Struct-Owned Allocators (`6-refused` ; rfcs/6-refused/rfc-0068-struct-owned-allocators.md ; date 2026-06-28 ; updated 2026-12-02)
 - **RFC-0069** — Sub-Region Typing (`6-refused` ; rfcs/6-refused/rfc-0069-sub-region-typing.md ; date 2026-06-28)
+- **RFC-0073** — AutoAlloc (`6-refused` ; rfcs/6-refused/rfc-0073-auto-alloc.md ; date 2026-06-29 ; updated 2026-12-02)
+- **RFC-0077** — Allocator Generics (`6-refused` ; rfcs/6-refused/rfc-0077-allocator-generics.md ; date 2026-06-29 ; updated 2026-12-02)
 - **RFC-0079** — Perhaps<T> and Result<T, E> (`6-refused` ; rfcs/6-refused/rfc-0079-perhaps-and-result.md ; date 2026-07-01 ; updated 2026-07-10)
 - **RFC-0084** — Fixed-Size Array Syntax — Retaining [T; N] (`6-refused` ; rfcs/6-refused/rfc-0084-fixed-size-array-syntax.md ; date 2026-07-01 ; updated 2026-07-10)
 - **RFC-0085** — PhantomRegion (`6-refused` ; rfcs/6-refused/rfc-0085-phantom-region.md ; date 2026-07-02)

@@ -670,16 +670,16 @@ These cases should become small Metel-Core preservation and rejection obligation
 
 ## 14. Interaction with existing RFCs and supersession
 
-The *proposed* disposition below becomes normative only if this replacement is accepted and the dependent RFCs are reconciled. It must not be read as having silently changed already accepted or implemented RFCs.
+Six earlier allocator RFCs have been refused. Their rows below describe which ideas this draft carries forward. The proposed changes to active RFCs require acceptance and reconciliation of the affected text.
 
 | RFC | Relationship to this replacement |
 | --- | --- |
-| **RFC-0063 — Allocator Handles** (`2-accepted`) | **Proposed supersession.** Retains first-class allocators and instance-level identity; replaces `@a T` / `@a expr` as a universal pointer/placement foundation with `Alloc<@s>` returning affine raw blocks. |
-| **RFC-0065 — Allocator and Lifetime Ergonomics** (`2-accepted`) | **Partial proposed supersession.** Drops automatic `@`-allocation/tag elision; retains ordinary borrow/lifetime-elision questions for RFC-0067/0122 and defers optional allocator-context inference. |
-| **RFC-0066 — Allocated Value Extraction** (`2-accepted`) | **Revised and narrowed.** Preserves explicit extraction and double-drop constraints but makes move-out conditional on a handle's ownership/reclamation protocol, not on a universal allocator pointer category. Aligns with RFC-0185. |
-| **RFC-0068 — Struct-Owned Allocators** (`2-accepted`) | **Proposed supersession of special `struct Foo(@a: ...)` surface.** Retains the use case, but makes safe owning-custody packages an explicit prerequisite; ordinary drop order alone is not a sufficient proof. |
-| **RFC-0073 — AutoAlloc** (`2-accepted`) | **Recast as an optional allocation policy.** Compiler selection must not weaken stability, validity, extraction, or concurrency guarantees. |
-| **RFC-0077 — Allocator Generics** (`2-accepted`) | **Proposed supersession of tag/form-specific rules.** Separates `A: Alloc<@s>` (runtime capability and policy) from bare `@s` (storage identity), and requires independently justified variance/dependency well-formedness. |
+| **RFC-0063 — Allocator Handles** (`6-refused`) | **First-class allocators and storage.** Retains first-class allocators and instance-level identity; replaces `@a T` / `@a expr` as a universal pointer/placement foundation with `Alloc<@s>` returning affine raw blocks. |
+| **RFC-0065 — Allocator and Lifetime Ergonomics** (`6-refused`) | **Elision.** Drops automatic `@`-allocation/tag elision; retains ordinary borrow/lifetime-elision questions for RFC-0067/0122 and defers optional allocator-context inference. |
+| **RFC-0066 — Allocated Value Extraction** (`6-refused`) | **Revised and narrowed.** Preserves explicit extraction and double-drop constraints but makes move-out conditional on a handle's ownership/reclamation protocol, not on a universal allocator pointer category. Aligns with RFC-0185. |
+| **RFC-0068 — Struct-Owned Allocators** (`6-refused`) | **Struct ownership through custody.** Retains the use case, but makes safe owning-custody packages an explicit prerequisite; ordinary drop order alone is not a sufficient proof. |
+| **RFC-0073 — AutoAlloc** (`6-refused`) | **Recast as an optional allocation policy.** Compiler selection must not weaken stability, validity, extraction, or concurrency guarantees. |
+| **RFC-0077 — Allocator Generics** (`6-refused`) | **Allocator generic parameters.** Separates `A: Alloc<@s>` (runtime capability and policy) from bare `@s` (storage identity), and requires independently justified variance/dependency well-formedness. |
 | **RFC-0141 — Aspect Objects: Explicit Allocator Placement** (`2-accepted`) | **Proposed supersession of `@[r] dyn Aspect` placement syntax.** Explicit allocation is preserved through an owning library handle and existing object metadata/vtable requirements from RFC-0008. |
 | **RFC-0143 — previous text** (`1-under-review`) | **Direct replacement.** Removes `T@a`, `place a expr`, allocator-selected `Handle<T>` as foundational features; retains and strengthens the raw runtime-buffer substrate identified there. |
 | **RFC-0242 — Library-Defined References and Generalized Place Access** (`0-draft`) | **Foundational prerequisite.** Supplies storage validity dependencies, checked revocation, target-bound ownership/access witnesses, and custodian contracts. The *revised* RFC-0242 is intended; reconcile if its repository version differs. |
@@ -748,12 +748,12 @@ Each stage should include rejecting tests from section 13, not just success-path
 
 - [RFC-0242 — Library-Defined References and Generalized Place Access](../0-draft/rfc-0242-library-defined-references-and-generalized-place-access.md) — proposed revised custody/validity/access model.
 - [RFC-0241 — Metel-Core](../0-draft/rfc-0241-metel-core-a-formal-semantic-foundation-for-metel.md) — formal semantic foundation.
-- [RFC-0063 — Allocator Handles](../2-accepted/rfc-0063-allocator-handles.md).
-- [RFC-0065 — Allocator and Lifetime Ergonomics](../2-accepted/rfc-0065-allocator-ergonomics.md).
-- [RFC-0066 — Allocated Value Extraction](../2-accepted/rfc-0066-allocated-value-extraction.md).
-- [RFC-0068 — Struct-Owned Allocators](../2-accepted/rfc-0068-struct-owned-allocators.md).
-- [RFC-0073 — AutoAlloc](../2-accepted/rfc-0073-auto-alloc.md).
-- [RFC-0077 — Allocator Generics](../2-accepted/rfc-0077-allocator-generics.md).
+- [RFC-0063 — Allocator Handles](../6-refused/rfc-0063-allocator-handles.md).
+- [RFC-0065 — Allocator and Lifetime Ergonomics](../6-refused/rfc-0065-allocator-ergonomics.md).
+- [RFC-0066 — Allocated Value Extraction](../6-refused/rfc-0066-allocated-value-extraction.md).
+- [RFC-0068 — Struct-Owned Allocators](../6-refused/rfc-0068-struct-owned-allocators.md).
+- [RFC-0073 — AutoAlloc](../6-refused/rfc-0073-auto-alloc.md).
+- [RFC-0077 — Allocator Generics](../6-refused/rfc-0077-allocator-generics.md).
 - [RFC-0141 — Aspect Objects: Explicit Allocator Placement](../2-accepted/rfc-0141-aspect-objects-explicit-allocator-placement.md).
 - [RFC-0139 — Garbage-Collected Allocators](rfc-0139-garbage-collected-allocators-and-allocator-determined-pointer-types.md).
 - [RFC-0159 — Abstract Regions and a Dedicated Identity Channel](rfc-0159-abstract-regions-and-a-dedicated-identity-channel.md).

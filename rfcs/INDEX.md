@@ -461,7 +461,7 @@ above it are.
   a reading that previously could not be written at all. Explains why implicit structural
   satisfaction is safe here specifically (a bound grants no capability over the type
   itself). Depends on RFC-0116.
-- **RFC-0119** *(accepted 2026-09-27)* — Record Conversions — tier 2 `ToRecord`/`FromRecord`, kept as
+- **RFC-0119** *(under review, reopened 2026-12-01)* — Record Conversions — tier 2 `ToRecord`/`FromRecord`, kept as
   separate aspects for the serde reason. **By value only**: RFC-0090 §8's
   `to_record_mut`/`from_record_mut` are dropped as superseded by RFC-0109's named views
   (added 2026-07-08 to "resolve tier 2's borrow gap", ten days before RFC-0109 built that
@@ -749,9 +749,9 @@ part of the same records/views substrate review):
   expansion. Cross-refs RFC-0082 (assoc types — position disambiguates), RFC-0113 (context
   function types — kept in sync), RFC-0131 (local-alias hoisting), RFC-0134/0153/0152/0154.
 
-## Region / Allocator / Lifetime cluster (accepted 2026-07-10 — ratified, Phase 3's dependency now clear)
+## Region / Allocator / Lifetime cluster
 
-The cluster the roadmap tried to get to "accepted, ready to implement" for weeks. Ratified
+The six allocator RFCs below have been refused. The earlier cluster was ratified
 2026-07-10 via a consistency pass before sweeping: RFC-0063 §9 items 1/2/5 (allocator
 teardown discipline, `drop` interaction, partial consumption) were still written up as
 open/blocking, even though `reports/implementation/roadmap-2026-07-07.md`'s Phase 0 had
@@ -762,10 +762,10 @@ to match (`rfc-0066-allocated-value-extraction.md`, `rfc-0068-struct-owned-alloc
 plus a few stale cross-reference bugs (a self-contradictory syntax note, a wrong section
 number, a backwards RFC-0067a split direction).
 
-- **RFC-0143** *(under review, opened 2026-08-26; replaced 2026-11-18; metel-core#850)* — Allocator Storage Resources and Custody-Aware Typed Allocation. Replacement text under the same ID: an allocator provides storage, not an initialized value or a universal pointer family. Three layers: `Alloc<@s>` (trusted, non-invalidating storage acquisition tied to a storage identity), `RawStorage<@s>` (an affine, provenance-preserving block with a release protocol), and library-defined typed owners (`Unique`, `ArenaBox`, `OwnedBuffer`, `Rc`). Drops `T@a`, `place a expr` and allocator-selected `Handle<T>` as foundations; resizing is optional; runtime-sized buffers address RFC-0133; GC stays a managed-object protocol. Depends on the revised RFC-0242 (custody, validity, revocation) and proposes superseding RFC-0063/0065/0068/0077/0141 and recasting 0066/0073. Struct-owned allocators need an owning custody package (open).
-- **RFC-0063** *(accepted)* — Allocator Handles — the allocator half of the old "region
+- **RFC-0143** *(under review, opened 2026-08-26; replaced 2026-11-18; metel-core#850)* — Allocator Storage Resources and Custody-Aware Typed Allocation. Replacement text under the same ID: an allocator provides storage, not an initialized value or a universal pointer family. Three layers: `Alloc<@s>` (trusted, non-invalidating storage acquisition tied to a storage identity), `RawStorage<@s>` (an affine, provenance-preserving block with a release protocol), and library-defined typed owners (`Unique`, `ArenaBox`, `OwnedBuffer`, `Rc`). Drops `T@a`, `place a expr` and allocator-selected `Handle<T>` as foundations; resizing is optional; runtime-sized buffers address RFC-0133; GC stays a managed-object protocol. Depends on the revised RFC-0242 (custody, validity, revocation) and proposes replacing RFC-0141’s placement design. It revisits ideas from the six refused allocator RFCs below. Struct-owned allocators need an owning custody package (open).
+- **RFC-0063** *(refused 2026-12-02)* — Allocator Handles — the allocator half of the old "region
   handles" premise. Central to the whole cluster.
-- **RFC-0065** *(accepted, amended 2026-07-20)* — Allocator and Lifetime Ergonomics —
+- **RFC-0065** *(refused 2026-12-02)* — Allocator and Lifetime Ergonomics —
   elision rules for both channels. Depends on RFC-0063 + RFC-0067. §1b added
   2026-07-20: call-site allocator-*argument* elision (`wrap(@a, 42_u64)` →
   `wrap(42_u64)` when exactly one allocator is in scope and the callee's signature
@@ -791,9 +791,10 @@ number, a backwards RFC-0067a split direction).
   bare allocation expression with no concrete type to filter by — stays a hard
   compile error, matching how Kotlin's own context parameters resolve a genuine
   same-type collision (loudly, not by nesting depth), not a new silent tiebreak.
-- **RFC-0066** *(accepted — amended 2026-10-26 by RFC-0185: extraction is `*ptr`; re-accepted 2026-10-30)* — Allocated Value Extraction — individual drop/move-out; the
+- **RFC-0066** *(refused 2026-12-02)* — Allocated Value Extraction — individual drop/move-out; the
   RFC that triggered the whole cluster-wide split. Renamed from "Region Pointer
-  Extraction" 2026-07-10 to match how every other RFC already referred to it.
+  Extraction" 2026-07-10 to match how every other RFC already referred to it. RFC-0185
+  amended extraction to use `*ptr` on 2026-10-26. Re-accepted on 2026-10-30.
 - **RFC-0067** *(under review — reverted from accepted 2026-08-02)* — Lifetime Anchors — the narrowed remainder after RFC-0067a
   was split out and accepted separately. Renamed 2026-07-10 from "Lifetime Anchors and
   Allocator-Pointer References" (`rfc-0067-lifetime-anchors.md`) — the dropped half of
@@ -835,11 +836,11 @@ number, a backwards RFC-0067a split direction).
   ascription) and that read-copy, write-through, and auto-deref all chain through
   multiple reference layers — both found only once the implementation's own regression
   tests exercised a `&&T`-shaped case.
-- **RFC-0068** *(accepted)* — Struct-Owned Allocators — primary-constructor syntax
+- **RFC-0068** *(refused 2026-12-02)* — Struct-Owned Allocators — primary-constructor syntax
   (`struct Foo(@a: BumpAlloc)`). Renamed from "Struct-Owned Regions" 2026-07-10.
-- **RFC-0073** *(accepted)* — AutoAlloc — renamed from AutoRegion; SubRegion interaction
+- **RFC-0073** *(refused 2026-12-02)* — AutoAlloc — renamed from AutoRegion; SubRegion interaction
   dropped.
-- **RFC-0077** *(accepted)* — Allocator Generics — `<A: Alloc>` impl headers, variance
+- **RFC-0077** *(refused 2026-12-02)* — Allocator Generics — `<A: Alloc>` impl headers, variance
   for `@a T`.
 - **RFC-0139** *(under review, opened 2026-08-24 — not ready for acceptance, see its own
   Questions)* — Garbage-Collected Allocators and Allocator-Determined Pointer Types —
@@ -1134,7 +1135,7 @@ implementation).
   vision" layered on top of RFC-0089 alone (which already satisfies RFC-0063 §9 item
   5's deadline without this RFC). The long-standing borrow-before-downgrade blocker is
   resolved via strong-update-on-the-brand in the RFC's own text, not left open — still
-  needs re-checking against RFC-0119's actual accepted shape rather than the
+  needs re-checking against RFC-0119's current shape rather than the
   superseded RFC-0090 draft this RFC was originally written against. Re-promoted
   alongside RFC-0089 (companion issue), same v0.21.1 lane, same reasoning.
 - **RFC-0049** *(superseded 2026-10-29 by RFC-0194)* — `linear fun` Type System. Built on the refused RFC-0046; its
