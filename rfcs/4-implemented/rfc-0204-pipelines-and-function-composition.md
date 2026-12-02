@@ -2,7 +2,7 @@
 id: rfc-0204
 title: "Pipelines"
 date: '2026-11-01'
-status: integrated
+status: implemented
 updated: '2026-12-02'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1754'
 coverage:
@@ -11,12 +11,14 @@ coverage:
   "3": { spec: "spec.expressions.pipelines.dynamics-2" }
   "4": { spec: "spec.expressions.pipelines.legality-1" }
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2265'
-impl_status: not-started
+impl_status: implemented
 ---
 
 > **Status — accepted (2026-12-02).** Settled stage forms, written-order evaluation, and postfix propagation. Verified the grammar and stage shapes with a Pest prototype.
 
 > **Status — integrated (2026-12-02).** Specified stage syntax, argument binding, written-order evaluation, and propagation with worked interaction examples.
+
+> **Status — implemented (2026-12-02).** The parser, type checker, move checker, and evaluator implement pipeline stages. Spec-anchored fixtures cover all four rules.
 
 ## Summary
 
