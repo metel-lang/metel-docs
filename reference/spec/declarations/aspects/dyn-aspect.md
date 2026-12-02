@@ -36,7 +36,9 @@ with `extends Aspect` (static dispatch); it just cannot appear in `dyn` position
 `dyn Aspect` names a real, visible aspect — the same resolution `extends Aspect`
 already uses — and is legal in any type position, with no restriction to
 parameter or return position. An aspect object cannot be an `extend` target:
-there is no one concrete type to register an impl against.
+there is no one concrete type to register an impl against. Aspect object types are
+identified by the aspect declaration and its type arguments. An import alias
+does not change that identity.
 
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
 
@@ -127,6 +129,12 @@ A method with its own generic parameters is excluded from the vtable without
 disqualifying the rest of the aspect — including when it is the aspect's
 *only* method, the same way a zero-method marker aspect is object-safe.
 
+The erased interface includes the methods of required super-aspects transitively.
+The same object safety rules apply to each of those aspects. A generic bound
+requires the full interface of the bound aspect. An erased object satisfies it
+only if it supplies every method required by that bound, including inherited
+methods.
+
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
 <!-- rfc.py:origins:start -->
@@ -211,7 +219,16 @@ A concrete value coerces to `dyn Aspect` implicitly at a binding, `var`
 reassignment, function or method argument, return value, `break` value,
 `(expr : Type)` ascription, struct-literal field, or array-literal element
 position — owned or behind `&`/`&var` — when its type implements the aspect;
-rejected with `T0012` when it does not.
+rejected with `T0012` when it does not. The impl must match the instantiated aspect,
+including its type arguments. Erasure goes from the concrete type to the
+object type. It does not convert an existing aggregate merely because one of
+its component types can be erased. When a literal supplies individual values
+in an erasure position, each such value is checked independently.
+
+Erasing a borrow preserves its referent and can keep or weaken its permission.
+A shared borrow cannot become exclusive. An exclusive erased borrow permits
+mutation through the aspect's methods. Replacing the whole erased referent by
+assignment through the borrow is rejected.
 
 A *heterogeneous* array literal — different concrete element types coerced
 to `dyn Aspect` within one `[...]` expression — is accepted at a `let`/`var`
@@ -305,10 +322,12 @@ fun main() -> i64 {
 
 ##### Dynamic Semantics {#spec.declarations.aspects.dyn-aspect.dynamics-1}
 
-A method call through a `dyn Aspect` value — owned, `&`, or `&var` — resolves
-at runtime to the implementation the wrapped concrete value's own type
-provides for the aspect, independent of any other value coerced to the same
-`dyn Aspect` type elsewhere in the program.
+Erasure selects the implementation for the requested aspect instance and
+retains its method evidence with the payload. A method call through a
+`dyn Aspect` value uses that evidence, including evidence for methods of
+required super-aspects. Calls through an exclusive erased borrow mutate the
+original referent. Mutating a value in an erased field or array element
+updates the payload while preserving the erased interface.
 
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
 

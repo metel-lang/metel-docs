@@ -43,6 +43,13 @@ title: "Metel Language Changelog"
 
 **Bug fixes:**
 
+- Aspect objects retain the implementation selected for the exact aspect instance,
+  including when one type implements the same aspect with different arguments.
+  Erasure preserves nominal aspect identity and borrow permissions. Calls use
+  the erased interface through generic helpers as well as direct calls, and
+  mutable calls update the original payload through fields and borrows
+  (metel-core#2062, #2188, #2189, #2190, #2191, #2192, #2193).
+
 - An ordinary type parameter `T` can no longer be returned as `.{ ..T }`, even when `T` has a structural bound.
   A value already typed as the anonymous record of a row binder can still pass through unchanged (`metel-core#2246`).
 
