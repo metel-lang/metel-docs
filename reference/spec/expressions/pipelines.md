@@ -4,8 +4,6 @@ sidebar_position: 12
 
 # Pipelines
 
-> **Pending** metel-core#2265
-
 A pipeline passes an input to a written call. The input [binds as the first
 positional argument](#spec.expressions.pipelines.legality-2) and
 [evaluates before the stage](#spec.expressions.pipelines.dynamics-1).
@@ -17,7 +15,6 @@ A stage [is a written call with an optional trailing
 an associated function, a callable value, or a constructor. A method stage
 supplies its receiver explicitly.
 
-<!-- doc-example: skip reason="Pipeline syntax awaits the compiler implementation." -->
 ```metel
 pub struct Point { pub x: i64, pub y: i64 }
 
@@ -56,17 +53,11 @@ error. Parenthesizing a completed pipeline allows ordinary expression
 operators to apply to its result. The token `||` retains its ordinary uses
 as Boolean disjunction and as the opening bars of a nullary closure.
 
-<!-- rfc.py:last_reviewed ac4cde019abf5a8926f36a0d4ada7d0170205a73 -->
-
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2265" reason="Pipeline parsing and stage validation are pending." -->
+<!-- rfc.py:last_reviewed b6da9de5 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/3-integrated/rfc-0204-pipelines-and-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/4-implemented/rfc-0204-pipelines-and-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
-
-<!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2265: Pipeline parsing and stage validation are pending._</span>
-<!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.expressions.pipelines.legality-2}
 
@@ -82,17 +73,11 @@ adds a positional argument. A bare hole cannot stand for the input.
 A trailing `?` is checked against the call result and the enclosing
 function or closure's return type under the ordinary propagation rules.
 
-<!-- rfc.py:last_reviewed ac4cde019abf5a8926f36a0d4ada7d0170205a73 -->
-
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2265" reason="Pipeline argument insertion and stage type checking are pending." -->
+<!-- rfc.py:last_reviewed b6da9de5 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/3-integrated/rfc-0204-pipelines-and-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/4-implemented/rfc-0204-pipelines-and-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
-
-<!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2265: Pipeline argument insertion and stage type checking are pending._</span>
-<!-- rfc.py:exemption:rendered:end -->
 
 </details>
 
@@ -108,7 +93,6 @@ the receiver parameter of `write`.
 call](#spec.expressions.pipelines.dynamics-2). In the following example,
 `finish` runs only on success.
 
-<!-- doc-example: skip reason="Pipeline syntax awaits the compiler implementation." -->
 ```metel
 fun positive(n: i64) -> Option<i64> {
     if (n <= 0) { return None; }
@@ -148,17 +132,11 @@ closure. If evaluation exits early, the remaining parts of the stage and
 any later stages are skipped. A stage finishes before any part of the next
 stage evaluates.
 
-<!-- rfc.py:last_reviewed ac4cde019abf5a8926f36a0d4ada7d0170205a73 -->
-
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2265" reason="Pipeline evaluation order and argument ownership are pending." -->
+<!-- rfc.py:last_reviewed b6da9de5 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/3-integrated/rfc-0204-pipelines-and-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/4-implemented/rfc-0204-pipelines-and-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
-
-<!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2265: Pipeline evaluation order and argument ownership are pending._</span>
-<!-- rfc.py:exemption:rendered:end -->
 
 ##### Dynamic Semantics {#spec.expressions.pipelines.dynamics-2}
 
@@ -167,16 +145,10 @@ ordinary error-propagation rules. On success, the unwrapped value is the
 stage result. On failure, control exits the enclosing function or closure
 and no part of any later stage evaluates.
 
-<!-- rfc.py:last_reviewed ac4cde019abf5a8926f36a0d4ada7d0170205a73 -->
-
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2265" reason="Propagation from pipeline stages is pending." -->
+<!-- rfc.py:last_reviewed b6da9de5 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/3-integrated/rfc-0204-pipelines-and-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/4-implemented/rfc-0204-pipelines-and-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
-
-<!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2265: Propagation from pipeline stages is pending._</span>
-<!-- rfc.py:exemption:rendered:end -->
 
 </details>
