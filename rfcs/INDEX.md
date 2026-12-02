@@ -1805,8 +1805,9 @@ implementation).
   Builds on RFC-0200.
 - **RFC-0203** *(draft 2026-11-01)* — List comprehensions: sugar over iterator adapters and `collect`.
   Depends on RFC-0190 and RFC-0124.
-- **RFC-0204** *(under review, #1754)* — Pipelines. `x |> f(a)` inserts the input as the first positional argument
-  of a written call. Independent of RFC-0205. Reusable composition moved to RFC-0258.
+- **RFC-0204** *(integrated, #2265)* — Pipelines. `x |> f(a)` evaluates the input before the stage
+  and inserts it as the first positional argument. A stage may end in `?`. Independent of RFC-0205.
+  Reusable composition moved to RFC-0258.
 - **RFC-0258** *(draft)* — Function composition. `.then`, fallible `.try_then`, and possible later
   composition operators. Split from RFC-0204.
 - **RFC-0205** *(draft 2026-11-01)* — Hole sections (`(_ * 10)`) and operator functions (`ops::add`).
