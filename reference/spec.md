@@ -39,7 +39,7 @@ The language's core design principles are:
 | [Ownership](spec/ownership/index.md) | Moves, `Copy`, `Drop`, drop order, partial moves |
 | [Declarations](spec/declarations/index.md) | Variables, structs, named records, enums, aspects |
 | [Functions](spec/functions/index.md) | Functions, closures, the `?` operator |
-| [Expressions](spec/expressions/index.md) | Pattern matching, control flow |
+| [Expressions](spec/expressions/index.md) | Pattern matching, control flow, [pipelines](spec/expressions/pipelines.md) |
 | [Runtime](spec/runtime.md) | Panics, built-in functions |
 | [Grammar](spec/grammar.md) | Formal grammar |
 | [Error Codes](error-codes.md) | Every diagnostic the interpreter can report, with a real example |
