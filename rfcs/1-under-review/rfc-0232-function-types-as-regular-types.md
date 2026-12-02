@@ -67,6 +67,13 @@ Measured on `develop`, 2026-11-16.
 
 ## 1. The meaning of a written function type
 
+RFC-0240 owns the surface spelling `fun(P...): R`. This RFC owns the generic
+spelling `Fun<Args, Ret>`, an ordinary standard library alias for the erased
+callable with the default markers of the bare written function type.
+`Args` is the argument row, so `Fun<.{ .0: i64 }, String>` describes the same
+callable as `fun(i64): String`. The pipe spellings in the original discussion
+refer to the prior surface.
+
 **Rule 1.** `|P₀, …, Pₙ| -> R` with qualifiers `Q` is `dyn Callable<.{ .0: P₀, …, .n: Pₙ }, R> + markers(Q)`, with
 `markers` given by the table:
 
@@ -128,12 +135,21 @@ retention of metel-core#2000 to #2014: what those retain is the environment type
 
 ## 3. Widening is marker subset
 
-**Rule 6.** `dyn Callable<A, R> + M` is accepted where `dyn Callable<A, R> + M'` is expected when `M ⊇ M'` (RFC-0161 section
-3). That is the rule RFC-0152 states as a first-order coercion, and it needs no table: the cases `copy` to bare, many to
-once and reading to mutating are all "drop a marker". The coercion changes no representation, so it composes under
-function-typed parameters by ordinary variance: a parameter position is contravariant, a return position covariant.
-Today RFC-0152 and RFC-0166 require the qualifiers to match exactly below the first function level because the checker
-cannot prove the nested step sound; with the bound form the nested step is the same no-op and is accepted.
+**Rule 6.** `dyn Callable<A, R> + M` can coerce to `dyn Callable<A, R> + M'`
+when `M` contains every marker in `M'`. Dropping markers from the same
+callable signature preserves the payload and the evidence still required.
+
+Marker widening must preserve any linear use obligation. A linear callable
+cannot be used where the destination permits it to be discarded.
+
+RFC-0232 owns the conversions that compose this rule through nested callable
+signatures. A returned callable can widen in the direction of the outer
+conversion. A callable parameter widens in the reverse direction, from the
+type the receiving context supplies to the type the original callable accepts.
+Apply these checks recursively. The conversion must preserve each guarantee
+the destination exposes. Lowering may use a call adapter where the calling
+representation requires one. The existing exact-match rule below the first
+function level remains in force until these conversions land.
 
 ---
 
@@ -156,13 +172,13 @@ Not required at once; each is a consequence, in the order they become possible:
 
 - **RFC-0161** (under review). Its Phase A (the aspect, the synthesized impls, the markers, bounds) is the prerequisite and
   is unchanged. This RFC differs in three places: the written function type is *the* `dyn Callable` rather than a
-  separate flat type (section 1); `+ Copy` on an erased callable is satisfiable (open question 1, which changes RFC-0161
+  separate flat type (section 1); `+ Copy` on an erased callable is satisfiable (decision 1, which changes RFC-0161
   section 3's "never satisfiable"); and `Args` is the row from the start (RFC-0161's open question 4).
 - **RFC-0008** (implemented). A consuming receiver on an owned aspect object (RFC-0161 section 5), and a `dyn` upcast that
-  drops marker aspects, are needed. Fat pointers are not `Copy` today (section 2): open question 1.
+  drops marker aspects, are needed. Erased callables with `Copy` evidence follow decision 1.
 - **RFC-0134, RFC-0152, RFC-0153, RFC-0166, RFC-0219** (integrated or implemented). The qualifiers and their rules are
   kept; they are re-expressed as markers (section 1) and the first-level restriction of RFC-0152 and RFC-0166 is relaxed
-  by variance (section 3, open question 3).
+  by variance (section 3, decision 3).
 - **RFC-0151, RFC-0206, RFC-0224.** `Args` is a row; an environment type derives `Copy` through the flow machinery.
 - **RFC-0154.** The surface `|T| -> U` and its nesting rules are unchanged; only its meaning is stated.
 - **metel-core#702.** The function half of its proposal; its tuple half is done (RFC-0151).
@@ -192,24 +208,45 @@ Not required at once; each is a consequence, in the order they become possible:
 
 ---
 
-## Open questions
+## Design resolutions
 
-1. **`Copy` on an erased callable.** RFC-0008 section 2 says a fat pointer is not `Copy`, and RFC-0161 section 3 makes `+
-   Copy` vacuous for that reason. But the vtable already holds the concrete type's size and alignment, and `copy |T| -> U`
-   (RFC-0219) must be copyable. Either an erased callable whose bound lists `Copy` is a value whose representation copy
-   duplicates the environment (the vtable gains a copy entry), or `copy |T| -> U` stays a distinct flat type. Recommended:
-   the former, for callables only, because it is what makes qualifier and marker one thing.
-2. **Default markers of the bare form.** Section 1 keeps many, reading, move-only. RFC-0161's un-annotated `dyn Callable`
-   is the most restrictive (single-call, exclusive, non-`Copy`). Recommended: keep the written form's meaning and let the
-   explicit `dyn Callable` spelling be the restrictive one.
-3. **Variance of nested widening (section 3).** Relaxing RFC-0152 and RFC-0166's exact match below the first level is a
-   language change. Recommended: accept it with the bound form, and keep the exact rule until then.
-4. **Naming the environment type.** Rule 4 makes it unnameable, as RFC-0161 does. A function that returns a closure
-   without erasing it needs an opaque return. Out of scope here; the erased return works.
-5. **Interaction with RFC-0089.** A closure that captures a linear value is `linear` (RFC-0194): its environment is
-   linear, its `Callable` impl takes `self`. Not decided here.
-6. **Cost of the erased form at a call.** A `dyn` call is an indirect call. For the interpreter this is nothing; for the
-   compiled profile it argues for keeping the generic bound the preferred form in the standard library.
+1. **`Copy` on an erased callable. Decided.** Permit `Copy` on erased callables and require
+   evidence that the hidden environment is `Copy`. Copying the callable copies its environment
+   according to the captures' ordinary `Copy` semantics. Copies of owned mutable captures hold
+   independent state. Copies of shared references still refer to the same external values.
+   Core retains the copy evidence. MIR lowering determines the layout and how to perform the
+   copy, and may copy directly when the layout is known. The interpreter copies the environment
+   rather than sharing its mutable storage. This amends RFC-0008 and RFC-0161 for erased callables.
+2. **Default markers of the bare form. Decided.** A bare written function type
+   `fun(P...): R` promises `CallMany` and `CallShared`, with no `Copy` guarantee.
+   Bare `dyn Callable<Args, Ret>` exposes the minimum contract from RFC-0161:
+   at most one call, exclusive access, and no `Copy` guarantee. Explicit markers
+   add the corresponding guarantees to the erased form.
+3. **Variance of nested widening (section 3). Decided.** RFC-0232 specifies and delivers
+   nested callable conversions, with contravariant parameters and covariant results.
+   This amends the exact-match restriction in RFC-0152 and RFC-0166.
+4. **Naming the environment type. Decided.** Ordinary closure literals have
+   concrete, compiler-generated environment types. Inference and generic
+   `Callable` bounds can preserve those types. Written `fun` types provide
+   erased signatures. RFC-0264 owns explicit names for closure environments,
+   including the single-declaration and two-declaration forms. RFC-0252 owns
+   public opaque identity and the boundary between the public type and its
+   representation. Neither proposal is a prerequisite for RFC-0232.
+5. **Linear closures and erasure. Decided.** RFC-0194 defines when a closure is
+   linear and how its use obligation is discharged. RFC-0232 defines how
+   erasure and widening preserve that obligation. A linear closure can be
+   erased to a linear callable with a consuming call operation. Widening
+   must retain linearity. In particular, `linear fun(): ()` cannot widen to
+   `once fun(): ()`, whose caller may leave it unused. The marker subset
+   rule in section 3 applies only to conversions that preserve these ownership
+   obligations.
+6. **Cost of the erased form at a call. Decided.** Generic `Callable` bounds
+   preserve the concrete callable type and can enable specialization and
+   inlining. Erased types give different implementations a common type. An
+   erased call uses the retained call evidence, and lowering may emit a
+   direct call when it can prove the target. Standard library authors may
+   prefer a generic bound for repeated calls in a hot loop. This is
+   performance guidance, with no requirement on standard library signatures.
 
 ---
 
