@@ -432,6 +432,24 @@ identity; a `GenericClosure` becomes a type abstraction around a closure, typed 
 dictionary and a value, introduced by `DynCoerce`; `&<rvalue>` (`RefTemp`) becomes a `let` of a temporary plus a `ref`; a panic
 is `Never`, consistent with panics being uncatchable (RFC-0153 section 1a).
 
+**Design note on a future existential `Dynamic<T>`.** Give Core typed packing
+and scoped opening semantics for existential packages. Packing hides the concrete
+payload type and carries evidence for the exact instantiated aspect selected at
+the coercion. Opening introduces a fresh abstract type and makes that evidence
+available within the opening scope. The abstract type cannot escape that scope.
+A result that depends on it can leave in a new existential package.
+
+A `dyn` method call can open the package internally and invoke an operation
+through its evidence. A future `Dynamic<T>` surface could expose opening
+explicitly and reuse the same Core machinery. Whether existing `dyn` syntax
+can become sugar for that surface depends on preserving its coercions, borrow
+permissions, and available operations.
+
+At the execution layer (§7.10), both forms can share the same lowering for the
+payload and its evidence. Layout, indirect call conventions, receiver adapters,
+and cleanup of owned payloads belong to that layer. Borrowed packages must
+preserve the original place and its access permissions through lowering.
+
 #### 7.5 Ownership as a filter, not a prerequisite
 
 If the language has value semantics, a checker is a filter and not an input to code generation: a program accepted by any
