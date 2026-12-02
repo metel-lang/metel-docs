@@ -56,6 +56,8 @@ error. Parenthesizing a completed pipeline allows ordinary expression
 operators to apply to its result. The token `||` retains its ordinary uses
 as Boolean disjunction and as the opening bars of a nullary closure.
 
+<!-- rfc.py:last_reviewed ac4cde019abf5a8926f36a0d4ada7d0170205a73 -->
+
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2265" reason="Pipeline parsing and stage validation are pending." -->
 
 <!-- rfc.py:origins:start -->
@@ -79,6 +81,8 @@ form that requires a sole explicit argument is rejected once insertion
 adds a positional argument. A bare hole cannot stand for the input.
 A trailing `?` is checked against the call result and the enclosing
 function or closure's return type under the ordinary propagation rules.
+
+<!-- rfc.py:last_reviewed ac4cde019abf5a8926f36a0d4ada7d0170205a73 -->
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2265" reason="Pipeline argument insertion and stage type checking are pending." -->
 
@@ -144,6 +148,8 @@ closure. If evaluation exits early, the remaining parts of the stage and
 any later stages are skipped. A stage finishes before any part of the next
 stage evaluates.
 
+<!-- rfc.py:last_reviewed ac4cde019abf5a8926f36a0d4ada7d0170205a73 -->
+
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2265" reason="Pipeline evaluation order and argument ownership are pending." -->
 
 <!-- rfc.py:origins:start -->
@@ -160,6 +166,8 @@ A trailing stage `?` propagates from the stage call's result using the
 ordinary error-propagation rules. On success, the unwrapped value is the
 stage result. On failure, control exits the enclosing function or closure
 and no part of any later stage evaluates.
+
+<!-- rfc.py:last_reviewed ac4cde019abf5a8926f36a0d4ada7d0170205a73 -->
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2265" reason="Propagation from pipeline stages is pending." -->
 

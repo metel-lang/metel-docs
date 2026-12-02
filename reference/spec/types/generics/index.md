@@ -46,4 +46,6 @@ an enclosing generic of the same name. The receiver and `Self` use the target re
 scope. These rules apply to both type parameters and row binders. Resolve the name before
 checking its kind.
 
+<!-- rfc.py:last_reviewed 25b730ec4eaae84e0bcc69dfe5b219d5596c07c4 -->
+
 </details>

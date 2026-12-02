@@ -34,6 +34,13 @@ title: "Metel Language Changelog"
   A record pattern decomposes a struct only where every field is accessible (`T0009` outside its module otherwise).
 - `pub` on a field of a private struct is no longer reported as inert: it puts the field in the struct's row.
 
+**Features**
+
+- Pipelines pass a value forward through written calls (RFC 0204, metel-core#2265).
+  `x |> f(a)` supplies `x` as the first positional argument. The pipeline input evaluates
+  before the stage receiver and arguments. Write `raw |> parse()? |> process()` to
+  propagate a parse failure before the next stage runs.
+
 **Bug fixes:**
 
 - An ordinary type parameter `T` can no longer be returned as `.{ ..T }`, even when `T` has a structural bound.
