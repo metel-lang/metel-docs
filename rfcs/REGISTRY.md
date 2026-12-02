@@ -13,7 +13,7 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**262 RFCs total.** 40 draft, 69 under review, 3 accepted, 6 integrated (118 live), 102 implemented, 20 superseded, 22 refused (144 settled).
+**262 RFCs total.** 40 draft, 69 under review, 2 accepted, 7 integrated (118 live), 102 implemented, 20 superseded, 22 refused (144 settled).
 
 ## Draft (40)
 
@@ -130,17 +130,17 @@ the curated thematic map.
 - **RFC-0261** — Explicit Destructor Suppression (`1-under-review` ; rfcs/1-under-review/rfc-0261-explicit-destructor-suppression.md ; date 2026-11-30 ; updated 2026-11-30)
 - **RFC-0262** — Inferred Closure Capabilities and Named Capture Initializers (`1-under-review` ; rfcs/1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-01)
 
-## Accepted (3)
+## Accepted (2)
 
 - **RFC-0141** — Aspect Objects: Explicit Allocator Placement (`2-accepted` ; rfcs/2-accepted/rfc-0141-aspect-objects-explicit-allocator-placement.md ; date 2026-08-25)
 - **RFC-0163** — Function-Type Use-Multiplicity Surface (`2-accepted` ; rfcs/2-accepted/rfc-0163-function-type-use-multiplicity-surface.md ; date 2026-09-02 ; updated 2026-09-03)
-- **RFC-0240** — Spelling of Written Function Types (`2-accepted` ; rfcs/2-accepted/rfc-0240-spelling-of-written-function-types.md ; date 2026-11-16 ; updated 2026-12-02)
 
-## Integrated (6)
+## Integrated (7)
 
 - **RFC-0071** — Ownership and Move Semantics (`3-integrated` ; rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md ; date 2026-06-28 ; updated 2026-11-02 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/795)
 - **RFC-0137** — Nominal Types as Branded Rows (`3-integrated` ; rfcs/3-integrated/rfc-0137-nominal-types-as-branded-rows.md ; date 2026-08-24 ; updated 2026-08-27 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/949)
 - **RFC-0208** — Row-Only Generic Parameters (`3-integrated` ; rfcs/3-integrated/rfc-0208-row-only-generic-parameters.md ; date 2026-11-02 ; updated 2026-11-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2167)
+- **RFC-0240** — Spelling of Written Function Types (`3-integrated` ; rfcs/3-integrated/rfc-0240-spelling-of-written-function-types.md ; date 2026-11-16 ; updated 2026-12-02 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2272)
 - **RFC-0243** — Row Visibility Follows Field Visibility: Retiring the Named Record Kind (`3-integrated` ; rfcs/3-integrated/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md ; date 2026-11-19 ; updated 2026-11-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2138)
 - **RFC-0253** — Generic Targets in Residual Type Projections (`3-integrated` ; rfcs/3-integrated/rfc-0253-generic-targets-in-residual-type-projections.md ; date 2026-11-25 ; updated 2026-11-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2225)
 - **RFC-0254** — Universal Row Extraction and Retiring Record Parameters (`3-integrated` ; rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md ; date 2026-11-25 ; updated 2026-11-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2224)

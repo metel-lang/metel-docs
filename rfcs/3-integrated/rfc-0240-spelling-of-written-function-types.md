@@ -2,14 +2,20 @@
 id: rfc-0240
 title: "Spelling of Written Function Types"
 date: '2026-11-16'
-status: accepted
+status: integrated
 updated: '2026-12-02'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2134'
+coverage:
+  "1": { spec: "spec.functions.first-class-functions.legality-1" }
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2272'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-11-22).** Taken to review as part of the metel-core v0.17.0 plan (#2134)
 
 > **Status — accepted (2026-12-02).** Accept the standalone colon-delimited function type syntax with ordinary type grouping. RFC-0232 owns the generic alias and callable semantics.
+
+> **Status — integrated (2026-12-02).** Specified colon-delimited function types, including qualifier scope, grouping, and the distinction from declaration and closure return annotations.
 
 ## Summary
 
@@ -24,7 +30,9 @@ harder to scan when a declaration takes or returns another callable. Starting
 with `fun` identifies the construct as a function type, and the colon
 introduces its result without adding another arrow to a nested signature.
 
-## Grammar and examples
+## Design
+
+### 1. Written function types
 
 A written function type starts with optional existing function type qualifiers,
 then `fun`, a parenthesized list of zero or more parameter types, a colon,
