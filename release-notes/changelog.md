@@ -10,6 +10,9 @@ title: "Metel Language Changelog"
 
 **Breaking changes:**
 
+- A closure that calls a method taking `self` on a non-`Copy` capture, or binds such a capture or part of it in a
+  `match`, must be `once` (metel-core#2300). Such closures were accepted without it.
+
 - A closure that moves a non-`Copy` field out of a capture, passes a capture as a keyword argument, or lists it by
   value in a nested closure must be `once` (metel-core#2295). Such closures were accepted without it.
 
