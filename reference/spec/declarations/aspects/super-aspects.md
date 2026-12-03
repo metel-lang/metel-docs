@@ -17,7 +17,7 @@ The relation is nominal and [transitive](#spec.declarations.aspects.super-aspect
 not subtyping; no coercion exists from `Ord` to `Eq`. An `extend T: Ord` requires a coherent
 [`Eq` impl for the same type](#spec.declarations.aspects.super-aspects.legality-3), written or derived.
 
-A super-aspect entry may be negative. `aspect Copy requires derived Clone, !Drop` declares that no type may
+[A super-aspect entry may name aspect arguments](#spec.declarations.aspects.super-aspects.legality-7). A super-aspect entry may be negative. `aspect Copy requires derived Clone, !Drop` declares that no type may
 be granted both `Copy` and `Drop`:
 
 <!-- doc-example: skip reason="accepted design, not yet implemented" -->
@@ -148,6 +148,14 @@ The `derived` mark on a super-aspect entry is accepted only on an aspect declare
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlAwMDAxIiwiY29sIjpudWxsLCJjb250YWlucyI6InNwZWxsZWQgYGRlcml2ZWRgIiwibGluZSI6bnVsbCwic3RhdHVzIjoicGFyc2VfZXJyb3IifSwiZmlsZXMiOlt7Im5hbWUiOiJyZmMwMjM1X3RoZV9kZXJpdmluZ19tYXJrX2lzX3AwMDAxLm10bCIsInNvdXJjZSI6Ii8vIFJGQy0wMjM1OiB0aGUgbWFyayBpcyBzcGVsbGVkIGBkZXJpdmVkYDsgdGhlIG9sZCBzcGVsbGluZyBpcyByZWplY3RlZCB3aXRoIHRoZSBuZXcgb25lIG5hbWVkLlxuYXNwZWN0IE90aGVyO1xuYXNwZWN0IEc6IGRlcml2aW5nIE90aGVyOyAvLyBFUlJPUltQMDAwMV1cbmZ1biBtYWluKCkge31cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNi4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvdHlwZWNoZWNraW5nL2FzcGVjdHMvcmZjMDIzNV90aGVfZGVyaXZpbmdfbWFya19pc19wMDAwMS5tdGwiLCJuYW1lIjoicmZjMDIzNV90aGVfZGVyaXZpbmdfbWFya19pc19wMDAwMS5tdGwifQ=="></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.declarations.aspects.super-aspects.legality-7}
+
+A super-aspect entry may give the required aspect its arguments, written over the declaring aspect's parameters, as in
+`aspect CallMut<..Args, Ret> requires CallOnce<Args, Ret>`. It requires the implementation of that aspect at those
+arguments: an `extend` of the declaring aspect needs it for the same type, and a bound on the declaring aspect proves it.
+
+> **Pending** metel-core#2136 a super-aspect entry does not take aspect arguments yet.
 
 </details>
 

@@ -114,6 +114,13 @@ No existing aspect gains the declaration.
 
 ---
 
+## Question held for this RFC
+
+A result type that a generic function names only in a callable bound and its return is `T0002` without an annotation
+(GAP-FUNCTIONS-014).
+
+---
+
 ## Decision
 
 **Outcome:** *(pending)*

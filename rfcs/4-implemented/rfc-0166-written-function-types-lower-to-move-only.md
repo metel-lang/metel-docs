@@ -279,7 +279,7 @@ RFC-0153 corpus sweeps.
   v0.17.0)** — the coupled decision. This RFC is chosen to be sound under every
   RFC-0162 Axis-A position (P0 / P1 / P4) and harmless under P2. RFC-0163's full
   surface waits for that decision.
-- **RFC-0161 (Callable Object Contract, `2-accepted`)** — a generic `<F>`
+- **RFC-0161 (Callable Object Contract, `3-integrated`)** — a generic `<F>`
   parameter (a Migration workaround here) cannot be *called* without RFC-0161's
   callable bound.
 

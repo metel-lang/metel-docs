@@ -2,14 +2,18 @@
 id: rfc-0161
 title: "Callable Object Contract (dyn Callable)"
 date: '2026-09-01'
-status: accepted
+status: integrated
 tracking: 'https://github.com/metel-lang/metel-core/issues/923'
 updated: '2026-12-03'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2136'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-09-01).**
 
 > **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
+
+> **Status — integrated (2026-12-03).** Integrated into reference/spec/functions/callable-types.md and super-aspects.md; every new rule carries a Planned marker
 
 ## Summary
 
@@ -157,6 +161,7 @@ downwards, `Copy`, and a restriction on exclusive borrows. Those rules are for t
 | Omitting defaulted arguments through a callable value | defaults belong to direct calls | RFC-0265 |
 | A closure type distinct for each literal | a closure has its written function type | RFC-0264 |
 | Borrowing a user callable exclusively as a function type | it is passed by value or behind `&` | RFC-0252 |
+| Inferring a result type from a callable bound | the call annotates it | RFC-0269 |
 
 ---
 
@@ -205,6 +210,25 @@ downwards, `Copy`, and a restriction on exclusive borrows. Those rules are for t
   Neither can be implemented today (metel-core#2288 to #2292), and RFC-0232's objects would need `dyn` to state the
   associated types.
 - **A flat function type beside the aspects' objects.** Two ways to hold a callable; rejected by RFC-0232.
+
+---
+
+## Integration checks
+
+Combinations with other accepted features, checked on 2026-12-03:
+
+| Combined with | Case | Result |
+|---|---|---|
+| RFC-0228, free aspect arguments | `fun apply<A, R, F: Call<.{ .0: A }, R>>(f: F, x: A) -> R` called without an annotation | `T0002`; annotating the result resolves it (GAP-FUNCTIONS-014) |
+| RFC-0228, several instances | a type with `Call` at two signatures is called | `T0013`, never a silent choice |
+| RFC-0213, super-aspects | `extend T: Call<A, R>` without `CallMut<A, R>` | rejected as a missing super-aspect, at the same arguments |
+| RFC-0008, object safety | a generic method added to a callable aspect | would stop objects satisfying its bound; the three aspects have none |
+| RFC-0219, `Copy` | a `Copy` value that is only `CallOnce` is called | the value passed is consumed; a copy may be passed |
+| RFC-0071, drop | a called `once` object | when the hidden value is destroyed is GAP-FUNCTIONS-010 |
+| RFC-0223, keywords | a named function with keyword parameters used through a bound | the call is positional |
+
+No unsoundness was found. The reduced probes ran against one-argument aspects, since rows as aspect arguments and
+`requires` with arguments are not implemented.
 
 ---
 
