@@ -1794,10 +1794,9 @@ implementation).
 - **RFC-0204** *(implemented, #2265)* — Pipelines. `x |> f(a)` evaluates the input before the stage
   and inserts it as the first positional argument. A stage may end in `?`. Independent of RFC-0205.
   Reusable composition moved to RFC-0258.
-- **RFC-0258** *(under review 2026-12-02, #2269; v0.17.0 design settlement)* — Function composition.
-  `.then` builds a reusable callable; fallible `.try_then` and symbolic operators remain open or
-  deferred. Split from RFC-0204. Composition design is scheduled in v0.17.0; implementation still
-  depends on callable types, generic closures, and (for fallible composition) `Try`.
+- **RFC-0258** *(under review 2026-12-02, #2269; v0.17.0 design settlement; narrowed 2026-12-03)* — Function
+  composition. `f >-> g` means one closure that calls the stages in order, with `?` on a stage for fallible functions.
+  Depends on RFC-0262 for the inferred call capability.
 - **RFC-0205** *(draft 2026-11-01)* — Hole sections (`(_ * 10)`) and operator functions (`ops::add`).
   Independent of RFC-0204.
 - **RFC-0206** *(implemented 2026-11-16, #1808; accepted 2026-11-05, #1785)* — Copy and Clone: a sealed implicit copy and an explicit clone. `Clone` is the explicit duplication aspect with Rust's signature; `Copy` is a std-declared aspect, with RFC-0212's properties over RFC-0213's super-aspect relation, granted only in the declaration (`copy struct P`, the one-word form of `derives Copy`), whose implicit copy is the representation copy (it runs no user code) and which brings a provided `Clone`. Settled against RFC-0089's multiplicity lattice (`affine` default, `Drop` and `Linear` exclude `Copy`); exact per-instantiation condition; built-in kinds are std impls or compiler rules. A user-writable hook (the earlier `ImplicitClone` design) is a deferred extension.
@@ -1897,6 +1896,8 @@ generated file as the exact source of truth.
 - **RFC-0231** *(implemented 2026-11-14, #2024, metel-core#2028)* — Unit as the empty row. `()` is the empty closed row `.{}` and the primitive unit type is retired as a separate type. Extracted from RFC-0151 section 6 and implemented before it. An anonymous empty residual becomes `()`; a branded one stays branded, and the spec's "neither empty form is `Unit`" is amended accordingly. Accepts `extend (): A`, prints `()`, deletes `Type::Unit` and `Value::Unit`: about 76 sites, and RFC-0221's text already relies on the unification, which the compiler has not done (measured: `()` and `.{}` do not unify).
 - **RFC-0264** *(draft 2026-12-02)* — Named closure environments. A named closure declares a concrete callable environment. A separate opaque type or a single opaque closure declaration can publish a stable name while keeping captures private. Builds on RFC-0232 and RFC-0252.
 - **RFC-0266** *(draft 2026-12-03, set aside the same day)* — Marker aspects on aspect objects. `dyn Principal + Marker…`, as decided in RFC-0008 section 9 and never integrated: what counts as a marker, identity, coercion evidence, and widening by forgetting markers, which stays invariant behind `&var`.
+- **RFC-0271** *(draft 2026-12-03)* — Composition methods and user-defined fallible composition. A `then` method, a
+  fallible method over user `Try` types and spreading tuple results, split from RFC-0258.
 - **RFC-0270** *(draft 2026-12-03)* — Joining disjoint rows. One row formed from two row parameters proved disjoint,
   and named as such by an equation. First intended use: default arguments through callables (RFC-0265).
 - **RFC-0267** *(draft 2026-12-03, set aside the same day)* — Aspect-supplied super-aspect implementations. An aspect supplies the implementation of a direct super-aspect, which is used wherever the stronger aspect holds; a written one serves only the remaining cases. A narrow exception to RFC-0060's ban on specialization.
