@@ -226,6 +226,22 @@ composition is not attempted. A formatter should still insert spaces around both
 5. Revisit symbolic operators after shifts and bitwise tokens are settled.
    Decide whether the plain and fallible operators should be proposed together.
 
+## Review notes (2026-12-03)
+
+Not accepted. A narrow first version was considered and not taken forward for now:
+
+- free functions over written function types in the standard library (home C), one name per qualifier, such as
+  `compose`, `compose_var` and `compose_once`;
+- `f.then(g)` deferred until home D can be built (metel-core#2185, #2286, #2283);
+- linear operands deferred to RFC-0194, `try_then` to RFC-0190, and the operators to a later design.
+
+One name per qualifier is needed because generic functions cannot be overloaded: two generic `compose` functions
+differing in `fun` and `once fun` are rejected with `T0002`, "overloaded function `compose` cannot be generic". The
+`fun` and `once fun` forms each work on their own, and `inc |> compose(inc)` works with the `fun` form. A `var` form
+was not tried.
+
+---
+
 ## Decision
 
 **Outcome:** *(pending)*
