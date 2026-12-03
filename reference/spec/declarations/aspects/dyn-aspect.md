@@ -105,7 +105,11 @@ Drop` is object-safe the same way `dyn Shape` above is.
 
 A method's first parameter must be `self: &Self` or `self: &var Self` to be
 object-safe; a by-move receiver, no receiver at all, or `Self` in any other
-signature position, is not.
+signature position, is not. [The one exception is the consuming method of a callable object](../../functions/callable-types.md#spec.functions.callable-types.legality-9).
+
+> **Pending** metel-core#2287 `call_once` on a callable object is not accepted yet.
+
+> **Gap** GAP-DECLARATIONS-008
 
 <!-- rfc.py:last_reviewed e7d2c1d4 -->
 
@@ -228,7 +232,9 @@ in an erasure position, each such value is checked independently.
 Erasing a borrow preserves its referent and can keep or weaken its permission.
 A shared borrow cannot become exclusive. An exclusive erased borrow permits
 mutation through the aspect's methods. Replacing the whole erased referent by
-assignment through the borrow is rejected.
+assignment through the borrow is rejected. [Callable objects follow their own rule](../../functions/callable-types.md#spec.functions.callable-types.legality-10).
+
+> **Pending** metel-core#2287 callable objects do not follow their own rule for exclusive borrows yet.
 
 A *heterogeneous* array literal — different concrete element types coerced
 to `dyn Aspect` within one `[...]` expression — is accepted at a `let`/`var`

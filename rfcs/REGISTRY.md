@@ -13,9 +13,9 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**263 RFCs total.** 39 draft, 67 under review, 2 accepted, 10 integrated (118 live), 103 implemented, 20 superseded, 22 refused (145 settled).
+**268 RFCs total.** 44 draft, 67 under review, 2 accepted, 10 integrated (123 live), 103 implemented, 20 superseded, 22 refused (145 settled).
 
-## Draft (39)
+## Draft (44)
 
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; date 2026-05-21)
 - **RFC-0005** — Warn on unreachable match arms (`0-draft` ; rfcs/0-draft/rfc-0005-warn-unreachable-patterns.md ; date 2026-05-21)
@@ -56,6 +56,11 @@ the curated thematic map.
 - **RFC-0252** — Opaque Types and Borrowable Projections (`0-draft` ; rfcs/0-draft/rfc-0252-opaque-types-and-borrowable-projections.md ; date 2026-11-25)
 - **RFC-0257** — Whole-Row Construction Arguments (`0-draft` ; rfcs/0-draft/rfc-0257-whole-row-construction-arguments.md ; date 2026-11-27)
 - **RFC-0264** — Named Closure Environments (`0-draft` ; rfcs/0-draft/rfc-0264-named-closure-environments.md ; date 2026-12-02)
+- **RFC-0266** — Marker Aspects on Aspect Objects (`0-draft` ; rfcs/0-draft/rfc-0266-marker-aspects-on-aspect-objects.md ; date 2026-12-03)
+- **RFC-0267** — Aspect-Supplied Super-Aspect Implementations (`0-draft` ; rfcs/0-draft/rfc-0267-aspect-supplied-super-aspect-implementations.md ; date 2026-12-03)
+- **RFC-0268** — Consuming Methods on Owned Aspect Objects (`0-draft` ; rfcs/0-draft/rfc-0268-consuming-methods-on-owned-aspect-objects.md ; date 2026-12-03)
+- **RFC-0269** — Self-Determined Aspect Parameters (`0-draft` ; rfcs/0-draft/rfc-0269-self-determined-aspect-parameters.md ; date 2026-12-03)
+- **RFC-0270** — Joining Disjoint Rows (`0-draft` ; rfcs/0-draft/rfc-0270-joining-disjoint-rows.md ; date 2026-12-03)
 
 ## Under Review (67)
 
@@ -77,7 +82,7 @@ the curated thematic map.
 - **RFC-0109** — Self-View Narrowing (`1-under-review` ; rfcs/1-under-review/rfc-0109-self-view-narrowing-and-reference-destructuring-patterns.md ; date 2026-07-18 ; updated 2026-11-28)
 - **RFC-0113** — Context Parameters (`1-under-review` ; rfcs/1-under-review/rfc-0113-context-parameters.md ; date 2026-07-21 ; updated 2026-08-23)
 - **RFC-0119** — Record Conversions (`1-under-review` ; rfcs/1-under-review/rfc-0119-record-conversions.md ; date 2026-07-24 ; updated 2026-12-01)
-- **RFC-0122** — Borrow Checking (`1-under-review` ; rfcs/1-under-review/rfc-0122-borrow-checking.md ; date 2026-07-24 ; updated 2026-09-01)
+- **RFC-0122** — Borrow Checking (`1-under-review` ; rfcs/1-under-review/rfc-0122-borrow-checking.md ; date 2026-07-24 ; updated 2026-12-03)
 - **RFC-0124** — Sequence Types: Fixed Arrays, Slices, and the Growable List (`1-under-review` ; rfcs/1-under-review/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md ; date 2026-07-25 ; updated 2026-09-01)
 - **RFC-0125** — Variadic Generics (`1-under-review` ; rfcs/1-under-review/rfc-0125-variadic-generics.md ; date 2026-07-25 ; updated 2026-11-14)
 - **RFC-0127** — Associated Functions on Generic Types (`1-under-review` ; rfcs/1-under-review/rfc-0127-associated-functions-on-generic-types.md ; date 2026-08-01 ; updated 2026-08-23)
@@ -96,11 +101,10 @@ the curated thematic map.
 - **RFC-0155** — Higher-Order Function-Type Multiplicity Variance (`1-under-review` ; rfcs/1-under-review/rfc-0155-higher-order-function-type-multiplicity-variance.md ; date 2026-08-30 ; updated 2026-08-30)
 - **RFC-0158** — Share and Clone: Separating Aliasing from Duplication (`1-under-review` ; rfcs/1-under-review/rfc-0158-share-and-clone-separating-aliasing-from-duplication.md ; date 2026-08-31 ; updated 2026-08-31)
 - **RFC-0159** — Abstract Regions and a Dedicated Identity Channel (`1-under-review` ; rfcs/1-under-review/rfc-0159-abstract-regions-and-a-dedicated-identity-channel.md ; date 2026-09-01 ; updated 2026-09-01)
-- **RFC-0161** — Callable Object Contract (dyn Callable) (`1-under-review` ; rfcs/1-under-review/rfc-0161-callable-object-contract-dyn-callable.md ; date 2026-09-01 ; updated 2026-09-22)
 - **RFC-0164** — Mutating Closures with a Propagating ? Are Call-Once (`1-under-review` ; rfcs/1-under-review/rfc-0164-mutating-closures-with-a-propagating-are-call-once.md ; date 2026-09-02 ; updated 2026-11-20)
 - **RFC-0165** — Structural Union Types (`1-under-review` ; rfcs/1-under-review/rfc-0165-structural-union-types.md ; date 2026-09-02 ; updated 2026-09-02)
 - **RFC-0168** — Equality Model and Super-Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0168-equality-model-and-super-aspects.md ; date 2026-09-09 ; updated 2026-11-20)
-- **RFC-0169** — Mutable-By-Value Receivers and Parameters (`1-under-review` ; rfcs/1-under-review/rfc-0169-mutable-by-value-receivers-and-parameters.md ; date 2026-09-22 ; updated 2026-09-22)
+- **RFC-0169** — Mutable-By-Value Receivers and Parameters (`1-under-review` ; rfcs/1-under-review/rfc-0169-mutable-by-value-receivers-and-parameters.md ; date 2026-09-22 ; updated 2026-12-03)
 - **RFC-0174** — Compile-time iteration over a row's fields (`1-under-review` ; rfcs/1-under-review/rfc-0174-compile-time-iteration-over-a-row-s-fields.md ; date 2026-10-03 ; updated 2026-11-07)
 - **RFC-0190** — Try Aspect (`1-under-review` ; rfcs/1-under-review/rfc-0190-try-aspect.md ; date 2026-10-28 ; updated 2026-10-28)
 - **RFC-0192** — Explicit Type Arguments for Record Parameters (`1-under-review` ; rfcs/1-under-review/rfc-0192-explicit-type-arguments-for-record-parameters.md ; date 2026-10-29 ; updated 2026-11-26)
@@ -118,7 +122,7 @@ the curated thematic map.
 - **RFC-0241** — Metel-Core: A Formal Semantic Foundation for Metel (`1-under-review` ; rfcs/1-under-review/rfc-0241-metel-core-a-formal-semantic-foundation-for-metel.md ; date 2026-11-17 ; updated 2026-11-20)
 - **RFC-0246** — Derivation arguments: the flow parameter, mixed arguments and the computed rest (`1-under-review` ; rfcs/1-under-review/rfc-0246-derivation-arguments-the-flow-parameter-mixed-arguments-and-the-computed-rest.md ; date 2026-11-23 ; updated 2026-11-29)
 - **RFC-0247** — Variadic parameters (`1-under-review` ; rfcs/1-under-review/rfc-0247-variadic-parameters.md ; date 2026-11-23 ; updated 2026-11-29)
-- **RFC-0248** — Default parameter values and the rest marker (`1-under-review` ; rfcs/1-under-review/rfc-0248-default-parameter-values-and-the-rest-marker.md ; date 2026-11-24 ; updated 2026-11-29)
+- **RFC-0248** — Default parameter values and the rest marker (`1-under-review` ; rfcs/1-under-review/rfc-0248-default-parameter-values-and-the-rest-marker.md ; date 2026-11-24 ; updated 2026-12-03)
 - **RFC-0250** — Named Extend Blocks (`1-under-review` ; rfcs/1-under-review/rfc-0250-named-extend-blocks.md ; date 2026-11-25 ; updated 2026-11-28)
 - **RFC-0255** — Row Sections: Shared Extraction and Contextual Field Assembly (`1-under-review` ; rfcs/1-under-review/rfc-0255-row-sections-shared-extraction-and-contextual-field-assembly.md ; date 2026-11-27 ; updated 2026-11-30)
 - **RFC-0256** — Whole-Row Argument Expansion at Ordinary Calls (`1-under-review` ; rfcs/1-under-review/rfc-0256-whole-row-argument-expansion-at-ordinary-calls.md ; date 2026-11-27 ; updated 2026-11-30)
@@ -126,6 +130,7 @@ the curated thematic map.
 - **RFC-0260** — Terminal Operations for Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0260-terminal-operations-for-linear-types.md ; date 2026-11-30 ; updated 2026-11-30)
 - **RFC-0261** — Explicit Destructor Suppression (`1-under-review` ; rfcs/1-under-review/rfc-0261-explicit-destructor-suppression.md ; date 2026-11-30 ; updated 2026-11-30)
 - **RFC-0262** — Inferred Closure Capabilities and Named Capture Initializers (`1-under-review` ; rfcs/1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-01)
+- **RFC-0265** — First-Class Callable Defaults (`1-under-review` ; rfcs/1-under-review/rfc-0265-first-class-callable-defaults.md ; date 2026-12-02 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2277)
 
 ## Accepted (2)
 
@@ -136,14 +141,14 @@ the curated thematic map.
 
 - **RFC-0071** — Ownership and Move Semantics (`3-integrated` ; rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md ; date 2026-06-28 ; updated 2026-11-02 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/795)
 - **RFC-0137** — Nominal Types as Branded Rows (`3-integrated` ; rfcs/3-integrated/rfc-0137-nominal-types-as-branded-rows.md ; date 2026-08-24 ; updated 2026-08-27 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/949)
+- **RFC-0161** — Callable Object Contract (dyn Callable) (`3-integrated` ; rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md ; date 2026-09-01 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2136)
 - **RFC-0208** — Row-Only Generic Parameters (`3-integrated` ; rfcs/3-integrated/rfc-0208-row-only-generic-parameters.md ; date 2026-11-02 ; updated 2026-11-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2167)
 - **RFC-0228** — Aspects with type arguments: impl identity, bound satisfaction and method selection (`3-integrated` ; rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md ; date 2026-11-13 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2276)
-- **RFC-0232** — Function Types as Regular Types (`3-integrated` ; rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md ; date 2026-11-16 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2136)
+- **RFC-0232** — Function Types as Regular Types (`3-integrated` ; rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md ; date 2026-11-16 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2287)
 - **RFC-0243** — Row Visibility Follows Field Visibility: Retiring the Named Record Kind (`3-integrated` ; rfcs/3-integrated/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md ; date 2026-11-19 ; updated 2026-11-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2138)
 - **RFC-0253** — Generic Targets in Residual Type Projections (`3-integrated` ; rfcs/3-integrated/rfc-0253-generic-targets-in-residual-type-projections.md ; date 2026-11-25 ; updated 2026-11-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2225)
 - **RFC-0254** — Universal Row Extraction and Retiring Record Parameters (`3-integrated` ; rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md ; date 2026-11-25 ; updated 2026-11-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2224)
 - **RFC-0259** — Aspect-qualified calls (`3-integrated` ; rfcs/3-integrated/rfc-0259-aspect-qualified-calls.md ; date 2026-11-27 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2278)
-- **RFC-0265** — First-Class Callable Defaults (`3-integrated` ; rfcs/3-integrated/rfc-0265-first-class-callable-defaults.md ; date 2026-12-02 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2277)
 
 ## Implemented (103)
 

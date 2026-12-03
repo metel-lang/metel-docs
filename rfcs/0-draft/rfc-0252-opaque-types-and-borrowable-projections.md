@@ -203,6 +203,16 @@ simultaneous borrowing until the required loan and origin rules are available an
 10. How does this design compose with the alternative in RFC-0251, and can transparent
     view declarations in RFC-0109 be replaced by extended aliases?
 
+11. Callable objects have rules of their own for a consuming call, upcasting to a super-aspect and `Copy` (RFC-0232
+    section 4). Can existential packages give these to every aspect and replace those rules (GAP-DECLARATIONS-008)? That
+    includes `extend` targets over a package, and an exclusive borrow of a concrete value as a package
+    (GAP-FUNCTIONS-013).
+
+12. Can a package keep a method that is generic only over row parameters, with one run-time entry for all
+    instantiations, although today's objects leave generic methods out (`dyn-aspect.legality-3`)? What does a package
+    holding several bounds of one value offer each of them? RFC-0265's preferred direction depends on both, with
+    RFC-0270.
+
 ## Decision
 
 **Outcome:** *(pending)*

@@ -199,7 +199,10 @@ function-pointer type.
 ##### Legality Rule {#spec.declarations.structural-aspect-bounds.legality-8}
 
 `Callable<A, B>` is not available in `std::core`, so function types do not currently
-satisfy a `Callable<A, B>` bound.
+satisfy a `Callable<A, B>` bound. Callable bounds are written with
+[the callable aspects](../../functions/callable-types.md#spec.functions.callable-types.legality-11).
+
+> **Pending** metel-core#2136 function types do not satisfy a callable aspect yet.
 
 <!-- rfc.py:last_reviewed e7d2c1d4 -->
 
