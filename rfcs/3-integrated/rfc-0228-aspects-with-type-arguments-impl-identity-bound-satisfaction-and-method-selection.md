@@ -193,6 +193,13 @@ alone. RFC-0072 and RFC-0081 own negative bounds and negative impls (section 1.3
 
 ---
 
+## Question held for this RFC
+
+A type may implement a callable aspect at several signatures, and a call that cannot choose between them is an error
+(RFC-0161). Whether an aspect should be able to limit a type to one signature is not designed (GAP-FUNCTIONS-009).
+
+---
+
 ## Decision
 
 **Outcome:** Accepted (language owner, 2026-12-03). An impl's identity is the aspect with its type

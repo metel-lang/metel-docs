@@ -697,6 +697,13 @@ with RFC-0206; this question does not amend the integrated Copy/Clone rules.
 
 ---
 
+## Question held for this RFC
+
+Calling a `once` callable object consumes it statically (RFC-0232 section 4). When a reusable value held in it is
+destroyed, at the call or at scope exit, is not settled (GAP-FUNCTIONS-010).
+
+---
+
 ## References
 
 - RFC-0024 (Linear Types, superseded) — prior exploration of linear/affine ownership in

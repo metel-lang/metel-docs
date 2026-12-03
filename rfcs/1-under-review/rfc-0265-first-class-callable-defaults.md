@@ -2,7 +2,7 @@
 id: rfc-0265
 title: "First-Class Callable Defaults"
 date: '2026-12-02'
-status: integrated
+status: under-review
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2274'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2277'
@@ -14,6 +14,13 @@ impl_status: not-started
 > **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
 
 > **Status — integrated (2026-12-03).** Integrated into reference/spec/functions/callable-types.md; every rule carries a Planned marker until CallDefaults lands
+
+> **Status — under review (2026-12-03).** Amendment of RFC-0232 replaced the single Callable aspect this design refines; reopened to reconcile with CallOnce, CallMut and Call
+
+> **To reconcile.** The text below refines a single `Callable` aspect with markers. RFC-0232 now has `CallOnce`,
+> `CallMut` and `Call`. Its `complete` entry also needs a by-value receiver and the aspect's own associated type, which
+> object safety does not allow. Until this is redesigned, a callable value promises no omitted arguments
+> (GAP-FUNCTIONS-011).
 
 ## Summary
 

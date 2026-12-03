@@ -3,7 +3,7 @@ id: rfc-0122
 title: "Borrow Checking"
 date: '2026-07-24'
 status: under-review
-updated: '2026-09-01'
+updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/847'
 ---
 
@@ -773,6 +773,42 @@ These are first-order and place-based — no anchor needed — so they fit this 
 "buildable without RFC-0067" claim. They do **not** cover a borrow escaping *through* a
 returned closure (that needs anchors — RFC-0050's `self`-capture rule rejects it in the
 interim, §2e item 5).
+
+---
+
+## 2g. Writes through a shared layer
+
+A place reached through a `&T` layer is not writable, whatever lies beneath it. It cannot be assigned, borrowed as
+`&var`, or used as the receiver of a `&var self` method, and this holds through any number of reference layers.
+Reading through the layers is unchanged, and an `&var` reached this way can be reborrowed as `&`.
+
+```metel
+struct Bump { n: &var i64 }
+
+extend Bump {
+    fun go(&self) { *self.n = *self.n + 1; }       // error: `n` is reached through `&self`
+    fun go2(&var self) { *self.n = *self.n + 1; }  // ok
+}
+
+fun poke(r: &&var i64) { **r = 5; }                // error
+```
+
+A value that holds an `&var` and is not behind a reference is unaffected: `let b := Bump(n = &var x); *b.n = 1;`
+reaches `x` through no shared layer.
+
+The headline rule requires this. `&T` is `Copy`, so if writing through `& &var T` were allowed, copying the outer
+reference would produce any number of simultaneous writers.
+
+This replaces the rule in the references section of the spec, where auto-deref states that a shared outer layer
+does not remove the write access of an inner `&var`. It rejects programs that are accepted today, and follows the
+rollout in section 3.
+
+**Closures.** `spec.functions.closures.legality-25` makes every closure that captures `[&var x]` a `var` closure,
+whatever its body does. Under this section a body that only reads through the capture needs shared access alone,
+so that rule is stricter than necessary. Whether to relax it is open.
+
+**Callables.** RFC-0161 adds no rule of its own: a type whose `call` takes `&self` can write only what this section
+lets `&self` write.
 
 ---
 

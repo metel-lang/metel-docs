@@ -1313,30 +1313,16 @@ implementation).
   (`Callable<A,R>` + orthogonal `CallMany` / `CallShared`, auto-impl per RFC-0096) on a
   per-closure anonymous type — under which RFC-0152's widening dissolves into
   bound-subsetting; that is now RFC-0161's design space. Tracker metel-core#902 (v0.13.0).
-- **RFC-0161** *(under review, opened 2026-09-01, revised 2026-09-22; #923)* —
-  Callable Object Contract (`dyn Callable`) — extracted from the v0.13.0 closure cluster
-  during the third adversarial review. The flat 3-field `Type::Fun` model ships at
-  v0.13.0 monomorphic; type-erased `dyn Callable<Args, Ret>` is deferred here rather than
-  shipping a normative default resting on unbuilt machinery. Designs: the `Callable`
-  aspect (compiler-synthesized and user-authored impls), receiver kind selected per axis
-  (`&self` / `&var self` / `self` / `var self`, the last via RFC-0169), `CallMany` /
-  `CallShared` / `Copy` markers with **subset-widening** (present = more permissive), and
-  erased single-call state (a consuming call on the owned `dyn`, via an RFC-0008
-  amendment §5 proposes — no `Box`, no poison flag). **Revised 2026-09-22:** the
-  by-value receiver split is now exact (RFC-0169 dependency), RFC-0096 is no longer a
-  hard dependency, one open question dissolved (RFC-0008 §9 already permits multi-marker
-  `dyn` bounds), delivery phased into Phase A (the aspect, no unbuilt dependency) and
-  Phase B (`dyn Callable`, gated on the RFC-0008 amendment). Tracker metel-core#923.
-- **RFC-0169** *(under review, opened 2026-09-22; metel-core#1245)* — Mutable-
-  By-Value Receivers and Parameters — a fourth receiver form, `var self`, and its
-  ordinary-parameter counterpart `var name: T`: sugar for an opening `var name :=
-  name;` rebind, no write-back to the caller. Split out of the RFC-0161 design
-  discussion as a general surface feature: RFC-0161's marker derivation for a
-  by-value `call` needs a *written* once-reading vs once-mutating distinction it
-  currently has no syntax for (its open question 7), and RFC-0033 (`0-draft`)
-  already assumes this syntax exists. Extends RFC-0044's three receiver forms to
-  four; the RFC-0008 by-value-`self` object-safety amendment (RFC-0161 OQ1)
-  should treat `var self` identically to `self`, not settled here.
+- **RFC-0161** *(under review, opened 2026-09-01; #923)* —
+  Callable Object Contract. Three ordinary aspects, one per receiver: `CallOnce`, `CallMut`
+  requiring it, `Call` requiring that, each taking the argument row as one parameter. Closures
+  and named functions get them from the compiler; a user type writes each. Call syntax and
+  bounds (Phase A); the callable objects are RFC-0232's (Phase B). Needs `requires` with aspect
+  arguments. Open ends are recorded as GAP-FUNCTIONS-008, 009, 011 and GAP-DECLARATIONS-008.
+- **RFC-0169** *(under review, opened 2026-09-22; metel-core#1245)* — Mutable-By-Value
+  Receivers and Parameters. `var self` and `var name: T` make a by-value parameter a mutable
+  binding for the body. Local to the body: no part of the signature, the function type or
+  aspect conformance. RFC-0161 does not depend on it.
 
 - **RFC-0164** *(under review 2026-11-20, #2123; opened 2026-09-02)* — Mutating Closures with a
   Propagating `?` Are Call-Once — follow-up to RFC-0153. A `var` (mutating) closure whose
@@ -1907,10 +1893,14 @@ generated file as the exact source of truth.
 - **RFC-0246** *(under review 2026-11-23, #2172)* — Derivation arguments. Owns the target-dependent flow type, lowering through an ordered comptime parameter list with a positional rest and explicit defaults, and visibility of computed public flows.
 - **RFC-0247** *(under review 2026-11-23, #2173)* — Variadic parameters. `..rest: .{ R }` collects additional positionals as a tuple. The stage Row visibility and named records owns the row-binder prerequisite. A variadic declaration can become a function value at a known arity.
 - **RFC-0248** *(under review 2026-11-24, #2181)* — Default parameter values and the rest marker. A final bare `..` explicitly selects unbound defaults in declaration calls, including a whole-rest default if no extra positionals were supplied. RFC-0246 owns derivation lowering and public-flow visibility.
-- **RFC-0265** *(integrated 2026-12-03, #2277, Function types)* — First-Class Callable Defaults. A callable type guarantees which argument slots may be omitted, and the value supplies those defaults through a fixed completion entry point. Builds on RFC-0248 and RFC-0232.
+- **RFC-0265** *(under review again 2026-12-03, #2274, Function types)* — First-Class Callable Defaults. A callable type guarantees which argument slots may be omitted, and the value supplies those defaults through a fixed completion entry point. Builds on RFC-0248 and RFC-0232. **Reopened 2026-12-03** to reconcile with the three callable aspects (GAP-FUNCTIONS-011).
 - **RFC-0231** *(implemented 2026-11-14, #2024, metel-core#2028)* — Unit as the empty row. `()` is the empty closed row `.{}` and the primitive unit type is retired as a separate type. Extracted from RFC-0151 section 6 and implemented before it. An anonymous empty residual becomes `()`; a branded one stays branded, and the spec's "neither empty form is `Unit`" is amended accordingly. Accepts `extend (): A`, prints `()`, deletes `Type::Unit` and `Value::Unit`: about 76 sites, and RFC-0221's text already relies on the unification, which the compiler has not done (measured: `()` and `.{}` do not unify).
 - **RFC-0264** *(draft 2026-12-02)* — Named closure environments. A named closure declares a concrete callable environment. A separate opaque type or a single opaque closure declaration can publish a stable name while keeping captures private. Builds on RFC-0232 and RFC-0252.
-- **RFC-0232** *(integrated 2026-12-03, #2136)* — Function types as regular types. A written function type is the erased `dyn Callable<Args, Ret>` plus marker aspects (`CallMany`, `CallShared`, `Copy`); `once`, `var` and `copy` are the markers, `Args` is a row, a closure literal has an anonymous environment type that derives its markers, `Copy` and `Send`/`Sync` from its captures, and widening is marker subset. Builds on RFC-0161 and RFC-0219; absorbs the function half of metel-core#702.
+- **RFC-0266** *(draft 2026-12-03, set aside the same day)* — Marker aspects on aspect objects. `dyn Principal + Marker…`, as decided in RFC-0008 section 9 and never integrated: what counts as a marker, identity, coercion evidence, and widening by forgetting markers, which stays invariant behind `&var`.
+- **RFC-0267** *(draft 2026-12-03, set aside the same day)* — Aspect-supplied super-aspect implementations. An aspect supplies the implementation of a direct super-aspect, which is used wherever the stronger aspect holds; a written one serves only the remaining cases. A narrow exception to RFC-0060's ban on specialization.
+- **RFC-0268** *(draft 2026-12-03, set aside the same day)* — Consuming methods on owned aspect objects. A by-value `self` method no longer prevents object safety; it is callable on an owned object, which it consumes, and not through a reference. Amends RFC-0008's receiver rule.
+- **RFC-0269** *(draft 2026-12-03, set aside the same day)* — Self-determined aspect parameters. An aspect may declare that the implementing type determines its parameters: one implementation per type, with the arguments inferred from it.
+- **RFC-0232** *(integrated 2026-12-03, amended the same day, #2136)* — Function types as regular types. A written function type is an erased object over `Call`, `CallMut` or `CallOnce` (RFC-0161), plus `Copy` for `copy`; the argument list is a positional row; a closure literal has its own environment type; widening is upcasting and dropping `Copy`, with nested widening gated on metel-core#2159. Callable objects alone have a consuming call, upcasting and `Copy`.
 - **RFC-0226** *(superseded 2026-11-11)* — Explicit and inferred nominal construction. Consolidated into RFC-0100; retained here as the proposal history.
 - **RFC-0223** *(implemented, #1854)* — Keyword arguments at every function call. `name = value` binds free, associated, method and aspect-call arguments; declarations keep `:`. Split from RFC-0100; keyword arguments remain implemented independently of its constructor-call rollback. Depends on RFC-0183 so `f(x = 1)` is never a positional assignment.
 - **RFC-0222** *(draft 2026-11-07)* — Builder aspect. `derives Builder` would give a struct a typestate builder written as a std row template, not a generated type: `Building<T, Need, Have>` tracks the fields set in its type, one generic `set(.label, v)` keyed by a comptime `Label`, and `build()` only when `Have` equals `Need`, calling `new T(..fields)` (RFC-0100/0114). No per-struct code. Named setters (`.host(v)`) and field defaults are out of scope; its own Costs section already named RFC-0209 as one of a "dependency pile" blocking acceptance, and RFC-0209 is now superseded — this RFC needs a real replacement for the grant mechanism, not just RFC-0209's resolution, before it can proceed.

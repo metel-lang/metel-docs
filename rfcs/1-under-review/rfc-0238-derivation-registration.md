@@ -201,6 +201,10 @@ become the impls of section 3.
 5. **Several impls from one derive.** A derivation that needs a helper impl (an aspect and its super-aspect) cannot emit two. RFC-0234's
    obligation makes the user list both aspects, which covers `Copy` and `Clone`; is that enough?
 
+6. **Weaker callable implementations.** A type that implements `Call` also writes `CallMut` and `CallOnce` (RFC-0161), and
+   nothing makes them agree (GAP-FUNCTIONS-008). Question 5 covers this: can a derivation emit them from the strongest, here
+   or through RFC-0094?
+
 ---
 
 ## Decision

@@ -105,7 +105,11 @@ Drop` is object-safe the same way `dyn Shape` above is.
 
 A method's first parameter must be `self: &Self` or `self: &var Self` to be
 object-safe; a by-move receiver, no receiver at all, or `Self` in any other
-signature position, is not.
+signature position, is not. [The one exception is the consuming method of a callable object](../../functions/callable-types.md#spec.functions.callable-types.legality-9).
+
+> **Pending** metel-core#2136 `call_once` on a callable object is not accepted yet.
+
+> **Gap** GAP-DECLARATIONS-008
 
 <!-- rfc.py:last_reviewed e7d2c1d4 -->
 
