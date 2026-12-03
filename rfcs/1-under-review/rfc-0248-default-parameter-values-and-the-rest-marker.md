@@ -118,19 +118,18 @@ like a keyword argument (RFC-0223: a keyword in a call through a function value 
 positional and binds every parameter. The type of a function with defaults is its full-arity type: `pad` above is a
 `fun(String, i64, String): String` (RFC-0240), and assigning it to a value of that type is unchanged.
 
-A function value that applies defaults is written as a hole section (RFC-0205): the holes become its parameters, and the
-`..` belongs to an ordinary direct call inside it.
+A function value that applies defaults is an ordinary closure around a direct call:
 
 <!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
 ```metel
-let dial := (connect(_, ..));        // port and tls take their defaults at each call
-let secure := (connect(_, _, ..));   // the caller chooses the port
+let dial := |host| connect(host, ..);                 // port and tls take their defaults at each call
+let secure := |host, port| connect(host, port, ..);   // the caller chooses the port
 ```
 
-The defaults are evaluated at each call of the section. This relies on RFC-0205. Its rule 2 takes a section's parameter
-types from context, so for an unannotated binding such as `dial` the parameters the holes fill have to be what fixes
-them; RFC-0205's review has to confirm that. One stored value that can be called both with and without its defaults is
-not covered here; it is left to RFC-0265.
+The defaults are evaluated at each call of the closure, and nothing beyond this RFC is needed. Once RFC-0205 is accepted,
+a hole section such as `(connect(_, ..))` is a shorthand for the first; its review has to confirm how an unannotated
+section gets its parameter types. One stored value that can be called both with and without its defaults is not covered
+here; it is left to RFC-0265.
 
 ### 5. Rest parameters (RFC-0247)
 
@@ -198,7 +197,7 @@ struct literals to calls.
 - **RFC-0223** (implemented): rule 3 ("there are no default values") is amended: a call binds every parameter, through its arguments
   or through `..`.
 - **RFC-0136** (implemented): its out-of-scope note on declaration-side defaults is answered here.
-- **RFC-0205** (under review): a hole section gives a function value with defaults applied (section 4).
+- **RFC-0205** (under review): a hole section would shorten the closure that applies defaults (section 4).
 - **RFC-0247** (under review): a rest parameter can select a whole-tuple default as in section 5.
 - **RFC-0265** (under review, not scheduled): defaults promised by a callable value itself.
 - **RFC-0246** (under review): owns derivation argument lowering and public-flow visibility. RFC-0244

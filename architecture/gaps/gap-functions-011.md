@@ -26,6 +26,6 @@ Code that selects or stores a function value supplies every argument, or wraps t
 
 ## Resolution
 
-A function value with its defaults applied is proposed as a hole section, `(connect(_, ..))` (RFC-0248 section 4,
-RFC-0205). One value callable both with and without its defaults is planned through RFC-0265 (metel-core#2274), which
+With RFC-0248, a function value with its defaults applied is a closure around a direct call,
+`|host| connect(host, ..)` (section 4). One value callable both with and without its defaults is planned through RFC-0265 (metel-core#2274), which
 is reopened to reconcile its design with the three callable aspects and is not scheduled.
