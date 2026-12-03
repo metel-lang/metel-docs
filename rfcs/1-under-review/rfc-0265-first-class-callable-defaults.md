@@ -348,6 +348,30 @@ borrows an earlier argument, a mutating completion, and one shared call budget a
 completion entries. Check the effect bounds for both paths. Add spec-anchored fixtures when the
 design is integrated.
 
+## Review notes (2026-12-03)
+
+Not accepted and not reviewed. A possible way to reconcile this RFC with the three callable aspects, kept for the next
+review. The language owner chose earlier the same day that `CallDefaults` requires `Call`.
+
+```metel
+aspect CallDefaults<..Args, Ret, ..Slots> requires Call<Args, Ret> {
+    fun call_completing(&self, input: Completion<Args, Slots>) -> Ret;
+}
+```
+
+- **Only `Call` has defaults.** The only providers in the first version are named declarations, which are `Call`. The
+  receiver is `&self`, so the consuming and exclusive forms of section 5 are not needed.
+- **One object, not an added bound.** `dyn CallDefaults<..>` has one principal aspect and upcasts to `dyn Call<..>`,
+  which replaces Rules 6 and 7. The object rules of RFC-0232 section 4, upcasting and `+ Copy`, would have to cover it.
+- **No associated type.** `Completion<Args, Slots>` is a compiler-known type that wraps each slot of `Slots` in
+  `Option`. It depends only on the aspect's arguments, so a method that names it can be dispatched through an object.
+- **Forgetting some slots** (Rule 8) converts one object to another without being an upcast. It would be left as a gap.
+
+The cost is that `Completion` is a compiler special case. The alternative is to leave this RFC under review until
+compile-time evaluation can express that type.
+
+---
+
 ## Decision
 
 **Outcome:** Accepted (language owner, 2026-12-03). Callable defaults are the aspect
