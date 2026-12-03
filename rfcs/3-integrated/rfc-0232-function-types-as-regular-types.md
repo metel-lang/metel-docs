@@ -5,7 +5,7 @@ date: '2026-11-16'
 status: integrated
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2060'
-impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2136'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2287'
 impl_status: not-started
 ---
 
