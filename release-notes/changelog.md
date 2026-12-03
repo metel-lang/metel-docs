@@ -10,6 +10,9 @@ title: "Metel Language Changelog"
 
 **Breaking changes:**
 
+- A closure that moves a non-`Copy` field out of a capture, passes a capture as a keyword argument, or lists it by
+  value in a nested closure must be `once` (metel-core#2295). Such closures were accepted without it.
+
 - A `once` function cannot be called through `&` or `&var`, or while captured by reference (metel-core#2294). Such
   calls were accepted any number of times. Pass or capture the function by value.
 
