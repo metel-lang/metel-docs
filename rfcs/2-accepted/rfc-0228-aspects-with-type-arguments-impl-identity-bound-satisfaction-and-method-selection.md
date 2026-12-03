@@ -2,7 +2,7 @@
 id: rfc-0228
 title: "Aspects with type arguments: impl identity, bound satisfaction and method selection"
 date: '2026-11-13'
-status: under-review
+status: accepted
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2001'
 ---
@@ -16,6 +16,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2001'
 > `dyn` object choosing the impl of its own identity, metel-core#2062 and #2271; spec text in metel-docs#625).
 > Remaining work is deferred expected-type selection (section 3.2, metel-core#2018), a negative impl removing one
 > identity (section 1.3, #2061), and a projection resolving in the impl a bound names (section 1.4, #2063).
+
+> **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
 
 ## Summary
 
@@ -184,4 +186,7 @@ alone. RFC-0072 and RFC-0081 own negative bounds and negative impls (section 1.3
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** Accepted (language owner, 2026-12-03). An impl's identity is the aspect with its type
+arguments; a bound is satisfied only by an impl with those arguments; a method call selects through a
+bound's arguments, and every call with no unique target is `T0013`. The design resolutions above
+settle the open questions. The remaining compiler work is metel-core#2018, #2061 and #2063.

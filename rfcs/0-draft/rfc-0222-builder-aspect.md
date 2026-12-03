@@ -72,7 +72,7 @@ exceptions as possible.
 
 ```metel
 // std
-struct Building<T, record Need, record Have> { fields: .{ ..Have } }
+struct Building<T, ..Need, ..Have> { fields: .{ Have } }
 
 aspect Builder {
     type Start;                       // the empty state, Building<Self, <Self's row>, {}>
@@ -91,8 +91,8 @@ fills it in with a row it has in scope. Both rows are row parameters (RFC-0186, 
 `Need` comes into scope:
 
 ```metel
-extend<record R> .{ ..R }: Builder {
-    type Start = Building<Self, ..R, ..{}>;
+extend<..R> .{ R }: Builder {
+    type Start = Building<Self, R, ..{}>;
     fun builder() -> Self::Start {
         Building(fields = .{})
     }
@@ -100,15 +100,15 @@ extend<record R> .{ ..R }: Builder {
 ```
 
 For a nominal `T` that granted visibility, `Self` is `T` and `R` is `T`'s row (RFC-0209 rule 3). `builder()` returns
-the empty state, `Building<T, ..R, ..{}>`, written with a closed literal row (RFC-0180), and `Server::builder()`
+the empty state, `Building<T, R, ..{}>`, written with a closed literal row (RFC-0180), and `Server::builder()`
 has that type after the associated type is resolved.
 
 ### 3. Setting a field
 
 ```metel
-extend<T, record Need, record Have> Building<T, ..Need, ..Have> {
+extend<T, ..Need, ..Have> Building<T, Need, Have> {
     fun set<V>(self, comptime l: Label, v: V)
-        -> Building<T, ..Need, ..{ .[l]: V, ..Have }>
+        -> Building<T, Need, ..{ .[l]: V, Have }>
     where Need: .{ .[l]: V, .. }, Have: !{.[l]} {
         Building(fields = .{ .[l] = v, ..self.fields })
     }
@@ -125,14 +125,14 @@ extend<T, record Need, record Have> Building<T, ..Need, ..Have> {
 ### 4. Building
 
 ```metel
-extend<T, record R> Building<T, ..R, ..R> {
+extend<T, ..R> Building<T, R, R> {
     fun build(self) -> T {
         new T(..self.fields)
     }
 }
 ```
 
-`build` exists only on `Building<T, ..R, ..R>`: the `Have` row equals `Need`. The result is exactly what
+`build` exists only on `Building<T, R, R>`: the `Have` row equals `Need`. The result is exactly what
 `new T(..self.fields)` yields (RFC-0114 §5): a bare `T` when `T::Error` is `!`, and `Result<T, T::Error>` otherwise.
 This RFC adds no result-handling rule. A struct with an invariant therefore validates once, inside `construct`,
 when the builder completes.
@@ -214,7 +214,7 @@ own.
   variable `.[l]` in a row field, and dotted row fields. These are the label model.
 - **RFC-0207 / RFC-0209 / RFC-0212:** `derives Builder` is the grant of row visibility. Whether a user or std aspect
   with a row template is derivable is Open Question 1.
-- **RFC-0180 (implemented):** supplies the closed and open literal rows in `Building<T, ..R, ..{}>`.
+- **RFC-0180 (implemented):** supplies the closed and open literal rows in `Building<T, R, ..{}>`.
 - **RFC-0189 (per-label negative bounds):** `Have: !{.[l]}`.
 - **RFC-0123 (field-wise bounds):** unaffected; a builder places no bound on the field types.
 - **RFC-0091 / RFC-0137 (residuals):** a narrowed or partially moved struct is another kind of partial value.
@@ -264,7 +264,7 @@ Before this leaves draft:
 
 - `set`'s signature type-checks: a method whose return type mentions its own comptime `Label` parameter, with
   a label variable in a row field and in a row bound.
-- `build` on `Building<T, ..R, ..R>` is accepted only when the two rows are equal, and rejected otherwise. If a
+- `build` on `Building<T, R, R>` is accepted only when the two rows are equal, and rejected otherwise. If a
   repeated parameter in an impl head is not legal, the equality is expressed with a `where` row equation and the
   prototype says which.
 - Each rejected case in §6 gives the stated error.

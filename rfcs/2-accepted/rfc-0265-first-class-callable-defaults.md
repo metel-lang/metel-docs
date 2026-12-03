@@ -2,12 +2,14 @@
 id: rfc-0265
 title: "First-Class Callable Defaults"
 date: '2026-12-02'
-status: under-review
+status: accepted
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2274'
 ---
 
 > **Status — under review (2026-12-03).** Scheduled for design review in the v0.17.0 Function types stage. Review the `CallDefaults` aspect, the completion row and the conversion rules.
+
+> **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
 
 ## Summary
 
@@ -76,8 +78,9 @@ of `Callable::call` for the same value. A value that is `CallMany` for `call` is
   declaration's default expressions.
 - A closure literal gets no impl in this RFC. RFC-0248 gives a closure parameter no defaults, and
   the spelling for them belongs to a later design (section 8).
-- A user type that implements `Callable` can implement `CallDefaults<Slots>` by supplying one
-  default computation per slot. The spelling of those computations is open (question 2).
+- A user-written impl for a user type is not part of the first version (resolution 2). A user
+  type that implements `Callable` gets no `CallDefaults` impl until a later design gives
+  the per-slot default computations a spelling.
 
 **Rule 5 (a legal slot selection).** The first version advertises a trailing suffix of the
 positional labels: omission is positional, so omitting slot `.1` while supplying `.2` has no
@@ -97,7 +100,7 @@ missing required argument is diagnosed at the call site. This permits omitting a
 the positional arguments.
 
 A caller that wants to omit a middle argument and supply a later one needs a callable contract
-that exposes keyword names. That requires separate binding rules and is out of scope (question 4).
+that exposes keyword names. That requires separate binding rules and is out of scope (resolution 4).
 
 A generic caller must require `CallDefaults<Slots>` in its bound before it omits an argument. A
 `Callable` bound alone gives no evidence for the missing slots, and `f(x, ..)` through it is an
@@ -178,13 +181,13 @@ omitted port affects only calls that evaluate that default. The initial `CallDef
 advertises a single conservative bound for the body and all possible defaults. A call that omits
 only an effect-free slot may therefore receive a wider static bound through that erased interface.
 Per-slot effect evidence is a design choice for RFC-0245 interoperability and is out of scope for
-the first version (question 3). Runtime evaluation always runs only the selected defaults.
+the first version (resolution 3). Runtime evaluation always runs only the selected defaults.
 
 ## 7. Worked examples
 
 These examples use declaration defaults from RFC-0248. `Dial` is an alias for the contract in
-section 1. The spelling of a written function type that carries the aspect remains open
-(question 1).
+section 1. The first version names the aspect explicitly, as below; a shorter written
+function-type spelling is deferred (resolution 1).
 
 ```metel
 type Dial = dyn Callable<.{ .0: String, .1: i64, .2: boolean }, Conn>
@@ -303,19 +306,26 @@ still lacks the required `host`.
   potential multiplication of erased entries when arbitrary subsets are permitted. A fixed
   completion row gives all omission patterns a single input shape.
 
-## Open questions
+## Design resolutions
 
-1. What is the written form of a function type that carries `CallDefaults`? An inline spelling in the
-   `fun(...)` form would avoid naming the aspect, but RFC-0240 owns that surface. The conversion
-   that exposes defaults from a declaration is the implicit coercion of Rule 6, unless review
-   requires an explicit one.
-2. What does a user-written `CallDefaults` impl look like? One default computation per slot is the
-   intent. How the computations name earlier arguments and the captured state is open.
-3. Is a single conservative effect and receiver contract for completion sufficient for the first
-   implementation? Identify cases that need per-slot precision through erasure, especially a pure
-   default paired with an effectful or consuming one.
-4. How should the aspect compose with keyword-capable callable types, variadic values and
-   whole-rest defaults? Rule 5's suffix restriction is the part to lift first.
+1. **Written form of a type that carries `CallDefaults`.** The first version names the aspect
+   explicitly: `dyn Callable<Args, Ret> + CallDefaults<Slots>`, as in section 7. The conversion
+   from a declaration is the implicit coercion of Rule 6. RFC-0240 is implemented and says
+   nothing about defaults, so a shorter spelling inside the `fun(...)` form needs a separate
+   follow-up RFC that amends RFC-0240's grammar and fixtures, and must be checked against
+   RFC-0248's default syntax in parameter position. It would add sugar for this type and
+   would not alter it.
+2. **User-written impls.** Deferred. The first version gives `CallDefaults` impls to named
+   declarations only (Rule 4). A user-written impl needs a spelling for the per-slot default
+   computations and for how they name earlier arguments and captured state. That is a separate
+   design and changes no rule here.
+3. **Effect and receiver contract of completion.** One conservative contract for the whole
+   completion entry in the first version (section 6). Per-slot precision through erasure,
+   especially a pure default paired with an effectful or consuming one, waits for RFC-0245's
+   erased effect bounds.
+4. **Keyword-capable callables, variadic values and whole-rest defaults.** Out of scope for the
+   first version. Rule 5's suffix restriction is the part to lift first, once a callable contract
+   exposes keyword names.
 
 ## Validation and integration
 
@@ -329,4 +339,9 @@ design is integrated.
 
 ## Decision
 
-**Outcome:** Pending review.
+**Outcome:** Accepted (language owner, 2026-12-03). Callable defaults are the aspect
+`CallDefaults<Slots>`, refining `Callable<Args, Ret>` and erasing as an extra bound on the same
+`dyn`. `Slots` is a row of the defaultable labels and types, a trailing suffix of the positional
+labels. The completion entry takes the full argument row with each slot wrapped in `Option`.
+Conversions provide evidence, drop the aspect, or forget slots by an adapter. The first version
+gives impls to named declarations only and uses one conservative effect and receiver contract.

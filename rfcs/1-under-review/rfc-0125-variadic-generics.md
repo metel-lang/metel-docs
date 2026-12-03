@@ -7,7 +7,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/794'
 updated: '2026-11-14'
 ---
 
-> **Amended 2026-10-27 (RFC-0186, then #1653):** the quantifier shared with rows has no keyword: pack bounds read `where ..Ts: Copy`, as row bounds read `where ..R: Copy`. The examples below use that spelling; `all` is removed and the interim `each` never shipped.
+> **Amended 2026-10-27 (RFC-0186, then #1653):** the quantifier shared with rows has no keyword: pack bounds read `where ..Ts: Copy`, as row bounds read `where R: Copy`. The examples below use that spelling; `all` is removed and the interim `each` never shipped.
 
 > **Status — under review (2026-08-23).** Committed to v0.21.1, tracking issue #794 filed 2026-08-22
 
@@ -17,8 +17,8 @@ updated: '2026-11-14'
 ## Summary
 
 If a tuple is a row of integer labels (RFC-0151), arity-generic code over tuples is row-generic code, and the case this RFC was
-opened for is already covered: `Copy`, `Send`, `Sync` and `Linear` for every arity by the existing row impls (`extend<record R>
-.{ ..R }: Copy where ..R: Copy;`), and `Display` and `Clone` by the row impls that exist as native stand-ins for RFC-0174's
+opened for is already covered: `Copy`, `Send`, `Sync` and `Linear` for every arity by the existing row impls (`extend<..R>
+.{ R }: Copy where R: Copy;`), and `Display` and `Clone` by the row impls that exist as native stand-ins for RFC-0174's
 `comptime for`. No pack, no second quantifier.
 
 What a row cannot do is **recurse by position**. The rest of a row that holds `.0` has the labels `.1, .2, …`, which is not
@@ -37,9 +37,9 @@ retired in favour of the one that wins. It is a design draft. Nothing here is ac
 A positional operation names its result in terms of the argument's *positions*:
 
 ```metel
-fun head<A, record R>(t: .{ .0: A, ..R }) -> A { t.0 }          // fine today: a row bound
-fun cons<A, record R>(a: A, t: R) -> ???                         // (A, ..R): R's labels move up by one
-fun tail<A, record R>(t: .{ .0: A, ..R }) -> ???                 // R's labels move down by one
+fun head<A, ..R>(t: .{ .0: A, R }) -> A { t.0 }          // fine today: a row bound
+fun cons<A, ..R>(a: A, t: R) -> ???                         // (A, R): R's labels move up by one
+fun tail<A, ..R>(t: .{ .0: A, R }) -> ???                 // R's labels move down by one
 ```
 
 `head` needs nothing new. `cons` and `tail` cannot write their result type, because the result is the argument row with its
@@ -133,7 +133,7 @@ A's refined argument constraint still applies. The two compose.
 Write the operation as a `comptime` function (RFC-0132) over the row's fields, with no refinement on the argument, building the result row at compile time:
 
 ```metel
-comptime fun cons<A, record R>(a: A, t: R) -> ...        // iterate t's fields, relabel i to i+1, add .0
+comptime fun cons<A, ..R>(a: A, t: R) -> ...        // iterate t's fields, relabel i to i+1, add .0
 ```
 
 - **For:** no type-system machinery; it works for any shape reflection can see (RFC-0132's `TypeInfo::Struct { row }`); the cost
@@ -148,7 +148,7 @@ comptime fun cons<A, record R>(a: A, t: R) -> ...        // iterate t's fields, 
 Two type-level operators on a row's integer labels, and recursion through the row-conditional impls (RFC-0121) that already
 exist:
 
-- `Cons<A, R>` is `.{ .0: A, ..R }` with every integer label of `R` increased by one.
+- `Cons<A, R>` is `.{ .0: A, R }` with every integer label of `R` increased by one.
 - `Tail<R>` removes `.0` and decreases every integer label by one.
 - `Head<R>` is the type at `.0`, and needs no operator (it is a row bound).
 
@@ -156,7 +156,7 @@ Everything else is built from these and from row spread. Recursion over arity is
 
 ```metel
 extend Zip for ()                                           // the empty row
-extend<A, record R> Zip for Cons<A, R> where R: Zip { .. }  // a row with a .0
+extend<A, ..R> Zip for Cons<A, R> where R: Zip { .. }  // a row with a .0
 ```
 
 - **For:** ordinary generic functions, no `comptime` required, signatures state their shifted result, and the operators are two
@@ -207,7 +207,7 @@ implementation.
 ## References
 
 - RFC-0151 (Tuples as Numeric-Label Rows): the row a tuple becomes, mixed labels (section 2), the `Tuple` property (section 5a).
-- RFC-0123 (Field-Wise Row Constraints): `..R: A`, the one quantifier, and the row impls of `Copy`, `Clone`, `Display`.
+- RFC-0123 (Field-Wise Row Constraints): `R: A`, the one quantifier, and the row impls of `Copy`, `Clone`, `Display`.
 - RFC-0121 (Row-conditional impls), RFC-0132 (Comptime), RFC-0174 (Compile-time iteration over a row's fields).
 - RFC-0188 (Label syntax): label variables `.[L]`. RFC-0223 (Keyword arguments): the mixed argument row.
 - RFC-0061 section 7.1 / metel-core#893 (`Callable<Args, Ret>`), RFC-0161 (`dyn Callable`), RFC-0096 and #263.
@@ -233,7 +233,7 @@ already record: RFC-0061 §6 ("variadic generics: no design exists; deferred"), 
 open question 1, and RFC-0096 §7, which "inherits that gap rather than" solving it.
 
 **Bounds on a pack reuse RFC-0123's `all` quantifier rather than inventing a second one.**
-`..Ts: Copy` is the same construct as `..R: Copy`, quantified over an ordered list of
+`..Ts: Copy` is the same construct as `R: Copy`, quantified over an ordered list of
 types instead of a row's field types.
 
 The RFC proposes a **staged** design, because the driving use case needs far less than the
@@ -381,7 +381,7 @@ A declaration may hold at most one pack, and it must come last. Both restriction
 the same reason: with two packs, or a pack followed by an ordinary parameter, matching
 `(i64, String, boolean)` against the parameter list is ambiguous.
 
-The spelling deliberately matches `..R`, `.{ .x: f64, .. }` and `..Ts` across the corpus: `..`
+The spelling deliberately matches `R`, `.{ .x: f64, .. }` and `..Ts` across the corpus: `..`
 consistently means "the rest, however many". It is **not** `record`-marked — a pack is a
 list of types, not a record kind (see RFC-0118 §1 for why that distinction is kept sharp).
 
@@ -401,9 +401,9 @@ extend<..Ts> (..Ts): Display where ..Ts: Display { … }
 ```
 
 `..Ts: A` holds when every type in the pack satisfies `A`, and holds **vacuously on the
-empty pack** — matching `..R: A` on the empty row.
+empty pack** — matching `R: A` on the empty row.
 
-**This is a deliberate unification, not a coincidence of spelling.** RFC-0123's `..R: A`
+**This is a deliberate unification, not a coincidence of spelling.** RFC-0123's `R: A`
 quantifies an aspect over a row's field types; `..Ts: A` quantifies the same aspect over a
 pack's members. The two differ only in what they range over — an unordered label→type map
 versus an ordered list. Specifying one quantifier that ranges over both is cheaper than two,

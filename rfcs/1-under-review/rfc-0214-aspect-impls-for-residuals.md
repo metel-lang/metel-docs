@@ -124,8 +124,8 @@ counterpart of a derivation: the compiler's row template, if a successor to RFC-
 this impl, generated (RFC-0217).
 
 ```metel
-extend Doc: Display<record R> where ..R: Display {      // spelling provisional (RFC-0208: `extend<..R>`)
-    fun fmt(&self: Self.{ ..R }) -> String {
+extend Doc: Display<..R> where R: Display {      // spelling provisional (RFC-0208: `extend<..R>`)
+    fun fmt(&self: Self.{ R }) -> String {
         var out := "";
         comptime for field in fields(R) {
             out = out + field.name + " = " + self.[field.name].fmt() + ", ";
@@ -134,9 +134,9 @@ extend Doc: Display<record R> where ..R: Display {      // spelling provisional 
     }
 }
 
-extend Doc: Clone<record R> where ..R: Clone {          // a Self-returning method, written once
-    fun clone(&self: Self.{ ..R }) -> Self.{ ..R } {
-        return Self.{ ..R } { comptime for field in fields(R) {
+extend Doc: Clone<..R> where R: Clone {          // a Self-returning method, written once
+    fun clone(&self: Self.{ R }) -> Self.{ R } {
+        return Self.{ R } { comptime for field in fields(R) {
             [field.name] = self.[field.name].clone(),
         } };                                            // construction: RFC-0216
     }
@@ -153,7 +153,7 @@ method, RFC-0216. `derives` stays the normal path; this is the power-user form.
 
 **Self-returning methods.** In a row-bounded impl `Self` is the matched residual, of unknown width. A
 method that returns `Self` or takes it by value cannot construct the missing fields, so it is an error
-in a row-bounded impl unless the missing fields are handled by a template (`where ..R: A`, RFC-0123) —
+in a row-bounded impl unless the missing fields are handled by a template (`where R: A`, RFC-0123) —
 a template mechanism for nominal types that RFC-0209 proposed and is now superseded, unowned until a
 successor exists. `Clone` therefore needs the exact-shape form, the template, or the row-generic form with
 residual construction (RFC-0216). Methods that only read

@@ -68,7 +68,7 @@ Two designs in review need "the integer labels of this row are dense":
   so that a shift leaves `.x` alone.
 
 Row bounds (RFC-0118, RFC-0189) cannot say it: they state presence, absence and type of *named* labels, and "the integer labels form
-a gap-free prefix" quantifies over an unbounded set. RFC-0123's `..R: A` ranges over a row's field *types*, not its label set.
+a gap-free prefix" quantifies over an unbounded set. RFC-0123's `R: A` ranges over a row's field *types*, not its label set.
 
 ### Why one mechanism
 
@@ -174,14 +174,14 @@ with a negative impl*; std only, reserved; `Send` and `Sync`). `Dense` and `Tupl
 set instead of its field types. That gives them, with no new construct:
 
 - **Bounds**, positive and negative: `R: Tuple`, `R: !Tuple`, and the `+` and `where` forms (RFC-0040);
-- **impl selection**: `extend<record R: Tuple> R: A` is a row-conditional impl (RFC-0121) whose condition is a predicate;
+- **impl selection**: `extend<..R: Tuple> R: A` is a row-conditional impl (RFC-0121) whose condition is a predicate;
 - **diagnostics**: an unsatisfied bound is `T0012`, with a note naming the cause, as RFC-0211's residual notes do: ``.{ .0: A, .2: C }`
   is not a `Tuple`: the integer label `.1` is missing``.
 
 **How a predicate over a row is decided.**
 
 - *A closed row*: by inspecting its labels, with no annotation, proof or solver.
-- *An abstract or open row*: only by a declared bound. A parameter `record R: Tuple` is `Tuple`; `.{ .0: A, ..R }` with `R: Dense`
+- *An abstract or open row*: only by a declared bound. A parameter `record R: Tuple` is `Tuple`; `.{ .0: A, R }` with `R: Dense`
   says nothing about the whole row, because `R` is a row whose labels start where they start. The shift that relates them is what
   RFC-0125 computes, not a rule here.
 - *After a narrowing*: the residual is a new closed row and its predicates are decided afresh. A partial move that leaves a gap
@@ -360,7 +360,7 @@ not closed (RFC-0243, Migration).
 5. **User-declared type predicates.** The mechanism allows `aspect X satisfying (...)` over a row's `TypeInfo`. The `auto` property is
    std-only and reserved, so the first version has only `Dense` and `Tuple`. When may a program declare its own, and how is
    coherence stated for predicates the compiler cannot compare?
-6. **Open rows and non-`record` parameters.** `Dense` of `.{ .0: A, ..R }` is undecidable; may a bound on `R` ever imply something
+6. **Open rows and non-`record` parameters.** `Dense` of `.{ .0: A, R }` is undecidable; may a bound on `R` ever imply something
    about the whole row? May a predicate bound appear on a parameter that is not a row, and is it then simply unsatisfied?
 7. **Carried from the original draft.** Is a `satisfying` keyword preferable to attribute syntax (`#refine(...)`)? Must the predicate
    be total, and what happens at compile time when it overflows or divides by zero (section 1 requires totality)? Does `unchecked`

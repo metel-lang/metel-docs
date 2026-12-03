@@ -8,7 +8,7 @@ status: draft
 > **Amended by RFC-0221 (2026-11-07).** A field of an anonymous record is a label and is written `.x`, not a plain identifier; label lists in projections and negative bounds are dotted too. RFC-0221 takes `.name` and `.0` into v0.16.0; the label-variable form `.[L]` stays with this RFC and is not part of v0.16.0.
 
 > **Scope (2026-10-27).** This RFC was split out of RFC-0187 as "Label syntax and rows as record
-> types". The rows part is dropped: rows are RFC-0186's (`record R` and the `..R` operator), which
+> types". The rows part is dropped: rows are RFC-0186's (`record R` and the `R` operator), which
 > stays the single change to row declarations. This RFC is the label spelling only.
 
 ## Summary
@@ -21,7 +21,7 @@ The semantics of label polymorphism (RFC-0175) and of rows (RFC-0121, RFC-0186) 
 here. This RFC is the syntax layer: it gives the spelling that RFC-0175's earlier draft left open, and RFC-0175 now
 defines the `Label` type that the spelling denotes.
 
-Examples write anonymous records as `{ … }` with dotted fields (RFC-0221) and row parameters as `record R` with `..R` (RFC-0186). The label spelling does not depend on either.
+Examples write anonymous records as `{ … }` with dotted fields (RFC-0221) and row parameters as `record R` with `R` (RFC-0186). The label spelling does not depend on either.
 
 This is a design draft. Nothing here is accepted, and the grammar is unchanged until it is.
 
@@ -34,7 +34,7 @@ This is a design draft. Nothing here is accepted, and the grammar is unchanged u
 A field name in a record is a bare identifier. That is unambiguous while labels are always fixed in
 the source. Three proposals need a label to be a value or a variable:
 
-- **RFC-0175 (Label Polymorphism, `0-draft`)** wants `fun get<label L, row R, T>(r: { L: T, ..R })`.
+- **RFC-0175 (Label Polymorphism, `0-draft`)** wants `fun get<label L, row R, T>(r: { L: T, R })`.
   Written like that, `L` in field position looks exactly like a field called `L`. That draft left
   the binder keyword, the literal form (strings, identifier tokens, `#field`) and the selection
   syntax (`value.[L]`) open. RFC-0175 now takes the binder from RFC-0132 (`comptime l: Label`) and the spelling
@@ -72,7 +72,7 @@ They are used wherever a label appears as a value, an argument or a variable, an
 let id := get(.id, record);
 
 // a label variable in a type, a literal and a selection
-fun get<T, record R>(comptime l: Label, r: .{ .[l]: T, ..R }) -> T { r.[l] }
+fun get<T, ..R>(comptime l: Label, r: .{ .[l]: T, R }) -> T { r.[l] }
 fun single<V>(comptime l: Label, v: V) -> .{ .[l]: V } { .{ .[l] = v } }
 let one := single(.id, 5);
 ```
@@ -90,7 +90,7 @@ compile time".
 ```
 
 **A field of a row is a label.** In an anonymous record literal, pattern, type, row bound, negative bound,
-row equation and projection list the field is written `.x`: `.{ .x = 1 }`, `Handle.{ .fd, ..R }`.
+row equation and projection list the field is written `.x`: `.{ .x = 1 }`, `Handle.{ .fd, R }`.
 RFC-0221 owns that rule and its sites. Struct and enum construction, declarations and patterns keep bare
 names (RFC-0100).
 
@@ -105,18 +105,18 @@ so `m.put(.host, "a.com")` infers it from the argument. This example depends on 
 illustrative.
 
 ```metel
-record Rec<record R> { data: .{ ..R } }
+record Rec<..R> { data: .{ R } }
 
-extend<record R> Rec<..R> {
+extend<..R> Rec<R> {
     fun empty() -> Rec<..{}> { Rec(data = .{}) }
 
-    fun put<V>(self, comptime l: Label, v: V) -> Rec<..{ .[l]: V, ..R }>
+    fun put<V>(self, comptime l: Label, v: V) -> Rec<..{ .[l]: V, R }>
     where R: !{ .[l] }
     {
         Rec(data = .{ .[l] = v, ..self.data })
     }
 
-    fun get<V, record Rest>(&self, comptime l: Label) -> &V where R = .{ .[l]: V, ..Rest } { &self.data.[l] }
+    fun get<V, ..Rest>(&self, comptime l: Label) -> &V where R = .{ .[l]: V, Rest } { &self.data.[l] }
 }
 
 let m := Rec::empty().put(.host, "a.com").put(.port, 8080);   // Rec<..{ .host: String, .port: i64 }>
@@ -145,7 +145,7 @@ Every `put` changes the type, so this is a persistent, statically keyed map, not
 - **RFC-0151 (Tuples as numeric-label rows):** `.0`, `.1` give its rows a legible spelling.
 - **RFC-0174 (compile-time iteration over a row's fields):** a label value can be written `.name`.
 - **RFC-0186 (Rows as an operator on record parameters):** supplies the row spelling in the examples
-  (`record R`, `..R`). A label binder needs no keyword: `.[L]` marks a label at its uses.
+  (`record R`, `R`). A label binder needs no keyword: `.[L]` marks a label at its uses.
 
 - **RFC-0221 (Dotted Row Labels):** makes a row field a label, `.x`, and answers this RFC's former open
   questions 1 and 2 (a dotted field is required, and label lists in projections and negative bounds are dotted).

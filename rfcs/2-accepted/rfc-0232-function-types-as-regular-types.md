@@ -2,15 +2,17 @@
 id: rfc-0232
 title: "Function Types as Regular Types"
 date: '2026-11-16'
-status: under-review
+status: accepted
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2060'
 ---
 
-> **Design draft.** Nothing here is accepted. It reframes RFC-0161 and RFC-0219 and absorbs the idea of metel-core#702 for
+> **Accepted design.** It reframes RFC-0161 and RFC-0219 and absorbs the idea of metel-core#702 for
 > function types. It changes no behaviour by itself: the first step it asks for is RFC-0161 Phase A.
 
 > **Status — under review (2026-11-16).**
+
+> **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
 
 ## Summary
 
@@ -185,11 +187,14 @@ Not required at once; each is a consequence, in the order they become possible:
 - **RFC-0134, RFC-0152, RFC-0153, RFC-0166, RFC-0219** (integrated or implemented). The qualifiers and their rules are
   kept; they are re-expressed as markers (section 1) and the first-level restriction of RFC-0152 and RFC-0166 is relaxed
   by variance (section 3, decision 3).
-- **RFC-0155 and RFC-0163** (metel-core#904, #936). This RFC absorbs both. Section 3 and design
-  resolution 3 settle the higher-order variance RFC-0155 left open: contravariant parameters and
-  covariant results, by marker subset, and no separate subtype lattice. Section 1 and design
-  resolution 2 settle the use-multiplicity surface of RFC-0163: the bare form and the `once`, `var`
-  and `copy` qualifiers are markers on the erased callable.
+- **RFC-0155** (metel-core#904). This RFC absorbs it. Section 3 and design resolution 3 settle the
+  higher-order variance RFC-0155 left open: contravariant parameters and covariant results, by
+  marker subset, and no separate subtype lattice.
+- **RFC-0163** (accepted, metel-core#936). It specifies the erased use-multiplicity of the bare
+  function type. Section 1 and design resolution 2 express the same state as markers: the bare
+  form is `CallMany + CallShared` with no `Copy`, and `once`, `var` and `copy` are markers on the
+  erased callable. RFC-0163 is not superseded here; the language owner decides at integration
+  whether its remaining content folds into this RFC.
 - **RFC-0228** (aspects with type arguments). `Callable<Args, Ret>` is an aspect with arguments, so
   its impls have the identity RFC-0228 defines, and a synthesized `Callable` impl must establish
   both the argument row and the result type. Accepting RFC-0232 does not wait on RFC-0228's remaining
@@ -276,4 +281,8 @@ period.
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** Accepted (language owner, 2026-12-03). A written function type is the erased
+`dyn Callable<Args, Ret>` with marker aspects; `once`, `var` and `copy` are markers; `Args` is a row;
+a closure literal has its own environment type; widening is marker subset, with the gate in
+section 3 (metel-core#2159) before nested widening lands. Design resolutions 1 to 6 are part of the
+accepted design.

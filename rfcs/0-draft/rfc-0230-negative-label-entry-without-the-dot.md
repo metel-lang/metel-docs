@@ -11,7 +11,7 @@ A negative entry of a row bound names the label it excludes without the leading 
 RFC-0189 writes `!.label` and `!.label: T`.
 
 ```metel
-fun route<record R: .{ .path: String, !token, !session: u64, .. }>(r: R) -> String { r.path }   // was !.token, !.session: u64
+fun route<..R: .{ .path: String, !token, !session: u64, .. }>(r: R) -> String { r.path }   // was !.token, !.session: u64
 ```
 
 Only the negated entry changes. A positive entry stays `.label` (RFC-0221), so a bound reads: *the fields it requires are
