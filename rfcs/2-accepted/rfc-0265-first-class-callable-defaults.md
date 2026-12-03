@@ -310,9 +310,11 @@ still lacks the required `host`.
 
 1. **Written form of a type that carries `CallDefaults`.** The first version names the aspect
    explicitly: `dyn Callable<Args, Ret> + CallDefaults<Slots>`, as in section 7. The conversion
-   from a declaration is the implicit coercion of Rule 6. A shorter spelling inside the
-   `fun(...)` form belongs to RFC-0240's surface and is a later change that adds sugar for this
-   type and does not alter it.
+   from a declaration is the implicit coercion of Rule 6. RFC-0240 is implemented and says
+   nothing about defaults, so a shorter spelling inside the `fun(...)` form needs a separate
+   follow-up RFC that amends RFC-0240's grammar and fixtures, and must be checked against
+   RFC-0248's default syntax in parameter position. It would add sugar for this type and
+   would not alter it.
 2. **User-written impls.** Deferred. The first version gives `CallDefaults` impls to named
    declarations only (Rule 4). A user-written impl needs a spelling for the per-slot default
    computations and for how they name earlier arguments and captured state. That is a separate
