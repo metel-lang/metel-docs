@@ -3,18 +3,19 @@ id: rfc-0228
 title: "Aspects with type arguments: impl identity, bound satisfaction and method selection"
 date: '2026-11-13'
 status: under-review
-updated: '2026-11-29'
+updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2001'
 ---
 
 > **Status — under review.** Design settlement is in Function types (metel-core#2001).
-> Instantiated aspect identities are part of the callable contract, and aspect-object dispatch is tracked by metel-core#2062.
+> Instantiated aspect identities are part of the callable contract. Every question the tracker listed is resolved below.
+> The remaining gaps are compiler defects against rules this RFC already states, and none blocks `Callable<Args, Ret>`.
 
-> **Brought in line with the compiler (2026-11-16).** Most of this RFC is implemented (impl identity and its coherence,
-> bound satisfaction by argument list, selection through a bound, `T0013` for every call with no unique target; spec text in
-> metel-docs#625). Remaining work includes deferred expected-type selection (section 3.2, metel-core#2018),
-> a negative impl removing one identity (section 1.3, #2061), a `dyn` object choosing the impl of its own
-> identity (section 4, #2062), and a projection resolving in the impl a bound names (section 1.4, #2063).
+> **Brought in line with the compiler (2026-12-03).** Most of this RFC is implemented (impl identity and its coherence,
+> bound satisfaction by argument list, selection through a bound, `T0013` for every call with no unique target, and a
+> `dyn` object choosing the impl of its own identity, metel-core#2062 and #2271; spec text in metel-docs#625).
+> Remaining work is deferred expected-type selection (section 3.2, metel-core#2018), a negative impl removing one
+> identity (section 1.3, #2061), and a projection resolving in the impl a bound names (section 1.4, #2063).
 
 ## Summary
 
@@ -170,7 +171,9 @@ alone. RFC-0072 and RFC-0081 own negative bounds and negative impls (section 1.3
 3. **A qualified call form.** Include explicit aspect qualification in v0.17.0. RFC-0259 owns
    the spelling, receiver passing, and path lookup. A qualified call names the exact aspect
    instance as in `item.Conv<i64>::conv()`, with ordinary dot-call receiver passing.
-   Unqualified calls with multiple applicable impls still report `T0013`.
+   Unqualified calls with multiple applicable impls still report `T0013`. The rules of this RFC
+   hold without the qualified form: a bound that names the instantiated aspect already selects
+   one impl, so accepting this RFC does not wait for RFC-0259 (metel-core#2275).
 4. **Free argument in a bound (2).** Confirmed for v0.17.0. Ordinary inference or explicit arguments
    determine the aspect argument before impl lookup. An unresolved argument reports `T0002`.
 

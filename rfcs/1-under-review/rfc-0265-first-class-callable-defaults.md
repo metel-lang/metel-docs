@@ -44,7 +44,7 @@ supply different subsets of the arguments.
 ## 1. The `CallDefaults` aspect
 
 ```metel
-aspect CallDefaults<record Args, Ret, record Slots>: Callable<Args, Ret> {
+aspect CallDefaults<..Args, Ret, ..Slots>: Callable<Args, Ret> {
     type Completion;                                    // synthesized, see section 3
     fun call_completing(self, input: Self::Completion) -> Ret;
 }
