@@ -67,8 +67,12 @@ title: "Metel Language Changelog"
 
 **Bug fixes:**
 
+- The aspect arguments of a bound are enforced on method bounds, on `extend` block `where` clauses and through
+  conditional implementations, including the arguments their own conditions name (metel-core#2309). Before, these
+  programs type-checked and could fail at run time.
+
 - Implementations of one aspect at record, array or generic-type arguments are told apart (metel-core#2308).
-  A bound at such an argument is enforced for calls of free functions and selects the implementation it names, and a
+  A bound at such an argument is enforced and selects the implementation it names, and a
   direct call with two candidates is `T0013`. Before, the call could run another implementation and fail at run time.
   An implementation such as `extend<T> W<T>: Op<T>` now satisfies a bound at the instantiated argument.
 
