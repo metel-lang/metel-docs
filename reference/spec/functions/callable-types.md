@@ -154,14 +154,14 @@ aspect CallMut<..Args, Ret> requires CallOnce<Args, Ret> { fun call_mut(&var sel
 aspect Call<..Args, Ret> requires CallMut<Args, Ret> { fun call(&self, args: .{ Args }) -> Ret; }
 ```
 
-<!-- rfc.py:last_reviewed 6bbbd367 -->
+<!-- rfc.py:last_reviewed 6c9e0df9 -->
 
 ##### Legality Rule {#spec.functions.callable-types.legality-12}
 
 A user type becomes callable by implementing these aspects, writing an implementation of each level it supports. The
 compiler writes none of them for a user type. A type may implement an aspect at more than one signature.
 
-<!-- rfc.py:last_reviewed 6bbbd367 -->
+<!-- rfc.py:last_reviewed 6c9e0df9 -->
 
 ##### Legality Rule {#spec.functions.callable-types.legality-13}
 
@@ -182,6 +182,6 @@ generic `F` keeps the argument's type and its other aspects. The row and the res
 determined as for any aspect: a result type named only in a bound and a return type is unresolved without an annotation
 (`T0002`).
 
-<!-- rfc.py:last_reviewed 6bbbd367 -->
+<!-- rfc.py:last_reviewed 6c9e0df9 -->
 
 </details>
