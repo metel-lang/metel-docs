@@ -9,7 +9,11 @@ impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2277'
 impl_status: not-started
 ---
 
-> **Status — under review (2026-12-03).** Scheduled for design review in the v0.17.0 Function types stage. Review the `CallDefaults` aspect, the completion row and the conversion rules.
+> **Status — under review (2026-12-03).** Review the `CallDefaults` aspect, the completion row and the conversion rules.
+>
+> **Not scheduled (2026-12-03).** Moved out of v0.17.0 by the language owner; metel-core#2274 and #2277 are in the
+> backlog. In v0.17.0 a function value with its defaults applied is a hole section, `(connect(_, ..))` (RFC-0248
+> section 4, RFC-0205). What remains here is one value that can be called both with and without its defaults.
 
 > **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
 
