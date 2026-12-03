@@ -155,7 +155,9 @@ A super-aspect entry may give the required aspect its arguments, written over th
 `aspect CallMut<..Args, Ret> requires CallOnce<Args, Ret>`. It requires the implementation of that aspect at those
 arguments: an `extend` of the declaring aspect needs it for the same type, and a bound on the declaring aspect proves it.
 
-> **Pending** metel-core#2136 a super-aspect entry does not take aspect arguments yet.
+An entry gives an aspect as many arguments as it declares, with a record or a row binder for each row parameter and no row
+binder for a type parameter; an exclusion takes none (`T0044`). A type parameter whose bounds prove one aspect at two
+argument lists cannot call its methods (`T0013`). An aspect whose entry mentions `Self` is not object-safe (`T0025`).
 
 </details>
 

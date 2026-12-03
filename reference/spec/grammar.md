@@ -62,7 +62,7 @@ DeriveRest               → ".."
 DeriveQuery              → "?"
 ClauseEntry              → "!"? TypePath
 SuperAspects             → "requires" SuperAspect ( "," SuperAspect )*
-SuperAspect              → "!"? "derived"? TypePath
+SuperAspect              → "!"? "derived"? NamedType
 LegacySuperAspects       → ":" LegacySuperAspect ( "," LegacySuperAspect )*
 LegacySuperAspect        → "!"? ( "derived" | "deriving" )? TypePath
 AspectDeclaration        → "pub"? AspectProperty* "aspect" IDENTIFIER GenericParams? ( SuperAspects | LegacySuperAspects )? ( ";" | "{" ( AssocTypeDecl | AspectMethod )* "}" )
