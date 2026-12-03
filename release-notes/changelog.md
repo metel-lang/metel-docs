@@ -10,6 +10,10 @@ title: "Metel Language Changelog"
 
 **Breaking changes:**
 
+- Calling a captured `once` function makes the closure `once`, and calling a captured `var` function makes it `var`
+  (metel-core#2293). A closure written without the qualifier was accepted, so a `once` function wrapped in it could be
+  called again. Write the qualifier, or give the closure an expected type that has it.
+
 - Write function types as `fun(T): U` (RFC-0240, metel-core#2272). Prefix qualifiers
   precede `fun`, as in `copy fun(i64): i64`. Write `()` for a unit result. Function
   declarations and explicit closure return annotations still use `->`.
