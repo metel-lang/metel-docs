@@ -193,7 +193,7 @@ Not required at once; each is a consequence, in the order they become possible:
 
 ## Interactions
 
-- **RFC-0161** (under review). Defines the callable aspects, their closure and function impls, calls and bounds. Its
+- **RFC-0161** (integrated). Defines the callable aspects, their closure and function impls, calls and bounds. Its
   Phase A is the prerequisite.
 - **RFC-0008** (implemented). Section 4 adds four rules for the callable aspects.
 - **RFC-0134, RFC-0152, RFC-0153, RFC-0166, RFC-0219** (integrated or implemented). The qualifiers and their rules are

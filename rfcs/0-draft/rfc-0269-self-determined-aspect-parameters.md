@@ -78,7 +78,7 @@ for this, and inference through `Sub` follows the requirement.
 - **RFC-0060** (implemented). Section 2 adds to the overlap test.
 - **RFC-0082** (associated types). Another way to state one value per type; unchanged.
 - **RFC-0267** (draft). A supplied implementation takes its arguments from the `requires` clause, so the two compose.
-- **RFC-0161** (under review). `CallOnce` is determined.
+- **RFC-0161** (integrated). `CallOnce` is determined.
 
 No existing aspect gains the declaration.
 

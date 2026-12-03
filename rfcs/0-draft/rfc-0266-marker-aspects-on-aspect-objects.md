@@ -121,7 +121,7 @@ dispatches nothing.
 
 - **RFC-0008** (implemented). Carries section 9's resolution of multi-aspect bounds into the specification and
   narrows its widening statement (section 6).
-- **RFC-0161** (under review). Uses no marker for call capability.
+- **RFC-0161** (integrated). Uses no marker for call capability.
 - **RFC-0232** (integrated). Rule 6, widening by marker subset, is section 6 for callables. Its first-level and
   nested rules stay its own.
 - **RFC-0228** (integrated). A marker with type arguments is identified by its instantiation.

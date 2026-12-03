@@ -111,7 +111,7 @@ of `S` for a type that implements `Sub` contradicts the requirement and is an er
   declaration does.
 - **RFC-0097** (bare-parameter blanket implementations). A blanket implementation of `Sub` carries the supplied `S`
   with it.
-- **RFC-0161** (under review). The first user.
+- **RFC-0161** (integrated). The first user.
 - **RFC-0241** (under review). Its open question on compiling generics is narrowed: monomorphization satisfies
   section 3 directly; passing method tables must choose the table where the type is concrete.
 

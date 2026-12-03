@@ -63,7 +63,7 @@ Erasing a borrowed value stays legal for such an aspect. Its by-value methods ar
 
 - **RFC-0008** (implemented). Section 1 replaces the receiver rule, and
   `spec.declarations.aspects.dyn-aspect.legality-2` changes with it.
-- **RFC-0161** (under review). Makes `dyn CallOnce` usable.
+- **RFC-0161** (integrated). Makes `dyn CallOnce` usable.
 - **RFC-0071** (ownership). A consuming call is a move. Its use-after-move errors are the move checker's, which is not
   yet on by default (metel-core#267).
 - **RFC-0089 and RFC-0194** (linear types and closures). Whether a linear value may be erased, and what obliges its
