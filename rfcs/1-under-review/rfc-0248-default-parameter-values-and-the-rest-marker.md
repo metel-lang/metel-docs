@@ -127,9 +127,10 @@ let dial := (connect(_, ..));        // port and tls take their defaults at each
 let secure := (connect(_, _, ..));   // the caller chooses the port
 ```
 
-The defaults are evaluated at each call of the section. This relies on RFC-0205, including that the parameters a hole
-fills fix its type when nothing else does (decided by the language owner, 2026-12-03). One stored value that can be
-called both with and without its defaults is not covered here; it is left to RFC-0265.
+The defaults are evaluated at each call of the section. This relies on RFC-0205. Its rule 2 takes a section's parameter
+types from context, so for an unannotated binding such as `dial` the parameters the holes fill have to be what fixes
+them; RFC-0205's review has to confirm that. One stored value that can be called both with and without its defaults is
+not covered here; it is left to RFC-0265.
 
 ### 5. Rest parameters (RFC-0247)
 
