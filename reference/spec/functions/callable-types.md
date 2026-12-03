@@ -173,7 +173,7 @@ The arguments are evaluated left to right and each is checked against its positi
 An `&var` argument is reborrowed there, as for a parameter of that type. If the implementations or bounds known for `e`
 have more than one signature, the call is ambiguous (`T0013`).
 
-> **Pending** metel-core#2136 a call `e(args)` does not go through the callable aspects yet.
+> **Pending** metel-core#2136 a call `e(args)` does not go through the callable aspects (RFC-0161) yet.
 
 ##### Legality Rule {#spec.functions.callable-types.legality-14}
 
