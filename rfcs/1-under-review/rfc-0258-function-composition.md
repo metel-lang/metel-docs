@@ -70,7 +70,7 @@ Four homes for the operation:
 | A. Compiler-provided `then` on written function types | by a compiler rule | only after coercion to a written type | a special case in the compiler |
 | B. Default method on `CallOnce` | yes | yes | **ruled out**, see below |
 | C. Free functions over written function types | one function per qualifier | by coercion, once RFC-0232 is implemented | no method syntax; no single signature |
-| D. A separate aspect with `then`, implemented for every `F: CallOnce` | yes | yes | not accepted today (metel-core#2286) |
+| D. A separate aspect with `then`, implemented for every `F: CallOnce` | yes | yes | direct calls to blanket methods are not supported (metel-core#2185) |
 
 **B is ruled out.** `then` has its own type parameters, so it is excluded from an object's vtable. An object then does
 not supply the full interface of the aspect and does not satisfy a bound on it
@@ -101,10 +101,13 @@ Probes of reduced, one-argument versions of D and of the wrapper found:
 
 | Behaviour | Result | Tracked |
 |---|---|---|
-| Calling `then` through the blanket impl | "no method" | metel-core#2286 |
+| Calling `then` through the blanket impl directly | "no method", for any blanket method | metel-core#2185 |
 | Calling a composed value directly | `T0001` on an impl parameter | metel-core#2286 |
 | The wrapper under `--move-check`, with `then` written per type | `I0011` | metel-core#2283 |
 | `then` written per type, chained, result passed to a bounded function | works without `--move-check` | |
+
+metel-core#2185 reports the failure of such a call through a bound and leaves direct calls as a separate question, so D
+may need a language decision as well as fixes.
 
 A default method whose bound mentions an aspect parameter also fails (metel-core#2285); D as written does not depend
 on it. A type with two callable signatures has two `Then` instances, so `then` on it would be ambiguous
@@ -213,7 +216,7 @@ composition is not attempted. A formatter should still insert spaces around both
 
 ## Open questions
 
-1. Where does `then` live: A, C or D above, or C first and D once metel-core#2286 and #2283 are fixed? Is `then`
+1. Where does `then` live: A, C or D above, or C first and D once direct blanket calls are supported and metel-core#2185, #2286 and #2283 are fixed? Is `then`
    the right name?
 2. How do `copy` and linear operands compose? Specify evaluation and captures, and check whether a fallible
    composition can skip a linear operand.
