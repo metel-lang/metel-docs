@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-02'
+generated_on: '2026-12-03'
 ---
 
 # RFC Registry
@@ -129,7 +129,7 @@ the curated thematic map.
 - **RFC-0260** — Terminal Operations for Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0260-terminal-operations-for-linear-types.md ; date 2026-11-30 ; updated 2026-11-30)
 - **RFC-0261** — Explicit Destructor Suppression (`1-under-review` ; rfcs/1-under-review/rfc-0261-explicit-destructor-suppression.md ; date 2026-11-30 ; updated 2026-11-30)
 - **RFC-0262** — Inferred Closure Capabilities and Named Capture Initializers (`1-under-review` ; rfcs/1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-01)
-- **RFC-0265** — First-Class Callable Defaults (`1-under-review` ; rfcs/1-under-review/rfc-0265-first-class-callable-defaults.md ; date 2026-12-02 ; updated 2026-12-02)
+- **RFC-0265** — First-Class Callable Defaults (`1-under-review` ; rfcs/1-under-review/rfc-0265-first-class-callable-defaults.md ; date 2026-12-02 ; updated 2026-12-03)
 
 ## Accepted (2)
 
