@@ -62,6 +62,9 @@ title: "Metel Language Changelog"
 - A super-aspect entry may name the required aspect's arguments, as in `aspect Mut<..Args, Ret> requires Op<Args, Ret>`
   (metel-core#2136). An implementation of the declaring aspect needs the implementation at those arguments, and a bound
   or a `dyn` object of the declaring aspect proves it.
+- `std::core` declares the callable aspects `CallOnce`, `CallMut` and `Call` (RFC-0161, metel-core#2136). A user type
+  implements them, a bound on one proves those it requires, and their methods are called by name. Function values do
+  not implement them yet, and call syntax on a user type is not yet available.
 
 - Pipelines pass a value forward through written calls (RFC 0204, metel-core#2265).
   `x |> f(a)` supplies `x` as the first positional argument. The pipeline input evaluates
@@ -69,6 +72,10 @@ title: "Metel Language Changelog"
   propagate a parse failure before the next stage runs.
 
 **Bug fixes:**
+
+- A conditional implementation gives a type its aspect only when the aspect arguments its `where` clause names are
+  implemented, through a generic bound and a `dyn` object too (metel-core#2320). Before, such a program type-checked
+  and could fail at run time.
 
 - A parameter bounded by one aspect more than once, as in `X: Op<i64> + Op<String>`, needs every one of those
   implementations at a call (metel-core#2317). Before, only one of the bounds was checked.
