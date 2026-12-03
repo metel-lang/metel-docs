@@ -348,6 +348,64 @@ borrows an earlier argument, a mutating completion, and one shared call budget a
 completion entries. Check the effect bounds for both paths. Add spec-anchored fixtures when the
 design is integrated.
 
+## Preferred direction (2026-12-03)
+
+Not accepted and not reviewed. The language owner asked for this to be recorded as the preferred way to reconcile this
+RFC with the callable aspects. It waits on joined disjoint rows (RFC-0270) and existential packages (RFC-0252).
+
+```metel
+aspect CallDefaults<..Required, ..Slots, Ret> {
+    fun call_completing<..Given, ..Omitted>(&self, required: .{ Required }, given: .{ Given }) -> Ret
+        where Slots = ..{ Given, Omitted };
+}
+// bounds held by one package: Call<.{ Required, Slots }, Ret> and CallDefaults<Required, Slots, Ret>
+```
+
+| Part of the design | How it is expressed |
+|---|---|
+| The completion row, its `Option` wrapping and associated type | gone: supplied slots keep their plain types |
+| The link between the full signature and the defaults | the join of `Required` and `Slots` |
+| Defaults beside the full call on one value | a package holding both bounds |
+| `var` and `once` callables | opening the package, with a variant of the method for each receiver |
+| Dropping the defaults | repacking with fewer bounds |
+| Forgetting some slots | an adapter that moves them into `Required` and passes them on as supplied |
+| Omitting a slot that is not trailing, by name | the same method |
+
+It needs:
+
+- joined disjoint rows, their equations and a way to split a record along them (RFC-0270);
+- existential packages that keep a method generic only over rows, which today's objects leave out of their interface
+  (RFC-0252);
+- run-time knowledge of which slots were supplied. It is what `Option` carried, moved out of the types;
+- compiler-written implementations. A hand-written one would have to ask whether a slot was supplied, which no
+  construct allows. The first version gives implementations to named declarations only.
+
+---
+
+## Review notes (2026-12-03)
+
+Not accepted and not reviewed. A possible way to reconcile this RFC with the three callable aspects, kept for the next
+review. The language owner chose earlier the same day that `CallDefaults` requires `Call`.
+
+```metel
+aspect CallDefaults<..Args, Ret, ..Slots> requires Call<Args, Ret> {
+    fun call_completing(&self, input: Completion<Args, Slots>) -> Ret;
+}
+```
+
+- **Only `Call` has defaults.** The only providers in the first version are named declarations, which are `Call`. The
+  receiver is `&self`, so the consuming and exclusive forms of section 5 are not needed.
+- **One object, not an added bound.** `dyn CallDefaults<..>` has one principal aspect and upcasts to `dyn Call<..>`,
+  which replaces Rules 6 and 7. The object rules of RFC-0232 section 4, upcasting and `+ Copy`, would have to cover it.
+- **No associated type.** `Completion<Args, Slots>` is a compiler-known type that wraps each slot of `Slots` in
+  `Option`. It depends only on the aspect's arguments, so a method that names it can be dispatched through an object.
+- **Forgetting some slots** (Rule 8) converts one object to another without being an upcast. It would be left as a gap.
+
+The cost is that `Completion` is a compiler special case. The alternative is to leave this RFC under review until
+compile-time evaluation can express that type.
+
+---
+
 ## Decision
 
 **Outcome:** Accepted (language owner, 2026-12-03). Callable defaults are the aspect
