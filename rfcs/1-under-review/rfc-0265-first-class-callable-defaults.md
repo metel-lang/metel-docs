@@ -3,138 +3,203 @@ id: rfc-0265
 title: "First-Class Callable Defaults"
 date: '2026-12-02'
 status: under-review
-updated: '2026-12-02'
+updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2274'
 ---
 
-> **Status — under review (2026-12-02).** Scheduled for design review in the v0.17.0 Function types stage. Review the omission guarantee, erased completion entry and callable contracts.
+> **Status — under review (2026-12-03).** Scheduled for design review in the v0.17.0 Function types stage. Review the `CallDefaults` aspect, the completion row and the conversion rules.
 
 ## Summary
 
-Let a callable type explicitly guarantee that some argument slots support
-omission. The callable value supplies the computations that fill those slots.
-A final bare `..` requests those defaults, using the binding and evaluation
-rules of RFC-0248. Two callable values of the same type may compute different
-defaults.
+A callable can guarantee that some of its argument slots support omission. The guarantee is an
+aspect, `CallDefaults<Slots>`, that sits beside `Callable<Args, Ret>` (RFC-0232) on the same value
+or the same erased type. `Slots` is a row: it names the defaultable slots and their types, and
+nothing else. The callable value supplies the computations that fill those slots.
 
-Keep the full `Callable` entry point from RFC-0232. A value that exposes
-first-class defaults also exposes a completion entry point with a fixed
-argument row. The row represents an omission with `Option::None`.
+```metel
+dyn Callable<.{ .0: String, .1: i64, .2: boolean }, Conn>
+  + CallDefaults<.{ .1: i64, .2: boolean }>
+```
+
+A final bare `..` in a call requests the defaults, using the binding and evaluation rules of
+RFC-0248. Two callable values of one type may compute different defaults.
+
+`CallDefaults` adds a second entry point, the completion entry, whose input row is fixed by
+`Args` and `Slots`: each slot is wrapped in `Option`, and an omission is `Option::None`. The full
+`Callable` entry point is unchanged.
 
 ## Motivation
 
-RFC-0248 ties defaults to declarations. A caller can use `connect("db", ..)`
-when it resolves `connect` directly. A function value can be stored, passed to
-generic code, or selected at runtime. In those cases ordinary `Callable`
-evidence establishes the full signature. To accept an omitted argument safely,
-the checker also needs evidence that the callable can supply it.
+RFC-0248 ties defaults to declarations. A caller can use `connect("db", ..)` when it resolves
+`connect` directly. A function value can be stored, passed to generic code, or selected at
+runtime. In those cases `Callable` evidence establishes the full signature, and the checker needs
+further evidence before it accepts an omitted argument: proof that the callable can supply it.
+Today there is no place to state that proof.
 
-An adapter with a smaller signature works when an API always wants the same
-omissions. For example, `fun dial_db(host: String) -> Conn { connect(host, ..) }`
-can be stored as `fun(String): Conn`. A callable with first-class defaults lets
-the same value serve callers that supply different subsets of the arguments.
+An adapter with a smaller signature works when an API always wants the same omissions. For
+example, `fun dial_db(host: String) -> Conn { connect(host, ..) }` can be stored as
+`fun(String): Conn`. A callable with first-class defaults lets one value serve callers that
+supply different subsets of the arguments.
 
-## 1. Callable contract
+## 1. The `CallDefaults` aspect
 
-The full argument row determines the parameter types and positions. The
-additional contract identifies the defaultable slots in that row. Each slot
-in the contract must exist in the full row and retain its declared type.
-Every callable satisfying that contract must be able to supply a value when
-one of those slots is omitted at a legal call site. The contract does not
-publish the actual default values or their computations.
+```metel
+aspect CallDefaults<record Args, Ret, record Slots>: Callable<Args, Ret> {
+    type Completion;                                    // synthesized, see section 3
+    fun call_completing(self, input: Self::Completion) -> Ret;
+}
+```
 
-A conversion to a type that requires first-class defaults must provide evidence
-for that contract. A named declaration with the corresponding defaults can
-provide the evidence at conversion. A generic caller must require the omission
-guarantee in its bound before omitting an argument. An erased callable type
-that retains the guarantee may dispatch to different providers at runtime.
-The ordinary written type `fun(P…): R` exposes the full signature alone.
+Written on an erased callable, the first two arguments come from the `Callable` bound it refines,
+so `dyn Callable<Args, Ret> + CallDefaults<Slots>` names the aspect in full. A bound reads the same
+way: `F: Callable<Args, Ret> + CallDefaults<Slots>`.
 
-The initial proposal uses positional function-value calls. Bind supplied
-positionals in order. A call without `..` uses ordinary full-arity binding.
-With a final `..`, every unbound slot must be in the advertised defaultable
-set. Diagnose a missing required argument at the call site. This permits omitting a trailing suffix of the
-positional arguments. A caller that wants to omit a middle argument while
-supplying a later one would need a callable contract that exposes keyword
-names, which requires separate binding rules.
+**Rule 1 (the slots).** `Slots` is a row whose labels are labels of `Args`, each at the same type
+it has in `Args`. This is the row-subset bound `Args: .{ ..Slots }`, checked at every point that
+names or implements the aspect. `Slots` states nothing about the default values or how they are
+computed.
 
-## 2. Completion uses a fixed argument row
+**Rule 2 (what an impl promises).** `CallDefaults<Slots>` says that for every legal call that omits
+only slots of `Slots`, the callable can compute a value for each omitted slot and then run its
+body. A type with no `CallDefaults` bound promises nothing about omission, so the ordinary written
+type `fun(P…): R` has no defaults and means what RFC-0232 says.
 
-For a particular callable contract, give the completion entry point one
-fixed input row. Keep each required slot at its ordinary type `T`. Wrap
-each advertised defaultable slot in `Option<T>`. Supply `Some(value)` for
-an explicit argument and `None` for an omitted one.
+**Rule 3 (the receiver and the markers).** `call_completing` follows the receiver and marker rules
+of `Callable::call` for the same value. A value that is `CallMany` for `call` is `CallMany` for
+`call_completing`. The two entries share one environment and one call budget (section 5).
 
-For example, the following callable has two defaultable slots.
+**Rule 4 (who implements it).**
+
+- A named function, method or associated function with RFC-0248 defaults implements
+  `CallDefaults<Slots>` for every `Slots` that is a legal selection from its defaulted
+  parameters (Rule 5). The compiler writes the impl, and the completion entry evaluates the
+  declaration's default expressions.
+- A closure literal gets no impl in this RFC. RFC-0248 gives a closure parameter no defaults, and
+  the spelling for them belongs to a later design (section 8).
+- A user type that implements `Callable` can implement `CallDefaults<Slots>` by supplying one
+  default computation per slot. The spelling of those computations is open (question 2).
+
+**Rule 5 (a legal slot selection).** The first version advertises a trailing suffix of the
+positional labels: omission is positional, so omitting slot `.1` while supplying `.2` has no
+meaning without keyword names (section 2). `Slots` must therefore be a trailing suffix of `Args`'s
+positional labels. A declaration whose defaulted parameters are not a suffix implements the aspect
+only for the longest defaulted suffix.
+
+## 2. Binding a call
+
+The full argument row determines the parameter types and positions. `Slots` identifies which of them
+can be omitted.
+
+The first version uses positional function-value calls. Bind supplied positionals in order. A call
+without `..` uses ordinary full-arity binding and the full `Callable` entry. A call with a final `..`
+needs `CallDefaults<Slots>` evidence for the callee, and every unbound slot must be in `Slots`. A
+missing required argument is diagnosed at the call site. This permits omitting a trailing suffix of
+the positional arguments.
+
+A caller that wants to omit a middle argument and supply a later one needs a callable contract
+that exposes keyword names. That requires separate binding rules and is out of scope (question 4).
+
+A generic caller must require `CallDefaults<Slots>` in its bound before it omits an argument. A
+`Callable` bound alone gives no evidence for the missing slots, and `f(x, ..)` through it is an
+error that names the bound to add.
+
+## 3. The completion row
+
+For a particular `Args` and `Slots`, `CallDefaults` has one completion input row, written
+`Completion<Args, Slots>`. Keep each slot that is not in `Slots` at its ordinary type `T`. Wrap each
+slot in `Slots` in `Option<T>`. Supply `Some(value)` for an explicit argument and `None` for an
+omitted one.
+
+`Completion<Args, Slots>` is compiler-known. A row-level "wrap these labels in `Option`" has no
+ordinary spelling, so the associated type is synthesized for each impl rather than written by the
+implementer.
 
 | Contract | Input row |
 |---|---|
 | Full call | `.{ .0: String, .1: i64, .2: boolean }` |
-| Completion | `.{ .0: String, .1: Option<i64>, .2: Option<boolean> }` |
+| Completion, `Slots = .{ .1: i64, .2: boolean }` | `.{ .0: String, .1: Option<i64>, .2: Option<boolean> }` |
 
-When every argument is supplied, use the existing full call. When a legal
-call omits an argument, use completion. Each conversion to an erased type
-retains one completion signature for the whole contract. The call site
-needs neither a separate `Callable` implementation per arity nor a generic
-method specialized to the omitted slots. `Option` describes the semantics
-of the input representation. The implementation may lower it to equivalent
-presence bits and values or optimize the distinction away.
+When every argument is supplied, use the full entry. When a legal call omits an argument, use
+completion. Each erased type retains one completion signature for the whole contract, so the call
+site needs neither a `CallDefaults` impl per arity nor a method specialized to the omitted slots.
+`Option` describes the semantics of the input representation. Lowering may use equivalent presence
+bits and values, or remove the distinction where the callee is known.
 
-An ordinary parameter of type `Option<T>` follows the same rule. In a
-defaultable slot of that type, the completion input is `Option<Option<T>>`.
-An explicit `Option::None` is wrapped in `Some`, so it is passed through as
-data. An outer `None` requests the declaration's default.
+An ordinary parameter of type `Option<T>` follows the same rule. In a slot of that type the
+completion input is `Option<Option<T>>`. An explicit `Option::None` is wrapped in `Some`, so it is
+passed through as data. An outer `None` requests the declaration's default.
 
-## 3. Evaluation, lifetimes and receiver use
+## 4. Conversions and bounds
 
-Evaluate the callee once and evaluate the explicit arguments in written
-order. The completion entry evaluates selected defaults in declaration order
-and enters the body once with the completed arguments. A default can use the
-callable's captured state and the earlier argument slots. Instantiating or
-converting a callable evaluates no defaults. Ordinary call inference
-establishes generic arguments independently of default expressions.
+**Rule 6 (providing evidence).** A conversion to a type that requires `CallDefaults<Slots>` must
+have evidence for it. A named declaration with the corresponding defaults provides it at the
+conversion, as in section 7.1. The evidence travels with the erased value the way `Copy`
+evidence does (RFC-0232 resolution 1).
 
-A generated completion implementation uses the declaration's lexical scope
-and checks the default expressions under its bounds. Apply RFC-0248's loan
-rule to prepared arguments. A temporary loan into an earlier by-value
-argument ends before body entry. Reborrowing the caller's referent follows
-the ordinary lifetime and aliasing rules. A callable's captured loans remain
-subject to the environment's ordinary ownership rules.
+**Rule 7 (dropping the aspect).** Widening to a type without the aspect drops it. The result is an
+ordinary `Callable` with the full signature, and its `call` entry is the one the original value
+already had.
 
-The full call and completion each have a receiver-use contract. A full call
-can require only shared access even when completing omitted arguments needs
-exclusive access. A completion call checks the selected contract for the
-whole operation, including the body. Both entries share the same environment
-and call budget. For a `once` callable, using either entry consumes the one
-permitted call. Erasure preserves the ownership obligations of the hidden
-value, including any linear obligations.
+**Rule 8 (forgetting some slots).** A conversion from `CallDefaults<S>` to `CallDefaults<S'>` is
+allowed when `S'` is a legal selection (Rule 5) and its labels all appear in `S`. The destination's
+completion row differs from the source's: a forgotten slot is now a required argument of type `T`
+rather than `Option<T>`. The conversion provides an adapter that wraps each forgotten slot in `Some`.
+The conversion is defined by this adapter. Its cost is a lowering concern, and an implementation may
+avoid it, for example by dispatching on presence bits.
 
-## 4. Effects
+**Rule 9 (erased dispatch).** An erased callable that retains `CallDefaults<Slots>` may dispatch
+to a different provider on each call. The call site depends only on `Args`, `Slots` and `Ret`.
 
-A fully supplied call has the effect bound of the full entry. Reading a
-config file to supply an omitted port affects only calls that evaluate that
-default. The initial erased completion contract may advertise a single
-conservative bound for the body and all possible defaults. A call that omits
-only an effect-free slot may therefore receive a wider static bound through
-that erased interface. This makes precise per-slot effect evidence a design
-choice for RFC-0245 interoperability. Runtime evaluation always runs only the
-selected defaults.
+## 5. Evaluation, lifetimes and receiver use
 
-## 5. Worked examples
+Evaluate the callee once and evaluate the explicit arguments in written order. The completion entry
+evaluates the selected defaults in declaration order and enters the body once with the completed
+arguments. A default can use the callable's captured state and the earlier argument slots.
+Instantiating or converting a callable evaluates no defaults. Ordinary call inference establishes
+generic arguments independently of default expressions.
 
-These examples use declaration defaults from RFC-0248 with the `:=` separator
-specified by RFC-0136. `Dial` stands for the contract in section 2. The spelling
-of that type and of the conversions that expose its completion capability
-remains open.
+A generated completion implementation uses the declaration's lexical scope and checks the default
+expressions under its bounds. Apply RFC-0248's loan rule to prepared arguments. A temporary loan
+into an earlier by-value argument ends before body entry. Reborrowing the caller's referent follows
+the ordinary lifetime and aliasing rules. A callable's captured loans remain subject to the
+environment's ordinary ownership rules.
 
-### 5.1 A callable selected at runtime
+The full call and completion each have a receiver-use contract. A full call can require only shared
+access even when completing omitted arguments needs exclusive access. A completion call checks the
+selected contract for the whole operation, including the body. Both entries share the same
+environment and call budget. For a `once` callable, using either entry consumes the one permitted
+call. Erasure preserves the ownership obligations of the hidden value, including any linear
+obligations.
+
+## 6. Effects
+
+A fully supplied call has the effect bound of the full entry. Reading a config file to supply an
+omitted port affects only calls that evaluate that default. The initial `CallDefaults` contract
+advertises a single conservative bound for the body and all possible defaults. A call that omits
+only an effect-free slot may therefore receive a wider static bound through that erased interface.
+Per-slot effect evidence is a design choice for RFC-0245 interoperability and is out of scope for
+the first version (question 3). Runtime evaluation always runs only the selected defaults.
+
+## 7. Worked examples
+
+These examples use declaration defaults from RFC-0248. `Dial` is an alias for the contract in
+section 1. The spelling of a written function type that carries the aspect remains open
+(question 1).
 
 ```metel
-fun local(host: String, port: i64 := 15432, tls: boolean := false) -> Conn {
+type Dial = dyn Callable<.{ .0: String, .1: i64, .2: boolean }, Conn>
+          + CallDefaults<.{ .1: i64, .2: boolean }>
+          + CallMany + CallShared;
+```
+
+### 7.1 A callable selected at runtime
+
+```metel
+fun local(host: String, port: i64 = 15432, tls: boolean = false) -> Conn {
     connect(host, port, tls)
 }
 
-fun prod(host: String, port: i64 := 5432, tls: boolean := true) -> Conn {
+fun prod(host: String, port: i64 = 5432, tls: boolean = true) -> Conn {
     connect(host, port, tls)
 }
 
@@ -147,16 +212,24 @@ dial("db", 6100, ..);       // 6100 plus the selected TLS default
 dial("db", 6100, false);    // full entry point
 ```
 
-A generic caller can make the first call when its bound requires the same
-omission guarantee. By itself, a full-signature `Callable` bound supplies
-no evidence for the missing port and TLS flag. A projection to
-`fun(String, i64, boolean): Conn` exposes only the full entry point.
-
-### 5.2 Defaults can use earlier arguments
+A generic caller can make the first call when its bound requires the same aspect:
 
 ```metel
-fun routed(host: String, port: i64 := read_config_port(&host),
-           tls: boolean := port == 443) -> Conn {
+fun open<F: Callable<.{ .0: String, .1: i64, .2: boolean }, Conn>
+          + CallDefaults<.{ .1: i64, .2: boolean }>>(dial: F) -> Conn {
+    dial("db", ..)
+}
+```
+
+With the `Callable` bound alone, `dial("db", ..)` is an error: the bound supplies no evidence for
+the missing port and TLS flag. A projection to `fun(String, i64, boolean): Conn` drops the aspect
+(Rule 7) and exposes only the full entry point.
+
+### 7.2 Defaults can use earlier arguments
+
+```metel
+fun routed(host: String, port: i64 = read_config_port(&host),
+           tls: boolean = port == 443) -> Conn {
     connect(host, port, tls)
 }
 
@@ -166,81 +239,93 @@ dial("db", 443, ..);       // compute TLS from 443, skip the config read
 dial("db", 443, true);     // evaluate neither default
 ```
 
-`RoutedDial` uses the same argument rows as `Dial` and advertises a
-completion effect bound that permits `read_config_port`. The port default
-may inspect `host` temporarily, and the body still receives `host` by value. If only the full entry is called, the config lookup is
-outside its effect bound.
+`RoutedDial` uses the same rows as `Dial` and advertises a completion effect bound that permits
+`read_config_port`. The port default may inspect `host` temporarily, and the body still receives
+`host` by value. If only the full entry is called, the config lookup is outside its effect bound.
 
-### 5.3 Row expansion supplies arguments before completion
+### 7.3 Forgetting a slot
 
-Under the general contextual call assembly proposed with RFC-0255 and
-RFC-0256, take `args` to be `("db", 6100)`. `dial(..args, ..)` binds those
-values to the host and port slots, then asks the callable to supply TLS.
-If the expanded row supplies more positionals than the signature accepts,
-ordinary arity checking rejects the call before completion. An empty section
-supplies zero arguments and the trailing bare marker requests defaults.
-For `Dial`, a call with an empty section still lacks the required `host`.
+```metel
+let strict: dyn Callable<.{ .0: String, .1: i64, .2: boolean }, Conn>
+          + CallDefaults<.{ .2: boolean }> := dial_value;
 
-## 6. Interactions and scope
+strict("db", 6100, ..);    // TLS default still available
+strict("db", ..);          // error: `port` is not defaultable in this type
+```
 
-- **RFC-0248** owns declaration defaults, the final bare marker and the
-  rules for evaluation, inference and loans. This RFC preserves its rules
-  for ordinary declarations. The treatment of a redundant `..` on a plain
-  function-value call belongs to RFC-0248.
-- **RFC-0161 and RFC-0232** own full `Callable` evidence, receiver dispatch
-  and erased function types. This RFC needs evidence for the companion
-  completion contract. The fixed input shape is chosen for erased dispatch.
-- **RFC-0208** supplies argument-row machinery. RFC-0255 and RFC-0256 own
-  contextual extraction and general argument expansion.
-- **RFC-0245** owns effect bounds, including the bounds carried by erased
-  callable operations.
-- **RFC-0252 and RFC-0264** can expose the omission guarantee on a named
-  opaque closure while hiding its captures. The spelling of defaults on
-  closure call parameters belongs to a later design. Named declaration
-  adapters provide a starting point for the completion contract.
-- Constructors use the binding interface owned by RFC-0100 and RFC-0114.
-  The initial proposal deals with fixed call signatures, with variadic
-  callable conversion and whole-rest defaults to be reviewed separately.
+The conversion from `CallDefaults<.{ .1: i64, .2: boolean }>` forgets slot `.1` (Rule 8). Its
+completion row becomes `.{ .0: String, .1: i64, .2: Option<boolean> }`, and the conversion wraps
+the port in `Some`.
+
+### 7.4 Row expansion supplies arguments before completion
+
+Under the general contextual call assembly proposed with RFC-0255 and RFC-0256, take `args` to be
+`("db", 6100)`. `dial(..args, ..)` binds those values to the host and port slots, then asks the
+callable to supply TLS. If the expanded row supplies more positionals than the signature accepts,
+ordinary arity checking rejects the call before completion. An empty section supplies zero
+arguments and the trailing bare marker requests defaults. For `Dial`, a call with an empty section
+still lacks the required `host`.
+
+## 8. Interactions and scope
+
+- **RFC-0248** owns declaration defaults, the final bare marker and the rules for evaluation,
+  inference and loans. This RFC preserves its rules for ordinary declarations. The treatment of a
+  redundant `..` on a plain function-value call belongs to RFC-0248.
+- **RFC-0161 and RFC-0232** own full `Callable` evidence, receiver dispatch, markers and erased
+  function types. `CallDefaults` is an aspect in that scheme: it refines `Callable`, erases as an
+  extra bound on the `dyn`, and widens by being dropped. RFC-0232's `Callable` keeps two type
+  arguments.
+- **RFC-0208** supplies argument-row machinery, and the row-subset bound in Rule 1 uses the row
+  bounds of RFC-0243. RFC-0255 and RFC-0256 own contextual extraction and general argument
+  expansion.
+- **RFC-0245** owns effect bounds, including the bounds carried by erased callable operations.
+- **RFC-0252 and RFC-0264** can expose the aspect on a named opaque closure while hiding its
+  captures. The spelling of defaults on closure call parameters belongs to a later design. Named
+  declarations provide the first impls.
+- Constructors use the binding interface owned by RFC-0100 and RFC-0114. The initial proposal deals
+  with fixed call signatures, with variadic callable conversion and whole-rest defaults to be
+  reviewed separately.
 
 ## Alternatives
 
-- **Store defaults in values with only a full signature.** A call that
-  omits an argument would need runtime checking or additional evidence to
-  guarantee that the value can fill the gap.
-- **Put exact default values in the type.** Constants can be represented
-  this way. Computations that read earlier arguments or capture runtime
-  state need another mechanism, and values with different defaults need a
-  common type for runtime selection.
-- **Give each permitted argument shape a callable entry.** This makes each
-  shape explicit, with a potential multiplication of erased entries when
-  arbitrary subsets are permitted. A fixed completion row gives all
-  omission patterns a single input shape.
+- **Store defaults in values with only a full signature.** A call that omits an argument would need
+  runtime checking or additional evidence to guarantee that the value can fill the gap.
+- **A third argument on `Callable`, `Callable<Args, Ret, Slots>`.** The defaults would live in the
+  central type. Every existing `Callable` bound would change, a default-free callable would write
+  `Slots = .{}` everywhere, and RFC-0232 chose two arguments deliberately.
+- **A marker with no row, such as `CallDefaultable`.** The slot set would be implied by the
+  declaration. A generic caller could not be checked against its bound, which is the reason for the
+  RFC.
+- **Put exact default values in the type.** Constants can be represented this way. Computations that
+  read earlier arguments or capture runtime state need another mechanism, and values with different
+  defaults need a common type for runtime selection.
+- **Give each permitted argument shape a callable entry.** This makes each shape explicit, with a
+  potential multiplication of erased entries when arbitrary subsets are permitted. A fixed
+  completion row gives all omission patterns a single input shape.
 
 ## Open questions
 
-1. How do public types and generic bounds name the defaultable slots and
-   their completion operation? What explicit conversion should expose
-   defaults from a declaration or from a custom callable value?
-2. Should an erased conversion be able to forget some defaultable slots
-   while retaining the rest? Forgetting a subset changes the fixed input
-   row and may require an adapter. Projection to the full signature can
-   use the existing full entry point.
-3. Is a single conservative effect and receiver contract for completion
-   sufficient for the first implementation? Identify cases that need
-   per-slot precision through erasure, especially a pure default paired
-   with an effectful or consuming one.
-4. How should the contract compose with keyword-capable callable types,
-   variadic values and whole-rest defaults?
+1. What is the written form of a function type that carries `CallDefaults`? An inline spelling in the
+   `fun(...)` form would avoid naming the aspect, but RFC-0240 owns that surface. The conversion
+   that exposes defaults from a declaration is the implicit coercion of Rule 6, unless review
+   requires an explicit one.
+2. What does a user-written `CallDefaults` impl look like? One default computation per slot is the
+   intent. How the computations name earlier arguments and the captured state is open.
+3. Is a single conservative effect and receiver contract for completion sufficient for the first
+   implementation? Identify cases that need per-slot precision through erasure, especially a pure
+   default paired with an effectful or consuming one.
+4. How should the aspect compose with keyword-capable callable types, variadic values and
+   whole-rest defaults? Rule 5's suffix restriction is the part to lift first.
 
 ## Validation and integration
 
-Check runtime selection across two providers, a generic caller with and
-without the omission guarantee, and erasure to the full signature. Check
-that completion fills only omitted slots, runs them in declaration order,
-and passes an explicit `Option::None` through as data. Exercise a default
-that borrows an earlier argument, a mutating completion, and one shared call
-budget across full and completion entries. Check the effect bounds for
-both paths. Add spec-anchored fixtures when the design is integrated.
+Check runtime selection across two providers, a generic caller with and without the `CallDefaults`
+bound, and erasure to the full signature. Check that completion fills only omitted slots, runs them
+in declaration order, and passes an explicit `Option::None` through as data. Check the row-subset
+rule for `Slots`, the suffix restriction, and forgetting a slot (Rule 8). Exercise a default that
+borrows an earlier argument, a mutating completion, and one shared call budget across full and
+completion entries. Check the effect bounds for both paths. Add spec-anchored fixtures when the
+design is integrated.
 
 ## Decision
 
