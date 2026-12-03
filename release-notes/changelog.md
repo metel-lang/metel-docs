@@ -70,6 +70,9 @@ title: "Metel Language Changelog"
 
 **Bug fixes:**
 
+- A parameter bounded by one aspect more than once, as in `X: Op<i64> + Op<String>`, needs every one of those
+  implementations at a call (metel-core#2317). Before, only one of the bounds was checked.
+
 - The aspect arguments of a bound are enforced on method bounds, on `extend` block `where` clauses and through
   conditional implementations, including the arguments their own conditions name (metel-core#2309). Before, these
   programs type-checked and could fail at run time.
