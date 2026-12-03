@@ -13,9 +13,9 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**267 RFCs total.** 43 draft, 67 under review, 2 accepted, 10 integrated (122 live), 103 implemented, 20 superseded, 22 refused (145 settled).
+**268 RFCs total.** 44 draft, 67 under review, 2 accepted, 10 integrated (123 live), 103 implemented, 20 superseded, 22 refused (145 settled).
 
-## Draft (43)
+## Draft (44)
 
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; date 2026-05-21)
 - **RFC-0005** — Warn on unreachable match arms (`0-draft` ; rfcs/0-draft/rfc-0005-warn-unreachable-patterns.md ; date 2026-05-21)
@@ -60,6 +60,7 @@ the curated thematic map.
 - **RFC-0267** — Aspect-Supplied Super-Aspect Implementations (`0-draft` ; rfcs/0-draft/rfc-0267-aspect-supplied-super-aspect-implementations.md ; date 2026-12-03)
 - **RFC-0268** — Consuming Methods on Owned Aspect Objects (`0-draft` ; rfcs/0-draft/rfc-0268-consuming-methods-on-owned-aspect-objects.md ; date 2026-12-03)
 - **RFC-0269** — Self-Determined Aspect Parameters (`0-draft` ; rfcs/0-draft/rfc-0269-self-determined-aspect-parameters.md ; date 2026-12-03)
+- **RFC-0270** — Joining Disjoint Rows (`0-draft` ; rfcs/0-draft/rfc-0270-joining-disjoint-rows.md ; date 2026-12-03)
 
 ## Under Review (67)
 

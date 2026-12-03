@@ -208,6 +208,11 @@ simultaneous borrowing until the required loan and origin rules are available an
     includes `extend` targets over a package, and an exclusive borrow of a concrete value as a package
     (GAP-FUNCTIONS-013).
 
+12. Can a package keep a method that is generic only over row parameters, with one run-time entry for all
+    instantiations, although today's objects leave generic methods out (`dyn-aspect.legality-3`)? What does a package
+    holding several bounds of one value offer each of them? RFC-0265's preferred direction depends on both, with
+    RFC-0270.
+
 ## Decision
 
 **Outcome:** *(pending)*

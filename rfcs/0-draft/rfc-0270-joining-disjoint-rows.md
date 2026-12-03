@@ -1,0 +1,130 @@
+---
+id: rfc-0270
+title: "Joining Disjoint Rows"
+date: '2026-12-03'
+status: draft
+---
+
+> **Status — draft (2026-12-03).** Opened while discussing how RFC-0265 could carry default arguments without a computed
+> record type. Not reviewed.
+
+## Summary
+
+Allow two row parameters to be joined into one row when they are provably disjoint, and one row to be named as the join
+of two by an equation. Syntax in this RFC is provisional.
+
+---
+
+## Motivation
+
+A row can be extended today by labels that are written out, and an equation can name the labels removed from a row and
+the remainder (RFC-0121, RFC-0208 rule 8):
+
+```metel
+fun strip<..R, ..Rest>(d: .{ R }) -> .{ Rest } where R = ..{ .token: String, Rest } { .. }
+```
+
+Two row parameters cannot be combined. A signature therefore cannot say that one argument row is made of two others.
+RFC-0265 needs that for a callable with defaults, whose full argument row is its required slots and its defaultable
+slots, and whose defaultable slots divide at each call into those supplied and those omitted. A generic merge of two
+records, and an adapter that moves some fields from one parameter to another, need it too.
+
+---
+
+## Proposal
+
+### 1. Disjointness
+
+Two rows are disjoint when no label can occur in both. For row parameters this must be proved: from a bound, from an
+equation that joins them, or from the concrete rows at an instantiation. The absence bounds of
+`spec.types.generics.row-bounds` name labels; a bound between two row parameters, written here `A: !B`, is new.
+
+### 2. Joining
+
+`.{ A, B }` is the record type with the fields of `A` and of `B`, and `..{ A, B }` is the row. Written labels may be
+added: `..{ .id: i64, A, B }`. Every pair of parts must be disjoint, or the join is rejected with the diagnostic a
+possibly present label produces today (`T0012`). Joining is commutative and associative.
+
+A join renumbers nothing. Two rows that both hold `.0` are not disjoint (RFC-0125 owns positional renumbering).
+
+A record value of a joined type is built from the two parts:
+
+```metel
+fun merge<..A, ..B>(a: .{ A }, b: .{ B }) -> .{ A, B } where A: !B { .{ ..a, ..b } }
+```
+
+This needs a record literal with two spreads, which is accepted only for rows proved disjoint. Today a literal accepts
+one.
+
+### 3. Equations
+
+`where R = ..{ A, B }` states that `R` is the join of `A` and `B`, and so that they are disjoint.
+
+An equation is solved only when at most one of its row variables is unknown. Known `A` and `B` give `R`. Known `R` and
+`A` give `B`, and fail if `A` is not contained in `R`. With two unknowns nothing is chosen; if other constraints do not
+settle one of them, the result is `T0002`.
+
+Inside a generic body, rows are compared by their parts: two joins are equal when they hold the same row variables and
+the same written fields. No other decomposition is searched for.
+
+### 4. Splitting a value
+
+Given `v: .{ A, B }`, a program needs to obtain the two parts as `.{ A }` and `.{ B }`. A rest pattern removes written
+labels only, so splitting along row parameters needs a form of its own. See open question 2.
+
+Each field goes to exactly one part, so ownership is divided without copying. A joined record is `Copy` when both parts
+are, and carries every obligation of either part.
+
+### 5. At run time
+
+Rows are erased from types (RFC-0208). Building or splitting a join over abstract rows needs to know which labels belong
+to which part. An implementation may carry that as evidence passed with the call. A function or method that is generic
+only over rows can then have a single run-time entry for all instantiations, which an existential package would need in
+order to keep such a method (RFC-0252).
+
+---
+
+## Interactions
+
+- **RFC-0121** (implemented), **RFC-0180** (implemented), **RFC-0208** and **RFC-0243** (integrated). Their rows,
+  literal rows, binders and bounds are unchanged. This extends what one row may be built from.
+- **RFC-0125** (under review). Concatenation that renumbers positions stays there.
+- **RFC-0255** and **RFC-0256** (under review). Row sections and argument expansion stay exact; a general join is not
+  assumed by them.
+- **RFC-0252** (draft). Existential packages that keep row-generic methods.
+- **RFC-0265** (under review). The first intended use.
+
+---
+
+## Non-goals
+
+- Computing a row from another, such as wrapping every field type. That belongs to compile-time evaluation (RFC-0174).
+- Overlapping or overriding merges, where one row's field replaces another's.
+- Renumbering positional labels.
+- Implementations whose target is a join of two row parameters, which would not determine its parts.
+
+---
+
+## Alternatives considered
+
+- **Compile-time evaluation over rows.** It could express joins and computed rows, and does not exist yet.
+- **A compiler-known type for each use**, such as RFC-0265's earlier completion row. A special case per feature.
+- **One entry for each call shape.** Enough for trailing defaults without any row feature, but it needs several
+  signatures on one value and a rule that chooses among them.
+
+---
+
+## Open questions
+
+1. **Spelling** of the join and of disjointness between row parameters.
+2. **Splitting a value** along row parameters: a pattern, a method or a library operation.
+3. **Equation solving.** Is the one-unknown rule enough for the intended uses, and does it keep inference independent
+   of order?
+4. **Evidence at run time** in a compiled profile: its form, and its cost where the rows are known.
+5. **Visibility.** How a join interacts with private fields and anchored tails (RFC-0243).
+
+---
+
+## Decision
+
+**Outcome:** *(pending)*
