@@ -159,7 +159,7 @@ An entry gives an aspect as many arguments as it declares, with a record or a ro
 binder for a type parameter; an exclusion takes none (`T0044`). A type parameter whose bounds prove one aspect at two
 argument lists cannot call its methods (`T0013`). An aspect whose entry mentions `Self` is not object-safe (`T0025`).
 
-<!-- rfc.py:last_reviewed f456a3a7 -->
+<!-- rfc.py:last_reviewed 93278882 -->
 
 </details>
 
