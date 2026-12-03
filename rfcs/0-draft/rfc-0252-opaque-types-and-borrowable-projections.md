@@ -204,7 +204,9 @@ simultaneous borrowing until the required loan and origin rules are available an
     view declarations in RFC-0109 be replaced by extended aliases?
 
 11. Callable objects have rules of their own for a consuming call, upcasting to a super-aspect and `Copy` (RFC-0232
-    section 4). Can existential packages give these to every aspect and replace those rules (GAP-DECLARATIONS-008)?
+    section 4). Can existential packages give these to every aspect and replace those rules (GAP-DECLARATIONS-008)? That
+    includes `extend` targets over a package, and an exclusive borrow of a concrete value as a package
+    (GAP-FUNCTIONS-013).
 
 ## Decision
 

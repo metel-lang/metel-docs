@@ -116,6 +116,13 @@ Its result has the same public type and capabilities as in section 2.
    additional impls are written. Apply RFC-0252's visibility and coherence
    rules to the opaque forms.
 
+## Question held for this RFC
+
+A closure literal has its written function type (RFC-0232 rule 4). A type distinct for each literal needs a rule for
+the common type of reassignments and branches that keeps `Copy` when every incoming value has it (GAP-FUNCTIONS-012).
+
+---
+
 ## Decision
 
 **Outcome:** *(pending)*

@@ -11,7 +11,7 @@ review: null
 ---
 ## Gap
 
-The callable aspects have object rules of their own for a consuming call, upcasting to a super-aspect and Copy. Other aspects have none of them, and the language has no general existential that would give them.
+The callable aspects have object rules of their own for a consuming call, upcasting to a super-aspect and Copy. Other aspects have none of them, no aspect object is an extend target, callable ones included, and the language has no general existential that would give any of these.
 
 ## Impact
 

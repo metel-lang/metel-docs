@@ -17,6 +17,7 @@
     "spec.functions.aspect-qualified-calls.legality-3",
     "spec.functions.aspect-qualified-calls.legality-4",
     "spec.functions.callable-types.legality-1",
+    "spec.functions.callable-types.legality-10",
     "spec.functions.callable-types.legality-2",
     "spec.functions.callable-types.legality-3",
     "spec.functions.callable-types.legality-4",

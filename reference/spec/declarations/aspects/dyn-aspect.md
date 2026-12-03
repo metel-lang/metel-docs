@@ -232,7 +232,9 @@ in an erasure position, each such value is checked independently.
 Erasing a borrow preserves its referent and can keep or weaken its permission.
 A shared borrow cannot become exclusive. An exclusive erased borrow permits
 mutation through the aspect's methods. Replacing the whole erased referent by
-assignment through the borrow is rejected.
+assignment through the borrow is rejected. [Callable objects follow their own rule](../../functions/callable-types.md#spec.functions.callable-types.legality-10).
+
+> **Pending** metel-core#2136 callable objects do not follow their own rule for exclusive borrows yet.
 
 A *heterogeneous* array literal — different concrete element types coerced
 to `dyn Aspect` within one `[...]` expression — is accepted at a `let`/`var`

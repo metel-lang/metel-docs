@@ -91,16 +91,26 @@ extend<..A, R, F> Logged<F>: Call<A, R>     where F: Call<A, R>     { .. }
 
 Nothing checks that the implementations of one type behave alike. See Gaps.
 
-### 3. Closures and named functions
+### 3. Written function types
 
-A closure literal's qualifiers name the strongest aspect it implements, which the body is checked against (RFC-0134,
-RFC-0153): `once` gives `CallOnce`, otherwise `var` gives `CallMut`, otherwise `Call`. The compiler writes that
-implementation and the ones it requires, which forward to the same body. A named function used as a value, including
-an instantiation of a generic one, implements all three and is `Copy`.
+The values of the written function types, which closure literals and named functions are, implement the aspects their
+qualifiers name. The compiler writes the implementations:
 
-A closure's environment is not a nameable type, and its capture order and field names are not observable. Its `Copy`
-follows its captures as today. `Copy` is independent of the three aspects: calling a `Copy` value that is only
-`CallOnce` consumes the value passed, and the caller may pass a copy.
+| Type | Implements |
+|---|---|
+| `fun(P…): R` | `Call`, `CallMut`, `CallOnce` |
+| `var fun(P…): R` | `CallMut`, `CallOnce` |
+| `once fun(P…): R`, `once var fun(P…): R` | `CallOnce` |
+
+each at `<.{ .0: P₀, … }, R>`. So a parameter of a written type is called as before, and its value satisfies a matching
+bound. A closure literal's qualifiers give its type, and its body and captures are checked against them (RFC-0134,
+RFC-0153). A named function used as a value, including an instantiation of a generic one, has the written type of its
+signature.
+
+`Copy` follows today's rules (`copy`, RFC-0219) and is independent of the three aspects: calling a `Copy` value that is
+only `CallOnce` consumes the value passed, and the caller may pass a copy.
+
+A closure has no type of its own beyond its written type. See Gaps.
 
 ### 4. Calling
 
@@ -130,8 +140,8 @@ closure keeps its guard against reentrant calls.
 ### 6. Callable objects (Phase B)
 
 An object names the level it keeps as its aspect: `dyn Call<A, R>`, `dyn CallMut<A, R>` or `dyn CallOnce<A, R>`.
-RFC-0232 defines them, with the three rules they need beyond RFC-0008: calling an owned `dyn CallOnce`, upcasting
-downwards, and `Copy`. Those rules are for the callable aspects alone.
+RFC-0232 defines them, with the rules they need beyond RFC-0008: calling an owned `dyn CallOnce`, upcasting
+downwards, `Copy`, and a restriction on exclusive borrows. Those rules are for the callable aspects alone.
 
 ---
 
@@ -143,6 +153,8 @@ downwards, and `Copy`. Those rules are for the callable aspects alone.
 | One signature per callable type | a type may have several; a call that cannot choose is an error | RFC-0228 |
 | The object rules of section 6 for aspects in general | only the callable objects have them | RFC-0252 |
 | Omitting defaulted arguments through a callable value | defaults belong to direct calls | RFC-0265 |
+| A closure type distinct for each literal | a closure has its written function type | RFC-0264 |
+| Borrowing a user callable exclusively as a function type | it is passed by value or behind `&` | RFC-0252 |
 
 ---
 
@@ -165,7 +177,7 @@ downwards, and `Copy`. Those rules are for the callable aspects alone.
 
 ## Non-goals
 
-- Naming a closure's environment type (RFC-0264).
+- Closure types of their own, and their names (RFC-0264).
 - Variance of nested callable signatures (RFC-0232 section 3).
 - Passing a row to a call as separate arguments (RFC-0256).
 - Borrow checking of exclusive calls (RFC-0122).

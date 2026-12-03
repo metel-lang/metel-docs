@@ -12,7 +12,7 @@ review: null
 ---
 ## Gap
 
-The callable aspects require one another, and only closures and named functions get the weaker implementations from the compiler. A user type writes every level it supports, and a wrapper writes three conditional implementations. The language has no way to derive the weaker implementations from the strongest, and does not check that their behaviour matches.
+The callable aspects require one another, and only the written function types get the weaker implementations from the compiler. A user type writes every level it supports, and a wrapper writes three conditional implementations. The language has no way to derive the weaker implementations from the strongest, and does not check that their behaviour matches.
 
 ## Impact
 

@@ -13,7 +13,9 @@ impl_status: not-started
 > function types. It changes no behaviour by itself: the first step it asks for is RFC-0161 Phase A.
 
 > **Amended (2026-12-03, language owner).** Three callable aspects replace `Callable` with markers (RFC-0161), the
-> three object rules of section 4 are stated here, and argument labels are positional.
+> object rules of section 4 are stated here, and argument labels are positional. After an adversarial review the same
+> day: qualifiers decide a closure's aspect, distinct environment types and impls on callable objects are left as gaps,
+> and a borrow of a value of another type does not become `&var` of a written function type.
 
 > **Status — under review (2026-11-16).**
 
@@ -34,10 +36,8 @@ copy fun(i64): i64             // dyn Call<.{ .0: i64 }, i64> + Copy
 ```
 
 The parameters are one record, the argument row, so a function of any arity is one generic impl over a row-kinded
-`Args`. The return is the second type argument. A closure literal has its own anonymous environment type, which
-implements the aspects its body supports and gets `Copy`, `Clone`, `Send` and `Sync` from its captures the way a
-declared type gets them from its fields. The erased written type is where a closure, a named function or any other
-callable is stored when its type is not wanted.
+`Args`. The return is the second type argument. A closure literal and a named function used as a value have a written
+function type. The written type is also where any other callable is stored when its type is not wanted.
 
 Today `Type::Fun` carries the same facts in three enum fields (`call_multiplicity`, `use_multiplicity`, `call_mutation`).
 This RFC says they are aspects, and that the one place that is not an aspect (the structural `Copy` of a function type) is
@@ -97,42 +97,34 @@ duplicate (RFC-0219). A misused qualifier is diagnosed as the aspect that is mis
 by keyword: parameter names are not part of a function type, and a call through one is positional (RFC-0223). The call
 `f(a, b)` passes the row `.{ .0 = a, .1 = b }`. The return type is the second argument.
 
-**Rule 3 (any arity).** An impl or a bound over every function type of one form is written over a row-kinded `Args`:
+**Rule 3 (any arity).** A bound over every function type of one form is written over a row-kinded `Args`:
 
 ```metel
-extend<..Args, Ret> dyn Call<Args, Ret>: Describe;
 fun call_twice<..Args, Ret>(f: &var dyn CallMut<Args, Ret>, a: .{ Args }, b: .{ Args }) -> .{ .0: Ret, .1: Ret } { .. }
 ```
 
-This is what #894 and #893 ask for, with no variadic pack and no per-arity impl. A callable object type may be such an
-impl target. The three objects are distinct types, so an impl for every erased callable is written once for each.
+This is what #893 asks for, with no variadic pack and no per-arity impl. An impl whose target is a callable object,
+which #894 also needs, is not specified: an aspect object is not an `extend` target (GAP-DECLARATIONS-008).
 
 ---
 
-## 2. Closure and function environments are types
+## 2. Closures and named functions
 
-**Rule 4.** A closure literal has a distinct, unnameable type: the environment aggregate (owned captures are fields in
-capture-list order, a shared or exclusive capture is a reference field, a mutating closure holds its in-call guard). The
-body decides the strongest callable aspect (`CallOnce` when it consumes a capture, `CallMut` when it mutates one,
-`Call` otherwise; RFC-0161 section 3). The compiler writes that impl and the ones it requires, and derives:
+**Rule 4.** A closure literal's type is the written function type its qualifiers name (RFC-0134, RFC-0153), and the
+body and captures are checked against those qualifiers: `once` gives `CallOnce`, otherwise `var` gives `CallMut`,
+otherwise `Call`. A closure that captures `[&var x]` must be `var` or `once` whatever its body does. `Copy` follows the
+captures as today (RFC-0219). `Send` and `Sync` follow from the captures (RFC-0080 once it exists).
 
-- `Copy` and `Clone` from the fields exactly as `derives Copy` does for a struct (RFC-0206, RFC-0224: the environment is
-  `Copy` when every captured field is, and a `[&var x]` field makes it not);
-- `Send` and `Sync` from the fields (RFC-0080 once it exists), with the RFC-0153 rule that a mutating closure is not
-  `Sync`.
+RFC-0262 specifies when a literal may omit its qualifiers and how expected types check the result. The mapping and the
+written callable type remain governed here.
 
-RFC-0262
-specifies when a literal may omit its qualifiers, how expected types check the result, and
-how named capture initializers supply environment fields. The mapping and the written
-callable type remain governed here.
+A named function used as a value has the written type of its signature, and its `Copy` is unchanged.
 
-A named function is the same with no fields: unit-like, `Copy`, and `Call`.
+**Rule 5.** A user type that implements a callable aspect is stored in a slot of a written function type by the
+ordinary `dyn` coercion (RFC-0008 section 6), subject to rule 10. A generic parameter `F: CallMut<Args, Ret>` keeps
+the argument's type.
 
-**Rule 5.** A value of an environment type (a closure, a named function, a user type that implements a callable aspect)
-is stored in a slot of a written function type by the ordinary `dyn` coercion (RFC-0008 section 6). A generic parameter
-`F: CallMut<Args, Ret>` keeps the environment type, so a generic function that takes a closure and returns it keeps its
-`Copy` by the usual rule for a type parameter (`derives Copy via F` style flow, RFC-0224). This replaces the contract
-retention of metel-core#2000 to #2014: what those retain is the environment type's fields.
+A closure type of its own, distinct for each literal, is not specified here (RFC-0264, GAP-FUNCTIONS-012).
 
 ---
 
@@ -164,7 +156,7 @@ is needed, or after this section specifies the adapter. The nested and generic f
 ## 4. Object rules for the callable aspects
 
 RFC-0008 does not allow a by-value receiver in an object, gives an object no `Copy`, and converts no object to another.
-Callable objects need all three. The rules here apply to `CallOnce`, `CallMut` and `Call` alone.
+Callable objects need all three, and one restriction on borrowing. The rules here apply to `CallOnce`, `CallMut` and `Call` alone.
 
 **Rule 7 (consuming call).** The by-value receiver of `call_once` does not prevent object safety. `call_once` is
 reachable only on an owned object, and a call through it consumes the object. A `once` slot that is called is consumed
@@ -175,6 +167,11 @@ statically, as today; when the hidden value is destroyed is not settled here (RF
 **Rule 9 (`Copy`).** A callable object type may add `+ Copy`. Only a `Copy` value coerces to it. It satisfies `Copy`
 and `Clone`, and copying or cloning it copies the hidden value (design resolution 1). No other aspect may be added
 with `+`.
+
+**Rule 10 (exclusive borrows).** A borrow of a value of another type never coerces to `&var` of a callable object; such
+a value coerces by value or behind `&`. An `&var` of a callable object therefore refers to a slot of that type, and
+assigning through it replaces the callable. This amends, for callable objects, the rules of RFC-0008 for an exclusive
+erased borrow. Borrowing a user callable exclusively as a function type is left open (GAP-FUNCTIONS-013).
 
 General forms of these rules belong with existential types (RFC-0252).
 
@@ -189,9 +186,8 @@ Not required at once; each is a consequence, in the order they become possible:
 2. `infer_type_satisfies_aspect`'s function arm goes: `Copy`, `Clone` and the callable aspects are answered by the rules
    above.
 3. `unify`'s lenient use, call and mutation axes go: the check is section 3, applied where a coercion is.
-4. A closure literal's inferred type is its environment type; the abstract-body `AbstractType::Closure` contract becomes a
-   field list of that type.
-5. A generic callable bound is monomorphized or passed as an environment type; the erased form is `dyn`.
+4. A closure literal's inferred type stays the written function type, with its capture contract as today.
+5. A generic callable bound keeps the argument's type; the erased form is `dyn`.
 
 ---
 
@@ -199,7 +195,7 @@ Not required at once; each is a consequence, in the order they become possible:
 
 - **RFC-0161** (under review). Defines the callable aspects, their closure and function impls, calls and bounds. Its
   Phase A is the prerequisite.
-- **RFC-0008** (implemented). Section 4 adds three rules for the callable aspects.
+- **RFC-0008** (implemented). Section 4 adds four rules for the callable aspects.
 - **RFC-0134, RFC-0152, RFC-0153, RFC-0166, RFC-0219** (integrated or implemented). The qualifiers and their rules are
   kept; they are re-expressed as aspects (section 1) and the first-level restriction of RFC-0152 and RFC-0166 is relaxed
   by variance (section 3, decision 3).
@@ -212,7 +208,8 @@ Not required at once; each is a consequence, in the order they become possible:
   whether its remaining content folds into this RFC.
 - **RFC-0228** (aspects with type arguments). The callable aspects take arguments, and each of their impls establishes
   both the argument row and the result type.
-- **RFC-0151, RFC-0206, RFC-0224.** `Args` is a row; an environment type derives `Copy` through the flow machinery.
+- **RFC-0151.** `Args` is a row.
+- **RFC-0264** (draft). Closure types of their own (GAP-FUNCTIONS-012).
 - **RFC-0154 and RFC-0240.** RFC-0154 defines the pipe form for closures. RFC-0240 defines the `fun(T): U` surface and its nesting rules.
 - **metel-core#702.** The function half of its proposal; its tuple half is done (RFC-0151).
 
@@ -227,8 +224,7 @@ Not required at once; each is a consequence, in the order they become possible:
    and boxed. Rejected: it removes the written `fun(T): U` from struct fields, array elements and signatures, which
    RFC-0154 and the whole closure cluster keep, and it makes a non-generic higher-order function a generic one.
 3. **A nominal `Fn<Args, Ret>` struct with marker parameters.** One type, but the markers become type arguments, so
-   widening is a conversion between types of different argument lists, not a subset check, and a closure's environment
-   cannot be its type.
+   widening is a conversion between types of different argument lists, not an upcast.
 
 ---
 
@@ -254,13 +250,10 @@ Not required at once; each is a consequence, in the order they become possible:
 3. **Variance of nested widening (section 3). Decided.** RFC-0232 specifies and delivers
    nested callable conversions, with contravariant parameters and covariant results.
    This amends the exact-match restriction in RFC-0152 and RFC-0166.
-4. **Naming the environment type. Decided.** Ordinary closure literals have
-   concrete, compiler-generated environment types. Inference and generic
-   callable bounds can preserve those types. Written `fun` types provide
-   erased signatures. RFC-0264 owns explicit names for closure environments,
-   including the single-declaration and two-declaration forms. RFC-0252 owns
-   public opaque identity and the boundary between the public type and its
-   representation. Neither proposal is a prerequisite for RFC-0232.
+4. **Closure environment types. Deferred.** A closure literal has a written function type (rule 4). RFC-0264 owns
+   closure types of their own and their names, including how inference finds a common type for reassignments and
+   branches. RFC-0252 owns public opaque identity and the boundary between the public type and its representation.
+   Neither proposal is a prerequisite for RFC-0232.
 5. **Linear closures and erasure. Decided.** RFC-0194 defines when a closure is
    linear and how its use obligation is discharged. RFC-0232 defines how
    erasure and widening preserve that obligation. A linear closure can be
@@ -281,10 +274,9 @@ Not required at once; each is a consequence, in the order they become possible:
 
 ## Implementation notes
 
-Staged, each step independent of the next: RFC-0161 Phase A (the aspects and the environment impls); the any-arity
-impls of section 1 rule 3, which close metel-core#894 and #893; the `unify` simplification; then the environment types of
-section 2 and the removal of the abstract closure contracts. The language has no users, so no step needs a deprecation
-period.
+Staged, each step independent of the next: RFC-0161 Phase A (the aspects, implemented by the written function types),
+which closes metel-core#893; then the callable objects and the `unify` simplification. The language has no users, so no
+step needs a deprecation period.
 
 ---
 
@@ -292,6 +284,7 @@ period.
 
 **Outcome:** Accepted (language owner, 2026-12-03), and amended the same day. A written function type is an erased
 object over `Call`, `CallMut` or `CallOnce`, with `Copy` for `copy`; `Args` is a positional row; a closure literal has
-its own environment type; widening is upcasting and dropping `Copy`, with the gate in section 3 (metel-core#2159)
-before nested widening lands; the object rules of section 4 are specific to the callable aspects. Design resolutions 1
-to 6 are part of the accepted design.
+a written function type, with distinct environment types left to RFC-0264; widening is upcasting and dropping `Copy`,
+with the gate in section 3 (metel-core#2159) before nested widening lands; the object rules of section 4, including the
+restriction on exclusive borrows, are specific to the callable aspects. Design resolutions 1 to 6 are part of the
+accepted design.

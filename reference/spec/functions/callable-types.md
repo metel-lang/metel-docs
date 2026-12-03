@@ -17,8 +17,9 @@ once fun(i64): i64     // dyn CallOnce<.{ .0: i64 }, i64>
 copy fun(i64): i64     // dyn Call<.{ .0: i64 }, i64> + Copy
 ```
 
-The [parameters are one record](#spec.functions.callable-types.legality-2), so [a bound or impl over every arity is written once](#spec.functions.callable-types.legality-3) per object. A
-[closure literal has its own environment type](#spec.functions.callable-types.legality-4), which [flows through generic parameters](#spec.functions.callable-types.legality-5). Objects
+The [parameters are one record](#spec.functions.callable-types.legality-2), so [a bound over every arity is written once](#spec.functions.callable-types.legality-3) per object. A
+[closure literal has a written function type](#spec.functions.callable-types.legality-4), and [a user callable is stored in one](#spec.functions.callable-types.legality-5). An
+[exclusive borrow of a callable object refers to a slot of that type](#spec.functions.callable-types.legality-10). Objects
 [widen to weaker ones](#spec.functions.callable-types.legality-6) and, [with `Copy`, can be copied](#spec.functions.callable-types.legality-7). [Nested signatures widen](#spec.functions.callable-types.legality-8) by variance.
 [Calling a `once` object consumes it](#spec.functions.callable-types.legality-9).
 
@@ -29,6 +30,10 @@ The [parameters are one record](#spec.functions.callable-types.legality-2), so [
 > **Gap** GAP-FUNCTIONS-010
 
 > **Gap** GAP-FUNCTIONS-011
+
+> **Gap** GAP-FUNCTIONS-012
+
+> **Gap** GAP-FUNCTIONS-013
 
 <details>
 <summary>Formal rules</summary>
@@ -51,36 +56,32 @@ passed by keyword. A call through a callable value is positional. The call `f(a,
 
 ##### Legality Rule {#spec.functions.callable-types.legality-3}
 
-An impl or a bound over every function type of one form is written over a row binder, with no variadic pack and no
-impl per arity. A callable object type may be an impl target:
+A bound over every function type of one form is written over a row binder, with no variadic pack and no bound per
+arity:
 
-<!-- doc-example: skip reason="pending -- the callable aspects and the any-arity impls are not implemented" -->
+<!-- doc-example: skip reason="pending -- the callable aspects are not implemented" -->
 ```metel
-extend<..Args, Ret> dyn Call<Args, Ret>: Describe;
 fun call_twice<..Args, Ret>(f: &var dyn CallMut<Args, Ret>, a: .{ Args }, b: .{ Args }) -> .{ .0: Ret, .1: Ret } { .. }
 ```
 
-> **Planned for v0.17.0 (RFC-0232).** The any-arity impls land with the callable aspects.
+> **Planned for v0.17.0 (RFC-0232).** Row-generic callable bounds land with the callable aspects.
 
 ##### Legality Rule {#spec.functions.callable-types.legality-4}
 
-A closure literal has a distinct, unnameable environment type. Owned captures are fields in capture-list order, a
-shared or exclusive capture is a reference field, and a mutating closure holds its in-call guard. The body decides
-the strongest callable aspect: `CallOnce` when it consumes a capture, `CallMut` when it mutates one, `Call`
-otherwise. The compiler writes that impl and the ones it requires. The environment is `Copy` and `Clone` when every
-captured field is, exactly as a struct that derives them, and a `[&var x]` capture makes it neither. `Send` and
-`Sync` follow from the fields the same way. A named function is the same with no fields: unit-like, `Copy`, and
-`Call`.
+A closure literal's type is the written function type its qualifiers name, and its body and captures are checked
+against them: `once` gives `CallOnce`, otherwise `var` gives `CallMut`, otherwise `Call`. A closure that captures
+`[&var x]` is `var` or `once` whatever its body does. A named function used as a value has the written type of its
+signature. Each written type implements its aspect and the ones that aspect requires. `Copy` follows the rules for
+function values.
 
-> **Planned for v0.17.0 (RFC-0232).** Closure environments are types with callable impls.
+> **Planned for v0.17.0 (RFC-0232).** Written function types implement the callable aspects.
 
 ##### Legality Rule {#spec.functions.callable-types.legality-5}
 
-A value of an environment type is stored in a slot of a written function type by the ordinary `dyn` coercion. A
-generic parameter `F: CallMut<Args, Ret>` keeps the environment type, so a generic function that takes a closure and
-returns it keeps the closure's `Copy` by the rule for a type parameter.
+A value of a user type that implements a callable aspect is stored in a slot of a written function type by the
+ordinary `dyn` coercion. A generic parameter `F: CallMut<Args, Ret>` keeps the argument's type.
 
-> **Planned for v0.17.0 (RFC-0232).** Environment types flow through generic parameters.
+> **Planned for v0.17.0 (RFC-0232).** User types implement the callable aspects.
 
 ##### Legality Rule {#spec.functions.callable-types.legality-6}
 
@@ -117,5 +118,14 @@ The by-value receiver of `call_once` does not prevent object safety, an exceptio
 `call_once` is reachable only on an owned object, and a call through it consumes the object.
 
 > **Planned for v0.17.0 (RFC-0232).** An owned `once` object is called by value.
+
+##### Legality Rule {#spec.functions.callable-types.legality-10}
+
+A borrow of a value of another type does not coerce to `&var` of a callable object; the value coerces by value or
+behind `&`. An `&var` of a callable object refers to a slot of that type, and assigning through it replaces the
+callable. This is an exception to
+[the rules for an exclusive erased borrow](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-6).
+
+> **Planned for v0.17.0 (RFC-0232).** Exclusive borrows of callable objects.
 
 </details>

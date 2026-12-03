@@ -1315,10 +1315,10 @@ implementation).
   bound-subsetting; that is now RFC-0161's design space. Tracker metel-core#902 (v0.13.0).
 - **RFC-0161** *(under review, opened 2026-09-01; #923)* —
   Callable Object Contract. Three ordinary aspects, one per receiver: `CallOnce`, `CallMut`
-  requiring it, `Call` requiring that, each taking the argument row as one parameter. Closures
-  and named functions get them from the compiler; a user type writes each. Call syntax and
+  requiring it, `Call` requiring that, each taking the argument row as one parameter. Written
+  function types get them from the compiler; a user type writes each. Call syntax and
   bounds (Phase A); the callable objects are RFC-0232's (Phase B). Needs `requires` with aspect
-  arguments. Open ends are recorded as GAP-FUNCTIONS-008, 009, 011 and GAP-DECLARATIONS-008.
+  arguments. Open ends are recorded as GAP-FUNCTIONS-008, 009, 011, 012, 013 and GAP-DECLARATIONS-008.
 - **RFC-0169** *(under review, opened 2026-09-22; metel-core#1245)* — Mutable-By-Value
   Receivers and Parameters. `var self` and `var name: T` make a by-value parameter a mutable
   binding for the body. Local to the body: no part of the signature, the function type or
@@ -1900,7 +1900,7 @@ generated file as the exact source of truth.
 - **RFC-0267** *(draft 2026-12-03, set aside the same day)* — Aspect-supplied super-aspect implementations. An aspect supplies the implementation of a direct super-aspect, which is used wherever the stronger aspect holds; a written one serves only the remaining cases. A narrow exception to RFC-0060's ban on specialization.
 - **RFC-0268** *(draft 2026-12-03, set aside the same day)* — Consuming methods on owned aspect objects. A by-value `self` method no longer prevents object safety; it is callable on an owned object, which it consumes, and not through a reference. Amends RFC-0008's receiver rule.
 - **RFC-0269** *(draft 2026-12-03, set aside the same day)* — Self-determined aspect parameters. An aspect may declare that the implementing type determines its parameters: one implementation per type, with the arguments inferred from it.
-- **RFC-0232** *(integrated 2026-12-03, amended the same day, #2136)* — Function types as regular types. A written function type is an erased object over `Call`, `CallMut` or `CallOnce` (RFC-0161), plus `Copy` for `copy`; the argument list is a positional row; a closure literal has its own environment type; widening is upcasting and dropping `Copy`, with nested widening gated on metel-core#2159. Callable objects alone have a consuming call, upcasting and `Copy`.
+- **RFC-0232** *(integrated 2026-12-03, amended the same day, #2136)* — Function types as regular types. A written function type is an erased object over `Call`, `CallMut` or `CallOnce` (RFC-0161), plus `Copy` for `copy`; the argument list is a positional row; a closure literal has a written function type; widening is upcasting and dropping `Copy`, with nested widening gated on metel-core#2159. Callable objects alone have a consuming call, upcasting, `Copy` and their own rule for exclusive borrows.
 - **RFC-0226** *(superseded 2026-11-11)* — Explicit and inferred nominal construction. Consolidated into RFC-0100; retained here as the proposal history.
 - **RFC-0223** *(implemented, #1854)* — Keyword arguments at every function call. `name = value` binds free, associated, method and aspect-call arguments; declarations keep `:`. Split from RFC-0100; keyword arguments remain implemented independently of its constructor-call rollback. Depends on RFC-0183 so `f(x = 1)` is never a positional assignment.
 - **RFC-0222** *(draft 2026-11-07)* — Builder aspect. `derives Builder` would give a struct a typestate builder written as a std row template, not a generated type: `Building<T, Need, Have>` tracks the fields set in its type, one generic `set(.label, v)` keyed by a comptime `Label`, and `build()` only when `Have` equals `Need`, calling `new T(..fields)` (RFC-0100/0114). No per-struct code. Named setters (`.host(v)`) and field defaults are out of scope; its own Costs section already named RFC-0209 as one of a "dependency pile" blocking acceptance, and RFC-0209 is now superseded — this RFC needs a real replacement for the grant mechanism, not just RFC-0209's resolution, before it can proceed.
