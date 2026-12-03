@@ -56,12 +56,21 @@ title: "Metel Language Changelog"
 
 **Features**
 
+- An aspect may declare a row binder, `aspect Op<..Args, Ret>` (metel-core#2136). In its methods `.{ Args }` is
+  the record an implementation gives; an implementation writes that record, or a row binder of its own, and nothing
+  else. Other spellings of the row in an aspect, and bounds on an aspect's row binder, are rejected.
+
 - Pipelines pass a value forward through written calls (RFC 0204, metel-core#2265).
   `x |> f(a)` supplies `x` as the first positional argument. The pipeline input evaluates
   before the stage receiver and arguments. Write `raw |> parse()? |> process()` to
   propagate a parse failure before the next stage runs.
 
 **Bug fixes:**
+
+- Implementations of one aspect at record, array or generic-type arguments are told apart (metel-core#2308).
+  A bound at such an argument is enforced for calls of free functions and selects the implementation it names, and a
+  direct call with two candidates is `T0013`. Before, the call could run another implementation and fail at run time.
+  An implementation such as `extend<T> W<T>: Op<T>` now satisfies a bound at the instantiated argument.
 
 - Aspect objects retain the implementation selected for the exact aspect instance,
   including when one type implements the same aspect with different arguments.
