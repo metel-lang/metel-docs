@@ -59,6 +59,9 @@ title: "Metel Language Changelog"
 - An aspect may declare a row binder, `aspect Op<..Args, Ret>` (metel-core#2136). In its methods `.{ Args }` is
   the record an implementation gives; an implementation writes that record, or a row binder of its own, and nothing
   else. Other spellings of the row in an aspect, and bounds on an aspect's row binder, are rejected.
+- A super-aspect entry may name the required aspect's arguments, as in `aspect Mut<..Args, Ret> requires Op<Args, Ret>`
+  (metel-core#2136). An implementation of the declaring aspect needs the implementation at those arguments, and a bound
+  or a `dyn` object of the declaring aspect proves it.
 
 - Pipelines pass a value forward through written calls (RFC 0204, metel-core#2265).
   `x |> f(a)` supplies `x` as the first positional argument. The pipeline input evaluates
