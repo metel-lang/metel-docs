@@ -8,8 +8,8 @@ status: draft
 ## Summary
 
 A caller can explicitly select the instantiated aspect that supplies a receiver
-method. This proposal owns the call syntax deferred by RFC-0228. It can be
-specified independently of expected-type method selection.
+method. RFC-0228 calls for an explicit qualified form in the first release. This proposal
+owns that form. Expected-type method selection remains separate.
 
 ## Motivation
 
@@ -28,16 +28,34 @@ introducing a helper for each method.
 
 ## Proposed semantics
 
-A qualified call supplies the aspect declaration, its type arguments, the
-method name, and a receiver. Under the candidate spelling below, the first
-written argument supplies the receiver:
+A qualified call writes the receiver first, then the aspect path and method.
+Type arguments on the aspect name select the aspect instance. The method can
+take its own explicit type arguments in the ordinary method argument slot.
 
 ```metel
-let n := Conv<i64>::conv(&item);
-let s := Conv<String>::conv(&item);
+let n := item.Conv<i64>::conv();
+let s := item.Conv<String>::conv();
+counter.Increment::inc();
 ```
 
-The spelling is illustrative. For a concrete receiver, the checker selects the
+The qualifier may use an aspect name in scope or a module-qualified path.
+Both resolve in the caller's scope under ordinary path and visibility rules.
+An imported name or alias and a module path select the same aspect when they
+resolve to the same declaration.
+
+```metel
+import conversions::Conv;
+
+item.Conv<i64>::conv();
+item.conversions::Conv<i64>::conv();
+```
+
+The qualified path ends in a method call. In
+`item.conversions::Conv<String>::conv().trim()`, the qualifier applies only
+to `conv()`.
+
+Qualification applies to this call only. The receiver follows the same implicit
+borrowing and move rules as an ordinary dot call. For a concrete receiver, the checker selects the
 applicable implementation of the named instantiated aspect under the ordinary
 coherence and visibility rules. For a generic receiver, the current bounds must
 entail that aspect instance. A receiver with both bounds can therefore select
@@ -53,14 +71,13 @@ call as usual, while the qualifier determines the aspect identity.
 
 ## Scope and alternatives
 
-- `Conv<i64>::conv(&item)` names the aspect instance and gives the receiver as
-  an argument. It needs a path lookup rule for a receiver method.
-- `<Item as Conv<i64>>::conv(&item)` also names the target type, which can help
-  in contexts where the receiver alone cannot determine it. This would add a
-  new qualifier to Metel. RFC-0082 considered it for associated types and
-  did not adopt it.
-- A receiver-side qualifier such as `item.conv::<Conv<i64>>()` keeps the
-  receiver spelling but overlaps existing explicit generic method arguments.
+- `Conv<i64>::conv(&item)` puts the aspect first and writes the receiver and
+  its borrow explicitly.
+- `<Item as Conv<i64>>::conv(&item)` also fixes the implementing type. With the
+  chosen form, annotate the receiver expression separately when its type needs
+  to be supplied.
+- `item.conv() using Conv<i64>` puts the qualifier after the call and needs a
+  rule for how it attaches in a chain.
 - Calling through a bound remains available under RFC-0228.
 
 RFC-0127 owns receiverless associated functions. RFC-0250 owns selecting a
@@ -68,18 +85,35 @@ named provider at an implementation grant. This RFC covers selection at a call
 site. Associated-type projection syntax and general explicit-receiver calls to
 inherent methods are separate topics.
 
-## Open questions
+## Parsing
 
-1. Choose a spelling and disambiguate it from associated functions, type and
-   module paths, and ordinary explicit generic arguments. In expression position
-   `Conv<i64>::conv(&item)` reads as a comparison chain (`Conv < i64 > …`); that is
-   why Metel's expression grammar writes generic arguments as `::<`. The candidate
-   that fits the existing grammar is `Conv::<i64>::conv(&item)`.
-2. Decide how the receiver is passed for shared, exclusive, and owned methods,
-   including whether implicit receiver borrowing applies to the chosen spelling.
-3. Decide whether the first slice includes calls through aspect objects and
-   how qualification uses their retained aspect evidence.
+Metel normally writes explicit type arguments in expression paths with `::<`
+to distinguish them from comparisons. The receiver-first syntax proposes bare
+`<...>` on the aspect segment. During integration, verify that the parser can
+recognize the full qualified call, including the final `::method(...)`, without
+changing the parse of ordinary comparisons or generic method calls.
+
+## Erased receivers
+
+Qualified calls on owned and borrowed aspect objects are supported in the
+first release. The named aspect instance and method must be present in the
+object's retained evidence. This includes evidence for required super-aspects.
+The call uses that evidence directly. Naming an aspect that the hidden
+concrete type implements does not make it available through the object. A
+method excluded from the erased interface remains unavailable, and the usual
+receiver access rules apply.
+
+```metel
+fun read(value: &dyn Conv<i64>) -> i64 {
+    value.Conv<i64>::conv()
+    // value.Conv<String>::conv() would be rejected.
+}
+```
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Design resolutions.** Use receiver-first qualification with ordinary dot-call
+receiver passing. Allow aspect names in scope and module-qualified paths.
+Include erased receivers using their retained evidence.
+
+**Outcome:** *(pending review)*

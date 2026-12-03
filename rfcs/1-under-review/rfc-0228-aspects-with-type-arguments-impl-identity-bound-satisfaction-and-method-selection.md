@@ -92,8 +92,10 @@ have other arguments does not satisfy it: `T0012`, naming the arguments the type
 
 - The rule holds at a call, at a construction, for an inline bound and a `where` bound, for a bound inherited through a
   forwarded bound, and for a function imported from another module.
-- A type whose `A` is provided by a conditional or blanket impl, or by the compiler, satisfies the bound by that impl's
-  own conditions; this section adds nothing there.
+- A conditional or blanket impl must match the requested aspect arguments after substitution, and its own
+  conditions must hold. Evidence synthesized by the compiler must likewise establish the exact aspect instance.
+  For `Callable<Args, Ret>`, the synthesized evidence must establish both the argument row and the result type
+  before the call uses it.
 - Determine an aspect argument such as `U` in `X: Conv<U>` through ordinary type inference or an
   explicit type argument. Then check whether `X` satisfies `Conv<U>`. If `U` is still unresolved,
   the call reports `T0002`, even when `X` has exactly one `Conv` implementation. Adding another
@@ -120,16 +122,19 @@ A method call selects an implementation, never the last one registered.
 **Free-function overloads.** Existing overload sets remain available in v0.17.0. A free-function call
 selects a candidate through the ordinary argument-binding and overload rules. Expected result type
 does not select a free-function overload. The separate audit in metel-core#2112 owns future changes
-to that mechanism.
+to that mechanism, including any decision to retire it. That audit also covers the interaction of member
+selection with inherent `extend` blocks and shadowing. Keeping distinct aspect instances legal does not depend
+on keeping declaration overloading.
 
-## 4. What this does not change
+## 4. Aspect objects and explicit qualification
 
-- `dyn Conv<i64>` and `dyn Conv<String>` are different object types; their vtables are not affected. *Not yet for a type
-  that implements both:* the coercion to either object picks the last registered impl, so a call through
-  `dyn Conv<i64>` can run the `Conv<String>` impl (metel-core#2062).
-- An aspect without type arguments behaves as before: its identity is its name.
-- RFC-0259 owns the syntax for explicit aspect-qualified calls. A bound naming the instantiated
-  aspect already supplies an explicit identity for selection through a generic function.
+- `dyn Conv<i64>` and `dyn Conv<String>` are distinct object types. Erasure selects the impl for the requested
+  aspect instance and retains its method evidence, including when both impls have the same concrete target
+  (metel-core#2062, fixed in metel-core#2271).
+- For a non-generic aspect, the declaration identity alone identifies the aspect. An import alias preserves that
+  identity. Same-named declarations in different modules have distinct identities (metel-core#2190).
+- RFC-0259 owns the explicit aspect-qualified call form for v0.17.0. A bound naming the
+  instantiated aspect also supplies an explicit identity through a generic function.
 
 ---
 
@@ -157,16 +162,19 @@ alone. RFC-0072 and RFC-0081 own negative bounds and negative impls (section 1.3
 1. **Staging of section 3.2.** Resolved for v0.17.0. Keep multiple identities and bound-directed dispatch.
    Ambiguous direct calls report `T0013` even with an annotation. Expected-type selection is deferred to
    metel-core#2018.
-2. **Locality of arguments (1.2).** Resolved for v0.17.0. The aspect or the target's outermost type
-   constructor must be declared in the implementing module. An aspect argument contributes to impl
-   identity only. Any extension to the orphan rule can be considered with the package system.
-3. **A qualified call form.** Deferred to RFC-0259, which owns the syntax and its interaction
-   with receiver passing and path lookup. For this release, a helper with the desired aspect
-   bound selects the implementation.
-4. **Free argument in a bound (2).** Resolved for v0.17.0. Ordinary inference or explicit arguments
+2. **Locality of arguments (1.2).** Confirmed for v0.17.0. The implementing module must
+   declare the aspect or the receiver's outermost type constructor. Owning an aspect argument
+   alone does not grant permission to write the impl. For example, declaring `MyType` alone
+   does not permit `extend i64: Conv<MyType>` when both `i64` and `Conv` are foreign.
+   Any extension to this rule can be considered with the package system.
+3. **A qualified call form.** Include explicit aspect qualification in v0.17.0. RFC-0259 owns
+   the spelling, receiver passing, and path lookup. A qualified call names the exact aspect
+   instance as in `item.Conv<i64>::conv()`, with ordinary dot-call receiver passing.
+   Unqualified calls with multiple applicable impls still report `T0013`.
+4. **Free argument in a bound (2).** Confirmed for v0.17.0. Ordinary inference or explicit arguments
    determine the aspect argument before impl lookup. An unresolved argument reports `T0002`.
 
-5. **Free-function overloading.** Resolved for v0.17.0. Existing overload sets remain available.
+5. **Free-function overloading.** Confirmed for v0.17.0. Existing overload sets remain available.
    Any change to this language mechanism goes through the separate overload audit (metel-core#2112).
 
 ---
