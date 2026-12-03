@@ -51,6 +51,9 @@ title: "Metel Language Changelog"
   A record pattern decomposes a struct only where every field is accessible (`T0009` outside its module otherwise).
 - `pub` on a field of a private struct is no longer reported as inert: it puts the field in the struct's row.
 
+- Under `--move-check`, a closure that is not `once` may not move anything out of a capture it holds by value, whatever
+  expression moves it (metel-core#2303). Applying `?` to a capture was accepted before.
+
 **Features**
 
 - Pipelines pass a value forward through written calls (RFC 0204, metel-core#2265).
