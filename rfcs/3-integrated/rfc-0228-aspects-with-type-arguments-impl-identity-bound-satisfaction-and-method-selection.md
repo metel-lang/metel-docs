@@ -2,9 +2,16 @@
 id: rfc-0228
 title: "Aspects with type arguments: impl identity, bound satisfaction and method selection"
 date: '2026-11-13'
-status: accepted
+status: integrated
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2001'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2276'
+impl_status: not-started
+coverage:
+  "1": { spec: "spec.declarations.aspects.aspect-implementation-coherence.legality-6" }
+  "2": { spec: "spec.declarations.aspects.aspect-bounds-on-function-type-parameters.legality-7" }
+  "3": { spec: "spec.declarations.aspects.aspect-bounds-on-function-type-parameters.legality-17" }
+  "4": { spec: "spec.declarations.aspects.dyn-aspect.legality-1" }
 ---
 
 > **Status — under review.** Design settlement is in Function types (metel-core#2001).
@@ -18,6 +25,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2001'
 > identity (section 1.3, #2061), and a projection resolving in the impl a bound names (section 1.4, #2063).
 
 > **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
+
+> **Status — integrated (2026-12-03).** The rules are in reference/spec/ (impl identity in the coherence section, bound satisfaction and method selection in the aspect bounds on function type parameters, `T0013` in the aspects index). Expected-type selection, negative-impl identity and bound-directed projections remain compiler work under the implementation tracker (metel-core#2276).
 
 ## Summary
 

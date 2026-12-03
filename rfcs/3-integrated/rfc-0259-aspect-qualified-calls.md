@@ -2,14 +2,18 @@
 id: rfc-0259
 title: "Aspect-qualified calls"
 date: '2026-11-27'
-status: accepted
+status: integrated
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2275'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2278'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-03).** Scheduled for design review in the v0.17.0 Function types stage (metel-core#2275). Review the receiver-first spelling and the parser check in the Parsing section. RFC-0228 holds without this form: unqualified calls with several applicable impls stay `T0013`, and a bound that names the instantiated aspect already selects one.
 
 > **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
+
+> **Status — integrated (2026-12-03).** Integrated into reference/spec/functions/aspect-qualified-calls.md; every rule carries a Planned marker until the qualified call lands
 
 ## Summary
 

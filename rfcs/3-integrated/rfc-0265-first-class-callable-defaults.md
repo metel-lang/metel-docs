@@ -2,14 +2,18 @@
 id: rfc-0265
 title: "First-Class Callable Defaults"
 date: '2026-12-02'
-status: accepted
+status: integrated
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2274'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2277'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-03).** Scheduled for design review in the v0.17.0 Function types stage. Review the `CallDefaults` aspect, the completion row and the conversion rules.
 
 > **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
+
+> **Status — integrated (2026-12-03).** Integrated into reference/spec/functions/callable-defaults.md; every rule carries a Planned marker until CallDefaults lands
 
 ## Summary
 
@@ -57,7 +61,7 @@ so `dyn Callable<Args, Ret> + CallDefaults<Slots>` names the aspect in full. A b
 way: `F: Callable<Args, Ret> + CallDefaults<Slots>`.
 
 **Rule 1 (the slots).** `Slots` is a row whose labels are labels of `Args`, each at the same type
-it has in `Args`. This is the row-subset bound `Args: .{ ..Slots }`, checked at every point that
+it has in `Args`. This is the row-subset bound `Args: .{ Slots, .. }`, checked at every point that
 names or implements the aspect. `Slots` states nothing about the default values or how they are
 computed.
 
