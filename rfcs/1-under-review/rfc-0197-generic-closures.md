@@ -29,7 +29,7 @@ let first_or := <T: Copy>|xs: [T], d: T| -> T { if (xs.len() == 0) { d } else { 
 first_or([1, 2], 0);          // T = i64
 first_or(["a"], "z");         // T = String
 
-let add_host := <record R: !{ host }>|r: .{ ..R }| -> .{ ..R, .host: String } {
+let add_host := <..R: !{ host }>|r: .{ R }| -> .{ R, .host: String } {
     .{ ..r, .host = "h" }
 };
 ```
@@ -63,7 +63,7 @@ A closure has `[captures] once? var? |params| (-> ret)? { body }` and no generic
 or a row fact (GAP-FUNCTIONS-007). The measured consequences:
 
 - `let add_host := |r| { .{ ..r, host = "h" } };` is `T0012`: the absence of `host` is not provable.
-  `fun add_host<record R: !{ host }>(r: .{ ..R }) -> .{ ..R, .host: String }` states it.
+  `fun add_host<..R: !{ host }>(r: .{ R }) -> .{ R, .host: String }` states it.
 - A function that needs `T: Copy`, or an associated-type bound, cannot be a closure.
 - A closure cannot tie a written return annotation to a parameter's row, except inside a generic
   function, where it can use the enclosing `R`.
@@ -142,7 +142,7 @@ qualifiers (closure only), then generics, then parameters.
 | a binder variable never used in a parameter or the return type | the unconstrained-variable error a `fun` gives |
 | a capture whose type mentions a binder variable | "a capture is formed before the closure is instantiated; its type cannot mention `T`" |
 | a bound the body needs and the binder lacks | as a `fun`: the missing-bound error naming the operation |
-| `T0012` on a closure without a binder that extends a record | adds the binder (`<record R: !{ host }>`) as the fix |
+| `T0012` on a closure without a binder that extends a record | adds the binder (`<..R: !{ host }>`) as the fix |
 
 ---
 

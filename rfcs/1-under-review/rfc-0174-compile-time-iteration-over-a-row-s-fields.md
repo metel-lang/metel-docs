@@ -15,7 +15,7 @@ A compile-time `for` loop over the fields of a row, so that a blanket impl over 
 record can walk its fields:
 
 ```metel
-extend<record R> .{ ..R }: Display where ..R: Display {
+extend<..R> .{ R }: Display where R: Display {
     fun to_string(&self) -> String {
         var out := "{ ";
         comptime for field in fields(R) {
@@ -28,7 +28,7 @@ extend<record R> .{ ..R }: Display where ..R: Display {
 
 The loop is **unrolled per instantiation**, `field.name` is a `Label` (RFC-0175) and `field.type` is a
 compile-time type, `self.[field.name]` is a field access by a label, and the body is
-**checked once against a symbolic field** that has only the aspects `where ..R: A` grants.
+**checked once against a symbolic field** that has only the aspects `where R: A` grants.
 That last rule is what lets a loop over an unknown row be checked at the definition, in line
 with RFC-0173.
 
@@ -42,7 +42,7 @@ row, the same loop walks a tuple. One loop, three uses.
 
 ### The condition exists; the body does not
 
-RFC-0123 added the field-wise bound `where ..R: Aspect`, now implemented (metel-core#1302): an impl or
+RFC-0123 added the field-wise bound `where R: Aspect`, now implemented (metel-core#1302): an impl or
 function requires an aspect of every field of a row. It deliberately stopped there. RFC-0123 §4 chose
 a primitive quantifier over PureScript-style induction because "every actual use needed is
 *apply one fixed aspect to every field*, never user-programmable" — a statement about the
@@ -50,7 +50,7 @@ a primitive quantifier over PureScript-style induction because "every actual use
 
 The **body** of such an impl is a different problem. A `Display` for a record has to render
 each field, and nothing in the language can iterate a row: there is no reflection, no row
-induction, and no macro system. So `extend<record R> .{ ..R }: Display where ..R: Display` is
+induction, and no macro system. So `extend<..R> .{ R }: Display where R: Display` is
 accepted today but cannot be given a body that does anything (metel-core#1338). `Eq`, `Hash`
 and `Clone` for records have the same shape. `Copy` does not: it has no body (metel-core#1337).
 
@@ -141,7 +141,7 @@ behaviour RFC-0173 removes from generic bodies.
 Instead the body is checked **once**, with `field` bound to a *symbolic* field: `field.name` is
 an opaque `Label`, `field.type` is a fresh opaque type `F`, and `self.[field.name]`
 has type `F`. `F` is assumed to satisfy exactly the aspects the enclosing declaration requires
-of every field (`where ..R: Display` gives `F: Display`) and nothing else. A body that
+of every field (`where R: Display` gives `F: Display`) and nothing else. A body that
 uses more than that is rejected at the definition, with the error on the offending
 expression.
 
@@ -150,7 +150,7 @@ not fail on a type the symbolic check did not already cover. This is RFC-0173 D2
 row: a body may use only what its bounds entail.
 
 Consequence: a `comptime for` whose body needs an aspect the declaration does not state is a
-definition error, not a use-site error, and `..R: A` is what makes the loop usable at all.
+definition error, not a use-site error, and `R: A` is what makes the loop usable at all.
 
 ### D4: Where it may appear
 
@@ -171,14 +171,14 @@ from per-field results (RFC-0216), packs (RFC-0125) and tuples (RFC-0151) beyond
 
 ### `Display` (the motivating case)
 
-As in the summary. `where ..R: Display` supplies `F: Display` for the single symbolic check;
+As in the summary. `where R: Display` supplies `F: Display` for the single symbolic check;
 at `.{ .x = 1, .y = "a" }` the loop unrolls to two statements, each calling the right
 `to_string`.
 
 ### `Eq` (illustrative; the aspect's method names are as RFC text, not checked here)
 
 ```metel
-extend<record R> .{ ..R }: Eq where ..R: Eq {
+extend<..R> .{ R }: Eq where R: Eq {
     fun eq(&self, other: &Self) -> boolean {
         comptime for field in fields(R) {
             if (self.[field.name] != other.[field.name]) { return false; }
@@ -275,10 +275,10 @@ which RFC-0216 specifies, or `emit` (RFC-0093).
 
 ## References
 
-- RFC-0123 (Field-Wise Row Constraints): `where ..R: A` and its §4 on why the quantifier is
+- RFC-0123 (Field-Wise Row Constraints): `where R: A` and its §4 on why the quantifier is
   primitive.
 - RFC-0175 (Label Polymorphism): the `Label` type of `field.name` and selection by a label.
-- RFC-0188 (Label syntax): `.[name]`; RFC-0186: `record R` and `..R`; RFC-0216: building a row from the
+- RFC-0188 (Label syntax): `.[name]`; RFC-0186: `record R` and `R`; RFC-0216: building a row from the
   per-field results.
 - RFC-0125 (Variadic Generics), §1.1 lesson 4 and open question 4: the same loop for packs.
 - RFC-0151 (Tuples as Numeric-Label Rows, implemented): a tuple is a row.
