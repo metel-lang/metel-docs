@@ -2,8 +2,12 @@
 id: rfc-0259
 title: "Aspect-qualified calls"
 date: '2026-11-27'
-status: draft
+status: under-review
+updated: '2026-12-03'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2275'
 ---
+
+> **Status — under review (2026-12-03).** Scheduled for design review in the v0.17.0 Function types stage (metel-core#2275). Review the receiver-first spelling and the parser check in the Parsing section. RFC-0228 holds without this form: unqualified calls with several applicable impls stay `T0013`, and a bound that names the instantiated aspect already selects one.
 
 ## Summary
 
@@ -19,12 +23,17 @@ through a receiver with both implementations is ambiguous:
 
 ```metel
 fun as_int<T: Conv<i64>>(value: &T) -> i64 {
-    value.conv()
+    value.conv()                  // fine: the bound names `Conv<i64>`
+}
+
+fun direct(item: &L) -> i64 {
+    item.conv()                   // T0013: `L` implements `Conv<i64>` and `Conv<String>`
 }
 ```
 
-An explicit call form would let a caller name the same aspect identity without
-introducing a helper for each method.
+Today the only way out of the second case is a helper function with a bound, such as
+`as_int`. An explicit call form would let a caller name the same aspect identity
+without introducing a helper for each method.
 
 ## Proposed semantics
 

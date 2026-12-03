@@ -3,7 +3,7 @@ id: rfc-0232
 title: "Function Types as Regular Types"
 date: '2026-11-16'
 status: under-review
-updated: '2026-11-16'
+updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2060'
 ---
 
@@ -53,7 +53,7 @@ Measured on `develop`, 2026-11-16.
 3. **Any-arity impls are not expressible.** metel-core#894 (move the function-type aspects into std) and #893 (`Callable`
    for function types) both stall on "a function type of any arity" in an impl target: per-arity impls, variadic packs
    (RFC-0125) or a dedicated `fun(..)` form. With `Args` a row, the answer is an ordinary row-generic impl, the way
-   `extend<record R> .{ ..R }: Copy` already covers every tuple.
+   `extend<..R> .{ R }: Copy` already covers every tuple.
 4. **The abstract ownership analysis reinvents the environment.** `AbstractType::Closure { signature, owned_captures }`
    and the contract machinery (`merge_contracts`, `bind_template`, `retain_aggregate_closures`, metel-core#2000 to #2014)
    are a hand-built record of a closure's captures. If the closure had a type whose fields were its captures, that is an
@@ -96,8 +96,8 @@ which is how RFC-0161 already reads a `call` signature. The return type is the s
 **Rule 3 (any arity).** An impl or a bound over every function type is written over a row-kinded `Args`:
 
 ```metel
-extend<record Args, Ret> dyn Callable<Args, Ret> + Copy: Clone;       // the provided Clone of a Copy callable
-fun call_twice<record Args, Ret>(f: dyn Callable<Args, Ret> + CallMany, a: Args) -> .{ .0: Ret, .1: Ret } { .. }
+extend<..Args, Ret> dyn Callable<Args, Ret> + Copy: Clone;       // the provided Clone of a Copy callable
+fun call_twice<..Args, Ret>(f: dyn Callable<Args, Ret> + CallMany, a: .{ Args }) -> .{ .0: Ret, .1: Ret } { .. }
 ```
 
 This is what #894 and #893 ask for, with no variadic pack and no per-arity impl.
@@ -150,6 +150,13 @@ the destination exposes. Lowering may use a call adapter where the calling
 representation requires one. The existing exact-match rule below the first
 function level remains in force until these conversions land.
 
+**Gate (metel-core#2159).** The claim that dropping a marker changes no representation is a
+condition, not yet a fact: Rust's `dyn Fn` to `dyn FnMut` upcast changes the call entry, and
+the receivers here differ too (`self`, `&var self`, `&self`). Widening below the first function
+level lands only after the check confirms that every erased callable that is `CallMany` already
+carries the by-value call entry, or after this section specifies how a widened value is called.
+The nested and generic fixture corpus lands with it.
+
 ---
 
 ## 4. What this changes in the compiler
@@ -178,6 +185,15 @@ Not required at once; each is a consequence, in the order they become possible:
 - **RFC-0134, RFC-0152, RFC-0153, RFC-0166, RFC-0219** (integrated or implemented). The qualifiers and their rules are
   kept; they are re-expressed as markers (section 1) and the first-level restriction of RFC-0152 and RFC-0166 is relaxed
   by variance (section 3, decision 3).
+- **RFC-0155 and RFC-0163** (metel-core#904, #936). This RFC absorbs both. Section 3 and design
+  resolution 3 settle the higher-order variance RFC-0155 left open: contravariant parameters and
+  covariant results, by marker subset, and no separate subtype lattice. Section 1 and design
+  resolution 2 settle the use-multiplicity surface of RFC-0163: the bare form and the `once`, `var`
+  and `copy` qualifiers are markers on the erased callable.
+- **RFC-0228** (aspects with type arguments). `Callable<Args, Ret>` is an aspect with arguments, so
+  its impls have the identity RFC-0228 defines, and a synthesized `Callable` impl must establish
+  both the argument row and the result type. Accepting RFC-0232 does not wait on RFC-0228's remaining
+  gaps, because a callable has one `Callable` impl.
 - **RFC-0151, RFC-0206, RFC-0224.** `Args` is a row; an environment type derives `Copy` through the flow machinery.
 - **RFC-0154 and RFC-0240.** RFC-0154 defines the pipe form for closures. RFC-0240 defines the `fun(T): U` surface and its nesting rules.
 - **metel-core#702.** The function half of its proposal; its tuple half is done (RFC-0151).
