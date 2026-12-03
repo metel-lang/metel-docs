@@ -126,7 +126,7 @@ the curated thematic map.
 - **RFC-0250** — Named Extend Blocks (`1-under-review` ; rfcs/1-under-review/rfc-0250-named-extend-blocks.md ; date 2026-11-25 ; updated 2026-11-28)
 - **RFC-0255** — Row Sections: Shared Extraction and Contextual Field Assembly (`1-under-review` ; rfcs/1-under-review/rfc-0255-row-sections-shared-extraction-and-contextual-field-assembly.md ; date 2026-11-27 ; updated 2026-11-30)
 - **RFC-0256** — Whole-Row Argument Expansion at Ordinary Calls (`1-under-review` ; rfcs/1-under-review/rfc-0256-whole-row-argument-expansion-at-ordinary-calls.md ; date 2026-11-27 ; updated 2026-11-30)
-- **RFC-0258** — Function Composition (`1-under-review` ; rfcs/1-under-review/rfc-0258-function-composition.md ; date 2026-11-27 ; updated 2026-12-02)
+- **RFC-0258** — Function Composition (`1-under-review` ; rfcs/1-under-review/rfc-0258-function-composition.md ; date 2026-11-27 ; updated 2026-12-03)
 - **RFC-0260** — Terminal Operations for Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0260-terminal-operations-for-linear-types.md ; date 2026-11-30 ; updated 2026-11-30)
 - **RFC-0261** — Explicit Destructor Suppression (`1-under-review` ; rfcs/1-under-review/rfc-0261-explicit-destructor-suppression.md ; date 2026-11-30 ; updated 2026-11-30)
 - **RFC-0262** — Inferred Closure Capabilities and Named Capture Initializers (`1-under-review` ; rfcs/1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-01)

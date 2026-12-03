@@ -1797,7 +1797,8 @@ implementation).
 - **RFC-0258** *(under review 2026-12-02, #2269; v0.17.0 design settlement)* — Function composition.
   `.then` builds a reusable callable; fallible `.try_then` and symbolic operators remain open or
   deferred. Split from RFC-0204. Composition design is scheduled in v0.17.0; implementation still
-  depends on callable types, generic closures, and (for fallible composition) `Try`.
+  depends on callable types, generic closures, and (for fallible composition) `Try`. Where `then` lives is open:
+  a default method on a callable aspect is ruled out by object safety.
 - **RFC-0205** *(draft 2026-11-01)* — Hole sections (`(_ * 10)`) and operator functions (`ops::add`).
   Independent of RFC-0204.
 - **RFC-0206** *(implemented 2026-11-16, #1808; accepted 2026-11-05, #1785)* — Copy and Clone: a sealed implicit copy and an explicit clone. `Clone` is the explicit duplication aspect with Rust's signature; `Copy` is a std-declared aspect, with RFC-0212's properties over RFC-0213's super-aspect relation, granted only in the declaration (`copy struct P`, the one-word form of `derives Copy`), whose implicit copy is the representation copy (it runs no user code) and which brings a provided `Clone`. Settled against RFC-0089's multiplicity lattice (`affine` default, `Drop` and `Linear` exclude `Copy`); exact per-instantiation condition; built-in kinds are std impls or compiler rules. A user-writable hook (the earlier `ImplicitClone` design) is a deferred extension.

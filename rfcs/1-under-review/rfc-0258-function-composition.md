@@ -3,11 +3,14 @@ id: rfc-0258
 title: "Function Composition"
 date: '2026-11-27'
 status: under-review
-updated: '2026-12-02'
+updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2269'
 ---
 
 > **Status — under review (2026-12-02).** Scheduled for v0.17.0 design settlement.
+>
+> **Updated (2026-12-03).** Restated over the callable aspects of RFC-0161 and RFC-0232, with the results of probing
+> each home for `then` against the interpreter (develop `946a89731`). Where `then` lives is still open.
 
 ## Summary
 
@@ -40,17 +43,72 @@ let normalize := trim.then(to_lower).then(collapse_spaces);
 **Typing.** If `f : fun(A): B` and `g : fun(B): C`, then `f.then(g) : fun(A): C`. Any other
 operand types are a type error naming which side failed to match.
 
-**Proposed capture rules.** If either function is `once`, the result is `once`. If either
-is `var`, the result is `var`. Question 2 covers the interaction with the full callable
-contract, including linear captures.
-
-**Where the method lives.** RFC-0161 and RFC-0232 supply a candidate `Callable` contract.
-Question 1 considers a method on that contract, a compiler-provided method, and a free
-function `compose(f, g)` with the same typing.
+**Capability.** The composition calls `f` once and then `g` once for each call of the result. The intent is that the
+result is as capable as its weaker operand: `Call` only if both are, otherwise `CallMut` if both are, otherwise
+`CallOnce` (RFC-0161). It is `Copy` when what it holds is. Question 2 covers linear operands.
 
 **No new grammar.** `then` is an ordinary identifier after a `.`. It is not a keyword and
 nothing is reserved. (At the time of writing it appears neither in `grammar.pest` nor in the
 spec's lexical keyword list.)
+
+## Where `then` lives
+
+A generic composition that keeps the capability of its operands returns a wrapper over their types:
+
+```metel
+struct Composed<F, G, Mid> { first: F, second: G }
+```
+
+`Composed` implements `CallOnce`, `CallMut` and `Call` by three conditional impls, each requiring the same level of
+both operands (GAP-FUNCTIONS-008). `Mid`, the intermediate type, is a parameter of the wrapper so that the impls are
+determined by the type. With RFC-0232 the wrapper can be stored where a written function type is expected.
+
+Four homes for the operation:
+
+| Home | Keeps capability | Takes user callables | Obstacles |
+|---|---|---|---|
+| A. Compiler-provided `then` on written function types | by a compiler rule | only after coercion to a written type | a special case in the compiler |
+| B. Default method on `CallOnce` | yes | yes | **ruled out**, see below |
+| C. Free functions over written function types | one function per qualifier | by coercion, once RFC-0232 is implemented | no method syntax; no single signature |
+| D. A separate aspect with `then`, implemented for every `F: CallOnce` | yes | yes | not accepted today (metel-core#2286) |
+
+**B is ruled out.** `then` has its own type parameters, so it is excluded from an object's vtable. An object then does
+not supply the full interface of the aspect and does not satisfy a bound on it
+([dyn-aspect, legality-3](../../reference/spec/declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-3)).
+RFC-0232 makes every written function type an object over a callable aspect, so adding `then` to `CallOnce` would stop
+every function value from satisfying a `CallOnce` bound. The same applies to any generic method on a callable aspect.
+
+**C works today** for `fun` and `once fun` operands:
+
+```metel
+fun compose<A, B, C>(f: fun(A): B, g: fun(B): C) -> fun(A): C { [f, g] |x: A| -> C { g(f(x)) } }
+```
+
+**D** leaves the callable aspects unchanged and needs no compiler rule for composition:
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+aspect Then<..Args, Ret> {
+    fun then<C, G: CallOnce<.{ .0: Ret }, C>>(self, g: G) -> Composed<Self, G, Ret>;
+}
+
+extend<..Args, Ret, F> F: Then<Args, Ret> where F: CallOnce<Args, Ret> {
+    fun then<C, G: CallOnce<.{ .0: Ret }, C>>(self, g: G) -> Composed<F, G, Ret> { Composed(first = self, second = g) }
+}
+```
+
+Probes of reduced, one-argument versions of D and of the wrapper found:
+
+| Behaviour | Result | Tracked |
+|---|---|---|
+| Calling `then` through the blanket impl | "no method" | metel-core#2286 |
+| Calling a composed value directly | `T0001` on an impl parameter | metel-core#2286 |
+| The wrapper under `--move-check`, with `then` written per type | `I0011` | metel-core#2283 |
+| `then` written per type, chained, result passed to a bounded function | works without `--move-check` | |
+
+A default method whose bound mentions an aspect parameter also fails (metel-core#2285); D as written does not depend
+on it. A type with two callable signatures has two `Then` instances, so `then` on it would be ambiguous
+(GAP-FUNCTIONS-009).
 
 ---
 
@@ -134,32 +192,31 @@ composition is not attempted. A formatter should still insert spaces around both
 
 ## Interactions
 
-- **RFC-0161 and RFC-0232:** callable contracts and markers determine where the
-  composition method lives and what callable type can be returned.
-- **RFC-0134, RFC-0153, RFC-0157, and RFC-0194:** composition captures its operands.
-  The design must account for ownership, mutation, and calling a linear operand
-  exactly once. It must also account for any early exit that could skip the second
-  operand.
+- **RFC-0161:** the three callable aspects give the capability of a composition. D and C need its Phase A or less.
+- **RFC-0232:** storing a composition as a written function type, and applying `then` to function values as objects,
+  need the callable objects (metel-core#2287).
+- **RFC-0228:** a type argument that appears only in a bound and in a result stays unresolved even with one impl. In D
+  the intermediate type comes from the receiver; `C` appears only in the bound on `G`.
+- **RFC-0134, RFC-0153, RFC-0157, and RFC-0194:** composition holds its operands. The design must account for
+  ownership, mutation, and calling a linear operand exactly once, including any early exit that could skip the second.
+- **RFC-0238 and RFC-0094:** generating the wrapper's three impls instead of writing them (GAP-FUNCTIONS-008).
 - **RFC-0197:** retaining a generic operand's polymorphism needs generic closures.
-- **RFC-0190:** `try_then` depends on `Try` and `FromResidual`. Closure-local
-  propagation is already specified.
-- **RFC-0204 and RFC-0205:** pipelines and hole sections are independent. A section
-  can be passed as an operand if it satisfies the callable contract.
+- **RFC-0190:** `try_then` depends on `Try` and `FromResidual`. Closure-local propagation is already specified.
+- **RFC-0204 and RFC-0205:** pipelines and hole sections are independent. A section can be passed as an operand if
+  it satisfies the callable contract.
 
 ## Alternatives considered
 
-- A free function `compose(f, g)` has the same typing and remains an option if a
-  composition method has no suitable home.
+- A free function `compose(f, g)` is home C above.
 - An infix `then` keyword adds grammar for the same operation.
 - Ordinary closures already express both plain and fallible composition.
 
 ## Open questions
 
-1. Where does `then` live, and is `then` the right name? Consider a library
-   function, a compiler-provided method, or a callable-aspect method.
-2. How do shared, exclusive, `once`, `copy`, and linear operands compose?
-   Specify evaluation, captures, and the resulting callable contract. Check
-   whether a fallible composition can skip a linear operand.
+1. Where does `then` live: A, C or D above, or C first and D once metel-core#2286 and #2283 are fixed? Is `then`
+   the right name?
+2. How do `copy` and linear operands compose? Specify evaluation and captures, and check whether a fallible
+   composition can skip a linear operand.
 3. Should `try_then` live here or with RFC-0190? Is that the right name?
 4. Which fallible result families may compose? Start from what `Try` and
    `FromResidual` admit under RFC-0190.
