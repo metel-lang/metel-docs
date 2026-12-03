@@ -860,6 +860,10 @@ receiver rule. An owned but non-`var` (`let`) binding, or any shared-`&` callee 
 compile error. This holds for every `mutating` closure, whether it mutates its own
 by-value captures or only drives mutation through a captured `&var`.
 
+A `once` call consumes the callee, so it requires the function value itself. A call through
+`&` or `&var`, including a call of a function that a closure captures by reference, is a
+compile error.
+
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
 <!-- rfc.py:origins:start -->
