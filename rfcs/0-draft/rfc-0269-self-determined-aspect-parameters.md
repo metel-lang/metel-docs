@@ -10,6 +10,8 @@ status: draft
 
 > **Rewritten (2026-12-03, language owner).** Taken up again around a narrower rule: the implementing type and the other
 > arguments determine the marked parameters.
+> After an adversarial review the same day, only different keys allow different values, every impl parameter must be
+> fixed by the key, and objects and recursive proofs are covered.
 
 ## Summary
 
@@ -59,29 +61,50 @@ still implement a callable aspect at several argument rows.
 
 ### 2. Coherence
 
-Two implementations of an aspect with determined parameters overlap (`T0015`) when their keys can be equal for some
-instantiation, whatever their determined arguments. What makes two implementations disjoint under RFC-0060 still does,
-applied to the keys. Positive bounds that require different determined values do not make them disjoint.
+**Only different keys allow different values.** Two implementations of an aspect with determined parameters whose keys
+can be equal overlap (`T0015`), unless both of these hold:
+
+- RFC-0060 and RFC-0081 would accept them as they stand; and
+- their determined arguments are the same types once the keys are made equal. A parameter fixed by a bound counts as
+  the same only when both implementations fix it by the same bound on the same subject.
+
+So negative bounds and negative implementations may still separate two implementations that agree, and may never
+separate two that disagree. Positive bounds that require different values separate nothing.
 
 ```metel
 extend Offset: Call<.{ .0: i64 }, i64> { .. }
 extend Offset: Call<.{ .0: String }, String> { .. }     // accepted: another key
-extend Offset: Call<.{ .0: i64 }, String> { .. }        // T0015: a second result for one key
+extend Offset: Call<.{ .0: i64 }, String> { .. }        // T0015: a second value for one key
+
+extend<T: Mark> T: Out<i64> { .. }
+extend<T: !Mark> T: Out<String> { .. }                  // T0015: negative bounds do not separate values
 ```
 
-A negative implementation does not allow a second value for a key. Where a blanket implementation gives a key one
-value, `extend X: !A<..>` may remove the key for `X`, and `X` may not then implement it with another value.
+A negative implementation keeps its meaning under RFC-0228: it removes the one identity it names. `extend X: !Out<i64>`
+removes that identity for `X` and does not let `X` implement `Out<String>` beside a blanket implementation of
+`Out<i64>`. `extend X: !Out<String>` leaves `X: Out<i64>` as it was. Negative bounds likewise test an exact identity.
+
+An aspect whose requirements give one key of a required aspect two values is an error at its declaration.
 
 ### 3. What an implementation must fix
 
-Every impl parameter that occurs in a determined argument must be fixed by the key. A parameter is fixed if it occurs
-in the implementing type or an unmarked argument, or if it is a determined argument, or an associated type equated, in a
-positive bound whose subject and key use only fixed parameters. The set is the least one closed under this rule.
+In an implementation of an aspect with determined parameters, **every impl parameter** must be fixed by the key,
+whether or not it appears in a determined argument.
+
+A parameter is fixed if it occurs in the implementing type or an unmarked argument in a position from which it can be
+read back. A position under an associated-type projection is not one, since two types may give the same projection. A
+parameter is also fixed if it occurs in such a position in a determined argument, or in an associated type equated, of a
+positive bound whose subject and key use only fixed parameters. The fixed parameters are the least set closed under
+these two rules, taken after type aliases are expanded.
 
 ```metel
 struct Id {}
 extend<T> Id: CallOnce<.{ .0: T }, T> { .. }             // accepted: `T` is in the key
 extend<T> Id: CallOnce<(), T> { .. }                     // error: nothing fixes `T`
+
+extend<T: Erases> Id: Pick<T::Key, i64> { .. }           // error: `T::Key` does not fix `T`
+
+extend<T, K> Wrap<T>: Read<i64> where T: Pick<K, i64> { .. }     // error: nothing fixes `K`
 ```
 
 In `Compose` above, `A` is in the key, the bound on `F` then fixes `B`, and the bound on `G` fixes `C`.
@@ -94,20 +117,28 @@ from the one implementation or bound that applies to that key. If none applies, 
 A key is never chosen from the implementations that exist. While part of it is unknown, nothing is determined, and
 literals take their types as they do without this rule. A key still unknown when inference ends is `T0002`.
 
-In a generic body, bounds on one key share their determined arguments. Two bounds that require different concrete values
-for one key are an error at the declaration.
+In a generic body, bounds on one key share their determined arguments. Bounds that require two different values for one
+key, whether concrete types or declared parameters, are an error at the declaration.
 
-The proof of an obligation is inductive: a chain of bounds that returns to the same obligation proves nothing.
+An object type supplies its aspect and the required aspects at the arguments it names. A blanket implementation of an
+aspect with determined parameters does not apply to an object type at a key that the object already supplies.
+
+### 5. Recursive proofs
+
+The proof of an obligation is inductive. A branch that returns to an obligation already being proved proves nothing,
+and that failure does not satisfy a negative bound. A proof that exceeds the compiler's recursion limit is an error,
+not a failed proof. Cycles through negative bounds are not specific to this proposal (metel-core#2284).
 
 ---
 
 ## Interactions
 
-- **RFC-0228** (integrated). Impl identity by all arguments stays. This adds an overlap condition and one source of
-  inference, for aspects that opt in. Adding an implementation still cannot change what another program point infers:
-  one at the same key is rejected, and one at another key does not apply.
-- **RFC-0060** (implemented). Section 2 extends the overlap test and stays local to the two implementations.
-- **RFC-0081** (negative impls). Section 2 restricts overriding a blanket implementation.
+- **RFC-0228** (integrated). Impl identity by all arguments stays, and so does the meaning of a negative impl or bound.
+  This adds an overlap condition and one source of inference, for aspects that opt in. An implementation added elsewhere
+  can make a bound stop holding, as a negative bound allows today, but cannot give a key another value: all declared
+  implementations are checked against each other.
+- **RFC-0060** (implemented) and **RFC-0081** (negative impls). Section 2 adds a condition to the overlap test and
+  stays local to the two implementations.
 - **RFC-0213** (super-aspects). A requirement carries the same arguments. Implementations of a requiring aspect that
   would need two values for one key of a required aspect cannot both have it.
 - **RFC-0161** (integrated). The three callable aspects would mark `Ret`. This closes GAP-FUNCTIONS-014 and narrows
@@ -153,7 +184,7 @@ No existing aspect gains a determined parameter.
    infers `i32`. Is that difference acceptable?
 3. **Unannotated closures.** Does a bound give a closure literal its parameter types before the result is determined
    (RFC-0262)?
-4. **Termination** of determination through chains whose types grow.
+4. **The recursion limit** for determination through chains whose types grow: whether the language fixes a value.
 
 ---
 
