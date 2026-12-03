@@ -2,12 +2,14 @@
 id: rfc-0259
 title: "Aspect-qualified calls"
 date: '2026-11-27'
-status: under-review
+status: accepted
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2275'
 ---
 
 > **Status — under review (2026-12-03).** Scheduled for design review in the v0.17.0 Function types stage (metel-core#2275). Review the receiver-first spelling and the parser check in the Parsing section. RFC-0228 holds without this form: unqualified calls with several applicable impls stay `T0013`, and a bound that names the instantiated aspect already selects one.
+
+> **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
 
 ## Summary
 
@@ -125,4 +127,6 @@ fun read(value: &dyn Conv<i64>) -> i64 {
 receiver passing. Allow aspect names in scope and module-qualified paths.
 Include erased receivers using their retained evidence.
 
-**Outcome:** *(pending review)*
+**Outcome:** Accepted (language owner, 2026-12-03). Receiver-first qualification,
+`item.Conv<i64>::conv()`, with aspect names in scope or module-qualified paths and erased receivers
+through their retained evidence. The parser check in the Parsing section is part of integration.
