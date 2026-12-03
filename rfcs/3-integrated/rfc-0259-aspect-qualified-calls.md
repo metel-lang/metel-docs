@@ -13,7 +13,7 @@ impl_status: not-started
 
 > **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
 
-> **Status — integrated (2026-12-03).** Integrated into reference/spec/functions/aspect-qualified-calls.md; every rule carries a Planned marker until the qualified call lands
+> **Status — integrated (2026-12-03).** Integrated into reference/spec/functions/calls.md; every rule carries a Planned marker until the qualified call lands
 
 ## Summary
 
