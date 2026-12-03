@@ -29,5 +29,5 @@ concrete records field by field.
 
 ## Resolution
 
-Not scheduled. Needs a row-disjointness bound (for example `R # S`), which would be its own
-RFC.
+Not scheduled. Needs a row-disjointness bound (for example `R # S`). RFC-0270, a draft, proposes it
+together with joining two rows.
