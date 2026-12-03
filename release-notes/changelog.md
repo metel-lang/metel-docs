@@ -10,6 +10,9 @@ title: "Metel Language Changelog"
 
 **Breaking changes:**
 
+- A `once` function cannot be called through `&` or `&var`, or while captured by reference (metel-core#2294). Such
+  calls were accepted any number of times. Pass or capture the function by value.
+
 - Calling a captured `once` function makes the closure `once`, and calling a captured `var` function makes it `var`
   (metel-core#2293). A closure written without the qualifier was accepted, so a `once` function wrapped in it could be
   called again. Write the qualifier, or give the closure an expected type that has it.
