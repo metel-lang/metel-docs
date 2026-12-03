@@ -14,7 +14,8 @@ status: draft
 > fixed by the key, and objects and recursive proofs are covered.
 > After a second review, only standard-library aspects may mark a parameter, associated types take no part in fixing
 > or in determined arguments, and lookup is stated for objects, coercions and exact bounds.
-> A third review found no high-severity problem and three smaller ones, not yet fixed: open questions 5 to 7.
+> A third review found no high-severity problem and three smaller ones, since fixed: callable objects take no blanket
+> implementation, the recursion limit fails one branch, and the projection ban is on written implementations.
 
 ## Summary
 
@@ -104,9 +105,12 @@ parameter is also fixed if it is read back from a determined argument of a posit
 parameters, whose subject and key use only fixed parameters. The fixed parameters are the least set closed under these
 two rules, taken after type aliases are expanded.
 
-**Associated types take no part.** An associated type equated in a bound fixes nothing. A determined argument, and the
-subject and arguments of a bound that fixes a parameter, contain no associated-type projection. A value read through a
-projection depends on an implementation that this test does not check.
+**Associated types take no part.** In a written implementation, an associated type equated in a bound fixes nothing,
+and neither a determined argument nor the subject or arguments of a bound that fixes a parameter contains an
+associated-type projection. A value read through a projection depends on an implementation that this test does not
+check. The restriction is on written implementations only. The compiler's implementations for written function types and
+callable objects carry the result the type states, projection or not, so `f: fun(): T::Item` satisfies
+`Call<(), T::Item>`.
 
 ```metel
 extend<T> Id: CallOnce<.{ .0: T }, T> { .. }                    // accepted: `T` is in the key
@@ -138,13 +142,19 @@ key, whether concrete types or declared parameters, are an error at the declarat
 An object type supplies its aspect and the required aspects at the arguments it names, where it satisfies a bound on
 them: an object that lacks a method of the aspect's interface does not (`dyn-aspect.legality-3`). A blanket
 implementation of an aspect with determined parameters does not apply to an object type at a key that the object
-supplies.
+supplies. No blanket implementation of a callable aspect applies to a callable object or a written function type at any
+key: such a value has only the signature its type states.
 
 ### 5. Recursive proofs
 
 The proof of an obligation is inductive. A branch that returns to an obligation already being proved proves nothing,
-and that failure does not satisfy a negative bound. A proof that exceeds the compiler's recursion limit is an error,
-not a failed proof. Cycles through negative bounds are not specific to this proposal (metel-core#2284).
+and that failure does not satisfy a negative bound.
+
+A branch that exceeds the compiler's recursion limit is undecided. An implementation with a condition that is false is
+rejected whatever its other conditions do, and an implementation proved to apply settles the obligation. The limit is an
+error only where the obligation cannot be decided without the undecided branch. An undecided branch never satisfies a
+negative bound. The outcome does not depend on the order in which implementations or their conditions are tried. Cycles
+through negative bounds are not specific to this proposal (metel-core#2284).
 
 ---
 
@@ -209,13 +219,6 @@ Of the standard library's aspects, only the three callable ones mark a parameter
 3. **Unannotated closures.** Does a bound give a closure literal its parameter types before the result is determined
    (RFC-0262)?
 4. **The recursion limit** for determination through chains whose types grow: whether the language fixes a value.
-5. **Blanket implementations and callable objects.** Section 4 excludes a blanket implementation only at a key an object
-   already supplies. One at another key, written in the standard library, would give a function value a second signature.
-6. **Recursion and candidate order.** Whether exhausting the limit in one candidate is an error when its other
-   conditions are false, or when another candidate proves the obligation, depends on the order of the search.
-7. **Projections in written types.** The projection ban of section 3 must not apply to the compiler's implementations:
-   a parameter `f: fun(): T::Item` already states its result.
-
 ---
 
 ## Decision
