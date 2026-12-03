@@ -14,6 +14,7 @@ status: draft
 > fixed by the key, and objects and recursive proofs are covered.
 > After a second review, only standard-library aspects may mark a parameter, associated types take no part in fixing
 > or in determined arguments, and lookup is stated for objects, coercions and exact bounds.
+> A third review found no high-severity problem and three smaller ones, not yet fixed: open questions 5 to 7.
 
 ## Summary
 
@@ -208,6 +209,12 @@ Of the standard library's aspects, only the three callable ones mark a parameter
 3. **Unannotated closures.** Does a bound give a closure literal its parameter types before the result is determined
    (RFC-0262)?
 4. **The recursion limit** for determination through chains whose types grow: whether the language fixes a value.
+5. **Blanket implementations and callable objects.** Section 4 excludes a blanket implementation only at a key an object
+   already supplies. One at another key, written in the standard library, would give a function value a second signature.
+6. **Recursion and candidate order.** Whether exhausting the limit in one candidate is an error when its other
+   conditions are false, or when another candidate proves the obligation, depends on the order of the search.
+7. **Projections in written types.** The projection ban of section 3 must not apply to the compiler's implementations:
+   a parameter `f: fun(): T::Item` already states its result.
 
 ---
 
