@@ -12,13 +12,14 @@ status: draft
 > arguments determine the marked parameters.
 > After an adversarial review the same day, only different keys allow different values, every impl parameter must be
 > fixed by the key, and objects and recursive proofs are covered.
-> A second review then found five problems that are **not yet fixed**: open questions 5 to 9.
+> After a second review, only standard-library aspects may mark a parameter, associated types take no part in fixing
+> or in determined arguments, and lookup is stated for objects, coercions and exact bounds.
 
 ## Summary
 
-An aspect may mark parameters as *determined*. For one implementing type and one choice of the other arguments, a
-determined parameter has at most one value. The compiler can then find that value from an implementation instead of
-requiring it to be written. The callable aspects mark their result.
+A standard-library aspect may mark parameters as *determined*. For one implementing type and one choice of the other
+arguments, a determined parameter has at most one value. The compiler can then find that value from an implementation
+instead of requiring it to be written. The callable aspects mark their result.
 
 ---
 
@@ -57,8 +58,9 @@ aspect CallMut<..Args, determined Ret> requires CallOnce<Args, Ret> { .. }
 aspect Call<..Args, determined Ret> requires CallMut<Args, Ret> { .. }
 ```
 
-The spelling is provisional. The implementing type and the unmarked arguments are the aspect's **key**. A type may
-still implement a callable aspect at several argument rows.
+**Only an aspect declared in the standard library may mark a parameter.** On any other aspect the mark is an error, as
+for the `derived` mark of a requirement. The spelling is provisional. The implementing type and the unmarked arguments
+are the aspect's **key**. A type may still implement a callable aspect at several argument rows.
 
 ### 2. Coherence
 
@@ -77,13 +79,16 @@ extend Offset: Call<.{ .0: i64 }, i64> { .. }
 extend Offset: Call<.{ .0: String }, String> { .. }     // accepted: another key
 extend Offset: Call<.{ .0: i64 }, String> { .. }        // T0015: a second value for one key
 
-extend<T: Mark> T: Out<i64> { .. }
-extend<T: !Mark> T: Out<String> { .. }                  // T0015: negative bounds do not separate values
+extend<T: Mark> Wrap<T>: CallOnce<(), i64> { .. }
+extend<T: !Mark> Wrap<T>: CallOnce<(), String> { .. }   // T0015: negative bounds do not separate values
 ```
 
-A negative implementation keeps its meaning under RFC-0228: it removes the one identity it names. `extend X: !Out<i64>`
-removes that identity for `X` and does not let `X` implement `Out<String>` beside a blanket implementation of
-`Out<i64>`. `extend X: !Out<String>` leaves `X: Out<i64>` as it was. Negative bounds likewise test an exact identity.
+For this test an associated-type projection in a key can be equal to any type.
+
+A negative implementation keeps its meaning under RFC-0228: it removes the one identity it names. `extend X: !A<K, R>`
+removes that identity for `X` and does not let `X` implement `A<K, S>`, for another `S`, beside a blanket
+implementation of `A<K, R>`. `extend X: !A<K, S>` leaves `X: A<K, R>` as it was. Negative bounds likewise test an exact
+identity.
 
 An aspect whose requirements give one key of a required aspect two values is an error at its declaration.
 
@@ -94,18 +99,20 @@ whether or not it appears in a determined argument.
 
 A parameter is fixed if it occurs in the implementing type or an unmarked argument in a position from which it can be
 read back. A position under an associated-type projection is not one, since two types may give the same projection. A
-parameter is also fixed if it occurs in such a position in a determined argument, or in an associated type equated, of a
-positive bound whose subject and key use only fixed parameters. The fixed parameters are the least set closed under
-these two rules, taken after type aliases are expanded.
+parameter is also fixed if it is read back from a determined argument of a positive bound, on an aspect with determined
+parameters, whose subject and key use only fixed parameters. The fixed parameters are the least set closed under these
+two rules, taken after type aliases are expanded.
+
+**Associated types take no part.** An associated type equated in a bound fixes nothing. A determined argument, and the
+subject and arguments of a bound that fixes a parameter, contain no associated-type projection. A value read through a
+projection depends on an implementation that this test does not check.
 
 ```metel
-struct Id {}
-extend<T> Id: CallOnce<.{ .0: T }, T> { .. }             // accepted: `T` is in the key
-extend<T> Id: CallOnce<(), T> { .. }                     // error: nothing fixes `T`
-
-extend<T: Erases> Id: Pick<T::Key, i64> { .. }           // error: `T::Key` does not fix `T`
-
-extend<T, K> Wrap<T>: Read<i64> where T: Pick<K, i64> { .. }     // error: nothing fixes `K`
+extend<T> Id: CallOnce<.{ .0: T }, T> { .. }                    // accepted: `T` is in the key
+extend<T> Id: CallOnce<(), T> { .. }                            // error: nothing fixes `T`
+extend<T: Source> Id: CallOnce<.{ .0: T::Item }, i64> { .. }    // error: `T::Item` does not fix `T`
+extend<T: Source> Wrap<T>: CallOnce<(), T::Item> { .. }         // error: a projection in a determined argument
+extend<T, A> Wrap<T>: CallOnce<(), i64> where T: CallOnce<A, i64> { .. }     // error: nothing fixes `A`
 ```
 
 In `Compose` above, `A` is in the key, the bound on `F` then fixes `B`, and the bound on `G` fixes `C`.
@@ -115,14 +122,22 @@ In `Compose` above, `A` is in the key, the bound on `F` then fixes `B`, and the 
 When the implementing type and the unmarked arguments of an obligation are known, the determined arguments are taken
 from the one implementation or bound that applies to that key. If none applies, the obligation fails (`T0012`).
 
+An implementation whose type or arguments cannot match an obligation is discarded before any of its bounds is proved.
+A bound that names every argument, positive or negative, asks about that exact identity.
+
+The implementing type is taken as it stands. No coercion, such as that of an array to a view (RFC-0177), is chosen in
+order to find an implementation of an aspect with determined parameters.
+
 A key is never chosen from the implementations that exist. While part of it is unknown, nothing is determined, and
 literals take their types as they do without this rule. A key still unknown when inference ends is `T0002`.
 
 In a generic body, bounds on one key share their determined arguments. Bounds that require two different values for one
 key, whether concrete types or declared parameters, are an error at the declaration.
 
-An object type supplies its aspect and the required aspects at the arguments it names. A blanket implementation of an
-aspect with determined parameters does not apply to an object type at a key that the object already supplies.
+An object type supplies its aspect and the required aspects at the arguments it names, where it satisfies a bound on
+them: an object that lacks a method of the aspect's interface does not (`dyn-aspect.legality-3`). A blanket
+implementation of an aspect with determined parameters does not apply to an object type at a key that the object
+supplies.
 
 ### 5. Recursive proofs
 
@@ -135,11 +150,12 @@ not a failed proof. Cycles through negative bounds are not specific to this prop
 ## Interactions
 
 - **RFC-0228** (integrated). Impl identity by all arguments stays, and so does the meaning of a negative impl or bound.
-  This adds an overlap condition and one source of inference, for aspects that opt in. An implementation added elsewhere
-  can make a bound stop holding, as a negative bound allows today, but cannot give a key another value: all declared
-  implementations are checked against each other.
+  This adds an overlap condition and one source of inference, for aspects that opt in. All implementations at keys that
+  can be equal agree on the determined arguments, and those arguments are read from the key alone. So an implementation
+  added elsewhere can make a bound stop holding, as a negative bound allows today, but cannot give a key another value.
 - **RFC-0060** (implemented) and **RFC-0081** (negative impls). Section 2 adds a condition to the overlap test and
   stays local to the two implementations.
+- **RFC-0177** (structural coercion). Section 4 chooses no coercion for these aspects.
 - **RFC-0213** (super-aspects). A requirement carries the same arguments. Implementations of a requiring aspect that
   would need two values for one key of a required aspect cannot both have it.
 - **RFC-0161** (integrated). The three callable aspects would mark `Ret`. This closes GAP-FUNCTIONS-014 and narrows
@@ -149,12 +165,16 @@ not a failed proof. Cycles through negative bounds are not specific to this prop
 - **RFC-0082** (associated types). Another way to state one value per key, with the value written in the
   implementation. RFC-0161 records why it was not used.
 
-No existing aspect gains a determined parameter.
+Of the standard library's aspects, only the three callable ones mark a parameter.
 
 ---
 
 ## Non-goals
 
+- Marking parameters of user aspects. Their blanket implementations, objects and views interact with determination in
+  more ways than the callable aspects do. A later design, with existential types (RFC-0252) or compile-time evaluation,
+  may open it.
+- Reading a determined value from an associated type.
 - Inferring unmarked arguments from an implementing type.
 - Direct method calls through conditional or blanket implementations (metel-core#2185, #2286).
 - Impl parameters that appear only in bounds on aspects without determined parameters (metel-core#2283).
@@ -166,6 +186,8 @@ No existing aspect gains a determined parameter.
 - **The implementing type determines every parameter** (the first version). It also infers argument types from a
   callable, and forbids a type from being callable with two argument rows. It is the case of this proposal in which
   every parameter is marked.
+- **Any aspect may mark a parameter.** Two reviews found interactions with blanket implementations, objects with
+  generic methods, array views and associated types.
 - **Determination for written function types only.** A compiler special case that leaves user callables unresolved.
 - **Infer from a sole implementation, for every aspect.** Adding an implementation elsewhere could break calls.
 - **An associated result type.** Not implementable today (metel-core#2288 to #2292), and objects would need to state it.
@@ -186,20 +208,6 @@ No existing aspect gains a determined parameter.
 3. **Unannotated closures.** Does a bound give a closure literal its parameter types before the result is determined
    (RFC-0262)?
 4. **The recursion limit** for determination through chains whose types grow: whether the language fixes a value.
-
-Found by the second adversarial review and not yet resolved:
-
-5. **Objects with generic methods.** Section 4 lets an object supply its aspect even where a generic method is missing
-   from its vtable, so that it does not satisfy a bound on the aspect (`dyn-aspect.legality-3`).
-6. **Fixing through an associated type.** The implementation that binds the associated type may itself have a parameter
-   that appears only in its bounds, which gives one key two values.
-7. **Stability.** A determined value taken from an associated type changes when an added implementation switches which
-   of two implementations, separated by negative bounds, binds it. The claim under RFC-0228 in Interactions is too
-   strong.
-8. **Structural coercion.** A bound may select an implementation for a view of an array and insert the coercion
-   (RFC-0177), while section 4 fixes the key before looking.
-9. **Exact negative bounds.** Whether an implementation whose arguments cannot match is discarded before its bounds are
-   proved is unstated, so a decidable negative bound can reach the recursion limit.
 
 ---
 
