@@ -350,7 +350,8 @@ and makes the closure `mutating` ([legality-25](#spec.functions.closures.legalit
 ##### Legality Rule {#spec.functions.closures.legality-8}
 
 `once` is a written qualifier, verified against the body at the closure's creation site;
-the default is *many*. A closure whose body moves a non-`Copy` capture out — returns it,
+the default is *many*. A closure whose body moves a non-`Copy` capture, or a non-`Copy`
+field of one, out — returns it,
 passes it by value to something that takes ownership, or calls a `once` function that the
 capture holds — written without `once`, is a compile error naming the offending capture and
 the fix (add `once`, or stop moving the capture).
