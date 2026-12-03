@@ -12,6 +12,7 @@ status: draft
 > arguments determine the marked parameters.
 > After an adversarial review the same day, only different keys allow different values, every impl parameter must be
 > fixed by the key, and objects and recursive proofs are covered.
+> A second review then found five problems that are **not yet fixed**: open questions 5 to 9.
 
 ## Summary
 
@@ -185,6 +186,20 @@ No existing aspect gains a determined parameter.
 3. **Unannotated closures.** Does a bound give a closure literal its parameter types before the result is determined
    (RFC-0262)?
 4. **The recursion limit** for determination through chains whose types grow: whether the language fixes a value.
+
+Found by the second adversarial review and not yet resolved:
+
+5. **Objects with generic methods.** Section 4 lets an object supply its aspect even where a generic method is missing
+   from its vtable, so that it does not satisfy a bound on the aspect (`dyn-aspect.legality-3`).
+6. **Fixing through an associated type.** The implementation that binds the associated type may itself have a parameter
+   that appears only in its bounds, which gives one key two values.
+7. **Stability.** A determined value taken from an associated type changes when an added implementation switches which
+   of two implementations, separated by negative bounds, binds it. The claim under RFC-0228 in Interactions is too
+   strong.
+8. **Structural coercion.** A bound may select an implementation for a view of an array and insert the coercion
+   (RFC-0177), while section 4 fixes the key before looking.
+9. **Exact negative bounds.** Whether an implementation whose arguments cannot match is discarded before its bounds are
+   proved is unstated, so a decidable negative bound can reach the recursion limit.
 
 ---
 
