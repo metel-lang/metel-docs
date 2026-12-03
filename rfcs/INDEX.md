@@ -1313,12 +1313,12 @@ implementation).
   (`Callable<A,R>` + orthogonal `CallMany` / `CallShared`, auto-impl per RFC-0096) on a
   per-closure anonymous type — under which RFC-0152's widening dissolves into
   bound-subsetting; that is now RFC-0161's design space. Tracker metel-core#902 (v0.13.0).
-- **RFC-0161** *(under review, opened 2026-09-01; #923)* —
+- **RFC-0161** *(integrated 2026-12-03, accepted the same day, #2136)* —
   Callable Object Contract. Three ordinary aspects, one per receiver: `CallOnce`, `CallMut`
   requiring it, `Call` requiring that, each taking the argument row as one parameter. Written
   function types get them from the compiler; a user type writes each. Call syntax and
   bounds (Phase A); the callable objects are RFC-0232's (Phase B). Needs `requires` with aspect
-  arguments. Open ends are recorded as GAP-FUNCTIONS-008, 009, 011, 012, 013 and GAP-DECLARATIONS-008.
+  arguments. Open ends are recorded as GAP-FUNCTIONS-008, 009, 011, 012, 013, 014 and GAP-DECLARATIONS-008.
 - **RFC-0169** *(under review, opened 2026-09-22; metel-core#1245)* — Mutable-By-Value
   Receivers and Parameters. `var self` and `var name: T` make a by-value parameter a mutable
   binding for the body. Local to the body: no part of the signature, the function type or

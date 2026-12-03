@@ -142,7 +142,7 @@ change to the overload mechanism, which RFC-0228 resolution 5 assigns to the ove
 - **RFC-0223** (implemented): the binding rules. This RFC adds one parameter kind to them and nothing to keyword arguments.
 - **RFC-0208** (under review): the row binder `<..R>`. The signature uses it.
 - **RFC-0179** (implemented): a by-value open-row parameter owns the whole argument, which is the ownership of the rest parameter.
-- **RFC-0232, RFC-0161** (under review): function types and `Callable`. Section 4 interacts with both and decides only the concrete case.
+- **RFC-0232, RFC-0161** (integrated): function types and `Callable`. Section 4 interacts with both and decides only the concrete case.
 - **RFC-0125** (under review): positional recursion over rows. Direct calls and conversion at a known arity
   use concrete argument positions. A callable abstraction over unknown arities is deferred.
 - **RFC-0248** (under review): a final bare `..` may fill unbound defaults after ordinary positional and

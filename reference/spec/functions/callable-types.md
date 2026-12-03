@@ -35,6 +35,8 @@ The [parameters are one record](#spec.functions.callable-types.legality-2), so [
 
 > **Gap** GAP-FUNCTIONS-013
 
+> **Gap** GAP-FUNCTIONS-014
+
 <details>
 <summary>Formal rules</summary>
 
@@ -127,5 +129,61 @@ callable. This is an exception to
 [the rules for an exclusive erased borrow](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-6).
 
 > **Planned for v0.17.0 (RFC-0232).** Exclusive borrows of callable objects.
+
+</details>
+
+---
+
+## The callable aspects
+
+A value is callable when its type implements one of [three aspects, one per
+receiver](#spec.functions.callable-types.legality-11). [A user type writes each level it
+supports](#spec.functions.callable-types.legality-12), [a call uses the strongest one
+known](#spec.functions.callable-types.legality-13), and [they are ordinary
+bounds](#spec.functions.callable-types.legality-14).
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.functions.callable-types.legality-11}
+
+`std::core` declares three aspects, each with the argument row as one parameter and the return type as another:
+
+<!-- doc-example: skip reason="pending -- the callable aspects are not implemented" -->
+```metel
+aspect CallOnce<..Args, Ret> { fun call_once(self, args: .{ Args }) -> Ret; }
+aspect CallMut<..Args, Ret> requires CallOnce<Args, Ret> { fun call_mut(&var self, args: .{ Args }) -> Ret; }
+aspect Call<..Args, Ret> requires CallMut<Args, Ret> { fun call(&self, args: .{ Args }) -> Ret; }
+```
+
+> **Planned for v0.17.0 (RFC-0161).** The callable aspects.
+
+##### Legality Rule {#spec.functions.callable-types.legality-12}
+
+A user type becomes callable by implementing these aspects, writing an implementation of each level it supports. The
+compiler writes none of them for a user type. A type may implement an aspect at more than one signature.
+
+> **Planned for v0.17.0 (RFC-0161).** User types implement the callable aspects.
+
+##### Legality Rule {#spec.functions.callable-types.legality-13}
+
+A call `e(args)` uses the strongest of the three aspects known for `e` at the call. Through `Call` it borrows `e`
+shared, and may reach it through `&`. Through `CallMut` it borrows `e` exclusively, by
+[the rule for a `var` closure](closures/capture-semantics.md#spec.functions.closures.legality-10). Through `CallOnce` it moves `e`.
+
+The arguments are evaluated left to right and each is checked against its position in the row, before the row is formed.
+An `&var` argument is reborrowed there, as for a parameter of that type. If the implementations or bounds known for `e`
+have more than one signature, the call is ambiguous (`T0013`).
+
+> **Planned for v0.17.0 (RFC-0161).** Calls through the callable aspects.
+
+##### Legality Rule {#spec.functions.callable-types.legality-14}
+
+A callable bound is an ordinary aspect bound. `F: Call<A, R>` proves `F: CallMut<A, R>` and `F: CallOnce<A, R>`, and a
+generic `F` keeps the argument's type and its other aspects. The row and the result are aspect arguments and are
+determined as for any aspect: a result type named only in a bound and a return type is unresolved without an annotation
+(`T0002`).
+
+> **Planned for v0.17.0 (RFC-0161).** Callable bounds.
 
 </details>

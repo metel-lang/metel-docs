@@ -82,7 +82,7 @@ Where there is no body, `var` has nothing to apply to and is an error: an aspect
 ## Interactions
 
 - **RFC-0044** (implemented). Adds the marker to the by-value receiver. The three receiver forms keep their meaning.
-- **RFC-0161** (under review). Not a dependency. A `once` callable has no markers whether or not its `call` mutates the
+- **RFC-0161** (integrated). Not a dependency. A `once` callable has no markers whether or not its `call` mutates the
   value it consumes, so `self` and `var self` mean the same to a caller. RFC-0161 accepts both through section 3.
 - **RFC-0008** and object safety. `var self` is a by-value receiver and is treated exactly as `self`.
 - **RFC-0134 and RFC-0153.** `var` before a closure's parameter list qualifies the closure; `var` before a parameter
