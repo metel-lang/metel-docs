@@ -1313,7 +1313,7 @@ implementation).
   (`Callable<A,R>` + orthogonal `CallMany` / `CallShared`, auto-impl per RFC-0096) on a
   per-closure anonymous type — under which RFC-0152's widening dissolves into
   bound-subsetting; that is now RFC-0161's design space. Tracker metel-core#902 (v0.13.0).
-- **RFC-0161** *(under review, opened 2026-09-01; #923)* —
+- **RFC-0161** *(accepted 2026-12-03, opened 2026-09-01; #923)* —
   Callable Object Contract. Three ordinary aspects, one per receiver: `CallOnce`, `CallMut`
   requiring it, `Call` requiring that, each taking the argument row as one parameter. Written
   function types get them from the compiler; a user type writes each. Call syntax and

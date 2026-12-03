@@ -13,7 +13,7 @@ review: null
 
 ## Gap
 
-A plain function and a closure share the type `fun(A): B`. The aspect that function types are sometimes described as implementing, `Callable<A, B>`, is not defined in `std::core`, so no bound names it and `dyn Callable` cannot be written. RFC-0161 (`1-under-review`) proposes the contract.
+A plain function and a closure share the type `fun(A): B`. The aspect that function types are sometimes described as implementing, `Callable<A, B>`, is not defined in `std::core`, so no bound names it and `dyn Callable` cannot be written. RFC-0161 (`2-accepted`) defines the contract.
 
 ## Impact
 

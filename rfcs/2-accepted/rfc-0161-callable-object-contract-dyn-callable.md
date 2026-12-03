@@ -2,12 +2,14 @@
 id: rfc-0161
 title: "Callable Object Contract (dyn Callable)"
 date: '2026-09-01'
-status: under-review
+status: accepted
 tracking: 'https://github.com/metel-lang/metel-core/issues/923'
 updated: '2026-12-03'
 ---
 
 > **Status — under review (2026-09-01).**
+
+> **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
 
 ## Summary
 
@@ -197,6 +199,11 @@ downwards, `Copy`, and a restriction on exclusive borrows. Those rules are for t
   need a case split.
 - **A rule that the implementing type determines the signature** (RFC-0269, set aside).
 - **`call` with one parameter per argument.** The declaration cannot express it without a variadic parameter.
+- **The return type, or the row and the return type, as associated types.** It would remove the impl parameters of a
+  wrapper that appear only in bounds. Probed on 2026-12-03 and not chosen: with only the return associated, the row
+  stays an aspect argument and a direct call on a composed wrapper still fails; with both, a type has one signature.
+  Neither can be implemented today (metel-core#2288 to #2292), and RFC-0232's objects would need `dyn` to state the
+  associated types.
 - **A flat function type beside the aspects' objects.** Two ways to hold a callable; rejected by RFC-0232.
 
 ---
@@ -216,4 +223,7 @@ None.
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** Accepted (language owner, 2026-12-03). Three aspects, `CallOnce`, `CallMut` requiring it and `Call`
+requiring that, each taking the argument row and the return type as arguments, with `requires` extended to aspect
+arguments. The written function types implement the aspects their qualifiers name, and a call uses the strongest one
+known. The gaps listed above are accepted as part of the design. Callable objects are RFC-0232's.
