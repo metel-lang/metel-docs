@@ -43,7 +43,7 @@ does not change that identity.
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

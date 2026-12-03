@@ -2,9 +2,11 @@
 id: rfc-0232
 title: "Function Types as Regular Types"
 date: '2026-11-16'
-status: accepted
+status: integrated
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2060'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2136'
+impl_status: not-started
 ---
 
 > **Accepted design.** It reframes RFC-0161 and RFC-0219 and absorbs the idea of metel-core#702 for
@@ -13,6 +15,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2060'
 > **Status — under review (2026-11-16).**
 
 > **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
+
+> **Status — integrated (2026-12-03).** Integrated into reference/spec/functions/callable-types.md; every rule carries a Planned marker until Phase A lands
 
 ## Summary
 
@@ -119,7 +123,7 @@ body (`self` when it consumes a capture, `&var self` when it mutates one, `&self
 - `Send` and `Sync` from the fields (RFC-0080 once it exists), with the RFC-0153 rule that a mutating closure is not `Sync`
   falling out of its `&var self` receiver instead of being a special case.
 
-[RFC-0262](rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)
+RFC-0262
 specifies when a literal may omit its qualifiers, how expected types check the result, and
 how named capture initializers supply environment fields. The marker mapping and the written
 callable type remain governed here.

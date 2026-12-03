@@ -2,9 +2,48 @@
   "rfc": {
     "rfc-0137": [
       "5"
+    ],
+    "rfc-0232": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "rfc-0265": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "7.1",
+      "7.2",
+      "7.3",
+      "7.4",
+      "8"
     ]
   },
   "spec": [
+    "spec.functions.aspect-qualified-calls.legality-1",
+    "spec.functions.aspect-qualified-calls.legality-2",
+    "spec.functions.aspect-qualified-calls.legality-3",
+    "spec.functions.aspect-qualified-calls.legality-4",
+    "spec.functions.callable-defaults.dynamics-1",
+    "spec.functions.callable-defaults.legality-1",
+    "spec.functions.callable-defaults.legality-2",
+    "spec.functions.callable-defaults.legality-3",
+    "spec.functions.callable-defaults.legality-4",
+    "spec.functions.callable-defaults.legality-5",
+    "spec.functions.callable-defaults.legality-6",
+    "spec.functions.callable-types.legality-1",
+    "spec.functions.callable-types.legality-2",
+    "spec.functions.callable-types.legality-3",
+    "spec.functions.callable-types.legality-4",
+    "spec.functions.callable-types.legality-5",
+    "spec.functions.callable-types.legality-6",
+    "spec.functions.callable-types.legality-7",
+    "spec.functions.callable-types.legality-8",
     "spec.types.generics.row-binders.legality-4"
   ]
 }
