@@ -351,9 +351,9 @@ and makes the closure `mutating` ([legality-25](#spec.functions.closures.legalit
 
 `once` is a written qualifier, verified against the body at the closure's creation site;
 the default is *many*. A closure whose body moves a non-`Copy` capture out — returns it,
-or passes it by value to something that takes ownership — written without `once`, is a
-compile error naming the offending capture and the fix (add `once`, or stop moving the
-capture).
+passes it by value to something that takes ownership, or calls a `once` function that the
+capture holds — written without `once`, is a compile error naming the offending capture and
+the fix (add `once`, or stop moving the capture).
 
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
 
@@ -381,10 +381,11 @@ capture).
 
 `var` is a written qualifier, verified against the body at the closure's creation site;
 the default is *reading*. A closure whose body assigns to a by-value capture, takes `&var`
-of one, or calls a `&var self` method on one — and always a closure that captures any
-binding `[&var …]`, regardless of what the body does through it — written without `var`,
-is a compile error naming the offending capture and the fix (add `var`, stop the mutation,
-or capture `[&x]` instead).
+of one, calls a `&var self` method on one, or calls a `var` function that one holds — and
+always a closure that captures any binding `[&var …]`, regardless of what the body does
+through it — written without `var`, is a compile error naming the offending capture and the
+fix (add `var`, stop the mutation, or capture `[&x]` instead). A `var` function captured
+`[&x]` cannot be called.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
