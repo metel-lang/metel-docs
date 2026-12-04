@@ -126,8 +126,7 @@ If the API permits one call, its callable parameter should expose the `once` con
   [RFC-0153](../4-implemented/rfc-0153-closure-mutation-axis.md) supply the two call axes.
   This proposal changes when they must be written on literals. Existing
   [first-order widening](../4-implemented/rfc-0152-function-type-multiplicity-widening.md)
-  still applies. [RFC-0155](rfc-0155-higher-order-function-type-multiplicity-variance.md)
-  owns widening inside higher-order types.
+  still applies. RFC-0232 owns widening inside higher-order types.
 - [RFC-0161](rfc-0161-callable-object-contract-dyn-callable.md) and
   [RFC-0232](rfc-0232-function-types-as-regular-types.md) own callable markers and
   representation. The same classification supplies the closure's `CallMany` and

@@ -5,8 +5,8 @@ summary: "Overload sets are seeded by two different mechanisms; exporting them a
 scope: "architecture/spec/type-construction.md#type-construction"
 owner: metel-frontend
 discovered_by: "ADR-0038"
-disposition: known
-rfc: RFC-0128
+disposition: planned
+tracked_by: metel-core#2344
 review: null
 ---
 
@@ -34,6 +34,5 @@ into it by `SymbolId`.
 
 ## Resolution
 
-None yet: the earlier tracking issue (metel-core#258) was closed pending a language-design RFC that defines the model and settles shadow-versus-extend semantics; an implementation issue is opened once that RFC is accepted. If it lands, ADR-0038 states the
-graph-path seeding becomes an ordinary import and the single-program path
-keeps its existing seeding unchanged.
+Planned: overloading of free functions is removed (metel-core#2112, decided 2026-12-04), and this limitation goes with it
+(metel-core#2344). RFC-0128, which covered exportable overload sets, is refused.

@@ -13,9 +13,9 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**270 RFCs total.** 46 draft, 67 under review, 2 accepted, 10 integrated (125 live), 103 implemented, 20 superseded, 22 refused (145 settled).
+**270 RFCs total.** 45 draft, 66 under review, 1 accepted, 10 integrated (122 live), 103 implemented, 22 superseded, 23 refused (148 settled).
 
-## Draft (46)
+## Draft (45)
 
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; date 2026-05-21)
 - **RFC-0005** — Warn on unreachable match arms (`0-draft` ; rfcs/0-draft/rfc-0005-warn-unreachable-patterns.md ; date 2026-05-21)
@@ -30,7 +30,6 @@ the curated thematic map.
 - **RFC-0075** — Region Inference — Local AutoRegion (`0-draft` ; rfcs/0-draft/rfc-0075-region-inference.md ; date 2026-07-01)
 - **RFC-0101** — Grammar-Enforced Naming Case Conventions (`0-draft` ; rfcs/0-draft/rfc-0101-grammar-enforced-naming-case-conventions.md ; date 2026-07-14 ; updated 2026-07-17)
 - **RFC-0114** — Constructor Aspect and Canonical Construction (`0-draft` ; rfcs/0-draft/rfc-0114-constructor-aspect-and-canonical-construction.md ; date 2026-07-23 ; updated 2026-11-27)
-- **RFC-0128** — Exportable overload sets and shadow-versus-extend semantics (`0-draft` ; rfcs/0-draft/rfc-0128-exportable-overload-sets-and-shadow-versus-extend-semantics.md ; date 2026-08-04)
 - **RFC-0133** — From-Metel List: the Runtime-Sized Buffer Gap (`0-draft` ; rfcs/0-draft/rfc-0133-from-metel-list-the-runtime-sized-buffer-gap.md ; date 2026-08-13)
 - **RFC-0145** — Static Storage Duration (`0-draft` ; rfcs/0-draft/rfc-0145-static-storage-duration.md ; date 2026-08-27)
 - **RFC-0170** — Literal Types and Discriminated Structural Unions (`0-draft` ; rfcs/0-draft/rfc-0170-literal-types-and-discriminated-structural-unions.md ; date 2026-09-27)
@@ -64,7 +63,7 @@ the curated thematic map.
 - **RFC-0271** — Composition Methods and User-Defined Fallible Composition (`0-draft` ; rfcs/0-draft/rfc-0271-composition-methods-and-user-defined-fallible-composition.md ; date 2026-12-03)
 - **RFC-0273** — Named Capture Initializers (`0-draft` ; rfcs/0-draft/rfc-0273-named-capture-initializers.md ; date 2026-12-04)
 
-## Under Review (67)
+## Under Review (66)
 
 - **RFC-0003** — Concurrency Model (`1-under-review` ; rfcs/1-under-review/rfc-0003-concurrency-model.md ; date 2026-05-20 ; updated 2026-08-27)
 - **RFC-0011** — Operator Overloading Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0011-operator-overloading.md ; date 2026-05-21 ; updated 2026-11-15)
@@ -100,7 +99,6 @@ the curated thematic map.
 - **RFC-0148** — Row-Parametric Destructors (`1-under-review` ; rfcs/1-under-review/rfc-0148-row-parametric-destructors.md ; date 2026-08-28 ; updated 2026-08-28)
 - **RFC-0149** — Aspect Method Constraint Domain Inclusion (`1-under-review` ; rfcs/1-under-review/rfc-0149-aspect-method-constraint-domain-inclusion.md ; date 2026-08-29 ; updated 2026-08-29)
 - **RFC-0150** — Nested Row Narrowing (`1-under-review` ; rfcs/1-under-review/rfc-0150-nested-row-narrowing.md ; date 2026-08-29 ; updated 2026-08-29)
-- **RFC-0155** — Higher-Order Function-Type Multiplicity Variance (`1-under-review` ; rfcs/1-under-review/rfc-0155-higher-order-function-type-multiplicity-variance.md ; date 2026-08-30 ; updated 2026-08-30)
 - **RFC-0158** — Share and Clone: Separating Aliasing from Duplication (`1-under-review` ; rfcs/1-under-review/rfc-0158-share-and-clone-separating-aliasing-from-duplication.md ; date 2026-08-31 ; updated 2026-08-31)
 - **RFC-0159** — Abstract Regions and a Dedicated Identity Channel (`1-under-review` ; rfcs/1-under-review/rfc-0159-abstract-regions-and-a-dedicated-identity-channel.md ; date 2026-09-01 ; updated 2026-09-01)
 - **RFC-0164** — Mutating Closures with a Propagating ? Are Call-Once (`1-under-review` ; rfcs/1-under-review/rfc-0164-mutating-closures-with-a-propagating-are-call-once.md ; date 2026-09-02 ; updated 2026-11-20)
@@ -134,10 +132,9 @@ the curated thematic map.
 - **RFC-0262** — Inferred Closure Capabilities (`1-under-review` ; rfcs/1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-04)
 - **RFC-0265** — First-Class Callable Defaults (`1-under-review` ; rfcs/1-under-review/rfc-0265-first-class-callable-defaults.md ; date 2026-12-02 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2277)
 
-## Accepted (2)
+## Accepted (1)
 
 - **RFC-0141** — Aspect Objects: Explicit Allocator Placement (`2-accepted` ; rfcs/2-accepted/rfc-0141-aspect-objects-explicit-allocator-placement.md ; date 2026-08-25)
-- **RFC-0163** — Function-Type Use-Multiplicity Surface (`2-accepted` ; rfcs/2-accepted/rfc-0163-function-type-use-multiplicity-surface.md ; date 2026-09-02 ; updated 2026-09-03)
 
 ## Integrated (10)
 
@@ -258,7 +255,7 @@ the curated thematic map.
 - **RFC-0240** — Spelling of Written Function Types (`4-implemented` ; rfcs/4-implemented/rfc-0240-spelling-of-written-function-types.md ; date 2026-11-16 ; updated 2026-12-02 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/2272)
 - **RFC-0244** — Unconditional derivation and the conditional marker (`4-implemented` ; rfcs/4-implemented/rfc-0244-unconditional-derivation-and-the-conditional-marker.md ; date 2026-11-22 ; updated 2026-11-23 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/2153)
 
-## Superseded (20)
+## Superseded (22)
 
 - **RFC-0001** — Pointer Syntax and Semantics (`5-superseded` ; rfcs/5-superseded/rfc-0001-pointer-syntax.md ; date 2026-05-19)
 - **RFC-0002** — Aspect Bound Syntax (`5-superseded` ; rfcs/5-superseded/rfc-0002-aspect-bound-syntax.md ; date 2026-05-19)
@@ -277,11 +274,13 @@ the curated thematic map.
 - **RFC-0104** — Multi-Aspect Extend Blocks with Shared Bodies (`5-superseded` ; rfcs/5-superseded/rfc-0104-multi-aspect-extend-blocks-with-shared-bodies.md ; date 2026-07-14 ; updated 2026-11-16)
 - **RFC-0105** — Struct-Embedded Aspect Lists (`5-superseded` ; rfcs/5-superseded/rfc-0105-struct-embedded-aspect-lists.md ; date 2026-07-14 ; updated 2026-11-16)
 - **RFC-0112** — Auto-Deref Scope and Expected-Type Provenance (`5-superseded` ; rfcs/5-superseded/rfc-0112-auto-deref-scope-and-expected-type-provenance.md ; date 2026-07-21 ; updated 2026-10-26)
+- **RFC-0155** — Higher-Order Function-Type Multiplicity Variance (`5-superseded` ; rfcs/5-superseded/rfc-0155-higher-order-function-type-multiplicity-variance.md ; date 2026-08-30 ; updated 2026-12-04)
 - **RFC-0162** — Copy and Clone Model — Regular-Value Design Space (`5-superseded` ; rfcs/5-superseded/rfc-0162-copy-and-clone-model-regular-value-design-space.md ; date 2026-09-01 ; updated 2026-11-16)
+- **RFC-0163** — Function-Type Use-Multiplicity Surface (`5-superseded` ; rfcs/5-superseded/rfc-0163-function-type-use-multiplicity-surface.md ; date 2026-09-02 ; updated 2026-12-04)
 - **RFC-0209** — Per-Aspect Row Visibility (`5-superseded` ; rfcs/5-superseded/rfc-0209-per-aspect-row-visibility.md ; date 2026-11-02 ; updated 2026-11-26)
 - **RFC-0226** — Explicit and inferred nominal construction (`5-superseded` ; rfcs/5-superseded/rfc-0226-constructors-in-the-value-namespace.md ; date 2026-11-11 ; updated 2026-11-11)
 
-## Refused (22)
+## Refused (23)
 
 - **RFC-0025** — Region Allocation (`6-refused` ; rfcs/6-refused/rfc-0025-region-allocation.md ; date 2026-05-24)
 - **RFC-0028** — Memory and Reference Model (`6-refused` ; rfcs/6-refused/rfc-0028-memory-and-reference-model.md ; date 2026-05-24)
@@ -303,5 +302,6 @@ the curated thematic map.
 - **RFC-0085** — PhantomRegion (`6-refused` ; rfcs/6-refused/rfc-0085-phantom-region.md ; date 2026-07-02)
 - **RFC-0086** — Outlives-of-Bindings Sugar (`6-refused` ; rfcs/6-refused/rfc-0086-borrow-outlives-sugar.md ; date 2026-07-02)
 - **RFC-0087** — Universal Own Regions (`6-refused` ; rfcs/6-refused/rfc-0087-universal-own-regions.md ; date 2026-07-02)
+- **RFC-0128** — Exportable overload sets and shadow-versus-extend semantics (`6-refused` ; rfcs/6-refused/rfc-0128-exportable-overload-sets-and-shadow-versus-extend-semantics.md ; date 2026-08-04 ; updated 2026-12-04)
 - **RFC-0135** — Multiplicity for Ordinary Types (`6-refused` ; rfcs/6-refused/rfc-0135-multiplicity-for-ordinary-types.md ; date 2026-08-13 ; updated 2026-11-02)
 - **RFC-0187** — Anonymous record delimiters (`6-refused` ; rfcs/6-refused/rfc-0187-anonymous-record-delimiters.md ; date 2026-10-21 ; updated 2026-11-07)

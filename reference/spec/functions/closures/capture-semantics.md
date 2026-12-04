@@ -588,7 +588,7 @@ the uses in the body that contains it fix its type.
 
 > **Pending** metel-core#2105 a closure parameter annotation that names an undeclared row variable is accepted instead of rejected with `T0003`.
 
-> **Pending** metel-core#2106 a closure that names the enclosing function's row variable fails at runtime when its return type is inferred, or when it is nested in another closure.
+> **Pending** metel-core#2106 a closure that names the enclosing function's row variable fails at runtime when it is nested in another closure.
 
 A stand-alone closure has no generics list, so a row variable written in its parameter or return
 annotation must be one an enclosing generic function declares; naming any other is an undefined row
