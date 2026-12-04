@@ -3,262 +3,210 @@ id: rfc-0165
 title: "Structural Union Types"
 date: '2026-09-02'
 status: under-review
-updated: '2026-09-02'
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/937'
 ---
 
-> **Opened 2026-09-02 from RFC-0154's adversarial review (F11).** RFC-0154 makes `|` a
-> delimiter in type position (`|A| -> B`). Its "Grammar: the `|` wrinkle" section reserves
-> the question of a future `A | B` union spelling and says a later RFC "must reconcile
-> them." This is that RFC. It records the spelling reconciliation (§1, close to settled)
-> and the semantic design space; the load-bearing question — tagged vs untagged (Open
-> Question 1) — is unresolved, which is why this is `1-under-review` and **not scheduled**
-> (no milestone). Tracking: metel-core#937.
-
-> **Status — under review (2026-09-02).** spelling reconciliation with RFC-0154 recorded; OQ1 (tagged vs untagged) is the open decision
+> **Status — under review (2026-09-02).** Opened from RFC-0154's adversarial review to settle the spelling `A | B`.
+>
+> **Rewritten (2026-12-04).** The language owner wants unions mainly for errors and for JSON-like data, with generic
+> members such as `T | NotFound`. Accepting that a call is rejected when `T` already contains `NotFound`, and leaving
+> recursive unions open, are also owner decisions. The other rules below are proposals that follow from them. Nothing
+> here has been prototyped. Not scheduled.
 
 ## Summary
 
-Add an **anonymous sum-type former**, written `A | B | C` — a value that is exactly one of
-several types, tagged, with no named declaration. It is the coproduct dual of RFC-0116's
-anonymous record types (`.{ .x: A, .y: B }`) and RFC-0151's tuples (`(A, B)`); today Metel
-has structural *products* without a name but only *nominal* sums (`enum`). The spelling
-`|` coexists with RFC-0154's pipe notation by the same operand-vs-operator position rule
-that already separates `|| expr` from `a || b`.
+`A | B` is the type of a value that is exactly one of `A` or `B`. It needs no declaration and no variant names. Members
+are identified by their types, so no two members may be the same type, for any type arguments. A value converts to a
+union at the places where Metel already converts values, and `match` takes it apart.
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+fun load(path: String) -> Result<Config, IoError | ParseError> {
+    let text := read(path)?;        // Result<String, IoError>
+    let config := parse(text)?;     // Result<Config, ParseError>
+    Ok(value = config)
+}
+
+fun lookup<T>(m: Map<String, T>, key: String) -> T | NotFound { /* .. */ }
+```
 
 ## Motivation
 
-Metel already has:
+Metel has named sums (`enum`) and unnamed products (records and tuples), but no unnamed sum.
 
-- **Nominal sums** — `enum Shape { Circle(f64), Rect(f64, f64) }` (spec
-  `declarations.md#enums`, RFC-0034 / RFC-0107 / RFC-0111). Every alternative and the type
-  as a whole must be *declared and named* before use.
-- **Anonymous products** — `.{ .x: A, .y: B }` (RFC-0116), `(A, B)` (RFC-0151, `0-draft`).
-  Written inline, structurally identified, no declaration.
+- **Errors.** A function that can fail in two ways needs an enum with one variant per error type and one `From`
+  implementation per variant. Each function with a different combination needs another enum.
+- **Messages.** Data from JSON or a wire protocol is often one of several record shapes. RFC-0170 tells the shapes apart
+  by a field with a literal type; this RFC supplies the type that holds them.
 
-The gap is an **anonymous sum**. Cases where declaring an `enum` is pure ceremony:
+An enum remains the right tool when the cases need names, methods, recursion or a payload type that occurs twice.
 
-```
-fun parse_token(s: String) -> Number | Ident | Punct { … }   // three existing types, no new name wanted
-fun lookup(k: Key) -> Value | NotFound { … }
-type Json = Null | Bool | Number | String | Json[] | { String: Json };   // RFC-0160 alias over a union
-```
+---
 
-Every mainstream structural type system has this — TypeScript `A | B`, Flow, Scala 3
-`A | B`, Python `A | B` (PEP 604), Kotlin's planned union return types. It is also what a
-`Result`-free error-return style needs (`T | ParseError`), and the natural target for a
-future `Option<T>` / `Result<T, E>` desugaring question (Open Question 6).
-
-RFC-0154 forces the spelling question now: after it lands, `|` means "closure/function
-delimiter" in type position. If a union is ever wanted, its spelling has to be settled
-against that, or `|` is spent.
-
-## Proposal
-
-### 1. Spelling and grammar
+## 1. Spelling
 
 ```
 union_type = { type_no_union ~ ("|" ~ type_no_union)+ }
 ```
 
-`A | B | C`. Rules, all positional — no lexer state, no backtracking:
+`|` is infix only, with no leading or trailing bar. It binds looser than every other type operator, so `&A | B` is
+`(&A) | B`. RFC-0240 gives a function type a full type as its result, so `fun(A): B | C` returns `B | C`. A function type
+that is a member is parenthesized: `(fun(A): B) | C`.
 
-> The grammar sketches below use the original pipe-delimited type form. RFC-0240
-> gives `fun(A): B` a full type in its result slot. This proposal needs to settle
-> precedence between that slot and the proposed union operator.
+RFC-0154's pipe-delimited function types, which this spelling had to be reconciled with, were replaced by RFC-0240.
 
-1. **Infix only. No leading or trailing `|`.** `A | B`, never `| A | B` (unlike OCaml /
-   Rust `enum` bodies). This is the whole reconciliation with RFC-0154: a `|` at the
-   *head* of a type position — or after `->`, `,`, `(`, `[`, or a `once` / `var` / `&`
-   qualifier — is always RFC-0154's function-type delimiter; a `|` with a complete type to
-   its **left** is always union. Exactly the `|| expr` vs `a || b` rule (RFC-0154 §"the `|`
-   wrinkle"), one level up in the grammar.
-2. **Union binds looser than `->`.** `|A| -> B | C` is `(|A| -> B) | C`, matching
-   TypeScript and Scala 3. `A | B | C` is flat — `|` is associative.
-3. **A function type as a union *member* is parenthesised.** `(|A| -> B) | C`. Without the
-   parens, rule 2 makes `|A| -> B | C` mean `(|A| -> B) | C` in return position but there
-   is no unambiguous reading for "a function returning `B | C`" — write `|A| -> (B | C)`.
-   Requiring the parens on a function-type member removes the guess; this is a hard rule,
-   not the advisory treatment RFC-0154 §5 gives ordinary nesting.
-4. **A union as a bare function-type parameter or return is parenthesised by
-   convention.** `|(A | B)| -> C`, `|X| -> (A | B)`. `|A | B| -> C` does parse (the inner
-   `|` is operator position, the outer two are delimiters) but reads badly — same
-   readability recommendation, and same non-enforcement, as RFC-0154 §5.
+## 2. Identity
 
-`||` in type position stays unambiguously the nullary function type: a union needs two
-members and has no leading bar, so there is no "empty union" spelling to collide with.
-Inside `<…>`, after `as`, in a `let` annotation — `|` resolves by the same left-operand
-test everywhere.
+A union is the set of its members, after aliases are expanded:
 
-### 2. Semantics — a tagged structural coproduct *(lean)*
+- Order does not matter: `A | B` is `B | A`.
+- A union member is replaced by its own members: `(A | B) | C` is `A | B | C`.
+- `!` is removed: `A | !` is `A`.
 
-`A | B` is a value that is **exactly one of** `A` or `B`, carrying a **tag** that says
-which. It is *not* a set-theoretic "A or B" with runtime type tests (that is the untagged
-alternative — see Alternatives). Concretely:
+**Members must be apart.** Two types are apart when they are different and neither converts implicitly to the other. A
+union with two members that are not apart is an error. This rejects:
 
-- A value of type `A` coerces into `A | B` by wrapping with the `A` tag; likewise `B`.
-- Eliminating a `A | B` is a `match` on the tag, one arm per member; the compiler checks
-  exhaustiveness against the member list.
-- Representation is an implementation choice (tag + max-payload, like an `enum`); no RTTI,
-  no vtable, compatible with monomorphisation.
+- `A | A`, and two types that differ only in origins;
+- `Interval::Closed | Interval`, where a variant widens to its enum (RFC-0210);
+- `"ok" | String`, where a literal type converts to its base (RFC-0170);
+- `Circle | dyn Shape` when `Circle` implements `Shape`.
 
-This makes `A | B` behave as an **anonymous, structurally-identified `enum`** whose
-variants are keyed by their member *type* rather than by a declared name.
+A value therefore has at most one member it can belong to, and a `match` never depends on the order of its arms.
 
-### 3. Type identity
+## 3. Generic members
 
-Two union types are the same type iff they have the same **set** of members:
+A union may mention type parameters. Some unions are apart for every type argument: `List<T> | NotFound`, or two records
+with different literal fields. Others depend on the argument: `T | NotFound` is valid only where `T` is apart from
+`NotFound`.
 
-- **Commutative** — `A | B` ≡ `B | A`.
-- **Associative / flattening** — `(A | B) | C` ≡ `A | (B | C)` ≡ `A | B | C`.
-- **Idempotent** — `A | A` ≡ `A`; `A | B | A` ≡ `A | B`. A one-member union is just that
-  type (`A | A` collapses before it is ever a union).
-- **`!` absorbs** — `A | !` ≡ `A` (the never type, spec `types.md`, has no values to tag).
+**A signature implies the condition.** A union in the parameters, result or bounds of a declaration adds the condition
+that it is valid. The body is checked once, with the condition assumed. Each use checks it for the actual arguments:
 
-"Same member" is type equality *after* alias expansion (RFC-0160) and normalisation. This
-is the crux tension with §2's tagging: if members are keyed by type, `A | A` cannot be a
-two-payload thing — it must collapse. See Open Question 3 for `A | B` where a generic
-instantiation makes `A` and `B` equal.
-
-### 4. Construction and elimination
-
-**Construction** is implicit widening at a coercion site (assignment, argument, return,
-`match`-arm result), the same shape as RFC-0152's function-multiplicity widening:
-
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+lookup(ages, "ann")       // T = i64: accepted
+lookup(results, "ann")    // T = NotFound: error at this call
 ```
-fun classify(n: i64) -> Even | Odd {
-    if n % 2 == 0 { Even { n } } else { Odd { n } }   // each branch widens to Even | Odd
+
+The condition holds for a declared type that stores such a union in the same way, wherever that type is named. A generic
+caller needs the condition too. It has it when its own signature mentions the union, and otherwise states it in a `where`
+clause (open question 1).
+
+**A union as the argument.** With `T = A | B`, `T | NotFound` is `A | B | NotFound`. In the body, an arm for `T` matches a
+value of either member and binds it as `T`. If `T` already contains `NotFound`, the members are not apart and the use is
+rejected. Merging them would make a stored `NotFound` look like a missing key. A function that has to nest returns
+`Option<T>`.
+
+While a type argument is unknown, the compiler never guesses that two members are apart. Expressions computed at comptime
+(RFC-0272) are compared after evaluation; one that cannot be evaluated yet is not known to be apart from anything it could
+equal.
+
+## 4. Conversion to a union
+
+A value converts to a union where its type is, or converts to, exactly one member. A smaller union converts to a larger one
+that has all its members. The places are those of `spec.declarations.aspects.dyn-aspect.legality-6`: bindings, assignments,
+arguments, returns, `break` values, ascriptions, fields and array elements.
+
+- **Only values convert.** A conversion can add or change a tag, so `&A` does not convert to `&(A | B)`.
+- **Containers do not convert.** `List<A>` is not a `List<A | B>`.
+- **Literals** use the type they would have without an expected type if it is a member. Otherwise exactly one member must
+  accept the literal.
+- **The conversion moves or copies** under the ordinary rules.
+- There is no implicit conversion from a union to a member.
+
+**Inference never creates a union.** Branches of types `i64` and `String` are an error unless a union is expected. A union is
+inferred only from a value that already has one. Where a parameter has type `T | NotFound` and the argument is a union
+containing `NotFound`, `T` is what remains. For any other argument, `T` must be known from elsewhere; otherwise the error
+is `T0002`.
+
+## 5. Taking a union apart
+
+`match` takes one arm per member, written as a binding with a type:
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+match (lookup(ages, "ann")) {
+    age: i64 => println(age),
+    _: NotFound => println("missing"),
 }
 ```
 
-An explicit form (`(x as A | B)`) is available where inference has nothing to drive it.
+- An arm may name several members, `e: IoError | ParseError`, and binds that smaller union.
+- The arms must cover every member. `_` covers the rest.
+- Matching through a reference binds references to the member, under the rules for enums.
+- A record member can be matched by its literal field (RFC-0170).
 
-**Elimination** is `match` with a type pattern per member:
+## 6. Aspects
 
-```
-match tok {
-    Number(v) => …,
-    Ident(s)  => …,
-    Punct(c)  => …,
-}
-```
+**No implementations on unions.** An `extend` target may not be a union, because no module owns it.
 
-Exhaustiveness is checked against the member list; `!`-typed members may be omitted (spec
-`types.md` uninhabited-variant rule). Whether a bare `is`/`as` narrowing (RFC-0109) also
-eliminates a union, or only `match`, is Open Question 4.
+**By member.** A union implements an aspect when every member implements the same aspect, with the same associated types,
+and every method has a receiver (`self`, `&self` or `&var self`) and mentions `Self` nowhere else. A call runs the
+implementation of the member that is present. `IoError | ParseError` can thus be displayed. Equality cannot be derived this
+way, because it would compare two different members.
 
-### 5. Relationship to nominal `enum`
+If a blanket implementation applies to the union itself, that implementation is used and the rule above is not.
 
-`enum` stays. It is the tool when the alternatives want **names**, **methods**
-(`extend`), **recursion through the type's own name**, or a **closed public contract**. A
-structural union is the tool when the members are *existing types* and a name would be
-noise. An `enum` is **not** a subtype of, and does not implicitly convert to, a union of
-its payloads — they are different types with different identity rules. A `type` alias
-(RFC-0160) over a union gives it a name without giving it nominal identity.
+**Ownership.** A union is `Copy`, `Clone` or has another ownership marker when every member does. It must be consumed when any
+member must be (RFC-0089). Dropping it drops the member that is present.
 
-### 6. The never type and option/result shapes
+**`From`.** The compiler provides `From<S>` for a union `U` when `S` is a member of `U`, or a smaller union of its members.
+RFC-0190 converts errors through `From`, so `?` needs no rule of its own. The compiler does not look for a user `From`
+implementation that leads to a member, since several members could have one. Convert explicitly in that case.
 
-`!` is the identity element (§3). This RFC does **not** propose redefining `Option<T>` or
-`Result<T, E>` as `T | None` / `T | E` — those are nominal today and carry methods
-(`?`, `.map`, …). Whether a future RFC re-expresses them structurally is Open Question 6;
-this RFC only needs to not *preclude* it.
+A closure with no written return type does not collect the error types of its `?` expressions into a union. The same holds for a
+chain of `>->` (RFC-0258).
 
-### 7. Subtyping and widening
+## 7. Representation
 
-`A` is coercible to `A | B` (member → union). `A | B` is coercible to `A | B | C`
-(union → wider union). `A | B` is **not** coercible to `A` (no narrowing without a
-`match`). This is a join semilattice on the member-set order, and it is the same
-"more-permissive target accepts less-permissive source" direction RFC-0152 uses — a union
-RFC should state explicitly how the two lattices compose when a union member is itself a
-function type.
+The language does not say how a union is stored. The compiler may add a tag, or use a literal field or another distinction that
+is already in the members. Type identity decides which member a value has, so programs cannot tell the difference.
 
-## Interactions
-
-- **RFC-0154 (Pipe Notation), `2-accepted` (v0.13.0)** — the trigger. This RFC's rule 1
-  is the reconciliation RFC-0154 §"the `|` wrinkle" defers. If RFC-0154 does not land,
-  `A | B` competes with nothing and rules 2–4 are the only content.
-- **RFC-0116 (Anonymous Record Types)** — the product this is the coproduct of; identity
-  and coercion rules should mirror RFC-0116's structural treatment where they can.
-- **RFC-0151 (Tuples as Numeric-Label Rows), `0-draft`** — same family; `(A, B) | C` and
-  `(A | B, C)` are both well-formed and distinct.
-- **RFC-0160 (Type Aliases), `1-under-review`** — `type Json = … | …;` is the expected way
-  to name a recursive or wide union; alias expansion happens *before* union normalisation
-  (§3).
-- **RFC-0107 / RFC-0111 (unqualified enum variants in patterns / expressions)** — `match`
-  on a structural union reuses the pattern machinery; the arm patterns are *type*
-  patterns, not variant paths.
-- **RFC-0109 (Self-View Narrowing)** — Open Question 4: does narrowing eliminate a union,
-  or only `match`?
-- **RFC-0170 (Literal Types and Discriminated Structural Unions, `0-draft`)** — supplies
-  finite literal types and proposes the TypeScript-style, field-discriminated use case.
-  Its §4 proposes resolving this RFC's tagged-vs-untagged Open Question 1 in favour of
-  untagged unions; neither RFC may be accepted while the two documents disagree.
-- **RFC-0034 (struct / enum Aspect bounds)** — a union satisfies an aspect bound iff
-  *every* member does (à la an intersection of the members' impls); needs its own rule.
-- **RFC-0080 (Send / Sync), `1-under-review`** — a union is `Send` / `Sync` iff every
-  member is.
-- **Monomorphisation** — §2's tagged representation is deliberately vtable-free so this
-  does not force RTTI into the runtime.
-
-## Alternatives considered
-
-### Untagged set-union with type tests (TypeScript's model)
-
-`A | B` is "a value that is an `A` or a `B`", eliminated by `is`/`as` type tests at
-runtime. No wrapping on construction (`A` *is already* a `A | B`). Rejected as the lean
-because it needs runtime type information for the tests, interacts badly with
-monomorphisation and with `A | A` (indistinguishable members), and makes `i64 | i64` or
-`Cat | Animal` (where `Cat <: Animal`) ill-defined. Kept as an option because it is the
-zero-construction-cost model and matches the largest existing ecosystem.
-
-### A keyword spelling — `union<A, B>` / `A or B`
-
-Sidesteps the `|` question entirely. `+` is unavailable (RFC-0039 / RFC-0061 aspect
-bounds). `union<…>` reads as a generic and is verbose; `or` as a type operator is
-unusual. Only worth it if rule 1 proves too subtle in practice.
-
-### No anonymous sums — `enum` only
-
-The status quo. Every sum type is declared. Rejected by the Motivation cases, but it is
-the "do nothing" baseline and RFC-0154's `|` reconciliation still has to be written down
-even under it (as "`A | B` is reserved / a parse error, pending this RFC").
-
-### Allow a leading `|` when parenthesised — `(| A | B)`
-
-A distinct opener `(|` could permit OCaml-style leading bars for formatting. Marginal
-benefit, another special form. Rejected.
-
-## Open Questions
-
-1. **Tagged (§2) vs untagged (Alternatives).** The load-bearing decision; everything else
-   flexes around it. Lean: tagged, for monomorphisation and `A | A` sanity.
-2. **Construction ergonomics.** Implicit widening at every coercion site (§4), or an
-   explicit wrap required at least sometimes? Implicit matches records/tuples; explicit is
-   clearer about the tag cost.
-3. **Generic members that collapse.** `fun f<T, U>(…) -> T | U` instantiated at `T == U`:
-   is the result `T`, or a two-tag union that happens to hold the same type twice? §3 says
-   collapse; that means a generic union's arity is not statically fixed. Consequence for
-   `match` exhaustiveness needs working out.
-4. **Elimination surface.** `match` only, or also `is` / `as` narrowing (RFC-0109)? If
-   narrowing, does it need the tagged representation to expose a discriminant?
-5. **Ordering vs `->` and `&`.** Rule 2 sets union looser than `->`. Where does it sit
-   relative to `&T` / reference types, `T[]`, and generic application `F<T>`? Full
-   precedence table pending.
-6. **`Option` / `Result`.** Does this RFC's landing create pressure to re-express them as
-   `T | None` / `T | E`, and should it pre-empt that by saying explicitly it does not?
-7. **Exhaustiveness and `_`.** Is a wildcard arm allowed on a structural-union `match`, or
-   is it always fully enumerated (the member list is right there in the type)?
-8. **Diagnostics.** A missing `match` arm names a *type*, not a variant path — message
-   wording, and how it reads when a member is itself a union or a function type.
+This replaces the earlier choice between tagged and untagged unions. Untagged unions as in TypeScript need to test types at
+run time. Here the member is known when the value is converted, and matching recovers it. Data from outside the
+program has no Metel type until it is parsed, so it gives no reason to fix a layout.
 
 ---
 
+## Interactions
+
+- **RFC-0170** (draft): literal types, and matching a record member by its literal field.
+- **RFC-0210** (under review): variant types. Both RFCs use conversions at fixed places instead of general subtyping. A
+  variant can widen behind a shared reference, because it keeps its enum's layout. A union member cannot.
+- **RFC-0160** (implemented): an alias can name a union. Recursive aliases are rejected today; see open question 2.
+- **RFC-0190** (under review): `From` and the reflexive implementation used by `?`.
+- **RFC-0272** (proposed, metel-docs#834): types computed at comptime; see section 3.
+- **`Option` and `Result`** stay enums. `T | None` could not replace `Option<T>`, because it does not nest.
+
+## Costs
+
+- A new kind of condition for the aspect solver: two types are apart. It has to be assumed, proved and reported like a bound.
+- Type equality has to flatten and order members, also after substitution.
+- A signature can carry a condition that is not written as a bound. Diagnostics must point at the union that causes it.
+
+## Alternatives considered
+
+- **Reject a bare type parameter as a member.** Simplest, but it excludes `T | NotFound`, which the language owner wants.
+- **Collapse equal members**, so that `T | NotFound` with `T = NotFound` is `NotFound`. A stored value is then taken for a
+  missing one, and a body checked once would have arms that overlap.
+- **Keep equal members apart by position.** A union is then an anonymous enum. `A | B` and `B | A` differ, and a smaller union
+  does not convert to a larger one.
+- **Always write the condition.** It repeats what the signature shows. It is still needed where a union occurs only in a body.
+- **Untagged unions with type tests.** See section 7.
+- **A keyword form**, `union<A, B>`. Longer, and `|` has no other meaning in a type.
+- **Enums only.** Every combination of errors keeps its own enum and `From` implementations.
+
+## Open questions
+
+1. **How is the condition written** when only a body needs it? Candidate: name the union itself, `where T | NotFound`, meaning
+   that it must be valid. A negative bound `T: !NotFound` would give `!` a second meaning beside `T: !Aspect`.
+2. **Recursive unions.** Left open by the language owner (2026-12-04). `type Json := i64 | String | List<Json>` is a cycle,
+   which RFC-0160 rejects. Either recursion goes through a declared type, as it does today, or a recursive alias is given a
+   meaning. The second needs a rule for equality of infinite types, or an alias that is a type of its own.
+3. **Pattern spelling.** `name: Type` follows parameters and bindings. Check it against the pattern grammar and RFC-0201.
+4. **`is` and `as`.** Is there a narrowing form outside `match` (RFC-0109)? Not needed for a first version.
+
 ## Decision
 
-**Outcome:** *(pending — `1-under-review` (metel-core#937), opened 2026-09-02 from
-RFC-0154's F11. The `|` spelling reconciliation (§1) is close to settled; the
-tagged-vs-untagged semantics (Open Question 1) is the open decision that blocks
-acceptance, and seven further open questions flex around it.)*
-**Target:** *(none — not scheduled; the spelling reconciliation only matters once RFC-0154
-lands, and Open Question 1 needs a decision before this is more than a sketch. The
-tracking issue is deliberately unmilestoned.)*
+**Outcome:** *(pending)*

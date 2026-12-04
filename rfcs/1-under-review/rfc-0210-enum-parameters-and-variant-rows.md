@@ -3,9 +3,13 @@ id: rfc-0210
 title: "Enum Variant Types and Variant Rows"
 date: '2026-11-02'
 status: under-review
-updated: '2026-11-26'
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1791'
 ---
+
+> **Amended (2026-12-04).** Two decisions of the language owner change the direction of 2026-11-26. A variant constructor
+> has its enum's type unless a variant type is written or expected. The first version has no methods or aspect
+> implementations on individual variants. The rules marked *proposed* follow from these and have not been reviewed.
 
 ## Summary
 
@@ -115,11 +119,30 @@ under this RFC (language owner, 2026-11-26). Container variance and any element-
 conversion remain separate rules; an explicit operation may convert elements where available.
 A binding declared with a variant type accepts assignments compatible with that variant,
 not a sibling variant (language owner, 2026-11-26). A binding declared with the enclosing
-enum type may accept any of its variants by ordinary widening. Inferred mutable-binding
-types follow the same inference as immutable bindings: absent an expected enclosing enum
-type, a variant constructor yields its variant type (language owner, 2026-11-26). To
-assign sibling variants, annotate the binding with the enclosing enum. Flow-sensitive
-refinement and interactions with other inference and coercion rules need integration review.
+enum type may accept any of its variants by ordinary widening.
+
+**What a constructor expression infers** (language owner, 2026-12-04; replaces the rule of
+2026-11-26). A variant constructor has the type of its enclosing enum, unless a variant type
+is written or expected:
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+var x := Option::Some(value = 1);                     // Option<i64>
+x = Option::None;                                     // accepted
+let y: Option<i64>::Some := Option::Some(value = 1);  // the variant type
+```
+
+Under the earlier rule `x` had the type `Option<i64>::Some`, the assignment was an error, and
+a list built from `x` was not a `List<Option<i64>>`. Mutable and immutable bindings infer alike.
+*Proposed:* the rule covers constructor expressions only. A call to a function declared to
+return `Interval::Closed` has that type, and a binding initialized from it keeps it. For a
+fallible constructor the rule applies to the success type: `Result<Interval, E>`, unless
+`Result<Interval::Closed, E>` is expected.
+
+*Proposed:* widening is a conversion at the places listed in
+`spec.declarations.aspects.dyn-aspect.legality-6`, at control-flow joins and for method
+receivers, both described below. It is not general subtyping: inferring a type argument or
+selecting an implementation never widens a type.
 
 At a control-flow join, branches producing the same instantiated variant retain that
 variant type. Branches producing different variants of the same instantiated enum widen
@@ -165,34 +188,21 @@ fields without another match (language owner, 2026-11-26), subject to field visi
 borrowing and ownership rules. The static type establishes the active variant; partial
 moves and variant residuals remain deferred to RFC-0150.
 
-**Working direction (language owner, 2026-11-26):** permit an aspect implementation for
-a variant type independently of its enclosing enum. A successful match that narrows a
-usable value or reference may therefore make the variant's aspect available even when
-the enum lacks it. This needs explicit coherence, orphan, generic and dispatch rules,
-and an adversarial comparison with the partial-move concern in RFC-0214. A variant impl
-does not automatically imply an impl for the enclosing enum or for sibling variants.
-Even when every variant implements an aspect, the enclosing enum requires its own
-explicit implementation or derivation (language owner, 2026-11-26). A future forwarding
-mechanism may generate that impl but must not grant it implicitly.
-An implementation for the enclosing enum and an implementation of the same aspect for
-one of its variants may coexist (language owner, 2026-11-26). Dispatch follows the static
-receiver type: a variant-typed value uses the variant impl, and a value widened to the
-enum uses the enum impl. Same-target overlap, generic conditions, trait-object erasure and
-super-aspect obligations still require coherence and dispatch review.
-Variant types may also declare inherent methods and associated functions (language
-owner, 2026-11-26). They are available through the variant's static type, including a
-successfully narrowed match binding; the enclosing enum does not automatically acquire
-them. Visibility, generic parameters, name resolution and conflicts need joint review with
-the existing inherent-method rules. When the enum and its variant both define an inherent
-method with the same name, a variant-typed receiver selects the variant method and an
-enum-typed receiver selects the enum method (language owner, 2026-11-26). Interactions with
-overloads and aspect methods remain to be checked. Whether an enum method is considered
-as a fallback on a variant receiver remains open. Shared reference widening is allowed,
-but unrestricted mutable widening is rejected because a method could replace the variant.
-The resulting apparent call-site asymmetry needs design: candidates include requiring
-explicit widening, a checked variant-preserving mutable receiver capability, or changing
-the binding's type after an unrestricted call. The second is a non-binding lean and needs
-borrowing, origin, mutation and lookup rules; no automatic enum-method fallback is decided.
+**No methods or implementations on variants** (language owner, 2026-12-04; replaces the working
+direction of 2026-11-26). In the first version a variant type cannot be the target of an `extend`
+block, for an aspect or for inherent methods. With separate implementations, the same call could
+change meaning inside a `match` arm or after widening. They can be reconsidered later, with
+coherence, dispatch and RFC-0214's concerns about partial moves.
+
+*Proposed:* a variant uses what its enum has.
+
+- A method of the enum that takes `self` or `&self` can be called on a variant value. The
+  receiver widens.
+- A method that takes `&var self` cannot, because it could replace the variant. Bind the value
+  with the enum type first.
+- A variant satisfies an aspect bound when its enum does, every method takes `self` or `&self`,
+  and `Self` occurs nowhere else. `Copy` and `Clone` follow the enum. `Drop` is left to its
+  owning RFCs (section 4).
 
 ## 2. Three different rows
 
@@ -248,17 +258,21 @@ introducing a distinct inventory kind requires an explicit binder and extraction
 - **RFC-0214 / RFC-0217:** residual aspect behavior, row-based nominal implementations
   and field-wise derived `Clone` are separately deferred. Variant types do not settle
   whether narrowing can gain an aspect.
-- **RFC-0206 / RFC-0071:** whether `Copy` or `Clone` may differ between a variant and
-  its enclosing enum is deferred to the ownership and Copy/Clone work (language owner,
-  2026-11-26). RFC-0071 records the question; this RFC grants neither capability.
+- **RFC-0206 / RFC-0071:** without implementations on variants, `Copy` and `Clone` cannot
+  differ between a variant and its enum. Section 1 proposes that a variant follows its enum.
+  The ownership RFCs have to confirm this, as the question was deferred to them (language
+  owner, 2026-11-26).
 - **RFC-0150 / RFC-0122 / RFC-0241:** RFC-0150 owns partial moves and residual types of
   variants; place and borrow safety, origins, mutation and control-flow joins need a joint
   soundness review. Until those rules are integrated, RFC-0210 does not authorize variant
   partial-move behavior.
 - **RFC-0071 / RFC-0147 / RFC-0148:** destructor behavior for a variant-typed value,
   including any enclosing-enum `Drop` impl and its interaction with widening, is deferred
-  to the `Drop` and narrowed-destructor work (language owner, 2026-11-26). This RFC does
-  not decide dispatch or introduce an assumption that cleanup is skipped or inherited.
+  to the `Drop` and narrowed-destructor work (language owner, 2026-11-26). A variant has no
+  `Drop` impl of its own in the first version, so what remains is how the enum's impl runs
+  for a variant-typed value. This RFC does not decide it.
+- **RFC-0165:** structural unions convert at the same places. A union cannot have both a
+  variant and its enum as members.
 - **RFC-0174 / RFC-0238:** generic variant iteration and derivation are future consumers,
   not prerequisites for deciding basic variant identity or a license to reinterpret `..`.
 
@@ -268,8 +282,8 @@ introducing a distinct inventory kind requires an explicit binder and extraction
    arguments, including for unit variants (language owner, 2026-11-26). Its spelling and
    kind, and the treatment of uninhabited variants, `Option` and `Result`, need review.
 2. Widening a variant value to its enclosing enum is implicit (language owner,
-   2026-11-26). Specify its expression positions and interaction with inference and
-   coercions. Shared-reference widening is allowed and unrestricted mutable-reference
+   2026-11-26). Section 1 proposes its expression positions and its interaction with
+   inference; both need review. Shared-reference widening is allowed and unrestricted mutable-reference
    widening rejected (language owner, 2026-11-26); origin and reborrow rules need review.
    Matching narrows usable whole-value bindings and borrowed references in a
    successful arm; a live narrowed borrow prevents variant replacement (language owner,
@@ -278,8 +292,8 @@ introducing a distinct inventory kind requires an explicit binder and extraction
    privileged minting preserve the variant? Can a custom constructor alter parameters?
 4. A variant type exposes its present public payload fields as its ordinary row (language
    owner, 2026-11-26). Reconcile exact bounds, private fields, partial moves, structural
-   matching and aspect coherence with RFCs 0243 and 0254. Independent variant impls are
-   the working direction; verify narrowing, dispatch and coherence against RFC-0214.
+   matching with RFCs 0243 and 0254. Independent variant impls are left out of the first
+   version (language owner, 2026-12-04).
 5. How are variant inventories represented and named? Are they a distinct kind or an
    application of general rows, and how are variants distinguished from fields? What
    binder and extraction syntax avoids conflict with `..T`?
