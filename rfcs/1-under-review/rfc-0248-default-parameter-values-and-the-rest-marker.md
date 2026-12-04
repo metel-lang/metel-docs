@@ -150,12 +150,8 @@ draw()         // error: the empty tuple does not match the closed rest type
 
 ### 6. Overloads
 
-Overload sets stay non-generic and exact-match in v0.17.0 (RFC-0228 resolution 5; RFC-0247 section 5). A call
-with `..` considers only the candidates that can bind the requested defaults under sections 2 and 5: each
-candidate's explicit arguments must match its parameter types exactly, and every parameter `..` binds must have a
-default. If exactly one candidate remains, it is selected; otherwise the call is ambiguous (`T0013`). Selection
-uses the declared signatures and never evaluates a default. Only the selected call evaluates its defaults, after
-evaluating the explicit arguments. Any further ranking belongs to the overload audit (metel-core#2112).
+There are none: overloading of free functions is removed before this RFC is implemented (metel-core#2112, decided
+2026-12-04). The called function is known from its name, so `..` selects nothing and only binds defaults.
 
 ### 7. Documentation and diagnostics
 
@@ -214,7 +210,6 @@ struct literals to calls.
 
 - **A call that uses defaults writes `..`.** That is one token more than Kotlin or Swift, and it is the point.
 - **Evaluation at the call.** A default is code that runs at each call that uses it, in the callee's parameter scope.
-- **Overloads.** `..` filters the existing exact-match candidates; it adds no ranking (section 6).
 
 ---
 

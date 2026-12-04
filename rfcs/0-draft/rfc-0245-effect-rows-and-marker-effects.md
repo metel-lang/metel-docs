@@ -5,7 +5,8 @@ date: '2026-11-22'
 status: draft
 ---
 
-**Target:** v0.17.0 (stage "Effect rows and markers", design in "Effects design settlement"). Design settlement tracker: metel-core#1672.
+**Target:** planned for the minor release after v0.17.0 (theme "Effect rows and markers", design in "Effects design
+settlement"). Both were stages of v0.17.0 until 2026-12-04. Where the text below names v0.17.0, read it as the first slice. Design settlement tracker: metel-core#1672.
 Everything below the headings marked *provisional* is a proposal for review, not a decision.
 
 ## Summary
@@ -498,7 +499,7 @@ languages and should be checked before this RFC leaves review.
 
 ## Implementation notes
 
-Staged, each step independent of the next, and **marker entries and rows only** in v0.17.0 (the stage "Effect rows and markers"):
+Staged, each step independent of the next, and **marker entries and rows only** in the first slice (the theme "Effect rows and markers"):
 
 1. The keyword `effect` (markers, std only; operation interfaces, anywhere), the `effects` clause of section 2 (a row type after a keyword) with the
    one general grammar change, a label-only field in a record type, the vocabulary check, and the row binder (RFC-0208); operation interfaces parse and are typed as entries, with no runtime (handlers are

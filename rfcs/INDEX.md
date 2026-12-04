@@ -1140,9 +1140,11 @@ implementation).
   alongside RFC-0089 (companion issue), same v0.21.1 lane, same reasoning.
 - **RFC-0049** *(superseded 2026-10-29 by RFC-0194)* — `linear fun` Type System. Built on the refused RFC-0046; its
   questions (unconsumed closures, captured linear values, subtyping) are answered by RFC-0194 against the shipped closure model.
-- **RFC-0262** *(under review, #2259)* — Inferred Closure Capabilities and Named Capture Initializers. Infer
-  literal call capabilities from capture ownership and mutation, check the written public
-  callable contract, and generalize clone capture to a named creation-time initializer.
+- **RFC-0262** *(under review, #2259)* — Inferred Closure Capabilities. Infer
+  literal call capabilities from capture ownership and mutation, and check the written public
+  callable contract.
+- **RFC-0273** *(draft 2026-12-04, split from RFC-0262)* — Named Capture Initializers. `[name = expression]` evaluates
+  once when the closure is created, and replaces the `[x.clone()]` form. Not planned for a release.
 - **RFC-0050** *(**integrated 2026-09-01**; v0.13.0, #803; impl metel-core#925)* —
   Closure Capture Lists — `[&var count, &config, buf, prefix.clone()]` prefix on a closure
   literal. Specifiers: `&var`/`&` by reference; **bare `ident` = by-value** (copy for
@@ -1403,8 +1405,8 @@ implementation).
   tracked in rows or ambient is left open (working position for v0.17.0: ambient, with an
   opt-in no-panic guarantee whose spelling is also open, a callable marker or a negative entry) and the
   guarantee cannot use plain integer arithmetic until RFC-0142 exists. Native effect metadata on std's roughly 160
-  `native` declarations. Design tracked by metel-core#1672 (v0.17.0, stage "Effects
-  design settlement"; implementation is the stage "Effect rows and markers"). It carries no
+  `native` declarations. Design tracked by metel-core#1672 (theme "Effects
+  design settlement"; implementation is the theme "Effect rows and markers"). It carries no
   `tracking:` field while it is a draft (a draft may not), so the tracker is named here.
 
 ## Small, mostly standalone syntax/ergonomics items
@@ -1794,7 +1796,7 @@ implementation).
 - **RFC-0204** *(implemented, #2265)* — Pipelines. `x |> f(a)` evaluates the input before the stage
   and inserts it as the first positional argument. A stage may end in `?`. Independent of RFC-0205.
   Reusable composition moved to RFC-0258.
-- **RFC-0258** *(under review 2026-12-02, #2269; v0.17.0 design settlement; narrowed 2026-12-03)* — Function
+- **RFC-0258** *(under review 2026-12-02, #2269; v0.17.0; narrowed 2026-12-03)* — Function
   composition. `f >-> g` means one closure that calls the stages in order, with `?` on a stage for fallible functions.
   Depends on RFC-0262 for the inferred call capability.
 - **RFC-0205** *(draft 2026-11-01)* — Hole sections (`(_ * 10)`) and operator functions (`ops::add`).

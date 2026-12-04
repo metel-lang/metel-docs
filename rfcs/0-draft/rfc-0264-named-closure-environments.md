@@ -92,7 +92,7 @@ Its result has the same public type and capabilities as in section 2.
 ## 4. Interactions and scope
 
 - RFC-0232 owns the callable evidence and capture-derived capabilities.
-  RFC-0262 owns inference and capture initializer behavior for closure literals.
+  RFC-0262 owns inference for closure literals, and RFC-0273 owns capture initializers.
 - RFC-0252 owns named opaque identity and visibility. Borrowable projections
   and disjointness contracts are independent of this proposal.
 - RFC-0037 covers opaque returns when callers can use an inferred result
