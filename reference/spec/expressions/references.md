@@ -324,6 +324,25 @@ write access.
 </details>
 <!-- rfc.py:fixtures:end -->
 
+##### Legality Rule {#spec.expressions.references.legality-3}
+
+A `&var T` value is usable where `&T` is expected. A `&T` value is not usable where `&var T`
+is expected (`T0001`): not as an argument, a result, a field or element, an assigned value, or
+under an annotation. A binding annotated `&T` is a shared reference even when its value is a
+`&var T`.
+
+Conditional branches, match arms and array elements that give `&T` and `&var T` in the same
+position, directly or inside a tuple, record, array or type argument, join at `&T` there.
+
+Below `&var`, and in the parameters and result of a function type, the two reference types do
+not substitute for each other in either direction: `&var &var T` is not `&var &T`, and
+`fun(&var T)` is not `fun(&T)`.
+
+> **Pending** metel-core#2335: a type parameter, `loop` result or unannotated closure result first fixed to `&var T` rejects a later
+> `&T` value.
+
+<!-- rfc.py:last_reviewed d0172f2021dbcbf4c1fccbbde14ec4926f41cfa8 -->
+
 ##### Dynamic Semantics {#spec.expressions.references.dynamics-7}
 
 Evaluating `*reference` reads its referent. Explicit dereference is available in every
