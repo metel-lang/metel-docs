@@ -1082,6 +1082,13 @@ def sidecar_options_list(toml_text, key):
     return []
 
 
+def sidecar_is_skipped(toml_text):
+    """Whether the harness skips this fixture (`skip = "..."` in `[options]` or at the top
+    level). A skipped fixture never runs, so it is not evidence that anything works."""
+    table = sidecar_table(toml_text)
+    return bool(table.get("options", {}).get("skip") or table.get("skip"))
+
+
 def _sidecar_expect_code(toml_text):
     code = sidecar_table(toml_text).get("expect", {}).get("code")
     return code if isinstance(code, str) and code else None
@@ -1247,11 +1254,22 @@ def fixtures_block_text(toml_paths, core_root, include_spec_links=False):
     The wrapper carries no special class, so it dispatches through the
     website's existing generic Details disclosure (src/theme/Details), not
     SpecFixtureView -- nested <details> already works today (a fixture
-    viewer already lives inside the outer "Formal rules" one)."""
-    if not toml_paths:
-        return ""
+    viewer already lives inside the outer "Formal rules" one).
+
+    Skipped fixtures follow under their own label: they document the rule,
+    but nothing runs them, so they do not test it yet."""
+    skipped = {p for p in toml_paths if sidecar_is_skipped(p.read_text())}
+    groups = [
+        _fixture_group_text(paths, label, core_root, include_spec_links)
+        for paths, label in ((set(toml_paths) - skipped, "Tested by"), (skipped, "Not run yet"))
+    ]
+    return "\n".join(g for g in groups if g)
+
+
+def _fixture_group_text(toml_paths, label, core_root, include_spec_links):
+    """One labelled group of fixtures_block_text, or "" when it is empty."""
     markers = []
-    for p in sorted(set(toml_paths), key=lambda x: (x.name, str(x))):
+    for p in sorted(toml_paths, key=lambda x: (x.name, str(x))):
         marker = _spec_fixture_marker(p, core_root, include_spec_links=include_spec_links)
         if marker:
             markers.append(marker)
@@ -1259,12 +1277,12 @@ def fixtures_block_text(toml_paths, core_root, include_spec_links=False):
     if n == 0:
         return ""
     if n == 1:
-        return "\n".join(['<p class="rigor-backlink"><em>Tested by</em></p>', *markers])
+        return "\n".join([f'<p class="rigor-backlink"><em>{label}</em></p>', *markers])
     open_attr = " open" if n < 4 else ""
     return "\n".join(
         [
             f'<details class="rigor-fixtures-toggle"{open_attr}>',
-            f"<summary>Tested by ({n})</summary>",
+            f"<summary>{label} ({n})</summary>",
             *markers,
             "</details>",
         ]
@@ -1373,7 +1391,7 @@ def write_spec_origins():
     touched. Returns the list of spec files actually changed."""
     origins_by_id = compute_spec_origins_from_rfcs()
     tests_dir = metel_core_tests_dir()
-    fixtures_by_id = scan_spec_citations(tests_dir) if tests_dir is not None else None
+    fixtures_by_id = scan_spec_citations(tests_dir, skipped=None) if tests_dir is not None else None
     core_root = tests_dir.parent.parent if tests_dir is not None else None
     changed = []
     for spec_path in specindex.pages_under(SPEC_DIR):
@@ -1397,7 +1415,7 @@ def spec_origins_drift_problems():
     only, same as before fixtures backlinks existed."""
     origins_by_id = compute_spec_origins_from_rfcs()
     tests_dir = metel_core_tests_dir()
-    fixtures_by_id = scan_spec_citations(tests_dir) if tests_dir is not None else None
+    fixtures_by_id = scan_spec_citations(tests_dir, skipped=None) if tests_dir is not None else None
     core_root = tests_dir.parent.parent if tests_dir is not None else None
     problems = []
     for spec_path in specindex.pages_under(SPEC_DIR):
@@ -1503,7 +1521,7 @@ def write_error_code_fixtures():
     if not ERROR_CODES_PATH.exists():
         return False
     tests_dir = metel_core_tests_dir()
-    fixtures_by_code = scan_error_code_citations(tests_dir) if tests_dir is not None else None
+    fixtures_by_code = scan_error_code_citations(tests_dir, skipped=None) if tests_dir is not None else None
     core_root = tests_dir.parent.parent if tests_dir is not None else None
     text = ERROR_CODES_PATH.read_text()
     new_text = regenerate_error_code_fixtures_in_text(text, fixtures_by_code, core_root)
@@ -1519,7 +1537,7 @@ def error_code_fixtures_drift_problems():
     if not ERROR_CODES_PATH.exists():
         return []
     tests_dir = metel_core_tests_dir()
-    fixtures_by_code = scan_error_code_citations(tests_dir) if tests_dir is not None else None
+    fixtures_by_code = scan_error_code_citations(tests_dir, skipped=None) if tests_dir is not None else None
     core_root = tests_dir.parent.parent if tests_dir is not None else None
     text = ERROR_CODES_PATH.read_text()
     if regenerate_error_code_fixtures_in_text(text, fixtures_by_code, core_root) != text:
@@ -2187,10 +2205,12 @@ def scan_fixture_citations(tests_dir):
     return sidecar, prose
 
 
-def scan_spec_citations(tests_dir):
+def scan_spec_citations(tests_dir, skipped=False):
     """{spec_id: [toml_path, ...]} -- ADR-0050 §5's spec-id -> fixture check,
     the second of its two independent checks. Mirrors scan_fixture_citations'
-    sidecar half; spec ids have no prose-comment convention (nothing has
+    sidecar half, except that only fixtures that run count: `skipped=True`
+    gives the citations of skipped fixtures instead, and `skipped=None` both
+    (for display). Spec ids have no prose-comment convention (nothing has
     migrated a prose citation yet, and ADR-0050 doesn't specify one the way
     ADR-0049 §1 does for `rfc =`), so there's no separate prose surface to
     scan here."""
@@ -2200,6 +2220,8 @@ def scan_spec_citations(tests_dir):
             text = toml_path.read_text()
         except OSError:
             continue
+        if skipped is not None and sidecar_is_skipped(text) != skipped:
+            continue
         for item in sidecar_options_list(text, "spec"):
             item = item.strip()
             if COVERAGE_SPEC_ID_RE.fullmatch(item):
@@ -2207,16 +2229,18 @@ def scan_spec_citations(tests_dir):
     return out
 
 
-def scan_error_code_citations(tests_dir):
+def scan_error_code_citations(tests_dir, skipped=False):
     """{code: [toml_path, ...]} -- metel-core#981's *display* set: which
     fixture(s) a sidecar's `error = […]` key explicitly, intentionally cites
-    as documentation for that code. Mirrors scan_spec_citations exactly, one
-    key over."""
+    as documentation for that code. Mirrors scan_spec_citations exactly
+    (`skipped` included), one key over."""
     out = {}
     for toml_path in tests_dir.rglob("*.toml"):
         try:
             text = toml_path.read_text()
         except OSError:
+            continue
+        if skipped is not None and sidecar_is_skipped(text) != skipped:
             continue
         for item in sidecar_options_list(text, "error"):
             item = item.strip()
@@ -2227,7 +2251,7 @@ def scan_error_code_citations(tests_dir):
 
 def scan_error_code_expectations(tests_dir):
     """{code: [toml_path, ...]} -- metel-core#981's *coverage* set: every
-    fixture whose own `[expect].code` names a code, scanned directly with no
+    fixture that runs and whose own `[expect].code` names a code, scanned with no
     citation required. Free, zero-authoring-cost proof that a code fires
     somewhere in the corpus -- a superset of scan_error_code_citations'
     curated/display set; a code can be in this set without a citing entry
@@ -2240,7 +2264,7 @@ def scan_error_code_expectations(tests_dir):
         except OSError:
             continue
         code = _sidecar_expect_code(text)
-        if code:
+        if code and not sidecar_is_skipped(text):
             out.setdefault(code, []).append(toml_path)
     return out
 
@@ -2336,6 +2360,16 @@ def _fixture_all_paths(toml_path):
         return [toml_path, *sorted(p for p in d.rglob("*.mtl") if p.is_file())]
     mtl = toml_path.with_suffix(".mtl")
     return [toml_path, mtl] if mtl.is_file() else [toml_path]
+
+
+def skipped_fixture_paths(tests_dir):
+    """Every file (sidecar and `.mtl`) of every skipped fixture."""
+    return {
+        path
+        for toml_path in tests_dir.rglob("*.toml")
+        if sidecar_is_skipped(toml_path.read_text())
+        for path in _fixture_all_paths(toml_path)
+    }
 
 
 def last_touch_commit_for_paths(core, paths):
@@ -2448,6 +2482,8 @@ def uncovered_sections_for_implemented(rid, tests_dir, rfc_path):
       frontmatter link whose spec id actually has a citing fixture (ADR-0050 §5);
     - a typed `coverage` exemption entry.
 
+    A skipped fixture qualifies for neither of the first two: it never runs.
+
     Kept as a pure function (no `error()`, no I/O beyond the paths it's handed)
     so it's unit-testable without a live repo.
     """
@@ -2455,7 +2491,8 @@ def uncovered_sections_for_implemented(rid, tests_dir, rfc_path):
     _, body = parse_file(rfc_path)
     sections = set(rfc_normative_sections(body))
     sidecar, prose = scan_fixture_citations(tests_dir)
-    cited = {s for s, _ in sidecar.get(rid, [])} | {s for s, _ in prose.get(rid, [])}
+    skipped = skipped_fixture_paths(tests_dir)
+    cited = {s for s, p in sidecar.get(rid, []) + prose.get(rid, []) if p not in skipped}
     cited.discard(None)
     spec_citations = scan_spec_citations(tests_dir)
     spec_anchored = {
@@ -2509,6 +2546,7 @@ def scan_coverage_corpus():
     )
     sidecar, prose = scan_fixture_citations(tests_dir)
     spec_citations = scan_spec_citations(tests_dir)
+    pending_citations = pending_spec_citations(tests_dir, spec_citations)
     return (
         rfc_sections,
         rfc_coverage_fm,
@@ -2518,14 +2556,32 @@ def scan_coverage_corpus():
         sidecar,
         prose,
         spec_citations,
+        pending_citations,
     )
 
 
+def pending_spec_citations(tests_dir, spec_citations):
+    """{spec_id: [toml_path, ...]} for the ids whose every citing fixture is skipped: written,
+    but not run by anything yet. Such a rule is neither tested nor missing a fixture."""
+    return {
+        sid: paths
+        for sid, paths in scan_spec_citations(tests_dir, skipped=True).items()
+        if sid not in spec_citations
+    }
+
+
 def per_rfc_coverage(
-    rfc_sections, rfc_coverage_fm, rfc_coverage_spec, rfc_stage, sidecar, prose, spec_citations
+    rfc_sections,
+    rfc_coverage_fm,
+    rfc_coverage_spec,
+    rfc_stage,
+    sidecar,
+    prose,
+    spec_citations,
+    pending_citations,
 ):
     """ADR-0049 §5/§9, extended by ADR-0050 §5: {rid: (sections, uncovered,
-    whole_rfc_kind, spec_anchored, rfc_only)} for every `implemented`/
+    whole_rfc_kind, spec_anchored, rfc_only, pending)} for every `implemented`/
     `integrated` RFC, sorted by rfc_sort_key. `whole_rfc_kind` is the "*"
     exemption's kind string for a whole-RFC-exempt RFC (`uncovered`,
     `spec_anchored`, and `rfc_only` are then always empty, by construction);
@@ -2548,7 +2604,12 @@ def per_rfc_coverage(
     `rfc =`/prose citation" -- the two numbers the migration this ADR-0050
     §8 sequences is meant to move between. A section cited both ways at once
     (mid-migration, ADR-0050 §7) counts as spec_anchored only, since that's
-    the state the migration is aiming for; it's not double-counted."""
+    the state the migration is aiming for; it's not double-counted.
+
+    `pending` is the sections of an `integrated` RFC whose linked rule has only
+    skipped fixtures: the feature is landing in parts, so this is not a gap.
+    An `implemented` RFC claims to be finished, so there the same section is
+    `uncovered`."""
     out = {}
     for rid in sorted(rfc_sections, key=rfc_sort_key):
         if rfc_stage.get(rid) not in ("implemented", "integrated"):
@@ -2556,7 +2617,7 @@ def per_rfc_coverage(
         sections = rfc_sections[rid]
         fm_cov = rfc_coverage_fm.get(rid, {})
         if "*" in fm_cov:
-            out[rid] = (sections, set(), fm_cov["*"][0], set(), set())
+            out[rid] = (sections, set(), fm_cov["*"][0], set(), set(), set())
             continue
         if not sections:
             continue
@@ -2570,7 +2631,11 @@ def per_rfc_coverage(
         cited = direct_cited | spec_anchored
         exempted = set(fm_cov)
         uncovered = sections - cited - exempted
-        out[rid] = (sections, uncovered, None, spec_anchored, rfc_only)
+        pending = set()
+        if rfc_stage.get(rid) == "integrated":
+            pending = {s for s in uncovered if spec_links.get(s) in pending_citations}
+        uncovered -= pending
+        out[rid] = (sections, uncovered, None, spec_anchored, rfc_only, pending)
     return out
 
 
@@ -2601,7 +2666,7 @@ def build_coverage_baseline_json(coverage_by_rfc, spec_ids_without_fixture=()):
     RFC that already needs nothing."""
     rfc_gaps = {
         rid: sorted(uncovered)
-        for rid, (_sections, uncovered, _kind, _spec_anchored, _rfc_only) in coverage_by_rfc.items()
+        for rid, (_sections, uncovered, *_rest) in coverage_by_rfc.items()
         if uncovered
     }
     baseline = {"rfc": rfc_gaps, "spec": sorted(spec_ids_without_fixture)}
@@ -2630,6 +2695,7 @@ def coverage_check_problems(warnings=None):
         sidecar,
         prose,
         spec_citations,
+        pending_citations,
     ) = scanned
 
     problems = []
@@ -2775,7 +2841,8 @@ def coverage_check_problems(warnings=None):
     #    this script (see the RFC's own tracking issue). A *new* gap on top of
     #    that baseline fails `check`.
     coverage_by_rfc = per_rfc_coverage(
-        rfc_sections, rfc_coverage_fm, rfc_coverage_spec, rfc_stage, sidecar, prose, spec_citations
+        rfc_sections, rfc_coverage_fm, rfc_coverage_spec, rfc_stage, sidecar, prose,
+        spec_citations, pending_citations,
     )
     baseline = load_coverage_baseline()
     # Back-compat with the pre-spec-check baseline shape (a bare {rid: [...]}
@@ -2786,11 +2853,12 @@ def coverage_check_problems(warnings=None):
     )
     info = []
     total_spec_anchored, total_rfc_only = 0, 0
-    for rid, (sections, uncovered, whole_kind, spec_anchored, rfc_only) in coverage_by_rfc.items():
+    for rid, entry in coverage_by_rfc.items():
+        sections, uncovered, whole_kind, spec_anchored, rfc_only, pending = entry
         if whole_kind is not None:
             info.append(f"  {rid}: whole-RFC exemption ({whole_kind}) -- no normative sections")
             continue
-        covered_n = len(sections) - len(uncovered)
+        covered_n = len(sections) - len(uncovered) - len(pending)
         # ADR-0050 §8: what's driving the migration this ADR sequences -- of
         # what's covered, how much has moved to spec-anchoring vs. still
         # sitting on a direct `rfc =`/prose citation. Silent when neither
@@ -2823,6 +2891,7 @@ def coverage_check_problems(warnings=None):
         info.append(
             f"  {rid}: {covered_n}/{len(sections)} normative sections covered"
             + (f" -- uncovered: {', '.join(sorted(uncovered))}" if uncovered else "")
+            + (f" -- pending: {', '.join(sorted(pending))}" if pending else "")
             + migration_note
         )
         if rfc_baseline is not None:
@@ -2870,7 +2939,8 @@ def coverage_check_problems(warnings=None):
     all_ids = all_spec_block_ids()
     exemptions = scan_spec_exemptions()
     untested = sorted(
-        sid for sid in all_ids if not spec_citations.get(sid) and sid not in exemptions
+        sid for sid in all_ids
+        if sid not in spec_citations and sid not in pending_citations and sid not in exemptions
     )
     if all_ids:
         cited_n = sum(1 for sid in all_ids if spec_citations.get(sid))
@@ -2878,6 +2948,12 @@ def coverage_check_problems(warnings=None):
             f"spec blocks with a citing fixture: {cited_n}/{len(all_ids)}"
             + (f" -- untested: {', '.join(untested)}" if untested else "")
         )
+        pending_ids = sorted(sid for sid in all_ids if sid in pending_citations)
+        if pending_ids:
+            info.append(
+                f"spec blocks whose fixtures are all skipped (pending): {len(pending_ids)} -- "
+                + ", ".join(pending_ids)
+            )
         exempt_ids = sorted(sid for sid in exemptions if sid in all_ids)
         if exempt_ids:
             kind_counts = Counter(exemptions[sid][0] for sid in exempt_ids)
@@ -3254,21 +3330,23 @@ def cmd_index(args):
             sidecar,
             prose,
             spec_citations,
+            pending_citations,
         ) = scanned
         coverage_by_rfc = per_rfc_coverage(
-            rfc_sections, rfc_coverage_fm, rfc_coverage_spec, rfc_stage, sidecar, prose, spec_citations
+            rfc_sections, rfc_coverage_fm, rfc_coverage_spec, rfc_stage, sidecar, prose,
+            spec_citations, pending_citations,
         )
         exemptions = scan_spec_exemptions()
         untested = [
             sid for sid in all_spec_block_ids()
-            if not spec_citations.get(sid) and sid not in exemptions
+            if sid not in spec_citations and sid not in pending_citations and sid not in exemptions
         ]
         COVERAGE_BASELINE_PATH.write_text(
             build_coverage_baseline_json(coverage_by_rfc, untested)
         )
         gap_count = sum(
             1
-            for _s, uncovered, kind, _spec_anchored, _rfc_only in coverage_by_rfc.values()
+            for _s, uncovered, kind, *_rest in coverage_by_rfc.values()
             if kind is None and uncovered
         )
         print(
