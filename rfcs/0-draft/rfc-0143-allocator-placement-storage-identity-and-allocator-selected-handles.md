@@ -750,17 +750,17 @@ Each stage should include rejecting tests from section 13, not just success-path
 ## References
 
 - [RFC-0242 — Library-Defined References and Generalized Place Access](../0-draft/rfc-0242-library-defined-references-and-generalized-place-access.md) — proposed revised custody/validity/access model.
-- [RFC-0241 — Metel-Core](../0-draft/rfc-0241-metel-core-a-formal-semantic-foundation-for-metel.md) — formal semantic foundation.
+- [RFC-0241 — Metel-Core](../1-under-review/rfc-0241-metel-core-a-formal-semantic-foundation-for-metel.md) — formal semantic foundation.
 - [RFC-0063 — Allocator Handles](../6-refused/rfc-0063-allocator-handles.md).
 - [RFC-0065 — Allocator and Lifetime Ergonomics](../6-refused/rfc-0065-allocator-ergonomics.md).
 - [RFC-0066 — Allocated Value Extraction](../6-refused/rfc-0066-allocated-value-extraction.md).
 - [RFC-0068 — Struct-Owned Allocators](../6-refused/rfc-0068-struct-owned-allocators.md).
 - [RFC-0073 — AutoAlloc](../6-refused/rfc-0073-auto-alloc.md).
 - [RFC-0077 — Allocator Generics](../6-refused/rfc-0077-allocator-generics.md).
-- [RFC-0141 — Aspect Objects: Explicit Allocator Placement](../2-accepted/rfc-0141-aspect-objects-explicit-allocator-placement.md).
+- [RFC-0141 — Aspect Objects: Explicit Allocator Placement](../6-refused/rfc-0141-aspect-objects-explicit-allocator-placement.md).
 - [RFC-0139 — Garbage-Collected Allocators](rfc-0139-garbage-collected-allocators-and-allocator-determined-pointer-types.md).
 - [RFC-0159 — Abstract Regions and a Dedicated Identity Channel](rfc-0159-abstract-regions-and-a-dedicated-identity-channel.md).
-- [RFC-0133 — From-Metel List: the Runtime-Sized Buffer Gap](../0-draft/rfc-0133-from-metel-list-the-runtime-sized-buffer-gap.md).
+- [RFC-0133 — From-Metel List: the Runtime-Sized Buffer Gap](../5-superseded/rfc-0133-from-metel-list-the-runtime-sized-buffer-gap.md).
 - [RFC-0172 — Sized and Unsized Kinds](../0-draft/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md).
 - [RFC-0124 — Sequence Types](rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md).
 - [RFC-0122 — Borrow Checking](rfc-0122-borrow-checking.md).
@@ -768,7 +768,7 @@ Each stage should include rejecting tests from section 13, not just success-path
 - [RFC-0076 — Brand Types](rfc-0076-rc-brands.md).
 - [RFC-0026 — Unsafe Blocks](../0-draft/rfc-0026-unsafe-blocks.md).
 - [RFC-0071 — Ownership and Move Semantics](../3-integrated/rfc-0071-ownership-and-move-semantics.md).
-- [RFC-0089 — Linear Types](../2-accepted/rfc-0089-linear-types.md).
+- [RFC-0089 — Linear Types](../1-under-review/rfc-0089-linear-types.md).
 - [RFC-0185 — Remove Type-Directed Dereference](../4-implemented/rfc-0185-remove-type-directed-dereference.md).
 
 ---
