@@ -436,25 +436,18 @@ above it are.
   (RFC-0117), row bounds (RFC-0118), branding (RFC-0137), and the `Copy` / `Ord` derivations then
   apply to tuples with no second column; RFC-0150's tuple-residual open question dissolves and
   RFC-0125 is re-scoped to positional recursion. `()` as the empty row is RFC-0231. Implemented in full.
-- **RFC-0165** *(under review, opened 2026-09-02; metel-core#937; **unscheduled**)* — Structural Union Types — an anonymous
-  sum-type former `A | B | C`, the coproduct dual of RFC-0116 records and RFC-0151 tuples
-  (today Metel has structural products without a name but only nominal sums, `enum`).
-  Opened from RFC-0154's adversarial review (F11): RFC-0154 makes `|` a delimiter in type
-  position, so a future union spelling has to be reconciled with it or `|` is spent. The
-  reconciliation (§1) is close to settled — infix only, no leading bar, union looser than
-  `->`, function-type members parenthesised, disambiguated by the same operand-vs-operator
-  rule that separates `|| expr` from `a || b`. The open decision (OQ1) is **tagged
-  structural coproduct** (the lean — monomorphisation-friendly, no RTTI, `A \| A` collapses)
-  vs **untagged set-union with type tests** (TypeScript's model). No target; depends on
-  RFC-0154 landing and on OQ1 to be more than a sketch.
-- **RFC-0170** *(draft, opened 2026-09-27)* — Literal Types and Discriminated Structural
-  Unions — finite singleton literal types (`"ok"`, `404u16`, `true`) refine primitive base
+- **RFC-0165** *(under review, opened 2026-09-02, rewritten 2026-12-04; metel-core#937; **unscheduled**)* — Structural
+  Union Types. `A | B` is a value of exactly one of its member types, mainly for errors and JSON-like data. Members must be
+  apart for every type argument; a signature with `T | NotFound` implies that condition and each call checks it. Values
+  convert at the places where they convert to `dyn Aspect`, inference never creates a union, and the compiler provides
+  `From`, so `?` widens errors. Storage is unspecified, which replaces the tagged-or-untagged question. Open: how to write
+  the condition, and recursive unions.
+- **RFC-0170** *(draft, opened 2026-09-27, amended 2026-12-04)* — Literal Types and Discriminated Structural
+  Unions — finite singleton literal types (`"ok"`, `404u16`, `true`) convert to their primitive base
   types and distinguish exact record-union members by a value field. Record subpatterns
   and direct `value.field == literal` tests narrow the union, and discriminator cases are
-  exhaustive. It preserves ordinary primitive-literal inference, excludes floats and
-  arbitrary comptime expressions, and proposes RFC-0165 choose **untagged** unions: the
-  declared literal field, not a wrapper tag, identifies the value. Its sole acceptance
-  blocker is RFC-0165's representation decision; it has no schedule or tracker.
+  exhaustive. It preserves ordinary primitive-literal inference and excludes floats and
+  arbitrary comptime expressions. Depends on RFC-0165; it has no schedule or tracker.
 - **RFC-0118** *(implemented in v0.12.0, was #577)* — Row Bounds — `<record T: { .x: f64, .. }>` and `!{ token }`,
   replacing the `HasField`/`Lacks` family that never parsed. The trailing `..` is an
   anonymous row variable and is what makes a bound *open*; without it the bound is closed,
@@ -1854,7 +1847,7 @@ generated file as the exact source of truth.
 - **RFC-0207** *(implemented, #1786, #1800)* — Declaration clauses: `derives` and the colon list. Two clauses after a type's name: the colon list (user `declared` markers, an unchecked promise) and `derives` for aspects the compiler generates (`derives Copy`, `derives Clone`); `derives` replaces the request half of RFC-0093's `#derive`. The class keywords `copy` and `linear` (RFC-0089) are sugar for these clauses; affine is the default and has no keyword. Cut down from the earlier `header`/`derivable`/`provides` design.
 - **RFC-0208** *(integrated 2026-11-30, #1789; binder slice)* — Row-only generic parameters. `<..R>` binds ordinary field rows, including numeric rows; RFC-0254 proposes universal type-row extraction. Variant inventories are under review in RFC-0210.
 - **RFC-0209** *(superseded 2026-11-26 by RFC-0243 and RFC-0250)* — Per-aspect row visibility. Proposed a header entry making a nominal type's row visible to the row-conditional impls of that one aspect. Its opt-in principle is independently stated in RFC-0243's Decisions; the actual grant mechanisms that ship are RFC-0202 section 6 (a predicate fact, colon list) and RFC-0250 section 0 (adopted behavior, always named) — neither uses this RFC's header-entry/template design. See its own Reconciliation section for what carried forward and what didn't (RFC-0210, RFC-0217, RFC-0222 depended directly on the mechanism and now need a successor).
-- **RFC-0210** *(under review, #1791; unmilestoned)* — Enum variant types and variant rows. Explores variant-preserving construction and variant inventories, reconciled with the ordinary field-row binder and enum extraction in RFCs 0208 and 0254. Briefly milestoned in v0.17.0 Row visibility (2026-11-26), then removed the same day: that stage's own RFCs (RFC-0243 open question 6, RFC-0254's extracted-row table) name this RFC as where enum handling is deferred to, but neither is blocked on it.
+- **RFC-0210** *(under review, #1791; unmilestoned)* — Enum variant types and variant rows. Explores variant-preserving construction and variant inventories, reconciled with the ordinary field-row binder and enum extraction in RFCs 0208 and 0254. Amended 2026-12-04: a constructor has its enum's type unless a variant type is written or expected, and the first version has no methods or aspect implementations on individual variants. Briefly milestoned in v0.17.0 Row visibility (2026-11-26), then removed the same day: that stage's own RFCs (RFC-0243 open question 6, RFC-0254's extracted-row table) name this RFC as where enum handling is deferred to, but neither is blocked on it.
 - **RFC-0211** *(implemented 2026-11-16, #1830; integrated 2026-11-13, #1792)* — Aspects on residuals. What a residual `T.{ .fields }` satisfies in v0.16.0: structural `Copy` with its provided `Clone` when the brand grants `Copy` and the present fields are `Copy`, the existing `Drop` dispatch, and `T0012` for everything else (a written impl never applies to a residual; a derived impl waits for RFC-0217). The row-template half is RFC-0217.
 - **RFC-0217** *(under review 2026-11-06, #1834)* — Row templates for aspects on residuals. The end state: a granted aspect's row template applies to every residual of the granted brand, replacing the native structural `Copy` of v0.16.0. Needed RFC-0209 (now superseded — no successor mechanism yet) and RFC-0210. Already self-described as not a dependency of anything shipping, including the Copy/Clone settlement.
 - **RFC-0212** *(implemented, #1795, #1803)* — Aspect declaration properties. What an aspect declaration may state: `declared` (granted only in a type's declaration), `auto` (deferred), and the std-only `implicit` (a by-value use copies the representation instead of moving). Lets `Copy`, `Send`, `Sync` and `Linear` be ordinary declarations instead of special cases by name.
