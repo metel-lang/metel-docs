@@ -13,7 +13,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/886'
 > That discussion identified two distinct missing constructs — a *named row variable in
 > receiver position* (`Self.R`), and a *destructor parameterized over which residual it
 > runs against* (`drop<row R>`). This is the first; RFC-0148 (Row-Parametric Destructors)
-> is the second and depends on this one. (RFC-0147, Projection-Receiver Destructors,
+> is the second. It was merged into section 7 on 2026-12-04. (RFC-0147, Projection-Receiver Destructors,
 > covers the *fixed* projected `drop` receiver and depends on RFC-0109, not on this RFC.)
 >
 > **Overlap check (`rfc.py new` similarity + `INDEX.md` records cluster + `REGISTRY.md`):**
@@ -69,8 +69,8 @@ lower bound, and becomes callable on the full struct, on `Self.{ .fd, .name }`, 
 residual receiver (RFC-0109) already costs.
 
 This is RFC-0121's `<row R>` kind applied in exactly one position (the receiver), under
-exactly one shape (a lower bound). It is the enabling mechanism behind RFC-0148's
-`drop<row R>`.
+exactly one shape (a lower bound). It is the enabling mechanism behind
+`drop<row R>` (section 7).
 
 ---
 
@@ -107,7 +107,7 @@ Closing the same gap for `Drop` is exactly what RFC-0137 §5's row-bounded dispa
 amended to do on 2026-08-28: a `Drop` impl's required field set is now *declared on the
 `drop` receiver* (`spec.ownership.drop-dispatch-against-a-narrowed-residual.legality-1`),
 not inferred from the body. This RFC's `Self.R` is the parametric form of that declared
-receiver (RFC-0148); the fixed form is RFC-0109's named views (RFC-0147).
+receiver (section 7); the fixed form is RFC-0109's named views (RFC-0147).
 
 ---
 
@@ -255,13 +255,39 @@ Deliberately excluded, all RFC-0121 (or RFC-0114) territory:
   RFC-0114's `construct` path.
 - **Row parameters on free functions or non-receiver parameters.** Plausible and
   probably wanted eventually; deferred so this RFC stays scoped to the one position
-  RFC-0148 needs.
+  section 7 needs.
 
 If RFC-0121 is accepted first, this RFC becomes a short "`row R` in receiver position,
 lower-bounded, erased" application of it. If this RFC is wanted sooner, it carves out
 only that minimal slice — a lower-bounded row variable unified structurally at the use
 site — and RFC-0121 keeps the algebra. Either way the split is recorded here and in
 RFC-0121's own status blockquote when it happens.
+
+---
+
+## 7. Destructors
+
+*Merged from RFC-0148 on 2026-12-04.* `Drop::drop` is the method this receiver was designed for. It may take a
+lower-bounded row parameter, so that one destructor serves every residual that still has the fields it needs:
+
+```metel
+extend Handle: Drop {
+    fun drop<row R>(&var self: Self.R) where R: { fd, .. } {
+        sys_close(self.fd)
+    }
+}
+```
+
+The lower bound is the required field set of the `Drop` impl. Everything else is RFC-0147 section 2 with "the declared
+receiver row" read as that bound: the dispatch rule, the check of the body, the move-check relaxation, the checkpoint
+for `dyn Aspect` and the limit of one `Drop` impl for each type. Three points are specific to this form:
+
+- **The bound is mandatory** and must be open (`..`). A `drop<row R>` without it could name no field.
+- **The receiver is `&var self`.** A shared receiver is not a destructor.
+- **There is one compiled body.** `R` is erased (section 3). Running different code for each residual is rejected.
+
+In a generic `Drop` impl (`extend<T> Pair<T>: Drop`) the bound is a fixed set of field names and must not depend on `T`
+(section 4). Whether a `Drop` impl can be conditional on `T` is RFC-0137's question 6.
 
 ---
 
@@ -304,6 +330,12 @@ RFC-0121's own status blockquote when it happens.
    (a `where R: V`-style bound naming a view as the lower bound?) or stay deliberately
    separate spellings, and which of RFC-0147 / RFC-0148 builds on which.
 
+6. **Does this replace RFC-0147's fixed form?** `Self.{ .fd }` is `Self.R` with an exact bound and an unused `R`. Keep the
+   fixed spelling, which needs no row parameter, or make it a short form of this one. The same decision is question 2 of
+   RFC-0147. *(From RFC-0148.)*
+7. **Two `where` clauses in a generic `Drop` impl.** `extend<T: Bound> Pair<T>: Drop` has a bound on a type, and
+   `drop<row R>` adds one on a row. One combined clause or two. *(From RFC-0148.)*
+
 ---
 
 ## References
@@ -327,8 +359,6 @@ RFC-0121's own status blockquote when it happens.
 - RFC-0044 (Explicit Receiver Semantics, implemented) — receiver forms `&self` / `&var self`
 - RFC-0071 (Ownership and Move Semantics, `3-integrated`, partial-move tracking not yet
   implemented, `metel-core#858`) — the move-tracking foundation residuals depend on
-- RFC-0148 (Row-Parametric Destructors, `1-under-review`) — the `Drop`-specific
-  application this RFC exists to enable (the parametric `fun drop<row R>(...)` form)
 - RFC-0147 (Projection-Receiver Destructors, `1-under-review`) — the sibling *fixed*
   `drop` receiver form; depends on RFC-0109, not on this RFC
 - `metel-core#858` — RFC-0137 slice 2 (move-triggered narrowing/widening, row-bounded

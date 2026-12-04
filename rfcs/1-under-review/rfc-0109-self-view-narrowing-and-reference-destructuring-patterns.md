@@ -410,7 +410,7 @@ should also be composable per-field as Niko proposes, is open for this RFC.
   residual, not an opt-in named-record declaration; the two mechanisms don't
   overlap despite superficially similar syntax (`view X for T { … }` vs. `record X {
   … }`).
-- **RFC-0091 (Linear Records, `1-under-review`)** — §7 above specializes part of its §2.1
+- **RFC-0091 (Linear Records, `superseded`)** — §7 above specializes part of its §2.1
   open aliasing question, inheriting only the part that's actually the same
   question.
 - **RFC-0032 (Field-Level Visibility, implemented)** — §8's private-field checks,
@@ -457,7 +457,7 @@ should also be composable per-field as Niko proposes, is open for this RFC.
    projections disjoint and tracks each returned reference's origin and access footprint
    to its respective projection. Known transparent field sets can establish disjointness;
    a future row-disjointness constraint could provide it for generic rows, and an opaque
-   view requires an exported checked guarantee (RFC-0251). Reject overlapping exclusive
+   view requires an exported checked guarantee (RFC-0252). Reject overlapping exclusive
    loans when the necessary proof is unavailable. The syntax of a generic constraint and
    the origin and borrow-checking implementation remain with their respective proposals;
    this is a target rule, not a claim about the current checker.
@@ -509,7 +509,7 @@ should also be composable per-field as Niko proposes, is open for this RFC.
   RFC-0090 §9 / RFC-0091 §2.2 for the same ideas.
 - RFC-0120 (Named Records, `4-implemented`) — the tier system a named view stays
   deliberately outside of (§1, §4).
-- RFC-0091 (Linear Records, `1-under-review`) — §2.1's open aliasing question, partially
+- RFC-0091 (Linear Records, `superseded`) — §2.1's open aliasing question, partially
   inherited by §7.
 - RFC-0089 (Linear Types, `1-under-review`; its §3.1 moved to RFC-0215) §3.1 — the fiat-`Linear` brand-carrying
   exception; §4 explains why this RFC no longer claims to be a second instance of

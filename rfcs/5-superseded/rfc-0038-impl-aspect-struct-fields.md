@@ -1,9 +1,11 @@
 ---
-status: draft
+status: superseded
 id: rfc-0038
 title: "impl Aspect in Struct Fields and Existential Types"
 date: '2026-06-01'
 deferred_from: rfc-0035 (Q4)
+updated: '2026-12-04'
+superseded_by: rfc-0008, rfc-0252
 ---
 
 > **Spelling note (2026-08-30).** The anonymous parameter/return-position keyword
@@ -12,6 +14,8 @@ deferred_from: rfc-0035 (Q4)
 > discusses; a future revision that picks this design up should read every
 > `impl Aspect` here as `extends Aspect`. RFC-0130 does not change what this RFC
 > proposes — only the surface keyword for the parameter-position form.
+
+> **Status — superseded (2026-12-04).** RFC-0008 implemented `dyn Aspect`, also in fields. RFC-0252 covers existential packages.
 
 ## Summary
 

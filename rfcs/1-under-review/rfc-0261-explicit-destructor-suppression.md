@@ -47,7 +47,7 @@ record this exception.
 
 RFC-0071 owns ordinary scope-exit destruction and field cleanup. RFC-0089 owns the requirement
 that a `Drop` target satisfy `Discard`. RFC-0137 and RFC-0211 distinguish this explicit suppression
-from dispatch on residuals. RFC-0147 and RFC-0148 consider which residuals can dispatch a
+from dispatch on residuals. RFC-0147 and RFC-0146 section 7 consider which residuals can dispatch a
 destructor. The marked owning pattern suppresses the outer destructor, while an intact
 receiver remains subject to ordinary dispatch.
 

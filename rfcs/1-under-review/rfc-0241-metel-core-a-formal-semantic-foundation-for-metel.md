@@ -639,8 +639,7 @@ This RFC does not change the language and does not decide any of the designs bel
 - **RFC-0076** (under review, brand types) and **RFC-0143** (under review, allocator placement and storage identity): the brand
   and allocation-identity concepts of Stage 4 and the arena case study.
 - **RFC-0077** (accepted, allocator generics): the allocator surface the arena case study exercises.
-- **RFC-0071** (integrated, ownership and move semantics), **RFC-0089** (accepted, linear types) and **RFC-0091** (under review,
-  linear records): the ownership semantics Stages 1 and 2 formalize. Linearity is deferred in the language; the core may begin
+- **RFC-0071** (integrated, ownership and move semantics) and **RFC-0089** (under review, linear types): the ownership semantics Stages 1 and 2 formalize. Linearity is deferred in the language; the core may begin
   with affine values only.
 - **Roadmap themes touched by section 7** (named by theme, since none has a cut version; placement decided in section 7.8):
   Core representation (L2, this RFC's tracking theme); Ownership-explicit core (L4); Instance preparation (L3); Compiled kernel

@@ -115,7 +115,7 @@ Restated explicitly, matching how RFC-0098 itself scoped its three renames:
   parameter/return position) — unchanged; the diagnostic text updates to name
   `extends Aspect` instead of `impl Aspect`, but which positions are legal does
   not move at all.
-- RFC-0038 (draft, still open) — unaffected. Its own Q2 already reserves `dyn
+- RFC-0038 (superseded by RFC-0008 and RFC-0252) — unaffected. Its own Q2 already reserves `dyn
   Aspect` for a distinct, future, vtable-based existential-types feature. This
   RFC does not touch, consume, or foreclose `dyn` in any way; the two keywords
   continue to mark two genuinely different runtime mechanisms (static
@@ -215,7 +215,7 @@ The only real work is the sweep itself, not any remaining design decision.
 - RFC-0098 (Surface Keyword Renames, implemented) — direct precedent and process
   template for this RFC; the source of the `extend` token whose conjugation this
   RFC reuses.
-- RFC-0038 (`impl Aspect` in Struct Fields and Existential Types, draft) —
+- RFC-0038 (`impl Aspect` in Struct Fields and Existential Types, superseded) —
   explicitly unaffected; reserves `dyn Aspect` for a distinct, still-undesigned
   feature this RFC does not touch.
 - metel-core#240 / #622 (T0022, landed this session) — the most recent code using

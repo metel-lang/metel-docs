@@ -24,7 +24,7 @@ pub disjoint Entries<T>, Audit<T>;
 
 Transparent residual names may instead use type aliases once generic residual targets
 are supported. This is a candidate alternative to a dedicated view declaration, not a
-decision to remove RFC-0109 or replace RFC-0251.
+decision to remove RFC-0109.
 
 ## Motivation
 
@@ -71,6 +71,11 @@ store.add(item);                  // illustrative automatic projection
 let part := &var store.Entries;   // illustrative explicit projection
 ```
 
+Inside the module the checker may use the actual fields of each projection. The module may change a projection's hidden
+fields only while every published access and disjointness contract stays true, so such a change can break a contract
+although the names remain private. Callers can hold and pass projected references. They cannot name, list, destructure
+or rebuild the hidden fields.
+
 The module must prove the hidden representation denotes a valid part of the owner and
 that every exposed projection and method respects its declared footprint. The abstract
 projection is a place/access contract, not an owned partial value, a raw pointer cast, or
@@ -98,7 +103,10 @@ The contract is part of the public interface: a representation change that inval
 it is rejected unless the contract is changed. A private-fields-only restriction could
 make every opaque projection disjoint from public fields by construction; whether to
 adopt that restriction is open. Nested projections, empty footprints, generic row
-constraints and composition of disjointness facts need formal rules. `R # S` is a
+constraints and composition of disjointness facts need formal rules. Other ways to establish
+disjointness are weaker: exporting every pair that the private fields happen to make disjoint would let a hidden change
+silently remove a public capability, treating all projections as overlapping closes the use case, and a fixed partition
+of the owner makes overlapping projections hard to combine. `R # S` is a
 possible notation for row disjointness, not an established operator in this RFC.
 
 ## 4. Existentials and shared abstraction
@@ -150,9 +158,17 @@ distinct identities, including its consequences for RFC-0214, remains unresolved
 
 ## 6. Alternatives
 
-1. **RFC-0251 opaque views.** A dedicated view declaration directly combines the hidden
-   residual and access contract. It offers a focused syntax, but may duplicate general
-   abstract-type machinery.
+1. **Opaque views** (RFC-0251, merged on 2026-12-04). A declaration of its own names a hidden part of one owner type and
+   is both the type and the projection:
+
+   ```metel
+   pub opaque view Entries for Store { entries }
+   pub opaque view Audit for Store { audit }
+   pub disjoint Entries, Audit;
+   ```
+
+   The syntax is more focused, and it repeats part of what abstract types do. Its rules on access and disjointness are
+   the candidates of sections 2 and 3. The spelling is question 9.
 2. **Only existential packages.** Packages hide per-value witnesses but need additional
    origin and projection facts to represent a borrow of a known owner part.
 3. **Opaque types plus ordinary functions.** A function returning a reference can hide
@@ -166,10 +182,9 @@ distinct identities, including its consequences for RFC-0214, remains unresolved
 - **RFC-0109 and RFC-0160:** transparent named residuals could use aliases rather than a
   dedicated view syntax. Generic residual targets need grammar and typechecking work;
   narrowed receivers are a separate feature. This RFC does not decide RFC-0109's surface.
-- **RFC-0251 and RFC-0243:** RFC-0251 explores opaque views and explicit disjointness;
-  reconcile the two designs before acceptance. Public structural bounds see only public
-  fields; opacity and projection do not publish a hidden row.
-- **RFC-0214 and RFC-0217:** aspect implementations on residuals and template behavior
+- **RFC-0243:** public structural bounds see only public fields. Opacity and projection do not publish a hidden row.
+- **RFC-0146 and RFC-0144:** row-polymorphic receivers and the splitting of references, for hidden parts.
+- **RFC-0214:** aspect implementations on residuals and template behavior
   after narrowing are unresolved. Opaque identity must not silently settle them.
 - **RFC-0122, RFC-0241, RFC-0242, RFC-0067 and RFC-0159:** borrow checking, Core places,
   general access, origins and validity dependencies need a common soundness argument.
@@ -200,8 +215,8 @@ simultaneous borrowing until the required loan and origin rules are available an
    How are super-aspects, conditional bounds and ownership capabilities checked?
 9. How should a projection be spelled and named, and should it be declared separately
    from the opaque type? How do automatic method receiver narrowing and direct borrows work?
-10. How does this design compose with the alternative in RFC-0251, and can transparent
-    view declarations in RFC-0109 be replaced by extended aliases?
+10. Can extended aliases replace RFC-0109's transparent view declarations? May a caller split, combine or narrow a
+    projection without seeing its fields?
 
 11. Callable objects have rules of their own for a consuming call, upcasting to a super-aspect and `Copy` (RFC-0232
     section 4). Can existential packages give these to every aspect and replace those rules (GAP-DECLARATIONS-008)? That

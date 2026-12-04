@@ -23,8 +23,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/805'
 > **Status — under review.** It was moved back from accepted on 2026-07-09 because §1.3 (now
 > RFC-0206 §4) specified a derive spelling the then-governing RFC rejected, and it stayed
 > there while the derive mechanism (RFC-0093) was unsettled. That derive moved with `Clone`,
-> so what is left here no longer depends on it. It still depends on RFC-0060 (coherence) and,
-> for the auto-impl rule of §3.2 and §4.2, on RFC-0096.
+> so what is left here no longer depends on it. It still depends on RFC-0060 (coherence).
 
 ## Summary
 
@@ -140,11 +139,7 @@ of whose fields are `Send`. Under closed-world coherence (RFC-0060):
 
 No `#derive(Send)` annotation is needed; the compiler applies the rule automatically.
 
-> **Note (2026-07-11):** this rule is `Send`'s own instance of a shared mechanism —
-> how the compiler recognizes an aspect as auto-impl at all, and the general
-> structural-composition algorithm this per-field/per-reference rule follows — now
-> formalized once in RFC-0096, rather than each auto-impl aspect restating it. This
-> section's actual rule is unchanged.
+Section 7 states the general rule.
 
 ### 3.3 Opting out
 
@@ -197,8 +192,7 @@ A type is `Sync` precisely when sharing a reference to it across fibers is safe.
 - `&T` is `Sync` if `T: Sync`.
 - `&var T` is `Sync` if `T: Sync`.
 
-> See §3.2's 2026-07-11 note — RFC-0096 formalizes the shared mechanism this and
-> `Send`'s rule both instantiate.
+Section 7 states the general rule.
 
 ### 4.3 Standard impls
 
@@ -238,6 +232,55 @@ does not depend on RFC-0003 and may be accepted independently.
 
 ---
 
+## 7. The automatic implementation rule
+
+*Merged from RFC-0096 on 2026-12-04.* `Send` and `Sync` hold for a type without an `extend` and without `derives`. This
+section says once how that works. It covers these two aspects only. `Linear` is declared (RFC-0089) and not automatic, and
+`Drop` was never automatic for structs and enums: a type gets a destructor only when its author writes one.
+
+### 7.1 Recognition
+
+The compiler recognises the two aspects by identity, as it recognises primitive types. There is no syntax by which a user's
+aspect can become automatic. Sendability is a property that the compiler itself reasons about, and for anything else
+`derives` (RFC-0207, RFC-0238) is the mechanism. How the standard library marks the two declarations is RFC-0249's question.
+
+### 7.2 The rule
+
+For an automatic aspect `A`:
+
+| type | `A` holds when |
+|---|---|
+| primitive | always |
+| struct, record, tuple | it holds for every field |
+| enum | it holds for every field of every variant, so a variant without fields adds nothing |
+| array, slice | it holds for the element type |
+| `&U`, `&var U` | the aspect's own reference rule holds (sections 3.2 and 4.2). `Send` and `Sync` differ here |
+| function without captures | always |
+| closure | it holds for every capture. A closure that mutates its captures is not `Sync` (RFC-0153 section 3) |
+| anything else, raw pointers included | never |
+
+### 7.3 Generic types
+
+For `struct Pair<A, B>` the rule gives a conditional impl that nobody writes (RFC-0036):
+
+```metel
+extend<A: Send, B: Send> Pair<A, B>: Send { }     // what the compiler behaves as if it had
+```
+
+It is checked where the aspect is needed, with the bounds in scope there. Generic code therefore states its bounds:
+
+```metel
+fun send_it<T: Send>(x: Pair<T, i64>) { cross_fiber(x); }      // ok
+fun send_unbounded<T>(x: Pair<T, i64>) { cross_fiber(x); }     // error: T has no Send bound
+```
+
+### 7.4 Coherence
+
+An automatic impl is an ordinary positive impl: overlap (`T0015`) and the negative `extend` (RFC-0081) apply to it, and it is
+visible wherever implementations are looked up. The orphan rule does not apply, because there is no written impl.
+
+---
+
 ## Unresolved Questions
 
 1. **Region-parameterised `Clone`.** Moved to RFC-0206 §5 with `Clone`.
@@ -250,14 +293,24 @@ does not depend on RFC-0003 and may be accepted independently.
    coercing to `&T` in two steps) may be useful. Currently prohibited; may be revisited
    when the full coercion system is specified.
 
+4. **Where a type opts out.** Today it is the negative `extend T: !Send;` in the type's module. The alternative is an entry in
+   the declaration, `struct Token: !Send { .. }`. The fact is then visible where the type is declared, at the price of a
+   second spelling, or of forbidding the negative `extend` for these two aspects. The language owner kept the negative
+   `extend` for now (2026-11-04). *(From RFC-0096.)*
+
+5. **Public types.** With an automatic aspect, a change to a private field can remove `Send` from a public type and break
+   other packages without any visible change. Rust has this problem, and Swift infers `Sendable` only for types that are not
+   public. Should a public type state `Send`? *(From RFC-0096.)*
+
+6. **Raw pointers** never satisfy the rule of section 7.2. The RFC that specifies them (RFC-0026, RFC-0027) should confirm
+   that an explicit impl is the intended way. *(From RFC-0096.)*
+
 ---
 
 ## References
 
 - RFC-0060 (Aspect Impl Coherence) — closed-world coherence required for `Send`/`Sync`
   auto-impl rules.
-- RFC-0096 (Auto-Impl Aspects, under review) — the general recognition rule and shared
-  structural-composition algorithm §3.2/§4.2 are instances of.
 - RFC-0097 (Orphan Rule for Bare-Parameter Blanket Impls, implemented) — the `Clone`
   blanket, now RFC-0206 §2, is the motivating example for its orphan-rule formalization.
 - RFC-0081 (Negative Impls) — mechanism for overriding auto-impl when a type must not
@@ -269,7 +322,7 @@ does not depend on RFC-0003 and may be accepted independently.
   `Deref` impls for `Rc` and `Arc`; `get_mut` and `try_unwrap` as the mutation API.
 - RFC-0003 (Concurrency Model, under review) — fiber boundary crossing; consumer of `Send`
   and `Sync` bounds.
-- RFC-0093 (Derive Registration, under-review as of 2026-08-23) — governs the derive
+- RFC-0093 (Derive Registration, superseded) — governs the derive
   syntax/mechanism `Clone`'s derive depends on; that derive moved with `Clone` to RFC-0206,
   so this RFC no longer waits on it. (Superseded RFC-0012, which originally specified this, on
   2026-07-09.)

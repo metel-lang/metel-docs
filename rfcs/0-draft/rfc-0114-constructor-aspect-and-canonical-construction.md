@@ -650,7 +650,7 @@ not yet settled. Ordinary functions may separately choose among variants.
 - `public/rfcs/4-implemented/rfc-0082-associated-types.md` §9 — the declined general
   default-associated-type mechanism, cited precisely in Open Question 3 rather than
   assumed to transfer to `Construct`'s narrower case
-- `public/rfcs/1-under-review/rfc-0096-auto-impl-aspects-compiler-recognized-structural-aspects.md`
+- `public/rfcs/5-superseded/rfc-0096-auto-impl-aspects-compiler-recognized-structural-aspects.md`
   — the auto-impl pattern `Construct`'s default derivation resembles but does not reuse
   directly (§1, §3)
 - `public/rfcs/4-implemented/rfc-0100-constructor-call-construction.md` — call-shaped
@@ -672,7 +672,7 @@ not yet settled. Ordinary functions may separately choose among variants.
   and `&var`, the spellings this RFC's examples were corrected to on 2026-07-24
 - `public/rfcs/0-draft/rfc-0026-unsafe-blocks.md` — the foundation for
   `ConstructUnchecked`; `0-draft`, deferred, with a stale dependency note (§6)
-- `public/rfcs/1-under-review/rfc-0093-derive-registration.md` — the comptime-derive
+- `public/rfcs/5-superseded/rfc-0093-derive-registration.md` — the comptime-derive
   mechanism possibly relevant to `Construct`'s default (open question 3)
 - `reports/substructural-types/structural-records.md` — the piecewise-`MaybeUninit`
   worked example §3 generalizes

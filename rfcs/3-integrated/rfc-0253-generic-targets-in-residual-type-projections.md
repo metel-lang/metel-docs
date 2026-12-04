@@ -140,7 +140,7 @@ Full width changes nothing here: `Box<T>.{ .value, .label, .secret }` names `sec
 outside the module it is `T0009` whether written out or through an alias, although it
 normalizes to `Box<T>`. Write `Box<T>`, which names no field, instead. The warning on `Pub` is new, modelled on the pointless-`pub` field warning
 (`spec.modules.visibility.legality-5`). Exposing private parts to other modules is opaque
-views' job (RFC-0251), not an alias's.
+views' job (RFC-0252), not an alias's.
 
 ## Alternatives
 
@@ -153,7 +153,7 @@ not viable if the same grammar excludes generic arguments in the projection base
 
 - **RFC-0109 / RFC-0160:** generic transparent view names and alias expansion. Narrowed
   receivers, automatic borrowing, and opaque views are independent and remain under
-  review in RFC-0109, RFC-0251 and RFC-0252. Whether generic named views keep dedicated
+  review in RFC-0109 and RFC-0252. Whether generic named views keep dedicated
   `view` sugar or use aliases only is RFC-0109's decision (moved there 2026-11-28).
 - **RFC-0137:** preserves the instantiated brand and full-width normalization. Partial
   moves, ownership and `Drop` are not modified.

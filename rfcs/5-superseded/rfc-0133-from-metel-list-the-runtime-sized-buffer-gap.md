@@ -2,7 +2,9 @@
 id: rfc-0133
 title: "From-Metel List: the Runtime-Sized Buffer Gap"
 date: '2026-08-13'
-status: draft
+status: superseded
+updated: '2026-12-04'
+superseded_by: rfc-0124
 ---
 
 > **Split out of RFC-0124 Open Question 6, 2026-08-13.** RFC-0124 bundled two questions
@@ -27,6 +29,8 @@ status: draft
 > already scoped to OQ6 specifically ("tracks RFC-0124 … Open Question 6"), and was
 > unmilestoned the same day to match its own body text, which had said "unmilestoned by
 > design" while sitting in the v0.14.0 milestone.
+
+> **Status — superseded (2026-12-04).** Merged into RFC-0124 as a note outside its scope. This RFC proposed no design. metel-core#276 tracks the work, and RFC-0143 proposes the missing allocation.
 
 ## Summary
 

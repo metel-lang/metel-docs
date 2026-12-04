@@ -32,8 +32,8 @@ provide the impl is decided by the orphan rule, so a library makes its own aspec
 `Copy` are written the same way, with a field-wise combinator the compiler provides until comptime can run it.
 
 This is a design draft. Nothing here is accepted. It depends on RFC-0227 (derivation arguments), RFC-0237 (aspects as comptime
-values) and on comptime (RFC-0092, RFC-0132). When accepted it supersedes the registration half of RFC-0093; the request half is the
-`derives` clause (RFC-0207), already implemented.
+values) and on comptime (RFC-0092, RFC-0132). It replaces RFC-0093 (superseded on 2026-12-04): this RFC owns the registration half, and
+the request half is the `derives` clause (RFC-0207), already implemented.
 
 ---
 
@@ -159,9 +159,10 @@ become the impls of section 3.
 - **RFC-0237** (draft): aspects as comptime values, and `Self` of kind `Aspect`. A prerequisite.
 - **RFC-0234** (under review): the `derived` mark (RFC-0235) is an obligation to derive another aspect and is independent of registration. Opening
   it to user aspects (RFC-0213 question 9) is no longer a generation question; whether to open it is question 1 below.
-- **RFC-0093** (under review): superseded in its registration half when this RFC is accepted. Its questions 1 to 5 are answered by
-  sections 4 and 6 (orphan, coherence, who may register, the signature, the arguments); question 7 by section 7; question 8 by the
-  `Flow` type; question 9 is question 2 below.
+- **RFC-0093** (superseded by this RFC and RFC-0207): its questions 1 to 5 are answered by sections 4 and 6 (orphan, coherence, who
+  may register, the signature, the arguments), question 7 by section 7, question 8 by the `Flow` type. Question 9 is question 2
+  below. The standard library's planned derivations, field by field, are `Eq` (RFC-0168), `Ord` in lexicographic order (RFC-0062),
+  `Hash` (RFC-0176) and a structural `Display`. `Clone` and `Copy` are implemented.
 - **RFC-0212** (implemented): the `derivable` property is replaced (section 7).
 - **RFC-0092, RFC-0132** (under review): the comptime execution model, `typeinfo` and `emit` this relies on.
 - **RFC-0236** (draft): section 5 of that RFC lets the impl be written in the aspect's declaration.

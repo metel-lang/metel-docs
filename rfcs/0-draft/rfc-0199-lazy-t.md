@@ -115,7 +115,7 @@ enum Stream<T> { Nil, Cons { head: T, tail: Lazy<Stream<T>> } }
 - **RFC-0198 (recursive closures):** self-referential lazies (`let xs := Lazy::new(|| ... xs ...)`)
   need that RFC.
 - **RFC-0003 (concurrency):** `Send`/thread-safe forcing is a separate decision.
-- **RFC-0124 / RFC-0133 (sequence types, List):** `Stream` is an alternative to `List` for
+- **RFC-0124 (sequence types, List):** `Stream` is an alternative to `List` for
   unbounded data; no overlap in API.
 - **RFC-0140 (effects):** a thunk with a latent effect forces that effect at the force site; the
   effect row of `force` is the thunk's.

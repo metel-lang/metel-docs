@@ -2,9 +2,10 @@
 id: rfc-0096
 title: "Auto-Impl Aspects — Compiler-Recognized Structural Aspects"
 date: '2026-07-11'
-status: under-review
-updated: '2026-09-03'
+status: superseded
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/952'
+superseded_by: rfc-0080
 ---
 
 > **Note, 2026-11-04 (RFC-0212).** The closed compiler-intrinsic list of section 1 is to be replaced by
@@ -31,6 +32,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/952'
 > `HasField`/`Lacks` is related but not simply a fourth instance of §2's algorithm.
 
 > **Status — under review (2026-09-03).** Promoted 2026-09-03: was 0-draft and untracked despite already being a silent dependency of RFC-0161 and RFC-0080, both v0.13.1 -- RFC-0161's own text says 'Depends on RFC-0096 (hence v0.13.1).' Milestoned v0.13.1 to match, ahead of the linear-types cluster (RFC-0089/0091, v0.21.1) that also needs this mechanism. metel-core#952.
+
+> **Status — superseded (2026-12-04).** Merged into RFC-0080 section 7. The rule covers `Send` and `Sync` only, since `Linear` is declared (RFC-0089).
 
 ## Summary
 

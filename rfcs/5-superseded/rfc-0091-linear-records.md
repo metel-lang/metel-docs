@@ -2,9 +2,10 @@
 id: rfc-0091
 title: "Linear Records"
 date: '2026-07-09'
-status: under-review
-updated: '2026-09-03'
+status: superseded
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/954'
+superseded_by: rfc-0147, rfc-0137, rfc-0150, rfc-0175
 ---
 
 > **New RFC, split out 2026-07-09** from `reports/substructural-types/linear-types.md`
@@ -101,6 +102,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/954'
 > **Status — draft (2026-07-24).** Deferred 2026-07-24: per-field multiplicity waits until records are implemented. The RFC-0090 coupling was introduced by accident (RFC-0089's 2026-07-09 same-day revision rewrote its floor from Option B to ToRecord), which is why Trigger 6 could observe that neither RFC states the conflict. Returned to draft so the records cluster is not gated on it and the review backlog reflects what is actually reviewable.
 
 > **Status — under review (2026-09-03).** Re-promoted 2026-09-03 alongside RFC-0089 (companion issue): the 2026-07-24 records deferral is substantially met. Milestoned v0.21.1, same design-settlement lane as RFC-0089. Still needs its worked examples re-checked against RFC-0119's actual accepted shape (not the superseded RFC-0090 draft this RFC was written against) before acceptance. metel-core#954.
+
+> **Status — superseded (2026-12-04).** RFC-0147 has the declared field set of a destructor, RFC-0137 and RFC-0150 the narrowing after a move, RFC-0175 label polymorphism. The open question of section 2.1 is now RFC-0122 section 2h. The worked examples of section 3 stay useful as tests for those RFCs.
 
 ## Summary
 

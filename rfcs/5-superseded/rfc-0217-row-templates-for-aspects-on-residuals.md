@@ -2,9 +2,10 @@
 id: rfc-0217
 title: "Row Templates for Aspects on Residuals"
 date: '2026-11-06'
-status: under-review
-updated: '2026-11-06'
+status: superseded
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1834'
+superseded_by: rfc-0214
 ---
 
 > **Status — draft (2026-11-06).** Split from RFC-0211 on 2026-11-06. RFC-0211 (implemented) keeps the rules that
@@ -15,6 +16,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/1834'
 > native compiler logic (metel-core#1823) and every other aspect on a residual is `T0012` (RFC-0211).
 
 > **Status — under review (2026-11-06).** Split from RFC-0211: the template half
+
+> **Status — superseded (2026-12-04).** Merged into RFC-0214 section 5, so that derived and written impls on residuals are decided together.
 
 ## Summary
 

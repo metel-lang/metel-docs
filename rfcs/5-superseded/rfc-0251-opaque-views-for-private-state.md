@@ -2,8 +2,12 @@
 id: rfc-0251
 title: "Opaque Views for Private State"
 date: '2026-11-25'
-status: draft
+status: superseded
+updated: '2026-12-04'
+superseded_by: rfc-0252
 ---
+
+> **Status — superseded (2026-12-04).** Merged into RFC-0252. Opaque views are the first alternative there, and its rules on access and disjointness are candidates in sections 2 and 3.
 
 ## Summary
 

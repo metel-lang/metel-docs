@@ -67,7 +67,7 @@ RFC-0148):
 |---|---|---|
 | `fun drop(&var self)` | the whole declared row | always rejected (RFC-0071 §7 status quo) |
 | `fun drop(&var self: Self.{ .fd })` *(this RFC; receiver via RFC-0109)* | `{ fd }`, exact | allowed iff residual ⊇ `{ fd }` |
-| `fun drop<row R>(&var self: Self.R) where R: { fd, .. }` *(RFC-0148)* | `{ fd }`, lower bound | allowed iff residual ⊇ `{ fd }` |
+| `fun drop<row R>(&var self: Self.R) where R: { fd, .. }` *(RFC-0146 section 7)* | `{ fd }`, lower bound | allowed iff residual ⊇ `{ fd }` |
 
 The dispatch rule — **residual row ⊇ required set** — is the spec's
 (`spec.ownership.drop-dispatch-against-a-narrowed-residual.dynamics-1`), identical for
@@ -202,7 +202,7 @@ receiver, and carries the rationale for the amendment.
   moves and `dyn` coercions the checker permits ahead of that.
 - **Widening a residual before it is dropped** — the spec's "Widening" / RFC-0114's
   `construct` path.
-- **The row-parametric receiver form** — RFC-0148.
+- **The row-parametric receiver form** — RFC-0146 section 7.
 - **RFC-0137 Open Question 6** (generic-conditional `Drop`) — inherited, not resolved
   here (§3).
 
@@ -245,7 +245,7 @@ receiver, and carries the rationale for the amendment.
   the declared-receiver required set this RFC's fixed form plugs into; Open Question 2
   superseded there), §7 (generic structs), Open Question 6 (generic-conditional `Drop`,
   inherited unresolved)
-- RFC-0148 (Row-Parametric Destructors, `1-under-review`) — the parametric
+- RFC-0146 section 7 (Row-Parametric Destructors, merged from RFC-0148) — the parametric
   generalization; shares §2 verbatim, depends on RFC-0146 → RFC-0121 instead of RFC-0109
 - RFC-0071 (Ownership and Move Semantics, `3-integrated`, partial-move tracking not yet
   implemented, `metel-core#858`) — §7 blanket partial-move-with-`Drop` ban (superseded in

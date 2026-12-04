@@ -82,13 +82,13 @@ of what happened.
 
 - RFC-0089 owns the generic class, transfer and `Discard` rules. This proposal amends its
   owning-pattern rule for explicitly linear nominal declarations.
-- RFC-0215 owns partial consumption and preservation of obligations during conversion.
+- RFC-0089 section 3 rules out partial consumption of a linear aggregate.
   An owning conversion that ends the original instance requires the same authority as
   a pattern. A conversion that preserves its obligation must account for that obligation.
 - RFC-0255 and RFC-0256 preserve ownership restrictions during row extraction, assembly
   and argument expansion. Those operations gain no terminal authority here.
 - RFC-0261 owns suppression of an outer destructor. A checked terminal contract conveys
-  no such permission by itself. RFC-0147 and RFC-0148 own proposed residual destructor dispatch.
+  no such permission by itself. RFC-0147 and RFC-0146 section 7 own proposed residual destructor dispatch.
 
 ## Alternatives considered
 

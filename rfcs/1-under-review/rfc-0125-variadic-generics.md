@@ -185,7 +185,7 @@ implementation.
    `zip` and `curry` want to say "a dense numeric row", so a positional operation is the first thing that would use `R: Tuple`.
 2. **Can a comptime function return a type used in a signature** (the result type of Options A and B)? RFC-0132 decides this.
 3. **Label arithmetic instead of operators?** Label variables (`.[L]`, RFC-0188) could take an offset (`.[L + 1]`), which states
-   a shift inside the existing row syntax with no new operator; whether label variables admit arithmetic is RFC-0188's question.
+   a shift inside the existing row syntax with no new operator; RFC-0175 gives labels no arithmetic.
 4. **Do mixed rows shift only integer labels** (as the Motivation says), and is that what a curried call needs?
 5. **Which RFC owns a variadic function?** Not this one (section 1). An argument list is a row, so it follows RFC-0223.
 6. **A built-in bound first, or a general refinement?** Option A needs a way to say "the integer labels are dense". A bound

@@ -10,7 +10,7 @@ coverage:
   "1": { spec: "spec.declarations.aspects.aspect-implementation-coherence.legality-5" }
   "2": { spec: "spec.declarations.aspects.aspect-implementation-coherence.legality-6" }
   "3": { spec: "spec.declarations.aspects.aspect-implementation-coherence.legality-7" }
-  "4": { kind: blocked, reason: "depends on RFC-0096's auto-impl mechanism, still 0-draft", ref: "rfc-0096" }
+  "4": { kind: blocked, reason: "depends on the automatic implementation rule of RFC-0080, not accepted yet", ref: "rfc-0080" }
   "5": { spec: "spec.declarations.aspects.negative-impls.legality-2" }
   "6": { spec: "spec.declarations.aspects.aspect-implementation-coherence.legality-5" }
 ---

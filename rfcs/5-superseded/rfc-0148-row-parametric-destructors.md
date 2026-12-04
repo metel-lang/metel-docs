@@ -2,9 +2,10 @@
 id: rfc-0148
 title: "Row-Parametric Destructors"
 date: '2026-08-28'
-status: under-review
-updated: '2026-08-28'
+status: superseded
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/888'
+superseded_by: rfc-0146
 ---
 
 > **New RFC, split from RFC-0147 on 2026-08-28.** RFC-0147 (Projection-Receiver
@@ -29,6 +30,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/888'
 > - **RFC-0109** — not a dependency of this RFC (it is RFC-0147's).
 
 > **Status — under review (2026-08-28).** Split from RFC-0147 2026-08-28; substantiated proposal (row-parametric drop receiver, deltas from RFC-0147 spelled out, worked example) with explicit blocking open questions. Committed to **v0.18.1** (issue #888) — the "row-polymorphism consumers" point release, shared with its dependency RFC-0146, after RFC-0121's v0.14.0. Tracking: metel-core#888.
+
+> **Status — superseded (2026-12-04).** Merged into RFC-0146 section 7. Its only dependency was RFC-0146, and the rules are RFC-0147's.
 
 ## Summary
 
