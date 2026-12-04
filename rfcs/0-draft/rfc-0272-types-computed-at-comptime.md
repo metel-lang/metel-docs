@@ -3,6 +3,7 @@ id: rfc-0272
 title: "Types Computed at Comptime"
 date: '2026-12-04'
 status: draft
+bucket: core
 ---
 
 ## Summary

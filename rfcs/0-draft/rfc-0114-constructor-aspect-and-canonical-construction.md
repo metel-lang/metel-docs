@@ -4,6 +4,7 @@ title: "Constructor Aspect and Canonical Construction"
 date: '2026-07-23'
 status: draft
 updated: '2026-11-27'
+bucket: undecided
 ---
 
 > **New RFC, split out 2026-07-23** from `reports/substructural-types/nominal-types-as-branded-rows.md`

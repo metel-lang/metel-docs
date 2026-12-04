@@ -4,6 +4,7 @@ title: "Grammar-Enforced Naming Case Conventions"
 date: '2026-07-14'
 status: draft
 updated: '2026-07-17'
+bucket: undecided
 ---
 
 ## Summary

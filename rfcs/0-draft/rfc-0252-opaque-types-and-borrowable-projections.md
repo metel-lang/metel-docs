@@ -3,6 +3,7 @@ id: rfc-0252
 title: "Opaque Types and Borrowable Projections"
 date: '2026-11-25'
 status: draft
+bucket: extended
 ---
 
 ## Summary

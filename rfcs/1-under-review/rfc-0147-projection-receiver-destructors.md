@@ -5,6 +5,7 @@ date: '2026-08-28'
 status: under-review
 updated: '2026-08-28'
 tracking: 'https://github.com/metel-lang/metel-core/issues/887'
+bucket: core
 ---
 
 > **New RFC, opened 2026-08-28 out of a design discussion on the "Drop dispatch against a
@@ -26,7 +27,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/887'
 > on RFC-0146 → RFC-0121 rather than on RFC-0109.
 >
 > **Overlap check (`rfc.py new` similarity + `INDEX.md` + `REGISTRY.md`):**
-> - **RFC-0109 (Self-View Narrowing, `1-under-review`, `metel-core#842`, v0.18.1)** —
+> - **RFC-0109 (Self-View Narrowing, `draft`, `metel-core#842`, v0.18.1)** —
 >   supplies the residual-typed `self` receiver (`view V for S { a }`, `self: &V` =
 >   `self: &S.{ .a }`, and the anonymous `self: &S.{ .a }` form). **Hard dependency.**
 > - **RFC-0137 (`3-integrated`) §5** / `reference/spec/ownership/index.md` own the dispatch
@@ -239,7 +240,7 @@ receiver, and carries the rationale for the amendment.
   `…legality-4` body containment check, `…dynamics-1` dispatch rule, `…legality-2` `dyn
   Aspect` coercion checkpoint); "`Drop`", "`Copy` and `Drop` are mutually exclusive",
   "Partial moves", "Widening"
-- RFC-0109 (Self-View Narrowing, `1-under-review`, `metel-core#842`, v0.18.1) — the
+- RFC-0109 (Self-View Narrowing, `draft`, `metel-core#842`, v0.18.1) — the
   residual-typed `self` receiver; **hard dependency**
 - RFC-0137 (Nominal Types as Branded Rows, `3-integrated`) — §5 (amended 2026-08-28 to
   the declared-receiver required set this RFC's fixed form plugs into; Open Question 2

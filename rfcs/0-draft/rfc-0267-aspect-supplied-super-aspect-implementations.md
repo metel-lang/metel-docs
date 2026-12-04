@@ -3,6 +3,7 @@ id: rfc-0267
 title: "Aspect-Supplied Super-Aspect Implementations"
 date: '2026-12-03'
 status: draft
+bucket: undecided
 ---
 
 > **Set aside (2026-12-03, language owner).** Kept as a record of the reasoning; not proposed for review. Writing the weaker callable implementations is left to authors (GAP-FUNCTIONS-008, RFC-0238).

@@ -3,6 +3,7 @@ id: rfc-0203
 title: "List Comprehensions"
 date: '2026-11-01'
 status: draft
+bucket: undecided
 ---
 
 ## Summary

@@ -2,6 +2,7 @@
 id: rfc-0074
 title: "Shared Pointers — Rc and Arc"
 date: '2026-06-30'
+bucket: addition
 ---
 
 > **Status — under review.** Moved back from accepted: the struct definitions use

@@ -3,6 +3,7 @@ id: rfc-0017
 title: "Language Edition System"
 date: '2026-05-22'
 status: draft
+bucket: undecided
 ---
 
 ## Summary

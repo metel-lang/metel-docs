@@ -369,6 +369,7 @@ id: {new_id}
 title: "{args.title}"
 date: '{today()}'
 status: draft
+bucket: {args.bucket}
 ---
 
 ## Summary
@@ -464,6 +465,9 @@ def cmd_transition(args):
     rid = normalize_id(args.rfc_id)
     extra_fm = {}
     if args.to == "under-review":
+        path = find_path_for_id(rid)
+        if not args.tracking and path is not None:
+            args.tracking = parse_file(path)[0].get("tracking", "")  # a draft may have one
         if not args.tracking:
             error(
                 "transitioning to 'under-review' requires --tracking <tracking task/URL> — "
@@ -606,6 +610,10 @@ PATH_REF_RE = re.compile(r"rfcs/[0-6]-[a-z-]+/rfc-[\w.-]+\.md")
 SPEC_DIR = REPO_ROOT / "reference" / "spec"
 VALID_IMPL_STATUS = {"not-started", "in-progress", "implemented"}
 
+# How far from the kernel an open RFC is (PROCESS.md, "Buckets"). Required while an RFC is a
+# draft or under review. A later stage may keep the field, but nothing reads it there.
+BUCKETS = ("core", "extended", "addition", "undecided")
+
 # metel-core#981: error-codes.md gets the same rigor-block treatment as a
 # Legality Rule / Dynamic Semantics block -- a real, spec-cited fixture
 # rendered as an inline viewer instead of a hand-typed, unverified terminal
@@ -705,6 +713,9 @@ SPEC_EXEMPTION_RENDERED_END = "<!-- rfc.py:exemption:rendered:end -->"
 # already use, so a `ref` that's just a stray word or a URL doesn't get
 # mistaken for one and sent to fetch_issue_state for nothing.
 SPEC_EXEMPTION_ISSUE_REF_RE = re.compile(r'^(?P<repo>[a-zA-Z0-9_.-]+)#(?P<num>\d+)$')
+
+# `v0.17.0`, or a stage of it, `[v0.17.0] Linear types`. Any other milestone is a theme.
+RELEASE_MILESTONE_RE = re.compile(r"^(?:v\d+\.\d+\.\d+$|\[v\d+\.\d+\.\d+\] )")
 
 # An issue beginning with an RFC id is an explicit tracker for that RFC. Merely
 # mentioning an RFC later in a title/body is deliberately insufficient: dependency,
@@ -1562,6 +1573,7 @@ def collect_rfc_records():
             "path": path.relative_to(REPO_ROOT),
             "date": fm.get("date", ""),
             "updated": fm.get("updated", ""),
+            "bucket": fm.get("bucket", ""),
             "impl_status": fm.get("impl_status", ""),
             "impl_tracking": fm.get("impl_tracking", ""),
         })
@@ -1607,6 +1619,11 @@ def build_registry_text(records=None):
         f"{counts['implemented']} implemented, {counts['superseded']} superseded, "
         f"{counts['refused']} refused ({settled} settled).",
         "",
+        "Open RFCs by bucket: " + ", ".join(
+            f"{sum(1 for r in by_stage['draft'] + by_stage['under-review'] if r.get('bucket') == b)} {b}"
+            for b in BUCKETS
+        ) + ".",
+        "",
     ]
 
     stage_titles = [
@@ -1628,6 +1645,8 @@ def build_registry_text(records=None):
             continue
         for rec in entries:
             meta = [f"`{rec['stage_dir']}`", str(rec["path"])]
+            if rec["bucket"] and stage in ("draft", "under-review"):
+                meta.append(f"bucket {rec['bucket']}")
             if rec["date"]:
                 meta.append(f"date {rec['date']}")
             if rec["updated"]:
@@ -1896,10 +1915,15 @@ def cmd_milestones(_args):
 
 
 def scheduled_draft_problems(id_to_stage, trackers):
-    """Flag scheduled RFC trackers whose RFC has not entered review."""
+    """Flag RFC trackers in a release, or in a stage of one, whose RFC has not entered review.
+
+    A draft may have a tracker in a theme or in the backlog: that plans nothing (PROCESS.md).
+    """
     problems = []
     for tracker in trackers:
         rid = tracker["rfc_id"]
+        if not RELEASE_MILESTONE_RE.match(tracker["milestone"]):
+            continue
         if id_to_stage.get(rid) != "draft":
             continue
         problems.append(
@@ -3105,13 +3129,16 @@ def cmd_check(args=None):
 
         impl_status = fm.get("impl_status")
         impl_tracking = fm.get("impl_tracking")
-        if expected_status == "draft" and (fm.get("tracking") or impl_tracking):
-            fields = ", ".join(
-                name for name in ("tracking", "impl_tracking") if fm.get(name)
-            )
+        if expected_status == "draft" and impl_tracking:
             problems.append(
-                f"{rel}: draft has {fields} metadata — tracked work must transition "
-                f"to 1-under-review (PROCESS.md)"
+                f"{rel}: draft has impl_tracking metadata — implementation is tracked "
+                f"from 3-integrated onward (PROCESS.md)"
+            )
+        bucket = fm.get("bucket")
+        if expected_status in ("draft", "under-review") and bucket not in BUCKETS:
+            problems.append(
+                f"{rel}: bucket is '{bucket or ''}', expected one of {', '.join(BUCKETS)} "
+                f"(PROCESS.md, \"Buckets\")"
             )
         if expected_status == "under-review" and not fm.get("tracking"):
             # Hard-enforced, retroactively: an RFC entering under-review needs a
@@ -3413,6 +3440,7 @@ def main():
     p_new = sub.add_parser("new", help="Create a new draft RFC with an overlap check")
     p_new.add_argument("title")
     p_new.add_argument("-d", "--description", default="", help="Short description for the overlap check and Summary")
+    p_new.add_argument("-b", "--bucket", default="undecided", choices=BUCKETS, help="How far from the kernel it is (PROCESS.md)")
     p_new.add_argument("-y", "--yes", action="store_true", help="Skip the overlap confirmation prompt")
     p_new.set_defaults(func=cmd_new)
 

@@ -5,6 +5,7 @@ date: '2026-09-02'
 status: under-review
 updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/937'
+bucket: core
 ---
 
 > **Status — under review (2026-09-02).** Opened from RFC-0154's adversarial review to settle the spelling `A | B`.

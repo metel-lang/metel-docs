@@ -3,6 +3,7 @@ id: rfc-0236
 title: "Inline Implementations in a Declaration"
 date: '2026-11-16'
 status: draft
+bucket: undecided
 ---
 
 ## Summary

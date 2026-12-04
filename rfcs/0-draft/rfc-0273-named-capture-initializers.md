@@ -3,6 +3,7 @@ id: rfc-0273
 title: "Named Capture Initializers"
 date: '2026-12-04'
 status: draft
+bucket: addition
 ---
 
 > **Status — draft (2026-12-04).** Split from [RFC-0262](../1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md),
@@ -67,7 +68,7 @@ when it can be introduced at the same evaluation point.
   [RFC-0157](../4-implemented/rfc-0157-copy-and-clone-model-re-analysis.md) supply explicit
   capture lists and capture ownership. This proposal replaces the dedicated clone form.
 - RFC-0262 infers `once` and `var` from the captures and the body. A named capture is an owned capture like any other.
-- [RFC-0164](../1-under-review/rfc-0164-mutating-closures-with-a-propagating-are-call-once.md) owns an escaping `?`.
+- [RFC-0164](rfc-0164-mutating-closures-with-a-propagating-are-call-once.md) owns an escaping `?`.
   In a capture initializer, the exit belongs to the enclosing context.
 - [RFC-0194](../1-under-review/rfc-0194-linear-closures-and-captures.md) owns the obligation to call a linear closure.
   A named capture that owns a linear result is subject to that rule just like a bare owned capture.

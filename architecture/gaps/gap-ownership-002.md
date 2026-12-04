@@ -54,7 +54,7 @@ the always-on narrowing does not cover nested paths.
 
 ## Resolution
 
-Planned: RFC-0150 (Nested Row Narrowing, `1-under-review`) is tracked as
+Planned: RFC-0150 (Nested Row Narrowing, `draft`) is tracked as
 metel-core#900. When it is accepted and implemented, a move
 of `root.a.b` narrows the row of `a` inside `root`'s residual, and this gap
 closes against that RFC.

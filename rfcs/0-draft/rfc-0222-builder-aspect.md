@@ -3,6 +3,7 @@ id: rfc-0222
 title: "Builder Aspect"
 date: '2026-11-07'
 status: draft
+bucket: undecided
 ---
 
 ## Summary

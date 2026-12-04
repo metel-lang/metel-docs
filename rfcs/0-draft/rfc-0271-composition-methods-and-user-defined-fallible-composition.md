@@ -3,6 +3,7 @@ id: rfc-0271
 title: "Composition Methods and User-Defined Fallible Composition"
 date: '2026-12-03'
 status: draft
+bucket: undecided
 ---
 
 > **Status — draft (2026-12-03).** Split from RFC-0258 when it was narrowed to the `>->` operator. The text on `then`

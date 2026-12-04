@@ -3,6 +3,7 @@ id: rfc-0266
 title: "Marker Aspects on Aspect Objects"
 date: '2026-12-03'
 status: draft
+bucket: extended
 ---
 
 > **Set aside (2026-12-03, language owner).** Kept as a record of the reasoning; not proposed for review. `+ Copy` on a callable object is stated in RFC-0232 section 4. Composing other aspects on an object is not scheduled.

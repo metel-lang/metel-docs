@@ -3,6 +3,7 @@ id: rfc-0233
 title: "Field Sub-Patterns in Struct and Variant Patterns"
 date: '2026-11-16'
 status: draft
+bucket: addition
 ---
 
 ## Summary

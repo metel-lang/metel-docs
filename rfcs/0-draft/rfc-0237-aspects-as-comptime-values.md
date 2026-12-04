@@ -3,6 +3,7 @@ id: rfc-0237
 title: "Aspects as Comptime Values"
 date: '2026-11-16'
 status: draft
+bucket: extended
 ---
 
 ## Summary

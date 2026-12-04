@@ -55,14 +55,36 @@ joint demotion.
 
 **0-draft.** A design sketch. May be thorough or a one-paragraph stub (RFC-0005 was
 currently the latter — that's fine, drafts are allowed to be incomplete). No obligation
-to check for conflicts yet, but see "Before opening a new RFC" below.
+to check for conflicts yet, but see "Before opening a new RFC" below. An RFC also waits here when nobody is settling it
+now, however complete it is. It may keep a tracking issue in a theme or in the backlog (2026-12-04, language owner).
 
-**1-under-review.** Has a substantiated primary proposal, not just an option list — real
-engagement has happened, but real open questions remain that block acceptance. RFCs move
-here when they've earned it, not on a schedule.
+**1-under-review.** It is being settled now. It has a substantiated primary proposal, not just an option list, and real
+open questions that block acceptance.
+
+**Which RFCs are under review *(2026-12-04, language owner)*.** Only these:
+
+- an RFC that a numbered release needs, or a stage of one (`v0.17.0`, `[v0.17.0] Linear types`), and
+- an RFC of the kernel or of the foundation that is being built.
+
+When an RFC stops being one of them, it goes back to `0-draft` with `rfc.py transition <id> --to draft` and keeps its
+`tracking:` field. Nothing is lost by that. It says that the RFC waits, so that the RFCs under review are the list of
+what is being decided. `rfc.py check` warns about a draft whose tracking issue is in a release or a stage.
+
+**Buckets *(2026-12-04, language owner)*.** Every draft and every RFC under review has a `bucket:` field. It says how far the
+feature is from the kernel (RFC-0241), and so when it can be decided:
+
+| `bucket` | Meaning |
+|---|---|
+| `core` | It changes the kernel or a foundation: types, ownership, places, evidence, effects. Decided first, because everything else is checked against it |
+| `extended` | It needs new rules in the type checker, and they can be explained with the kernel's |
+| `addition` | It translates into existing features or is a library. It can be added at any time |
+| `undecided` | Nobody has decided whether the language should have it |
+
+`rfc.py new --bucket` sets it, and `undecided` is the default. `REGISTRY.md` shows it. The bucket may change when the design
+does. From `2-accepted` on, the field is not used.
 
 **Additional trigger, added 2026-08-23 — starting to interact with development *is*
-earning it.** The rule above was written against a different failure (promoting a draft
+earning it.** The rule at that time ("RFCs move here when they've earned it, not on a schedule") was written against a different failure (promoting a draft
 just because time passed, with no real work behind it) and reads, taken alone, like it
 could also block the case this adds: an RFC gets a real, planned point of contact with
 engineering — most concretely, its design settlement or implementation becomes committed

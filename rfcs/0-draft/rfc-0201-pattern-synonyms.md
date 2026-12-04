@@ -3,6 +3,7 @@ id: rfc-0201
 title: "Pattern Synonyms"
 date: '2026-11-01'
 status: draft
+bucket: addition
 ---
 
 ## Summary

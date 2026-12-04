@@ -4,6 +4,7 @@ title: "Ord Comparison Aspect"
 date: '2026-06-11'
 status: draft
 updated: '2026-12-04'
+bucket: addition
 ---
 
 > **Reduced to ordering (2026-12-04).** The first version also proposed `Eq`. RFC-0168 owns equality (`PartialEq`, `Eq` and the

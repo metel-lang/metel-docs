@@ -77,7 +77,7 @@ aspects.
 2. A residual does **not** satisfy `A` through a hand-written impl of `A` for `T` (an `extend T: A { … }`), because the
    body may read a field the residual no longer has. A bound `T: A` on a residual is `T0012` unless rule 1 or rule 5
    applies. An impl written *for the residual* (a narrowed receiver or an exact-shape impl) is a different thing and is
-   not provided here: it is RFC-0214 (under review). Where one exists it applies to the residual, and until then there is none.
+   not provided here: it is RFC-0214 (draft). Where one exists it applies to the residual, and until then there is none.
 3. A residual does not satisfy `A` through a **derived** impl either in v0.16.0. The derivation is whole-type; the
    row template that would extend it to residuals is RFC-0217. The use-site diagnostic says "template not yet
    available" and does not name a written impl.

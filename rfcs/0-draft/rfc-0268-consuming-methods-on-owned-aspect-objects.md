@@ -3,6 +3,7 @@ id: rfc-0268
 title: "Consuming Methods on Owned Aspect Objects"
 date: '2026-12-03'
 status: draft
+bucket: undecided
 ---
 
 > **Set aside (2026-12-03, language owner).** Kept as a record of the reasoning; not proposed for review. The consuming call is stated for `call_once` in RFC-0232 section 4. The general rule is left to RFC-0252 (GAP-DECLARATIONS-008).

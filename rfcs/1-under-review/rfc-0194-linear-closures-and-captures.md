@@ -5,6 +5,7 @@ date: '2026-10-29'
 status: under-review
 updated: '2026-10-29'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1670'
+bucket: core
 ---
 
 > **Design settled (2026-11-07, language owner), decision D14.** The rules of this RFC are accepted in design,

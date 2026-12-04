@@ -5,6 +5,7 @@ date: '2026-11-02'
 status: under-review
 updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1791'
+bucket: core
 ---
 
 > **Amended (2026-12-04).** Two decisions of the language owner change the direction of 2026-11-26. A variant constructor

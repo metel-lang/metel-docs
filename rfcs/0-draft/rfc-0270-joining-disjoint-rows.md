@@ -3,6 +3,7 @@ id: rfc-0270
 title: "Joining Disjoint Rows"
 date: '2026-12-03'
 status: draft
+bucket: extended
 ---
 
 > **Status — draft (2026-12-03).** Opened while discussing how RFC-0265 could carry default arguments without a computed
