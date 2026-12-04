@@ -30,8 +30,8 @@ A `[&x]` / `[&var x]` capture stores a reference in the environment; the borrow 
 for the closure value's whole lifetime. [Captured owned values are dropped when the
 closure value is dropped](#spec.functions.closures.dynamics-11), in capture-list order.
 
-Closures [satisfy no aspects](#spec.functions.closures.legality-12): `==`, `<`, `.clone()`,
-and other aspect-gated operations on closure values do not type-check. [A closure's `Send` / `Sync` follows the
+Closures [implement the callable aspects and no other aspect with
+operations](#spec.functions.closures.legality-12): `==`, `<` and the like do not type-check on a closure value. [A closure's `Send` / `Sync` follows the
 aggregate rule over its captures](#spec.functions.closures.legality-14); a `mutating`
 closure is not `Sync`.
 
@@ -611,20 +611,19 @@ variable (`T0003`). Inside a generic function the closure uses that function's r
 
 ## Closure values
 
-[A closure value satisfies no aspects](#spec.functions.closures.legality-12); it is `Copy`, `Send` and `Sync` by its captures.
+[A closure value implements the callable aspects](#spec.functions.closures.legality-12), and is `Copy`, `Send` and `Sync` by its captures.
 
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.functions.closures.legality-12}
 
-A closure value satisfies no aspects: `==`, `<`, `.clone()`, and other aspect-gated
-operations on a closure value are a compile error. The only way to duplicate a closure
-value is the by-value copy available when it is
-`Copy` ([legality-20](#spec.functions.closures.legality-20)). Structural equality of two
-function *types* is a type relation and does not make their values comparable.
+A closure value implements [the callable aspects its written type does](../callable-types.md#spec.functions.callable-types.legality-14),
+and no other aspect with operations: `==`, `<` and other such operations on a closure value are a compile error. A
+`Copy` closure ([legality-20](#spec.functions.closures.legality-20)) is also `Clone`, the clone being the copy.
+Structural equality of two function *types* is a type relation and does not make their values comparable.
 
-<!-- rfc.py:last_reviewed c2ade817c8bc3f617bbec842a0e63beab2a83094 -->
+<!-- rfc.py:last_reviewed 7cfe60e3 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

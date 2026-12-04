@@ -8,7 +8,7 @@ discovered_by: "language owner, design review of the callable aspects, 2026-12-0
 disposition: planned
 rfc: RFC-0265
 tracked_by: metel-core#2274
-relates: "GAP-FUNCTIONS-009 (about the number of signatures, not omitted arguments); GAP-FUNCTIONS-002 (about the callable aspect not existing yet); GAP-FUNCTIONS-008 (about weaker implementations on user types)"
+relates: "GAP-FUNCTIONS-009 (about the number of signatures, not omitted arguments); GAP-FUNCTIONS-002 (about callable objects not existing yet); GAP-FUNCTIONS-008 (about weaker implementations on user types)"
 review: null
 ---
 ## Gap

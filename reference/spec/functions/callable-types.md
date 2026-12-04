@@ -186,7 +186,10 @@ that has only one (`T0012`).
 A written function type implements the aspects its qualifiers allow, at the record of its parameters under integer
 labels and its result: `fun` all three, `var fun` `CallMut` and `CallOnce`, and the `once` forms only `CallOnce`. So the
 values of closure literals and named functions satisfy callable bounds, and a bounded parameter calls them by the
-aspect's method. A written function type's own methods are not called directly: `f(x)` calls it.
+aspect's method, and `f(x)` calls a value of a written function type.
+
+> **Pending** metel-core#2333 `call`, `call_mut` and `call_once` cannot yet be called directly on a value of a written
+> function type.
 
 > **Pending** metel-core#2331 a blanket implementation conditional on a callable aspect does not apply to a function
 > value.
@@ -194,6 +197,6 @@ aspect's method. A written function type's own methods are not called directly: 
 > **Pending** metel-core#2327 an argument named only in bounds is not checked against a generic or conditional
 > implementation.
 
-<!-- rfc.py:last_reviewed 269e0a30 -->
+<!-- rfc.py:last_reviewed 7cfe60e3 -->
 
 </details>
