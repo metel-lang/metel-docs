@@ -139,7 +139,7 @@ enum Stream<T> { Nil, Cons { head: T, tail: Lazy<Stream<T>> } }
 ## Open Questions
 
 1. **Shared forcing.** `force(&var self)` cannot be called through a shared `&Lazy<T>`. A cache
-   behind `&T` needs a `OnceCell`-style type with interior mutability, which has no RFC. Is
+   behind `&T` needs a `OnceCell`-style type with interior mutability (RFC-0281, draft). Is
    that a prerequisite or a follow-up?
 2. **Thread safety.** Is `Lazy<T>` `Send`? Does a synchronised variant need a separate type?
 3. **Poisoning vs. abort.** If panics abort the program (RFC-0014 remains draft), `Poisoned` is

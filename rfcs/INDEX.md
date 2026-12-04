@@ -1874,7 +1874,7 @@ generated file as the exact source of truth.
 - **RFC-0248** *(under review 2026-11-24, #2181)* — Default parameter values and the rest marker. A final bare `..` explicitly selects unbound defaults in declaration calls, including a whole-rest default if no extra positionals were supplied. RFC-0246 owns derivation lowering and public-flow visibility. A function value with defaults applied is a closure around a direct call.
 - **RFC-0265** *(draft again 2026-12-04, was under review again 2026-12-03, #2274, not scheduled)* — First-Class Callable Defaults. A callable type guarantees which argument slots may be omitted, and the value supplies those defaults through a fixed completion entry point. Builds on RFC-0248 and RFC-0232. **Reopened 2026-12-03** to reconcile with the three callable aspects (GAP-FUNCTIONS-011).
 - **RFC-0231** *(implemented 2026-11-14, #2024, metel-core#2028)* — Unit as the empty row. `()` is the empty closed row `.{}` and the primitive unit type is retired as a separate type. Extracted from RFC-0151 section 6 and implemented before it. An anonymous empty residual becomes `()`; a branded one stays branded, and the spec's "neither empty form is `Unit`" is amended accordingly. Accepts `extend (): A`, prints `()`, deletes `Type::Unit` and `Value::Unit`: about 76 sites, and RFC-0221's text already relies on the unification, which the compiler has not done (measured: `()` and `.{}` do not unify).
-- **RFC-0264** *(draft 2026-12-02)* — Named closure environments. A named closure declares a concrete callable environment. A separate opaque type or a single opaque closure declaration can publish a stable name while keeping captures private. Builds on RFC-0232 and RFC-0252.
+- **RFC-0264** *(superseded 2026-12-04 by RFC-0275 section 5)* — Named closure environments. A named closure declares a concrete callable environment. A separate opaque type or a single opaque closure declaration can publish a stable name while keeping captures private. Builds on RFC-0232 and RFC-0252.
 - **RFC-0266** *(draft 2026-12-03, set aside the same day)* — Marker aspects on aspect objects. `dyn Principal + Marker…`, as decided in RFC-0008 section 9 and never integrated: what counts as a marker, identity, coercion evidence, and widening by forgetting markers, which stays invariant behind `&var`.
 - **RFC-0271** *(draft 2026-12-03)* — Composition methods and user-defined fallible composition. A `then` method, a
   fallible method over user `Try` types and spreading tuple results, split from RFC-0258.
@@ -1885,6 +1885,23 @@ generated file as the exact source of truth.
 - **RFC-0269** *(draft 2026-12-03)* — Determined aspect parameters. A standard-library aspect may mark parameters that the
   implementing type and the other arguments determine; the callable aspects would mark their result, so it can be
   inferred (GAP-FUNCTIONS-014). Rewritten from a version in which the type determined every parameter.
+- **RFC-0274** *(draft 2026-12-04, core)* — Existential types. A value with a type that only its creator knows, and the facts
+  about it. General rules for what `dyn` (RFC-0008, RFC-0266) and function types (RFC-0232) do one by one. Took over the
+  existential packages of RFC-0252. Owns GAP-DECLARATIONS-008 and GAP-FUNCTIONS-013.
+- **RFC-0275** *(draft 2026-12-04, core)* — Closure environments. Every closure has a type whose fields are its captures, and is
+  packed into a written function type where one is expected. Changes rule 4 of RFC-0232. Replaces RFC-0264. Owns
+  GAP-FUNCTIONS-012.
+- **RFC-0276** *(draft 2026-12-04, core, metel-core#1357)* — Packages and identity. What a package is, how it is named, and which
+  package may implement an aspect. Extends RFC-0030 and RFC-0060.
+- **RFC-0277** *(draft 2026-12-04, metel-core#2113)* — Strings and string literals. `String`, `&str`, the type of a literal, and
+  what a length counts. Follows RFC-0124 and RFC-0172.
+- **RFC-0278** *(draft 2026-12-04, exploratory)* — Session types. A conversation between two fibers as a library over linear types
+  (RFC-0089, RFC-0003).
+- **RFC-0279** *(draft 2026-12-04, exploratory)* — Proofs about run-time values. Erased proofs about values that are named by
+  brands (RFC-0076), beside the refinements of RFC-0202.
+- **RFC-0280** *(draft 2026-12-04, exploratory)* — Calling Rust through generated bindings. A tool over RFC-0027 and RFC-0026.
+- **RFC-0281** *(draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises.
+  Needed by RFC-0145 and RFC-0199.
 - **RFC-0232** *(integrated 2026-12-03, amended the same day, #2287)* — Function types as regular types. A written function type is an erased object over `Call`, `CallMut` or `CallOnce` (RFC-0161), plus `Copy` for `copy`; the argument list is a positional row; a closure literal has a written function type; widening is upcasting and dropping `Copy`, with nested widening gated on metel-core#2159. Callable objects alone have a consuming call, upcasting, `Copy` and their own rule for exclusive borrows.
 - **RFC-0226** *(superseded 2026-11-11)* — Explicit and inferred nominal construction. Consolidated into RFC-0100; retained here as the proposal history.
 - **RFC-0223** *(implemented, #1854)* — Keyword arguments at every function call. `name = value` binds free, associated, method and aspect-call arguments; declarations keep `:`. Split from RFC-0100; keyword arguments remain implemented independently of its constructor-call rollback. Depends on RFC-0183 so `f(x = 1)` is never a positional assignment.

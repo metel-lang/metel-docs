@@ -119,27 +119,8 @@ bounds; independent openings do not establish witness equality. Repeated uses of
 opaque alias at the same arguments instead refer to its stable identity. Both can use
 common checking of abstract types and evidence, but their equality and scope differ.
 
-```text
-Dynamic<Display> = exists T: Display. { value: Owned<T> }
-```
-
-This is semantic pseudocode, not a proposed grammar. A borrowed existential package
-containing a borrow of an `Entries` projection must retain that loan's owner origin,
-access mode, duration and validity dependencies. Packaging cannot extend a loan, mint
-exclusive access, or erase a resource obligation. Existentials need their own storage,
-witness, evidence, dispatch and opening rules; this RFC does not settle those rules.
-The existential-binder research report is an input, not a normative RFC or evidence of
-an implemented syntax.
-
-**Interaction with RFC-0089.** An owning existential package may be `Discard` only if
-its contract proves that every admitted payload is discardable. For example, a
-discardable `Dynamic<Display>` would package `exists T: Display + Discard. Owned<T>`.
-A borrowed package such as `exists T: Display. &T` needs no `T: Discard` bound because
-the borrow leaves ownership with the original owner. An owning package that admits
-possibly-linear payloads must preserve the consumption obligation through moves,
-openings, and conversions. A future linear package could retain a consuming bound
-such as `Finish`, then move out the payload on opening and invoke `finish(self)` using
-the retained evidence.
+RFC-0274 owns existential types: how they are packed, opened, owned and borrowed. A borrowed existential that contains a
+borrow of an `Entries` projection must keep that loan's owner origin, access mode, duration and validity dependencies.
 
 ## 5. Worked boundaries
 
@@ -189,9 +170,8 @@ distinct identities, including its consequences for RFC-0214, remains unresolved
   after narrowing are unresolved. Opaque identity must not silently settle them.
 - **RFC-0122, RFC-0241, RFC-0242, RFC-0067 and RFC-0159:** borrow checking, Core places,
   general access, origins and validity dependencies need a common soundness argument.
-- **RFC-0237, RFC-0238 and existential research:** aspects as comptime values and
-  derivation providers are distinct from opaque type identity. Existential opening,
-  evidence, layout and borrowed packages must be designed separately.
+- **RFC-0237 and RFC-0238:** aspects as comptime values and
+  derivation providers are distinct from opaque type identity.
 - **RFC-0089 and RFC-0071:** linearity, destruction and partial moves must be preserved,
   including across hidden representations and abnormal exits.
 
@@ -218,16 +198,6 @@ simultaneous borrowing until the required loan and origin rules are available an
    from the opaque type? How do automatic method receiver narrowing and direct borrows work?
 10. Can extended aliases replace RFC-0109's transparent view declarations? May a caller split, combine or narrow a
     projection without seeing its fields?
-
-11. Callable objects have rules of their own for a consuming call, upcasting to a super-aspect and `Copy` (RFC-0232
-    section 4). Can existential packages give these to every aspect and replace those rules (GAP-DECLARATIONS-008)? That
-    includes `extend` targets over a package, and an exclusive borrow of a concrete value as a package
-    (GAP-FUNCTIONS-013).
-
-12. Can a package keep a method that is generic only over row parameters, with one run-time entry for all
-    instantiations, although today's objects leave generic methods out (`dyn-aspect.legality-3`)? What does a package
-    holding several bounds of one value offer each of them? RFC-0265's preferred direction depends on both, with
-    RFC-0270.
 
 ## Decision
 

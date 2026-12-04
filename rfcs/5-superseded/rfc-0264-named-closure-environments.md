@@ -2,9 +2,13 @@
 id: rfc-0264
 title: "Named Closure Environments"
 date: '2026-12-02'
-status: draft
+status: superseded
 bucket: undecided
+updated: '2026-12-04'
+superseded_by: rfc-0275
 ---
+
+> **Status — superseded (2026-12-04).** Merged into RFC-0275 section 5, which also covers the question held here.
 
 ## Summary
 

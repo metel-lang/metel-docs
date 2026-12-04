@@ -124,7 +124,7 @@ A named function used as a value has the written type of its signature, and its 
 ordinary `dyn` coercion (RFC-0008 section 6), subject to rule 10. A generic parameter `F: CallMut<Args, Ret>` keeps
 the argument's type.
 
-A closure type of its own, distinct for each literal, is not specified here (RFC-0264, GAP-FUNCTIONS-012).
+A closure type of its own, distinct for each literal, is not specified here (RFC-0275, GAP-FUNCTIONS-012).
 
 ---
 
@@ -173,7 +173,7 @@ a value coerces by value or behind `&`. An `&var` of a callable object therefore
 assigning through it replaces the callable. This amends, for callable objects, the rules of RFC-0008 for an exclusive
 erased borrow. Borrowing a user callable exclusively as a function type is left open (GAP-FUNCTIONS-013).
 
-General forms of these rules belong with existential types (RFC-0252).
+General forms of these rules belong with existential types (RFC-0274).
 
 ---
 
@@ -206,7 +206,7 @@ Not required at once; each is a consequence, in the order they become possible:
 - **RFC-0228** (aspects with type arguments). The callable aspects take arguments, and each of their impls establishes
   both the argument row and the result type.
 - **RFC-0151.** `Args` is a row.
-- **RFC-0264** (draft). Closure types of their own (GAP-FUNCTIONS-012).
+- **RFC-0275** (draft). Closure types of their own (GAP-FUNCTIONS-012).
 - **RFC-0154 and RFC-0240.** RFC-0154 defines the pipe form for closures. RFC-0240 defines the `fun(T): U` surface and its nesting rules.
 - **metel-core#702.** The function half of its proposal; its tuple half is done (RFC-0151).
 
@@ -247,7 +247,7 @@ Not required at once; each is a consequence, in the order they become possible:
 3. **Variance of nested widening (section 3). Decided.** RFC-0232 specifies and delivers
    nested callable conversions, with contravariant parameters and covariant results.
    This amends the exact-match restriction in RFC-0152 and RFC-0166.
-4. **Closure environment types. Deferred.** A closure literal has a written function type (rule 4). RFC-0264 owns
+4. **Closure environment types. Deferred.** A closure literal has a written function type (rule 4). RFC-0275 owns
    closure types of their own and their names, including how inference finds a common type for reassignments and
    branches. RFC-0252 owns public opaque identity and the boundary between the public type and its representation.
    Neither proposal is a prerequisite for RFC-0232.
@@ -281,7 +281,7 @@ step needs a deprecation period.
 
 **Outcome:** Accepted (language owner, 2026-12-03), and amended the same day. A written function type is an erased
 object over `Call`, `CallMut` or `CallOnce`, with `Copy` for `copy`; `Args` is a positional row; a closure literal has
-a written function type, with distinct environment types left to RFC-0264; widening is upcasting and dropping `Copy`,
+a written function type, with distinct environment types left to RFC-0275; widening is upcasting and dropping `Copy`,
 with the gate in section 3 (metel-core#2159) before nested widening lands; the object rules of section 4, including the
 restriction on exclusive borrows, are specific to the callable aspects. Design resolutions 1 to 6 are part of the
 accepted design.

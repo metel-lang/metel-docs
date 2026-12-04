@@ -6,7 +6,7 @@ scope: "reference/spec/functions/callable-types.md#spec.functions.callable-types
 owner: language
 discovered_by: "adversarial review of RFC-0161 and RFC-0232, 2026-12-03"
 disposition: known
-rfc: RFC-0264
+rfc: RFC-0275
 review: null
 ---
 ## Gap
@@ -20,8 +20,8 @@ An author who needs a callable with its own aspects or a nameable identity decla
 ## Affects
 
 - `spec.functions.callable-types.legality-4`
-- `RFC-0264`
+- `RFC-0275`
 
 ## Resolution
 
-No design is accepted. RFC-0264 (draft), on closure types of their own and their names, owns the question.
+No design is accepted. RFC-0275 (draft), on closure types of their own and their names, owns the question.

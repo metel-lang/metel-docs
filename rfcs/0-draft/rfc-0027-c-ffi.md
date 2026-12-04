@@ -8,7 +8,7 @@ bucket: extended
 
 ## Summary
 
-Add a C foreign function interface (FFI) that lets Metel programs call functions exported via the C ABI. Metel declares external functions with `extern "C"` blocks; calling them requires an `unsafe` block. The build tool provides first-class support for Rust crates as the primary use case — any Rust crate can be exposed to Metel by writing a thin `#[no_mangle] extern "C"` shim. Plain C libraries are supported identically. A future RFC will cover auto-binding generation for safe Rust APIs.
+Add a C foreign function interface (FFI) that lets Metel programs call functions exported via the C ABI. Metel declares external functions with `extern "C"` blocks; calling them requires an `unsafe` block. The build tool provides first-class support for Rust crates as the primary use case — any Rust crate can be exposed to Metel by writing a thin `#[no_mangle] extern "C"` shim. Plain C libraries are supported identically. RFC-0280 covers generated bindings for safe Rust APIs.
 
 ---
 

@@ -248,7 +248,7 @@ case).
 2. **The interior-mutability wrapper's exact shape (§4)** — this RFC states that
    mutation must go through something `RcToken`-shaped, not what that something's
    full API is. Real design work, contingent on RFC-0076 (Brand Types, `draft`)
-   and on `RcToken` graduating from exploration report to an actual RFC.
+   and on RFC-0281 (Shared Values That Can Change, `draft`), which owns these types.
 3. **Whether `static`'s storage identity needs its own named concept, or `Heap`'s
    is sufficient as stated in §2** — this RFC's working answer is "sufficient,"
    but that's this document's own first-draft position, not something anyone else
