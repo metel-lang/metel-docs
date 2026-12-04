@@ -74,6 +74,11 @@ title: "Metel Language Changelog"
 
 **Bug fixes:**
 
+- A shared reference is no longer accepted where an exclusive one is required, which let a program write to an
+  immutable `let` or fail at run time. A `&var T` is still usable as `&T`, and branches, match arms and array
+  elements that mix the two now have the shared type. A function that takes `&T` is usable where one taking `&var T`
+  is expected. A generic type that uses its argument as a function parameter is not yet covered (metel-core#2326,
+  metel-core#2337).
 - An aspect argument that nothing else in a call determines no longer skips the check of its bound: a type with one
   instance has to match it, and bounds that share the argument have to agree (metel-core#2327).
 - A reference to a named function, such as `&inc`, no longer fails at run time (metel-core#2328).
