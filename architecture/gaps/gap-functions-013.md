@@ -6,7 +6,7 @@ scope: "reference/spec/functions/callable-types.md#spec.functions.callable-types
 owner: language
 discovered_by: "adversarial review of RFC-0161 and RFC-0232, 2026-12-03"
 disposition: known
-rfc: RFC-0252
+rfc: RFC-0274
 review: null
 ---
 ## Gap
@@ -20,8 +20,8 @@ A user callable that must be mutated through a function-typed parameter is moved
 ## Affects
 
 - `spec.functions.callable-types.legality-10`
-- `RFC-0252`
+- `RFC-0274`
 
 ## Resolution
 
-No design is proposed. RFC-0252, which covers existential packages and their borrowing, owns the question.
+No design is accepted. RFC-0274 (draft) section 5 proposes a separate type for a borrow of one hidden type.

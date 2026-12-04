@@ -88,7 +88,7 @@ are, and carries every obligation of either part.
 Rows are erased from types (RFC-0208). Building or splitting a join over abstract rows needs to know which labels belong
 to which part. An implementation may carry that as evidence passed with the call. A function or method that is generic
 only over rows can then have a single run-time entry for all instantiations, which an existential package would need in
-order to keep such a method (RFC-0252).
+order to keep such a method (RFC-0274).
 
 ---
 
@@ -101,7 +101,8 @@ order to keep such a method (RFC-0252).
   assumed by them.
 - **GAP-TYPES-008** and **RFC-0178** (implemented). Sections 1 and 2 would close the gap: two spreads in one literal for
   rows proved disjoint. RFC-0191's rules for written labels are unchanged.
-- **RFC-0252** (draft). Existential packages that keep row-generic methods. Its section 3 concerns disjoint *borrow
+- **RFC-0274** (draft). Existential types that keep row-generic methods.
+- **RFC-0252** (draft). Its section 3 concerns disjoint *borrow
   footprints* of opaque projections. Disjoint labels do not by themselves prove that two places do not overlap.
 - **RFC-0265** (under review). The first intended use.
 

@@ -157,10 +157,10 @@ downwards, `Copy`, and a restriction on exclusive borrows. Those rules are for t
 |---|---|---|
 | Generating the weaker implementations from the strongest | a user type writes each, and nothing makes them agree | RFC-0238, with RFC-0094 |
 | One signature per callable type | a type may have several; a call that cannot choose is an error | RFC-0228 |
-| The object rules of section 6 for aspects in general | only the callable objects have them | RFC-0252 |
+| The object rules of section 6 for aspects in general | only the callable objects have them | RFC-0274 |
 | Omitting defaulted arguments through a callable value | defaults belong to direct calls | RFC-0265 |
-| A closure type distinct for each literal | a closure has its written function type | RFC-0264 |
-| Borrowing a user callable exclusively as a function type | it is passed by value or behind `&` | RFC-0252 |
+| A closure type distinct for each literal | a closure has its written function type | RFC-0275 |
+| Borrowing a user callable exclusively as a function type | it is passed by value or behind `&` | RFC-0274 |
 | Inferring a result type from a callable bound | the call annotates it | RFC-0269 |
 
 ---
@@ -184,7 +184,7 @@ downwards, `Copy`, and a restriction on exclusive borrows. Those rules are for t
 
 ## Non-goals
 
-- Closure types of their own, and their names (RFC-0264).
+- Closure types of their own, and their names (RFC-0275).
 - Variance of nested callable signatures (RFC-0232 section 3).
 - Passing a row to a call as separate arguments (RFC-0256).
 - Borrow checking of exclusive calls (RFC-0122).

@@ -6,7 +6,7 @@ scope: "reference/spec/declarations/aspects/dyn-aspect.md#spec.declarations.aspe
 owner: language
 discovered_by: "language owner, design review of the callable aspects, 2026-12-03"
 disposition: known
-rfc: RFC-0252
+rfc: RFC-0274
 review: null
 ---
 ## Gap
@@ -20,8 +20,8 @@ A user aspect with a by-value method cannot be erased, and an object of any othe
 ## Affects
 
 - `spec.declarations.aspects.dyn-aspect.legality-2`
-- `RFC-0252`
+- `RFC-0274`
 
 ## Resolution
 
-No design is proposed. RFC-0252, which covers existential packages, owns the general form.
+No design is accepted. RFC-0274 (draft), on existential types, owns the general form.

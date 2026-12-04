@@ -298,7 +298,7 @@ still lacks the required `host`.
   bounds of RFC-0243. RFC-0255 and RFC-0256 own contextual extraction and general argument
   expansion.
 - **RFC-0245** owns effect bounds, including the bounds carried by erased callable operations.
-- **RFC-0252 and RFC-0264** can expose the aspect on a named opaque closure while hiding its
+- **RFC-0252 and RFC-0275** can expose the aspect on a named opaque closure while hiding its
   captures. The spelling of defaults on closure call parameters belongs to a later design. Named
   declarations provide the first impls.
 - Constructors use the binding interface owned by RFC-0100 and RFC-0114. The initial proposal deals
@@ -356,7 +356,7 @@ design is integrated.
 ## Preferred direction (2026-12-03)
 
 Not accepted and not reviewed. The language owner asked for this to be recorded as the preferred way to reconcile this
-RFC with the callable aspects. It waits on joined disjoint rows (RFC-0270) and existential packages (RFC-0252).
+RFC with the callable aspects. It waits on joined disjoint rows (RFC-0270) and existential types (RFC-0274).
 
 ```metel
 aspect CallDefaults<..Required, ..Slots, Ret> {
