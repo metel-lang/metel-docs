@@ -11,7 +11,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2003'
 
 > **Not a dependency.** The `Copy`/`Clone` settlement (RFC-0206, RFC-0207, RFC-0211, RFC-0212,
 > RFC-0213) does not wait for this RFC. Until it is accepted and implemented a residual satisfies an
-> aspect only through a row template (RFC-0217 rule 1), a hand-written impl for the whole type never
+> aspect only through a derivation (section 5 rule 1), a hand-written impl for the whole type never
 > applies to a residual (RFC-0211 rule 2), and there is no way to write an impl for a residual. This RFC
 > only adds that written route; every rule of the settlement stays true without it.
 
@@ -23,7 +23,7 @@ A residual type `T.{ .fields }` (RFC-0137) is the same brand as `T` with some fi
 a written aspect impl for `T` never applies to a residual, because its body may read a field the
 residual no longer has, and the language has no way to write an impl whose receiver is a residual.
 Only `Drop` has such a route: RFC-0137 section 5 dispatches a destructor against any residual whose row
-contains the fields the `drop` receiver declares (RFC-0147, RFC-0148).
+contains the fields the `drop` receiver declares (RFC-0147, RFC-0146 section 7).
 
 This RFC generalises that route to any aspect. An impl declares the residual it needs on its method
 receivers, in the forms RFC-0147 and RFC-0146 already define, and applies to every residual that has
@@ -47,7 +47,7 @@ extend DocTitle: Display {                      // the residual: needs only `tit
 
 1. **A residual cannot carry a written impl.** `d.{ .title }` is a value of a type with the same brand
    as `Doc`, yet an author who wrote `Doc: Clone` by hand has no way to say what cloning a projection
-   means. RFC-0211 and RFC-0217 give the author two options only: derive the impl (a template then covers every
+   means. RFC-0211 and section 5 give the author two options only: derive the impl (a template then covers every
    residual) or accept that the projection has no impl. For a non-`Copy` type with a written `Clone` the
    projection simply has no `Clone` (RFC-0211 rule 2); a `Copy` type needs none, since its `Clone` is provided.
 2. **A bound call on a residual silently skips the written impl today.** `dup(&d.{ .title })` with
@@ -121,7 +121,7 @@ extend DocTitle: Clone {
 (RFC-0208), with a field-wise bound (RFC-0123) and a body that walks the row (RFC-0174). It applies to
 the whole type and to every residual whose present fields all satisfy the bound. It is the written
 counterpart of a derivation: the compiler's row template, if a successor to RFC-0209 (superseded) exists, would be
-this impl, generated (RFC-0217).
+this impl, generated (section 5).
 
 ```metel
 extend Doc: Display<..R> where R: Display {      // spelling provisional (RFC-0208: `extend<..R>`)
@@ -173,7 +173,7 @@ residual construction (RFC-0216). Methods that only read
    it, two row-bounded impls whose required sets are both contained) overlap and are `T0015`. There is
    no most-specific rule.
 4. **Templates.** If the type's header grants the aspect through whatever mechanism eventually succeeds
-   RFC-0209 (superseded), the row template (RFC-0217) would cover every residual, and a residual impl of
+   RFC-0209 (superseded), the derivation (section 5) would cover every residual, and a residual impl of
    the same aspect, including a row-generic one (which covers the whole type too, so a separate
    whole-type impl overlaps it), would overlap it (`T0015`), as a
    written impl overlaps a derived one (RFC-0207 rule 4). A type that wants a written residual impl does
@@ -215,23 +215,62 @@ extend Row: PartialEq {
 
 - **RFC-0137** (section 5 and section 6) — `Drop` dispatch is the one existing instance; widening
   restores the missing fields and is unaffected.
-- **RFC-0109, RFC-0146, RFC-0147, RFC-0148, RFC-0150** — the receiver forms and the named view this RFC
+- **RFC-0109, RFC-0146, RFC-0147, RFC-0150** — the receiver forms and the named view this RFC
   uses. This RFC depends on them being accepted; they are under review. RFC-0146 section 6 excludes
   "row-conditional impl resolution" (`extend Self.R where R: { f, .. }: Foo`); this RFC does not add it.
   The required set comes from method receivers, as for `Drop`, so the impl is selected by a subset
   check against a concrete row and needs no row variable in impl resolution.
 - **RFC-0174, RFC-0208, RFC-0123, RFC-0216** — the row-generic form: the field loop, the row binder,
   the field-wise bound, and construction of the `Self`-returning result. Only this form depends on them.
-- **RFC-0217** — templates for granted aspects, pending a successor to RFC-0209 (superseded); written impls
-  cover the cases templates do not regardless.
 - **RFC-0206, RFC-0212, RFC-0213** — `Copy` on a residual (rule 6), `declared` (rule 7),
   super-aspects (rule 6). Not a dependency of any of them.
 - **RFC-0207 / RFC-0093** — derived against written impls (rule 4).
 - **RFC-0081 / RFC-0060** — coherence; `T0015` for overlap.
 
+## 5. Derived impls on residuals
+
+*Merged from RFC-0217 on 2026-12-04.* The sections above are about impls that an author writes. This one is about impls
+that a declaration requests with `derives`, and about `Copy`. RFC-0211 (implemented) says what a residual satisfies today:
+`Copy` by a rule in the compiler, and no other derived aspect (`T0012`). The goal is that a derivation, which works field
+by field, reaches every residual:
+
+```metel
+struct Doc derives Clone { title: String, n: i64 }
+copy struct Point { x: i64, y: i64 }
+
+let q := d.{ .title };       // Doc.{ .title }
+q.clone()                    // Doc.{ .title }: clones the present field
+let p2 := p.{ .x };          // Point.{ .x }, Copy because x is
+```
+
+The mechanism is open. RFC-0209's row templates were to provide it and are superseded. A derivation run at comptime
+(RFC-0238) over the present fields is the likely replacement. "Derivation" below stands for either.
+
+**Legality.**
+1. A residual `T.{ .fields }` satisfies a derived aspect `A` exactly when `T`'s declaration grants `A` (RFC-0207), the
+   derivation's condition holds over the residual's **present** fields, and rule 4 holds.
+2. `Self` in the derived impl is the residual. A method that returns `Self` returns the residual.
+3. A residual of a type that grants nothing satisfies no marker or derivable aspect (RFC-0211 rule 4).
+4. **Super-aspects are checked again on the residual** (RFC-0213). `T: A` implying `T: B` is never assumed for a residual.
+
+**`Copy`.** `Point.{ .x }` is `Copy` if `Point` grants `Copy` and `x` is `Copy`, whether or not `y` is. The condition is the
+present fields' and not the whole type's: for `copy struct W<T> { n: i64, value: T }`, the projection `W<String>.{ .n }` is
+`Copy` although `W<String>` is not. The derivation must keep this when it replaces the compiler's rule (metel-core#1823),
+with no change in accepted programs.
+
+**Dynamic semantics.** The derived code runs over the present fields only, so no absent field is read.
+
+**Settled for this part (2026-11-16).** An empty residual (`Handle.{}`) satisfies every derivation, because a condition over
+no fields holds. A derived `Clone` of a residual of a `Drop` type is accepted exactly when it is accepted on the whole type.
+It duplicates the cleanup obligation as cloning the whole value does, which is a question for `derives Clone` on `Drop`
+types and not for residuals (metel-core#1832).
+
+**Cost.** Replacing a derivation by a written impl removes the aspect from projections. The use site carries the diagnostic,
+and a residual impl of section 1 is the remedy.
+
 ## Alternatives considered
 
-- **Templates only; no written residual impl.** The status quo of RFC-0211 and RFC-0217. Simple, and enough for the
+- **Templates only; no written residual impl.** The status quo of RFC-0211 with section 5. Simple, and enough for the
   settlement. It leaves a type with a written `Clone` unable to define what its projections copy to,
   and leaves `Drop` as the only aspect with a written residual route.
 - **A row-conditional impl** (`extend Self.R where R: { f, .. }: A`). Excluded by RFC-0146 section 6 as
@@ -241,7 +280,7 @@ extend Row: PartialEq {
   that RFC-0137 section 5 removed in favour of a declared set.
 - **Generate a structural impl for the residual when the whole type's is written.** This is the
   template, and deriving it for a type whose author wrote the impl by hand discards the author's
-  intent. Rejected by RFC-0211 and RFC-0217.
+  intent. Rejected by RFC-0211 and section 5.
 
 ## Out of Scope
 
@@ -262,7 +301,7 @@ and candidates above. This question blocks settling the proposed static-type rul
    of RFC-0137 section 6 are open there.
 2. **Methods with different receiver rows in one impl.** The union is the required set; whether a
    method with a narrower receiver may be called on a residual that has only its own fields is open.
-3. **Enums.** Enums are atomic for narrowing and have no residuals (RFC-0150, RFC-0217), so this RFC
+3. **Enums.** Enums are atomic for narrowing and have no residuals (RFC-0150, RFC-0211), so this RFC
    does not apply to them unless that changes (variant rows, RFC-0210).
 4. **Default methods** of the aspect and their receiver rows.
 5. **Spelling:** `extend DocTitle: A` through a view, `extend Doc.{ .f }: A` inline, or both.
@@ -277,6 +316,13 @@ and candidates above. This question blocks settling the proposed static-type rul
 9. **Compile-time refinement of a symbolic field.** Whether `comptime if (field.name == "hits")` refines
    `field.type` inside the branch, so a loop body can treat one named field specially while keeping the others
    generic.
+
+10. **The derivation mechanism of section 5**, now that RFC-0209 is superseded, and whether a user's derivable aspect gets
+    the same behaviour on residuals. Presumably it does.
+11. **Residuals of generic types** and of types with row parameters: whether a derivation's condition is evaluated before
+    or after narrowing.
+12. **`Send` and `Sync`** (RFC-0080 section 7) follow the present fields. Not yet checked against that section.
+13. **Named views** (RFC-0109): whether a view declares its own `derives` entries.
 
 ---
 

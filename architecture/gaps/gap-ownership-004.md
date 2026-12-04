@@ -7,7 +7,7 @@ owner: language
 discovered_by: "language owner review of the v0.16.0 Declarations and derivation milestone, 2026-11-13; metel-core#1823"
 disposition: planned
 tracked_by: metel-core#1823
-rfc: RFC-0217
+rfc: RFC-0214
 review: null
 ---
 
@@ -31,14 +31,13 @@ for every aspect other than `Copy` and `Drop` a projection satisfies nothing (`T
 - `spec.ownership.aspects-on-a-residual.legality-1`
 - `spec.ownership.aspects-on-a-residual.legality-3`
 - `RFC-0211`
-- `RFC-0217`
 - `RFC-0214`
 
 ## Resolution
 
 Planned, with an explicit exit condition. The native rule is a named exception tracked as metel-core#1823 (RFC-0206 section 2, "Temporary
-workarounds and their exits"): it is replaced by the std-written row template of RFC-0217 (tracked by metel-core#1834) once the row
-templates of RFC-0209 and RFC-0210 and `comptime for` (RFC-0174, on the comptime core of RFC-0132) land, **with no change in accepted
+workarounds and their exits"): it is replaced by a derivation written in std (RFC-0214 section 5, tracked by metel-core#2003) once its
+mechanism is chosen and `comptime for` (RFC-0174, on the comptime core of RFC-0132) lands, **with no change in accepted
 programs**. The exit is complete when the native structural `Copy` path for named types and residuals is deleted, the fixtures for
 `copy struct` projections pass unchanged (a residual such as `W<String>.{ .n }` stays `Copy`), and RFC-0206 section 6 and RFC-0211's
-v0.16.0 notes no longer list the exception. The exit has no date of its own: it waits on comptime and RFC-0217.
+v0.16.0 notes no longer list the exception. The exit has no date of its own: it waits on comptime and RFC-0214.

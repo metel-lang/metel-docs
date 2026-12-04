@@ -21,7 +21,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/932'
 > indefinite: settle OQ2's RFC-0067 dependency (the acceptance precondition), then OQ1's
 > mutable-slice spelling. OQ3 is answered by citation (RFC-0132 §3); OQ4 is being decided
 > in `metel-core#277`, which owns the representation change. The title's "and the Growable
-> List" is retained as history — that half now lives in RFC-0133.
+> List" is retained as history. (RFC-0133 was merged back as a short note in Open Question 6 on 2026-12-04, outside
+> this RFC's scope.)
 >
 > Same split performed on RFC-0092 → RFC-0132 the same day, and on RFC-0012 →
 > RFC-0092/0093/0094/0095 before that. Third instance of one pattern: a tractable piece
@@ -90,7 +91,7 @@ as `[T; N]`). What that RFC left open, and what this one is now scoped to:
 | Does `[T; N]: Copy` need const generics to leave the typechecker's hardcoded case (#263)? | **answered 2026-08-13 by RFC-0132 §3** — §Open Questions 3 |
 | `Value::Array`'s evaluator representation | open — §Open Questions 4 |
 | Release sequencing against #579 and #267 | open — §Open Questions 5 |
-| Can `List<T>` ever be built from `[T; N]`/`T[]` alone, or is native backing structurally permanent? | **moved to RFC-0133, 2026-08-13** — no longer this RFC's |
+| Can `List<T>` ever be built from `[T; N]`/`T[]` alone, or is native backing structurally permanent? | tracked by metel-core#276, not a question of this RFC — §Open Questions 6 |
 | Does `T[]` need a sigil, or gain lifetime-checking while staying bare? | **added 2026-09-28; staged 2026-09-29** — interim (now) answered: bare, Zig-model, unchecked; final choice (later, Rust-model) still open — sub-question of §Open Questions 2 |
 | What would `@a [T]` (Metel's `Box<[T]>` analogue) additionally require? | **added 2026-09-28** — open — §Open Questions 7, deliberately not a near-term priority |
 
@@ -249,29 +250,20 @@ allocation, never the batch/geometric-growth allocation this table shows every c
    (Open Question 2 above) argues for later, at least for a mutable-slice variant. The
    sequencing decision that matters is against **#579**, since move checking is what would
    otherwise bake in the pre-RFC-0126 model permanently.
-6. **~~Can `List<T>` ever be implemented in Metel source from `[T; N]` and `T[]` alone?~~
-   Moved to RFC-0133 (From-Metel List: the Runtime-Sized Buffer Gap), 2026-08-13.**
-   RFC-0133 is normative and carries the full finding: the five prerequisites in
-   dependency order, the prior-art table on what every comparable growable container is
-   built on, and the ownership summary — of which the load-bearing part is that **two of
-   the five prerequisites (a runtime-sized buffer-allocation primitive in the design, and
-   one in the evaluator) have no owning RFC at all.** That absence is what makes the
-   question indefinite rather than merely distant, and it is why it was holding this RFC
-   hostage: there is no document to wait on and no milestone that could contain it.
+6. **Not a question of this RFC: a `List<T>` written in Metel.** *(Merged from RFC-0133 on 2026-12-04. Tracked by
+   metel-core#276, and it does not block acceptance here.)* `List<T>` is implemented natively. A version in Metel needs, in
+   this order:
 
-   Deliberately **not** duplicated here. The content was 45 lines of source-verified
-   findings (file:line citations into `grammar.pest`, `parser/mod.rs`, `types/mod.rs`,
-   `builtins.rs`); keeping a second copy in a second `0-draft` document is precisely the
-   staleness this corpus has been bitten by repeatedly — see `PROCESS.md` on RFC-0067's
-   "description of its own staleness that was itself stale." One copy, in RFC-0133.
+   - A buffer whose size is known only at run time. `[T; N]` cannot be it, because `N` is a compile-time constant by design
+     (RFC-0053), also as a `comptime` parameter. `[T]` cannot be it either, because it owns nothing.
+   - Allocation of such a buffer. RFC-0143 proposes it. RFC-0063, often cited for this, covered single values only and is
+     refused.
+   - The same operation in the interpreter, where a list grows through the host's own vector.
+   - Origins (RFC-0067, on top of RFC-0122), so that a slice of the list cannot outlive its buffer.
 
-   Two things worth keeping visible from it, because they bear on *this* RFC's remaining
-   questions rather than RFC-0133's: **(1)** `[T; N]` can never be a growable buffer
-   regardless of const generics, so Open Question 3's resolution (RFC-0132 §3) does not
-   move RFC-0133 at all — the two were always independent, not sequential; **(2)** `T[]`
-   is structurally incapable of it too, since RFC-0126 made it an unconditionally `Copy`,
-   non-owning view. Neither existing array type can back a growable list, which is why
-   RFC-0133 needs a new primitive rather than a new combination of existing ones.
+   Rust (`RawVec<T, A>`), Zig (`ArrayList` with an explicit allocator) and C++ (`vector<T, Allocator>`) all keep the growth of
+   storage in a separate allocator abstraction. Staying native for good is a legitimate answer too, and nobody has
+   decided it.
 7. **Added 2026-09-28 — what would composability with a pointer/allocator type need,
    the way Rust's `[T]` composes under `&[T]`, `Box<[T]>`, `Rc<[T]>`, and `Arc<[T]>`?**
    Metel has no `Box<T>` generic; the nearest analogue is `@a T` (RFC-0063), a built-in
@@ -290,7 +282,7 @@ allocation, never the batch/geometric-growth allocation this table shows every c
      composes *through* a wrapper type — coercing `@a [T; N] → @a [T]` means synthesizing the
      fat pointer's length at the coercion site, under the pointer, which nothing today does.
    - **Dynamic-layout allocation**, sized by a runtime length rather than a compile-time
-     `size_of::<T>()`. This is the identical primitive RFC-0133 already found missing for
+     `size_of::<T>()`. This is the identical primitive that is missing for
      `List<T>`'s own growth (its two prerequisites "have no owning RFC at all" — Open
      Question 6 above) — the same gap, reachable from a different angle.
    - **`Drop` running with that length available at deallocation time**, to free the right

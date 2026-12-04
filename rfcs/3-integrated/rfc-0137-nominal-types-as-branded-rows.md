@@ -886,7 +886,7 @@ this corpus's append-only convention for exactly this situation.*
   coercion-to-`dyn Aspect` checkpoint (Open Question 8, resolved 2026-08-27) is a real
   dependency now that RFC-0008 has an active tracking issue, not the dormant document
   this RFC originally treated it as
-- RFC-0089 / RFC-0091 (Linear Types / Linear Records, under review) — per-field
+- RFC-0089 / RFC-0091 (Linear Types, under review; Linear Records, superseded) — per-field
   multiplicity, deliberately out of scope here (see Out of Scope)
 
 ---

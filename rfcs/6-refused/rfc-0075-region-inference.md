@@ -2,6 +2,8 @@
 id: rfc-0075
 title: "Region Inference — Local AutoRegion"
 date: '2026-07-01'
+status: refused
+updated: '2026-12-04'
 ---
 
 > **Status — draft, parked.** Depends on RFC-0063 (Region Handles), RFC-0065 (Region
@@ -9,6 +11,8 @@ date: '2026-07-01'
 > implemented and real annotation burden can be measured. The right scope and
 > tradeoffs for inference (local-only vs inter-function; Case 1 vs Cases 2/3) are
 > speculative without implementation experience.
+
+> **Status — refused (2026-12-04).** It infers regions for the `@` allocation syntax, which is not part of the language (RFC-0063 refused).
 
 ## Summary
 

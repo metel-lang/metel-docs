@@ -67,7 +67,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/847'
 > closure cluster (RFC-0050, RFC-0153) and RFC-0071 §9 each shipped or specified a narrow,
 > sound borrow-shaped rule as a stopgap "until RFC-0122." **§2e catalogues all of them**
 > — what each permits, enforcement status, fixtures constrained, teardown when
-> `--borrow-check` lands (including two whose owner is RFC-0096 / RFC-0067, not this RFC).
+> `--borrow-check` lands (including two whose owner is RFC-0080 / RFC-0067, not this RFC).
 > **§2f (new, 2026-09-01, pass 4)** carries this RFC's matching clause for the closure
 > cases the cluster delegates to — `[&x]`/`[&var x]` capture-as-borrow and the `&var
 > self`-shaped `mutating` call — closing §2b.4 for those cases. No change to the rules in
@@ -701,14 +701,12 @@ rule is stated in RFC-0153 §3 and matched by §2f below. Two v0.13.0 stopgaps:
   branch per `mutating` call. Until then it stays. Earlier text called it permanent
   defence-in-depth; that is reversed (2026-10-30).
 
-### 4. `mutating` closure is `!Sync` — RFC-0153 §3 *(rule owned by RFC-0153 now; migrates to RFC-0096)*
+### 4. `mutating` closure is `!Sync` — RFC-0153 §3 *(rule owned by RFC-0153 now; is in RFC-0080 section 7.2 too)*
 
 A `mutating` closure value is not `Sync` (two fibers each needing the exclusive per-call
 borrow). RFC-0153 defers all *other* closure `Send`/`Sync` to the aggregate rule over
 captures + RFC-0080's reference rules; this one fact is closure-specific. **RFC-0153 §3 is
-its normative source today** — RFC-0096 does not yet model closure mutation. When RFC-0096
-grows a closure-mutation hook the rule migrates there; listed here so the migration is
-tracked, not to assert RFC-0096 already owns it. Not a `--borrow-check` teardown.
+its normative source today**, and RFC-0080 section 7.2 repeats it in the general rule. Not a `--borrow-check` teardown.
 
 ### 5. Returned closure capturing a method receiver — RFC-0050 *(teardown owner: RFC-0067)*
 
@@ -809,6 +807,29 @@ so that rule is stricter than necessary. Whether to relax it is open.
 
 **Callables.** RFC-0161 adds no rule of its own: a type whose `call` takes `&self` can write only what this section
 lets `&self` write.
+
+---
+
+## 2h. Moving a field out through an exclusive reference
+
+*Carried from RFC-0091 section 2.1 on 2026-12-04. Open.*
+
+Moving a field out of an owned value is settled: the value's type narrows to the residual (RFC-0137), and a place cannot be
+moved from while it is borrowed (section 2). The open case is a move through the reference itself:
+
+```metel
+let p := &var f;             // f : Foo, with fields a and b
+let a := take_field(p.a);    // may this move the field out?
+// what is the type of `p` now, and what may the owner of `f` read afterwards?
+```
+
+**Candidate.** The type of `p` becomes `&var Foo.{ .b }`. No other live reference can observe the old type, because `&var`
+is exclusive. That argument covers the reference and not the owner: when the borrow ends, `f` has a hole. So either the
+field must be written back before the borrow ends, or the owner's type must narrow too, which a function that received
+`&var Foo` cannot tell its caller without saying so in its signature. No soundness argument exists for either.
+
+Until this is settled, a non-`Copy` field cannot be moved out through any reference. Draining a field that a label parameter
+selects (RFC-0175) and the splitting of references (RFC-0144) depend on the answer.
 
 ---
 

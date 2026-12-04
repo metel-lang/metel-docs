@@ -2,9 +2,10 @@
 id: rfc-0093
 title: "Derive Registration — #derive(Aspect) as Request and Registration"
 date: '2026-07-09'
-status: under-review
-updated: '2026-11-13'
+status: superseded
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/799'
+superseded_by: rfc-0207, rfc-0238
 ---
 
 > **New RFC, split out 2026-07-09** from RFC-0012 (Attributes, Metadata, Macros, and
@@ -56,6 +57,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/799'
 >   comptime function (section 1's registration, open questions 1 to 5 as restated below), which waits on RFC-0092 and
 >   RFC-0132. The set of derivable aspects is not the table of section 2: only `Copy` and `Clone` are derivable; the rest
 >   are proposals.
+
+> **Status — superseded (2026-12-04).** RFC-0207 implemented the request, and RFC-0238 owns the registration.
 
 ## Summary
 

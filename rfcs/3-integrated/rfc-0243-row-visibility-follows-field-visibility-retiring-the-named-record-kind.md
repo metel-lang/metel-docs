@@ -34,7 +34,7 @@ declaration kind is retired, and a nominal type must explicitly opt in to a row-
 mechanism is deferred, all of it, including RFC-0250 section 0's narrow named form (language owner, 2026-11-28): v0.17.0
 ships no way for a nominal type to receive a row-based implementation, and a struct migrated from a `record` loses any
 blanket match it had, an accepted break (see Migration). Residual matching is decided (open question 5). What remains
-open is enums (RFC-0210), grants and derivation selection (RFC-0250), opaque views (RFC-0251) and aspects on residuals
+open is enums (RFC-0210), grants and derivation selection (RFC-0250), opaque views (RFC-0252) and aspects on residuals
 (RFC-0214, RFC-0217); a few non-blocking tooling questions were pruned rather than carried forward (see Open
 questions). The Settled design block in Design space states what is accepted: each nominal type has an interface
 row (its public fields) and a representation row (all fields, where visible); bounds see the first and read only,
@@ -262,7 +262,7 @@ representation is visible.**
 7. **Derive authority.** Existing compiler derivations are unchanged. No new private-field authority ships; how a
    selected derivation is chosen and what it may inspect is RFC-0250's general case together with RFC-0238.
 8. **Owners for what stays open.** Enums and variant rows: RFC-0210. Grants, provider selection and derivation
-   selection: RFC-0250. Opaque views: RFC-0251. Aspects on residuals: RFC-0214 and RFC-0217.
+   selection: RFC-0250. Opaque views: RFC-0252. Aspects on residuals: RFC-0214 and RFC-0217.
 9. **Spec work at integration.** Delete `spec.declarations.records`; amend the row-bounds rules (legality-1, -4, -7,
    -10), `spec.types.generics.open-rows` (the implicit branded-record conversion removed and borrowed views
    restricted, point 3a; nominal spread sources, RFC-0254 section 1a; legality-3 and -4), `spec.modules.visibility.legality-8` (opaque tails, point 2),
@@ -641,7 +641,7 @@ under O1 and O4 they do not.
    for the selected implementation's requirements (language owner, 2026-11-25). Exact
    grant syntax, provider selection and overlap checking are explored in RFC-0250;
    derived field-wise flows remain governed by their own rules.
-8. Opaque views are deferred to RFC-0251, including disjointness and composition.
+8. Opaque views are deferred to RFC-0252, including disjointness and composition.
 9. **Row coherence:** the current spec rejects same-aspect row-conditional impls unless
    their conditions are provably disjoint; the frontend implements overlap checking and
    has a `T0015` fixture for `{ a, .. }` versus `{ b, .. }`. Current brand-specific impls

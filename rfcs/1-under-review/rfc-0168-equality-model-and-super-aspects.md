@@ -71,7 +71,7 @@ mechanism needed for equality and future comparison aspects.
 - Heterogeneous comparison such as `T == U`; this RFC uses `Self` on both sides.
 - A full `PartialOrd` / `Ord` design, ordering of floating-point values, or the
   `Ordering` API proposed by RFC-0062.
-- Automatic synthesis of equality implementations. RFC-0093 will eventually
+- Automatic synthesis of equality implementations. RFC-0238 will eventually
   provide derive registration; this RFC only defines what such a derive must emit.
 - Reference or object identity comparison. That needs a separate operation with a
   representation-independent contract.
@@ -283,7 +283,7 @@ choices. A later explicit identity API can make that trade-off visible.
 - [RFC-0011 — Operator Overloading Aspects](../1-under-review/rfc-0011-operator-overloading.md)
 - [RFC-0039 — Aspect Alias Syntax](../1-under-review/rfc-0039-aspect-alias-syntax.md)
 - [RFC-0081 — Negative Implementations](../4-implemented/rfc-0081-negative-impls.md)
-- [RFC-0093 — Derive Registration](../1-under-review/rfc-0093-derive-registration.md)
+- RFC-0238 — Derivation Registration
 - [Rust Reference — operator expressions](https://doc.rust-lang.org/reference/expressions/operator-expr.html)
 - [Rust `PartialEq` documentation](https://doc.rust-lang.org/std/cmp/trait.PartialEq.html)
 - [Rust `Eq` documentation](https://doc.rust-lang.org/std/cmp/trait.Eq.html)

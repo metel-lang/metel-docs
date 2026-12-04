@@ -2,8 +2,11 @@
 id: rfc-0005
 title: "Warn on unreachable match arms"
 date: '2026-05-21'
-status: draft
+status: refused
+updated: '2026-12-04'
 ---
+
+> **Status — refused (2026-12-04).** An empty stub. The warning needs no design. It is metel-core#2349.
 
 ## Summary
 

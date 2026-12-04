@@ -2,7 +2,8 @@
 id: rfc-0141
 title: "Aspect Objects: Explicit Allocator Placement"
 date: '2026-08-25'
-status: accepted
+status: refused
+updated: '2026-12-04'
 ---
 
 > **Status — accepted (2026-08-25), inherited from the split.** Split out of RFC-0008
@@ -19,6 +20,8 @@ status: accepted
 > coercion, the implicit-allocation owned form) and on RFC-0063 (Allocator Handles,
 > `6-refused`, not integrated or implemented — the actual blocker on this RFC
 > specifically, not on RFC-0008 as a whole).
+
+> **Status — refused (2026-12-04).** It places aspect objects with the `@` allocation syntax, which is not part of the language (RFC-0063 refused). Placement is RFC-0143's question, with RFC-0252 for packages.
 
 ## Summary
 

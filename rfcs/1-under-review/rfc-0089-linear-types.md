@@ -42,7 +42,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 > (Negative Bounds). No dependency on comptime derive (RFC-0092/0093).
 >
 > **Split 2026-11-05.** Sections 3 to 5 (partial consumption, the brand-carrying conversion, `NonLinear<T>`, the
-> two-struct comparison) are RFC-0215; the notes below that mention them are the history of that text.
+> two-struct comparison) moved to RFC-0215, which section 3 replaced on 2026-12-04; the notes below that mention them are the history of that text.
 
 > **Revised 2026-07-09, later the same day.** §3 originally specified a bespoke
 > "Option B" partial-consumption mechanism — ordinary field access directly off a
@@ -94,7 +94,7 @@ once — not silently dropped, not used twice. This sits on top of RFC-0071's ex
 affine-by-default model rather than replacing it: affine already means "at most once, no
 duplication"; `Linear` narrows that to "at least once too," ruling out silent drop.
 Linearity is checked statically, no runtime overhead. Partial consumption of a struct
-with mixed multiplicities (some `Linear` fields, some not) moved to RFC-0215 on 2026-11-05; this RFC is the
+with mixed multiplicities (some `Linear` fields, some not) is not supported (section 3); this RFC is the
 lattice, the aspect and the class keywords (`copy`, `linear`) that the Copy and Clone settlement
 (RFC-0206) depends on.
 
@@ -448,7 +448,7 @@ requires explicit contracts for public functions and recursive groups. (d) *Chec
 breaks callers and it contradicts RFC-0173. (e) *Let a generic drop of a linear value run a type-supplied cleanup*:
 the value is then affine with a destructor, not linear.
 
-**Related work.** RFC-0215 owns any rule that would make a series of field moves consume a struct.
+**Related work.** No rule makes a series of field moves consume a struct (section 3).
 Consuming patterns and their cleanup are tracked in metel-core#1843. The first linear release's
 integration and implementation work is tracked in metel-core#1828, including enforcement of the owned
 aspect-object restriction and the standard library audit.
@@ -505,11 +505,21 @@ shorthand, such as a deferred consuming action or a propagation operator with a 
 
 ---
 
-> **Sections 3 to 5 moved to RFC-0215 on 2026-11-05.** Partial consumption through `ToRecord`, the brand-carrying
-> conversion for fiat-linear structs (old section 3.1), `NonLinear<T>` and the two-struct comparison are in
-> RFC-0215 (Partial Consumption of Mixed-Multiplicity Structs), which keeps their section numbers. This RFC is
-> now the lattice (section 1), the `Linear` aspect and its exclusions (section 2) and the class keywords
-> (section 2.1), which the Copy and Clone settlement (RFC-0206) depends on at the design level.
+## 3. Partial consumption
+
+*Merged from RFC-0215 on 2026-12-04. The old sections 3 to 5, which RFC-0215 carried from 2026-11-05, are kept there as history.*
+
+A declared linear aggregate has no partial moves. It is consumed as a whole by a total owning pattern (section 2), which hands
+out every field at once. Anonymous records and tuples narrow as usual. Two ideas from the old text are not adopted:
+
+- **Conversion to a record before moving fields out** (`ToRecord`), with a brand that carries the obligation of a type that is
+  linear by declaration. The total pattern covers the need without a conversion. An ordinary conversion that ends the original
+  value needs the same authority as a pattern (RFC-0260), and one that does not must keep its obligation.
+- **`NonLinear<T>`**, the record of the fields of `T` that are not linear. Types computed at comptime (RFC-0272) could express
+  it. Nothing needs it now.
+
+A type can also be split into a freely copied handle and a linear capability, which travel separately. It is the same model
+with two declarations, and it is the better choice when the two parts have independent lifetimes.
 
 ---
 
@@ -521,14 +531,14 @@ shorthand, such as a deferred consuming action or a propagation operator with a 
    derives Copy`; `linear struct T` grants the declared aspect `Linear`; there is **no `affine` keyword**; `Linear` is
    declared and checked against the fields, not inferred. In v0.16.0 `copy` is implemented and `linear` is reserved
    ("Planned for"). Applies to structs, enums and named records, not the anonymous record type.
-3. *(Moved to RFC-0215.)* `NonLinear<T>`'s surface syntax.
+3. `NonLinear<T>` is not adopted (section 3).
 4. Multiplicity polymorphism (`Guarded<T, Cap>` generic over a field's multiplicity) is deferred.
 5. **The default for an unbounded type parameter with respect to `Linear`**: **decided 2026-11-05, revised 2026-11-07**, section 2.2. A bare `T`
    is possibly linear and assumes no capabilities. Dropping it requires an effective `T: Discard` bound.
    Public functions state the bound, and eligible private functions can infer it under section 2.2.
    In v0.16.0 every type is `Discard`, so nothing changes for existing programs.
    The derivations in section 2.2 are checked against the implemented rules at the linear release gate.
-6. *(Moved to RFC-0215.)* The brand-carrying `ToRecord` for fiat-linear structs.
+6. The brand-carrying `ToRecord` for fiat-linear structs is not adopted (section 3).
 7. **Binding-level strengthening** is deferred to RFC-0220.
 8. **Discharging a linear value on an early exit** (section 2.3). Code handles the consuming action explicitly
    on each affected exit path. Scope-exit shorthand is deferred.
@@ -548,8 +558,6 @@ shorthand, such as a deferred consuming action or a propagation operator with a 
   affine-by-default foundation this RFC builds on
 - RFC-0080 (Standard Library Aspects) — the auto-impl pattern `Linear` reuses (§2),
   substituting `Linear` for `Send`
-- RFC-0096 (Auto-Impl Aspects, under review) — formalizes that pattern once, generically,
-  rather than each auto-impl aspect (`Send`/`Sync`/`Linear`) restating it
 - RFC-0081 (Negative Impls) — negative impls; `Linear` is no longer opted out of (it is declared, not inferred)
 - RFC-0173 (Generic Bodies Are Checked Against Their Declared Bounds) — private `Discard` inference is
   a limited exception to D2, with definition-time checking preserved (§2.2)

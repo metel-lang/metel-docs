@@ -270,7 +270,7 @@ case).
 - RFC-0143 (Allocator Placement, Storage Identity, and Allocator-Selected Handles,
   `1-under-review`) — supplies `Heap`'s process-scoped storage identity §2 builds on
   directly; §6 states the dependency risk this creates.
-- RFC-0063 / RFC-0141 (currently accepted, proposed for supersession by RFC-0143)
+- RFC-0063 / RFC-0141 (refused)
   — the allocator cluster this RFC deliberately did not write against; see §6.
 - RFC-0076 (Brand Types, `1-under-review`) — `RcToken`'s own dependency, inherited by §4.
 - `reports/substructural-types/shared-ownership-survey-2026-06-29.md` —

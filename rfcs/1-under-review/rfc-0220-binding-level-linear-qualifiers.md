@@ -107,7 +107,7 @@ fun finish(linear p: Pool) {
 
 ## 4. Staging
 
-Belongs to the "Linear types" theme, after `linear` itself (RFC-0089, metel-core#1831). Needs the consumption analysis of RFC-0089, the `linear` closure of RFC-0194, the function-type qualifier position of RFC-0219, and the partial-consumption rules of RFC-0215. No v0.16.0 work. The contextual keyword positions are reserved with `linear`.
+Belongs to the "Linear types" theme, after `linear` itself (RFC-0089, metel-core#1831). Needs the consumption analysis of RFC-0089, the `linear` closure of RFC-0194, the function-type qualifier position of RFC-0219. No v0.16.0 work. The contextual keyword positions are reserved with `linear`.
 
 ---
 
@@ -124,7 +124,7 @@ Belongs to the "Linear types" theme, after `linear` itself (RFC-0089, metel-core
 
 - **RFC-0089** — the declared class and `Discard`; this RFC is the designed extension.
 - **RFC-0194, RFC-0219** — the `linear` closure and the function-type qualifier position.
-- **RFC-0215** — partial consumption of a linear struct stays as there.
+- **RFC-0089 section 3** — a linear struct has no partial consumption.
 - **RFC-0207** — contextual keywords.
 
 ## Open questions

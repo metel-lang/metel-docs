@@ -265,6 +265,17 @@ Point(..fields, x = 5);         // error: mixed whole-row call
 Point(..{ ..fields, .x = 5 });  // update first, then bind
 ```
 
+This section owns the rule (merged from RFC-0257 on 2026-12-04). Labels decide the binding, and the order of the
+record's fields does not. The operand is evaluated once, and the construction then proceeds as it does for keyword
+arguments. Nothing else converts a record to a nominal type:
+
+```metel
+struct Wrapper { position: .{ .x: i64, .y: i64 } }
+Wrapper(fields);                    // position receives one record value
+Wrapper(..fields);                  // error: the whole row needs .position
+Wrapper(..{ .position = fields });  // accepted
+```
+
 The row is the constructor's interface, not necessarily its stored representation.
 A constructor accepting `id` and `password` may store `id` and a private hash.
 Sections cannot supply inaccessible representation fields or bypass validation.

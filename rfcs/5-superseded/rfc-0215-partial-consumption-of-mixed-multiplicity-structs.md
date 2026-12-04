@@ -2,9 +2,10 @@
 id: rfc-0215
 title: "Partial Consumption of Mixed-Multiplicity Structs"
 date: '2026-11-05'
-status: under-review
-updated: '2026-11-05'
+status: superseded
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1822'
+superseded_by: rfc-0089
 ---
 
 > **Note (2026-11-07).** Sections 3 and 3.1 below (partial consumption through `ToRecord`, the generated explicit `impl Linear`
@@ -31,6 +32,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/1822'
 > **Status — draft (2026-11-05).** Moved text; not yet re-reviewed as its own RFC.
 
 > **Status — under review (2026-11-05).** Split from RFC-0089; carries the partial-consumption text that was already under review
+
+> **Status — superseded (2026-12-04).** Replaced by RFC-0089 section 3. Conversion before moving fields out, its brand and `NonLinear` are not adopted.
 
 ## Summary
 

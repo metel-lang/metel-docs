@@ -53,7 +53,7 @@ joint demotion.
                                           5-superseded / 6-refused (from any stage)
 ```
 
-**0-draft.** A design sketch. May be thorough or a one-paragraph stub (RFC-0005 is
+**0-draft.** A design sketch. May be thorough or a one-paragraph stub (RFC-0005 was
 currently the latter — that's fine, drafts are allowed to be incomplete). No obligation
 to check for conflicts yet, but see "Before opening a new RFC" below.
 

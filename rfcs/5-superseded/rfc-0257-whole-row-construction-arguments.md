@@ -2,7 +2,9 @@
 id: rfc-0257
 title: "Whole-Row Construction Arguments"
 date: '2026-11-27'
-status: draft
+status: superseded
+updated: '2026-12-04'
+superseded_by: rfc-0255
 ---
 
 > **Split from [RFC-0100](../3-integrated/rfc-0100-constructor-call-construction.md) section 6 (language owner, 2026-11-27).** RFC-0100 originally defined its own
@@ -14,6 +16,8 @@ status: draft
 > depend on RFC-0255 at all and stay `3-integrated`, unblocked; only this one
 > piece is split out, so it can wait on RFC-0255/RFC-0256 without holding up
 > anything already settled.
+
+> **Status — superseded (2026-12-04).** Merged into RFC-0255 section 7, which already stated the same rule.
 
 ## Summary
 

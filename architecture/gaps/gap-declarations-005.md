@@ -6,8 +6,8 @@ scope: "reference/spec/declarations/aspects/declaration-clauses.md#spec.declarat
 owner: language
 discovered_by: "language owner review of the v0.16.0 Declarations and derivation milestone, 2026-11-13; metel-core#1829"
 disposition: planned
-tracked_by: metel-core#799
-rfc: RFC-0093
+tracked_by: metel-core#2158
+rfc: RFC-0238
 review: null
 ---
 
@@ -22,22 +22,22 @@ supply a deriver. `struct P derives Eq` is `T0046` ("`Eq` has no derivation"), a
 ## Impact
 
 Every impl of an aspect other than `Copy` and `Clone` is written by hand, for std and user aspects alike. The planned std derivables
-(`Eq`, `Ord`, `Hash`, `Display`; RFC-0093 section 2) cannot be added as ordinary aspects, and a library cannot ship a derivable aspect.
+(`Eq`, `Ord`, `Hash`, `Display`; RFC-0238) cannot be added as ordinary aspects, and a library cannot ship a derivable aspect.
 The workaround is a hand-written `extend`.
 
 ## Affects
 
 - `spec.declarations.aspects.declaration-clauses.legality-3`
 - `spec.declarations.aspects.aspect-declaration-properties.legality-2`
-- `RFC-0093`
+- `RFC-0238`
 - `RFC-0207`
 - `RFC-0212`
 - `RFC-0227`
 
 ## Resolution
 
-Planned: RFC-0093 (derive registration, under review, tracked as metel-core#799) proposes the registration half, a comptime function
-that implements an aspect's derivation, and waits on the comptime core and execution model (RFC-0092, RFC-0132). RFC-0222 (draft) is the
+Planned: RFC-0238 (derivation registration, tracked as metel-core#2158) proposes that an aspect becomes derivable by implementing
+`Derivable`, with a comptime function that writes the impl, and waits on the comptime core and execution model (RFC-0092, RFC-0132). RFC-0222 (draft) is the
 template-derivation case (`derives Builder`) the same mechanism has to account for. The compiler-written `Clone` derivation is to be
 replaced by the comptime derive (metel-core#1829). The gap closes when a user aspect can be declared derivable and the spec text of the
 property table changes.

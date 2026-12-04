@@ -338,8 +338,8 @@ that loss itself.
 
 ## 3a. Opacity, aliases, separate compilation and private representation
 
-**Opacity.** An opaque type or opaque view (RFC-0109 V2, owned by RFC-0251) extracts only its public
-structural contract (RFC-0255), never the private fields behind it; RFC-0251 defines what that contract is.
+**Opacity.** An opaque type or opaque view (RFC-0109 V2, owned by RFC-0252) extracts only its public
+structural contract (RFC-0255), never the private fields behind it; RFC-0252 defines what that contract is.
 
 **Resolved (language owner, 2026-11-26).** Each of the four named interactions turns out to need no new rule,
 because extraction's two defining properties — public-only, and module-independent (section 1) — already supply

@@ -2,8 +2,11 @@
 id: rfc-0015
 title: "Unwrap Syntax"
 date: '2026-05-21'
-status: draft
+status: refused
+updated: '2026-12-04'
 ---
+
+> **Status — refused (2026-12-04).** The method form is in the language and the spec. A keyword form is not planned.
 
 ## Summary
 

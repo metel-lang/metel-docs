@@ -429,7 +429,7 @@ visibility rule above applies.
 
 ## 6. Whole-row construction: split to RFC-0257
 
-> **Split to RFC-0257 (`0-draft`, language owner, 2026-11-27).** The whole-row
+> **Split to RFC-0257 (superseded by RFC-0255 section 7 on 2026-12-04; language owner, 2026-11-27).** The whole-row
 > construction operand, `Point(..r)` / `Point(..{ ... })`, now depends on
 > RFC-0255's shared `..value`/`..{ entries }` section grammar and extraction
 > contract rather than this RFC's own, narrower plain-binding-only version.
