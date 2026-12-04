@@ -61,7 +61,6 @@ passed by keyword. A call through a callable value is positional. The call `f(a,
 A bound over every function type of one form is written over a row binder, with no variadic pack and no bound per
 arity:
 
-<!-- doc-example: skip reason="pending -- the callable aspects are not implemented" -->
 ```metel
 fun call_twice<..Args, Ret>(f: &var dyn CallMut<Args, Ret>, a: .{ Args }, b: .{ Args }) -> .{ .0: Ret, .1: Ret } { .. }
 ```
@@ -149,21 +148,20 @@ bounds](#spec.functions.callable-types.legality-14).
 
 `std::core` declares three aspects, each with the argument row as one parameter and the return type as another:
 
-<!-- doc-example: skip reason="pending -- the callable aspects are not implemented" -->
 ```metel
 aspect CallOnce<..Args, Ret> { fun call_once(self, args: .{ Args }) -> Ret; }
 aspect CallMut<..Args, Ret> requires CallOnce<Args, Ret> { fun call_mut(&var self, args: .{ Args }) -> Ret; }
 aspect Call<..Args, Ret> requires CallMut<Args, Ret> { fun call(&self, args: .{ Args }) -> Ret; }
 ```
 
-> **Planned for v0.17.0 (RFC-0161).** The callable aspects.
+<!-- rfc.py:last_reviewed 6c9e0df9 -->
 
 ##### Legality Rule {#spec.functions.callable-types.legality-12}
 
 A user type becomes callable by implementing these aspects, writing an implementation of each level it supports. The
 compiler writes none of them for a user type. A type may implement an aspect at more than one signature.
 
-> **Planned for v0.17.0 (RFC-0161).** User types implement the callable aspects.
+<!-- rfc.py:last_reviewed 6c9e0df9 -->
 
 ##### Legality Rule {#spec.functions.callable-types.legality-13}
 
@@ -175,7 +173,7 @@ The arguments are evaluated left to right and each is checked against its positi
 An `&var` argument is reborrowed there, as for a parameter of that type. If the implementations or bounds known for `e`
 have more than one signature, the call is ambiguous (`T0013`).
 
-> **Planned for v0.17.0 (RFC-0161).** Calls through the callable aspects.
+> **Pending** metel-core#2136 a call `e(args)` does not go through the callable aspects (RFC-0161) yet.
 
 ##### Legality Rule {#spec.functions.callable-types.legality-14}
 
@@ -184,6 +182,6 @@ generic `F` keeps the argument's type and its other aspects. The row and the res
 determined as for any aspect: a result type named only in a bound and a return type is unresolved without an annotation
 (`T0002`).
 
-> **Planned for v0.17.0 (RFC-0161).** Callable bounds.
+<!-- rfc.py:last_reviewed 6c9e0df9 -->
 
 </details>
