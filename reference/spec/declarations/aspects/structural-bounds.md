@@ -56,9 +56,9 @@ already exists and outlives it, not from a buffer the implementation just alloca
 
 A tuple is a row ([Tuples](../../types/tuples.md#spec.types.tuples.legality-4)), so it satisfies an aspect bound through the row impls of `Display`, `Clone` and `Copy`: `(i64, i64)` is all three, `(i64, String)` is `Display` and `Clone` but not `Copy`, and a bound it does not meet is a `T0012` error. A tuple has no `Eq`, `Ord` or `Hash` until operators dispatch through aspects.
 
-**Function types.** A plain function and a closure share one type, `fun(A): B` (see [Functions — First-Class Functions](../../functions/first-class-functions.md)) — [there is no separate `fun(A) -> B` function-pointer type or syntax](#spec.declarations.structural-aspect-bounds.legality-7); `fun(A) -> B` is a parse error. There is [no `Callable<A, B>` aspect to bound a function type by](#spec.declarations.structural-aspect-bounds.legality-8).
+**Function types.** A plain function and a closure share one type, `fun(A): B` (see [Functions — First-Class Functions](../../functions/first-class-functions.md)) — [there is no separate `fun(A) -> B` function-pointer type or syntax](#spec.declarations.structural-aspect-bounds.legality-7); `fun(A) -> B` is a parse error. A function type is bounded by the callable aspects; there is [no `Callable<A, B>` aspect](#spec.declarations.structural-aspect-bounds.legality-8).
 
-A closure value keeps its own copyability until it flows into a slot with a written function type, where it becomes move-only ([First-Class Functions](../../functions/first-class-functions.md)), and [there is no working `Clone`](#spec.declarations.structural-aspect-bounds.legality-9): `.clone()` on a `fun(A): B` receiver fails to typecheck (`T0003`, no method on a function type: it implements no aspect) regardless of annotation.
+A closure value keeps its own copyability until it flows into a slot with a written function type, where it becomes move-only ([First-Class Functions](../../functions/first-class-functions.md)), and [there is no working `Clone`](#spec.declarations.structural-aspect-bounds.legality-9): `.clone()` on a `fun(A): B` receiver fails to typecheck (`T0003`) regardless of annotation.
 
 [`Display`, `Eq`, `Ord`, `Hash`, `Send`, `Sync`, and `Drop` do not apply to function types either — there is no canonical string form, function equality is undecidable in general, and there is no state to drop.](#spec.declarations.structural-aspect-bounds.legality-10)
 
@@ -198,13 +198,11 @@ function-pointer type.
 
 ##### Legality Rule {#spec.declarations.structural-aspect-bounds.legality-8}
 
-`Callable<A, B>` is not available in `std::core`, so function types do not currently
-satisfy a `Callable<A, B>` bound. Callable bounds are written with
-[the callable aspects](../../functions/callable-types.md#spec.functions.callable-types.legality-11).
+`Callable<A, B>` is not available in `std::core`. Callable bounds are written with
+[the callable aspects](../../functions/callable-types.md#spec.functions.callable-types.legality-11), which
+[written function types implement](../../functions/callable-types.md#spec.functions.callable-types.legality-14).
 
-> **Pending** metel-core#2136 function types do not satisfy a callable aspect yet.
-
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed 269e0a30 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>

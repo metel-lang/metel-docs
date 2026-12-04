@@ -10,6 +10,19 @@ title: "Metel Language Changelog"
 
 **Breaking changes:**
 
+- A closure that calls a method taking `self` on a non-`Copy` capture, or binds such a capture or part of it in a
+  `match`, must be `once` (metel-core#2300). Such closures were accepted without it.
+
+- A closure that moves a non-`Copy` field out of a capture, passes a capture as a keyword argument, or lists it by
+  value in a nested closure must be `once` (metel-core#2295). Such closures were accepted without it.
+
+- A `once` function cannot be called through `&` or `&var`, or while captured by reference (metel-core#2294). Such
+  calls were accepted any number of times. Pass or capture the function by value.
+
+- Calling a captured `once` function makes the closure `once`, and calling a captured `var` function makes it `var`
+  (metel-core#2293). A closure written without the qualifier was accepted, so a `once` function wrapped in it could be
+  called again. Write the qualifier, or give the closure an expected type that has it.
+
 - Write function types as `fun(T): U` (RFC-0240, metel-core#2272). Prefix qualifiers
   precede `fun`, as in `copy fun(i64): i64`. Write `()` for a unit result. Function
   declarations and explicit closure return annotations still use `->`.
@@ -38,7 +51,21 @@ title: "Metel Language Changelog"
   A record pattern decomposes a struct only where every field is accessible (`T0009` outside its module otherwise).
 - `pub` on a field of a private struct is no longer reported as inert: it puts the field in the struct's row.
 
+- Under `--move-check`, a closure that is not `once` may not move anything out of a capture it holds by value, whatever
+  expression moves it (metel-core#2303). Applying `?` to a capture was accepted before.
+
 **Features**
+
+- An aspect may declare a row binder, `aspect Op<..Args, Ret>` (metel-core#2136). In its methods `.{ Args }` is
+  the record an implementation gives; an implementation writes that record, or a row binder of its own, and nothing
+  else. Other spellings of the row in an aspect, and bounds on an aspect's row binder, are rejected.
+- A super-aspect entry may name the required aspect's arguments, as in `aspect Mut<..Args, Ret> requires Op<Args, Ret>`
+  (metel-core#2136). An implementation of the declaring aspect needs the implementation at those arguments, and a bound
+  or a `dyn` object of the declaring aspect proves it.
+- `std::core` declares the callable aspects `CallOnce`, `CallMut` and `Call` (RFC-0161, metel-core#2136). A user type
+  implements them, a bound on one proves those it requires, and their methods are called by name. Closures and named
+  functions implement the ones their qualifiers allow, so they satisfy callable bounds. Call syntax on a user type is
+  not yet available.
 
 - Pipelines pass a value forward through written calls (RFC 0204, metel-core#2265).
   `x |> f(a)` supplies `x` as the first positional argument. The pipeline input evaluates
@@ -46,6 +73,33 @@ title: "Metel Language Changelog"
   propagate a parse failure before the next stage runs.
 
 **Bug fixes:**
+
+- A shared reference is no longer accepted where an exclusive one is required, which let a program write to an
+  immutable `let` or fail at run time. A `&var T` is still usable as `&T`, and branches, match arms and array
+  elements that mix the two now have the shared type. A function that takes `&T` is usable where one taking `&var T`
+  is expected. A generic type that uses its argument as a function parameter is not yet covered (metel-core#2326,
+  metel-core#2337).
+- An aspect argument that nothing else in a call determines no longer skips the check of its bound: a type with one
+  instance has to match it, and bounds that share the argument have to agree (metel-core#2327).
+- A reference to a named function, such as `&inc`, no longer fails at run time (metel-core#2328).
+- A reference to a field can be passed to a generic function with a bound; it failed at run time before
+  (metel-core#2329).
+
+- A conditional implementation gives a type its aspect only when the aspect arguments its `where` clause names are
+  implemented, through a generic bound and a `dyn` object too (metel-core#2320). Before, such a program type-checked
+  and could fail at run time.
+
+- A parameter bounded by one aspect more than once, as in `X: Op<i64> + Op<String>`, needs every one of those
+  implementations at a call (metel-core#2317). Before, only one of the bounds was checked.
+
+- The aspect arguments of a bound are enforced on method bounds, on `extend` block `where` clauses and through
+  conditional implementations, including the arguments their own conditions name (metel-core#2309). Before, these
+  programs type-checked and could fail at run time.
+
+- Implementations of one aspect at record, array or generic-type arguments are told apart (metel-core#2308).
+  A bound at such an argument is enforced and selects the implementation it names, and a
+  direct call with two candidates is `T0013`. Before, the call could run another implementation and fail at run time.
+  An implementation such as `extend<T> W<T>: Op<T>` now satisfies a bound at the instantiated argument.
 
 - Aspect objects retain the implementation selected for the exact aspect instance,
   including when one type implements the same aspect with different arguments.

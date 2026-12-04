@@ -61,7 +61,6 @@ passed by keyword. A call through a callable value is positional. The call `f(a,
 A bound over every function type of one form is written over a row binder, with no variadic pack and no bound per
 arity:
 
-<!-- doc-example: skip reason="pending -- the callable aspects are not implemented" -->
 ```metel
 fun call_twice<..Args, Ret>(f: &var dyn CallMut<Args, Ret>, a: .{ Args }, b: .{ Args }) -> .{ .0: Ret, .1: Ret } { .. }
 ```
@@ -149,21 +148,20 @@ bounds](#spec.functions.callable-types.legality-14).
 
 `std::core` declares three aspects, each with the argument row as one parameter and the return type as another:
 
-<!-- doc-example: skip reason="pending -- the callable aspects are not implemented" -->
 ```metel
 aspect CallOnce<..Args, Ret> { fun call_once(self, args: .{ Args }) -> Ret; }
 aspect CallMut<..Args, Ret> requires CallOnce<Args, Ret> { fun call_mut(&var self, args: .{ Args }) -> Ret; }
 aspect Call<..Args, Ret> requires CallMut<Args, Ret> { fun call(&self, args: .{ Args }) -> Ret; }
 ```
 
-> **Planned for v0.17.0 (RFC-0161).** The callable aspects.
+<!-- rfc.py:last_reviewed 6c9e0df9 -->
 
 ##### Legality Rule {#spec.functions.callable-types.legality-12}
 
 A user type becomes callable by implementing these aspects, writing an implementation of each level it supports. The
 compiler writes none of them for a user type. A type may implement an aspect at more than one signature.
 
-> **Planned for v0.17.0 (RFC-0161).** User types implement the callable aspects.
+<!-- rfc.py:last_reviewed 6c9e0df9 -->
 
 ##### Legality Rule {#spec.functions.callable-types.legality-13}
 
@@ -175,15 +173,30 @@ The arguments are evaluated left to right and each is checked against its positi
 An `&var` argument is reborrowed there, as for a parameter of that type. If the implementations or bounds known for `e`
 have more than one signature, the call is ambiguous (`T0013`).
 
-> **Planned for v0.17.0 (RFC-0161).** Calls through the callable aspects.
+> **Pending** metel-core#2136 a call `e(args)` does not go through the callable aspects (RFC-0161) yet.
 
 ##### Legality Rule {#spec.functions.callable-types.legality-14}
 
 A callable bound is an ordinary aspect bound. `F: Call<A, R>` proves `F: CallMut<A, R>` and `F: CallOnce<A, R>`, and a
 generic `F` keeps the argument's type and its other aspects. The row and the result are aspect arguments and are
 determined as for any aspect: a result type named only in a bound and a return type is unresolved without an annotation
-(`T0002`).
+(`T0002`). An argument named only in bounds still has to agree, across the bounds of a call, with the instance of a type
+that has only one (`T0012`).
 
-> **Planned for v0.17.0 (RFC-0161).** Callable bounds.
+A written function type implements the aspects its qualifiers allow, at the record of its parameters under integer
+labels and its result: `fun` all three, `var fun` `CallMut` and `CallOnce`, and the `once` forms only `CallOnce`. So the
+values of closure literals and named functions satisfy callable bounds, and a bounded parameter calls them by the
+aspect's method, and `f(x)` calls a value of a written function type.
+
+> **Pending** metel-core#2333 `call`, `call_mut` and `call_once` cannot yet be called directly on a value of a written
+> function type.
+
+> **Pending** metel-core#2331 a blanket implementation conditional on a callable aspect does not apply to a function
+> value.
+
+> **Pending** metel-core#2327 an argument named only in bounds is not checked against a generic or conditional
+> implementation.
+
+<!-- rfc.py:last_reviewed 7cfe60e3 -->
 
 </details>

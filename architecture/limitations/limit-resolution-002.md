@@ -5,9 +5,8 @@ summary: "Inference falls back to a name-based, cross-module type lookup where t
 scope: "architecture/spec/resolution.md#resolution"
 owner: metel-frontend
 discovered_by: "metel-core#1216 limitation analysis; `type_engine/mod.rs` `resolve_type_key_broad`"
-disposition: known
-tracked_by: metel-core#2093
-review: null
+disposition: accepted
+review: "when the new compiler pipeline replaces the type checker"
 ---
 
 ## Limitation
@@ -43,3 +42,5 @@ fallback lives in the inference-time registry, before that freeze.
 ## Resolution
 
 None yet; tracked as metel-core#2093: carry the declaration id on the typed IR's type spellings and remove `resolve_type_key_broad`, which is still used at 28 sites. The user-visible symptom, same-named structs in two modules confusing field access (metel-core#1222), was fixed by metel-core#1258.
+
+Not planned in the current type checker (2026-12-04, metel-core#2093 closed): the new compiler pipeline replaces it.

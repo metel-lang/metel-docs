@@ -30,8 +30,8 @@ A `[&x]` / `[&var x]` capture stores a reference in the environment; the borrow 
 for the closure value's whole lifetime. [Captured owned values are dropped when the
 closure value is dropped](#spec.functions.closures.dynamics-11), in capture-list order.
 
-Closures [satisfy no aspects](#spec.functions.closures.legality-12): `==`, `<`, `.clone()`,
-and other aspect-gated operations on closure values do not type-check. [A closure's `Send` / `Sync` follows the
+Closures [implement the callable aspects and no other aspect with
+operations](#spec.functions.closures.legality-12): `==`, `<` and the like do not type-check on a closure value. [A closure's `Send` / `Sync` follows the
 aggregate rule over its captures](#spec.functions.closures.legality-14); a `mutating`
 closure is not `Sync`.
 
@@ -350,10 +350,11 @@ and makes the closure `mutating` ([legality-25](#spec.functions.closures.legalit
 ##### Legality Rule {#spec.functions.closures.legality-8}
 
 `once` is a written qualifier, verified against the body at the closure's creation site;
-the default is *many*. A closure whose body moves a non-`Copy` capture out — returns it,
-or passes it by value to something that takes ownership — written without `once`, is a
-compile error naming the offending capture and the fix (add `once`, or stop moving the
-capture).
+the default is *many*. A closure whose body moves a non-`Copy` capture, or a non-`Copy`
+field of one, out — returns it, passes it by value to something that takes ownership,
+calls a method on it that takes `self`, binds it or part of it in a `match`, or calls a
+`once` function that the capture holds — written without `once`, is a compile error naming
+the offending capture and the fix (add `once`, or stop moving the capture).
 
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
 
@@ -381,10 +382,11 @@ capture).
 
 `var` is a written qualifier, verified against the body at the closure's creation site;
 the default is *reading*. A closure whose body assigns to a by-value capture, takes `&var`
-of one, or calls a `&var self` method on one — and always a closure that captures any
-binding `[&var …]`, regardless of what the body does through it — written without `var`,
-is a compile error naming the offending capture and the fix (add `var`, stop the mutation,
-or capture `[&x]` instead).
+of one, calls a `&var self` method on one, or calls a `var` function that one holds — and
+always a closure that captures any binding `[&var …]`, regardless of what the body does
+through it — written without `var`, is a compile error naming the offending capture and the
+fix (add `var`, stop the mutation, or capture `[&x]` instead). A `var` function captured
+`[&x]` cannot be called.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -586,7 +588,7 @@ the uses in the body that contains it fix its type.
 
 > **Pending** metel-core#2105 a closure parameter annotation that names an undeclared row variable is accepted instead of rejected with `T0003`.
 
-> **Pending** metel-core#2106 a closure that names the enclosing function's row variable fails at runtime when its return type is inferred, or when it is nested in another closure.
+> **Pending** metel-core#2106 a closure that names the enclosing function's row variable fails at runtime when it is nested in another closure.
 
 A stand-alone closure has no generics list, so a row variable written in its parameter or return
 annotation must be one an enclosing generic function declares; naming any other is an undefined row
@@ -609,20 +611,19 @@ variable (`T0003`). Inside a generic function the closure uses that function's r
 
 ## Closure values
 
-[A closure value satisfies no aspects](#spec.functions.closures.legality-12); it is `Copy`, `Send` and `Sync` by its captures.
+[A closure value implements the callable aspects](#spec.functions.closures.legality-12), and is `Copy`, `Send` and `Sync` by its captures.
 
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.functions.closures.legality-12}
 
-A closure value satisfies no aspects: `==`, `<`, `.clone()`, and other aspect-gated
-operations on a closure value are a compile error. The only way to duplicate a closure
-value is the by-value copy available when it is
-`Copy` ([legality-20](#spec.functions.closures.legality-20)). Structural equality of two
-function *types* is a type relation and does not make their values comparable.
+A closure value implements [the callable aspects its written type does](../callable-types.md#spec.functions.callable-types.legality-14),
+and no other aspect with operations: `==`, `<` and other such operations on a closure value are a compile error. A
+`Copy` closure ([legality-20](#spec.functions.closures.legality-20)) is also `Clone`, the clone being the copy.
+Structural equality of two function *types* is a type relation and does not make their values comparable.
 
-<!-- rfc.py:last_reviewed c2ade817c8bc3f617bbec842a0e63beab2a83094 -->
+<!-- rfc.py:last_reviewed 7cfe60e3 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -858,6 +859,10 @@ receiver rule. An owned but non-`var` (`let`) binding, or any shared-`&` callee 
 / `&self` receiver, a place reached through a `&` step, or an `&`-captured closure), is a
 compile error. This holds for every `mutating` closure, whether it mutates its own
 by-value captures or only drives mutation through a captured `&var`.
+
+A `once` call consumes the callee, so it requires the function value itself. A call through
+`&` or `&var`, including a call of a function that a closure captures by reference, is a
+compile error.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 

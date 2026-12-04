@@ -5,7 +5,8 @@ summary: "A module can declare several free functions with one name and the comp
 scope: "reference/spec/functions/first-class-functions.md"
 owner: language
 discovered_by: "answering whether same-named functions share a SymbolId; checked against reference/spec/functions/index.md"
-disposition: known
+disposition: planned
+tracked_by: metel-core#2344
 review: null
 ---
 
@@ -42,5 +43,5 @@ is also unspecified; the implementation does not support it (`metel-core#1229`).
 
 ## Resolution
 
-None yet. RFC-0128 (draft) covers exportable overload sets; specifying the
-rules above, including overloaded function values, needs its own accepted design.
+Planned: overloading of free functions is removed (metel-core#2112, decided 2026-12-04), so it needs no rules.
+metel-core#2344 removes it. RFC-0128, which covered exportable overload sets, is refused.

@@ -3,7 +3,7 @@ id: rfc-0248
 title: "Default parameter values and the rest marker"
 date: '2026-11-24'
 status: under-review
-updated: '2026-11-29'
+updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2181'
 ---
 
@@ -118,6 +118,19 @@ like a keyword argument (RFC-0223: a keyword in a call through a function value 
 positional and binds every parameter. The type of a function with defaults is its full-arity type: `pad` above is a
 `fun(String, i64, String): String` (RFC-0240), and assigning it to a value of that type is unchanged.
 
+A function value that applies defaults is an ordinary closure around a direct call:
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+let dial := |host| connect(host, ..);                 // port and tls take their defaults at each call
+let secure := |host, port| connect(host, port, ..);   // the caller chooses the port
+```
+
+The defaults are evaluated at each call of the closure, and nothing beyond this RFC is needed. Once RFC-0205 is accepted,
+a hole section such as `(connect(_, ..))` is a shorthand for the first; its review has to confirm how an unannotated
+section gets its parameter types. One stored value that can be called both with and without its defaults is not covered
+here; it is left to RFC-0265.
+
 ### 5. Rest parameters (RFC-0247)
 
 Explicit positional arguments fill the fixed positions first, and the extras form the rest tuple. If
@@ -137,12 +150,8 @@ draw()         // error: the empty tuple does not match the closed rest type
 
 ### 6. Overloads
 
-Overload sets stay non-generic and exact-match in v0.17.0 (RFC-0228 resolution 5; RFC-0247 section 5). A call
-with `..` considers only the candidates that can bind the requested defaults under sections 2 and 5: each
-candidate's explicit arguments must match its parameter types exactly, and every parameter `..` binds must have a
-default. If exactly one candidate remains, it is selected; otherwise the call is ambiguous (`T0013`). Selection
-uses the declared signatures and never evaluates a default. Only the selected call evaluates its defaults, after
-evaluating the explicit arguments. Any further ranking belongs to the overload audit (metel-core#2112).
+There are none: overloading of free functions is removed before this RFC is implemented (metel-core#2112, decided
+2026-12-04). The called function is known from its name, so `..` selects nothing and only binds defaults.
 
 ### 7. Documentation and diagnostics
 
@@ -184,7 +193,9 @@ struct literals to calls.
 - **RFC-0223** (implemented): rule 3 ("there are no default values") is amended: a call binds every parameter, through its arguments
   or through `..`.
 - **RFC-0136** (implemented): its out-of-scope note on declaration-side defaults is answered here.
+- **RFC-0205** (under review): a hole section would shorten the closure that applies defaults (section 4).
 - **RFC-0247** (under review): a rest parameter can select a whole-tuple default as in section 5.
+- **RFC-0265** (under review, not scheduled): defaults promised by a callable value itself.
 - **RFC-0246** (under review): owns derivation argument lowering and public-flow visibility. RFC-0244
   continues to govern built-in derivation clauses.
 - **RFC-0240** (under review): a function type has full arity. Defaults belong to the declaration.
@@ -199,7 +210,6 @@ struct literals to calls.
 
 - **A call that uses defaults writes `..`.** That is one token more than Kotlin or Swift, and it is the point.
 - **Evaluation at the call.** A default is code that runs at each call that uses it, in the callee's parameter scope.
-- **Overloads.** `..` filters the existing exact-match candidates; it adds no ranking (section 6).
 
 ---
 

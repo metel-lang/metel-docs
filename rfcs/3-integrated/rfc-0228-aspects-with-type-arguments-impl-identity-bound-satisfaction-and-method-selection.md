@@ -131,12 +131,9 @@ A method call selects an implementation, never the last one registered.
    same method on one receiver, several impls of one aspect called directly, and a parameter with several bounds of one
    aspect (section 3.1).
 
-**Free-function overloads.** Existing overload sets remain available in v0.17.0. A free-function call
-selects a candidate through the ordinary argument-binding and overload rules. Expected result type
-does not select a free-function overload. The separate audit in metel-core#2112 owns future changes
-to that mechanism, including any decision to retire it. That audit also covers the interaction of member
-selection with inherent `extend` blocks and shadowing. Keeping distinct aspect instances legal does not depend
-on keeping declaration overloading.
+**Free-function overloads.** *Amended 2026-12-04:* overloading of free functions is removed in v0.17.0 (decided in
+metel-core#2112, implemented in metel-core#2344). This section first kept the existing overload sets for that release.
+Distinct aspect instances stay legal, because they never depended on declaration overloading.
 
 ## 4. Aspect objects and explicit qualification
 
@@ -166,8 +163,7 @@ on keeping declaration overloading.
 RFC-0060 (coherence) states the rules this one applies per identity. RFC-0082 (associated types) states the prose this
 makes normative and the equality-bound syntax (`A<Item = X>`) that composes with section 2. RFC-0040 (bound
 enforcement) and RFC-0036 (conditional impls) own the call-site check and the conditional case that section 2 leaves
-alone. RFC-0072 and RFC-0081 own negative bounds and negative impls (section 1.3). RFC-0128 (exportable overload sets) and
-`spec.functions.keyword-arguments.legality-5` continue to govern free-function overloading.
+alone. RFC-0072 and RFC-0081 own negative bounds and negative impls (section 1.3).
 
 ## Design resolutions
 
@@ -188,8 +184,8 @@ alone. RFC-0072 and RFC-0081 own negative bounds and negative impls (section 1.3
 4. **Free argument in a bound (2).** Confirmed for v0.17.0. Ordinary inference or explicit arguments
    determine the aspect argument before impl lookup. An unresolved argument reports `T0002`.
 
-5. **Free-function overloading.** Confirmed for v0.17.0. Existing overload sets remain available.
-   Any change to this language mechanism goes through the separate overload audit (metel-core#2112).
+5. **Free-function overloading.** Removed in v0.17.0 (metel-core#2112, decided 2026-12-04). This replaces the earlier
+   resolution, which kept existing overload sets.
 
 ---
 

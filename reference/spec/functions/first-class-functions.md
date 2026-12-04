@@ -57,8 +57,6 @@ function type and keeps the resolved value's own capability.
 
 `copy fun(T): U` is the written spelling of a copyable function type ([rules](#spec.functions.first-class-functions.legality-5)): its values may be duplicated by value, and only a function value proved copyable is accepted into it.
 
-> **Gap** GAP-FUNCTIONS-003
-
 > **Gap** GAP-FUNCTIONS-002
 
 <details>

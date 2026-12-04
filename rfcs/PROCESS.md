@@ -341,15 +341,25 @@ lands, write it as a real ` ```metel ` fence and mark it
 never let an uncompilable example run through `check_doc_examples.py` unmarked, and never
 invent pseudo-code that looks like a fenced example but isn't one.
 
-**Implementation gate *(stated explicitly 2026-11-10, language owner)*.** Implementation of an RFC starts only
-after it reaches `3-integrated`: no code, fixture or migration is written against an RFC at `0-draft`,
+**Implementation gate *(stated explicitly 2026-11-10, language owner)*.** Implementation of an RFC merges only
+after it reaches `3-integrated`: no code, fixture or migration is merged for an RFC at `0-draft`,
 `1-under-review` or `2-accepted`. `2-accepted` means the design is agreed; `3-integrated` means it has been
 written into the spec and checked against the rest of it, and that is the text implementation is built from.
 Spec text is never hand-edited ahead of the transition; it lands with `rfc.py transition <id> --to integrated`.
-An implementation issue for an RFC below `3-integrated` is not started: take the RFC through the missing stages
-first, or ask the owner to fast-track it in writing. A change that turns out to need a decision the integrated
+An implementation issue for an RFC below `3-integrated` is not started, except as a prototype (below): take the RFC
+through the missing stages first, or ask the owner to fast-track it in writing. A change that turns out to need a decision the integrated
 spec does not make goes back to the RFC for amendment (this stage's exit criterion), not forward into code.
 `/start-issue` and `metel-core/AGENTS.md` check this at the start of every issue.
+
+**Prototypes *(2026-12-04, language owner)*.** A prototype in the interpreter may start while its RFC is at
+`1-under-review` or `2-accepted`, when running the feature helps to answer an open question. It stays on a branch
+or in a draft pull request that names the RFC, and its findings go into the RFC. It merges to `develop` only after the
+RFC reaches `3-integrated` and the code matches the integrated text. An RFC at `0-draft` moves to `1-under-review` first.
+
+**Partial implementations *(2026-12-04, language owner)*.** An integrated RFC may be implemented in parts, and a release
+may ship with some parts missing. The parts that exist work together with the other features. A case that is not handled
+yet is rejected with an error that says so. The missing parts keep their `Pending` marker or record, and the RFC stays
+at `3-integrated` with `impl_status: in-progress` until the last part lands.
 
 **4-implemented.** Built against the integrated spec, not against the accepted RFC text
 directly — by the time something reaches this stage, "the spec" and "the RFC" should
@@ -755,6 +765,10 @@ of this process that don't need judgment:
   to an informational skip, since `metel-interpreter/tests` isn't
   reachable from a bare docs-internal checkout — real enforcement only happens where the
   fixture corpus actually lives, in metel-core's CI.
+
+  **Added 2026-12-04:** a fixture with a `skip` never counts as coverage. A section whose rule
+  has only skipped fixtures is reported as *pending*: allowed while the RFC is `integrated`,
+  uncovered once it is `implemented`, and refused by `transition --to implemented`.
 
   **Added 2026-08-20:** `check`'s coverage summary now also reports
   spec-anchoring migration progress — per RFC, how many of its covered normative sections

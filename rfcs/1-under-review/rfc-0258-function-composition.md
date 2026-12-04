@@ -3,77 +3,111 @@ id: rfc-0258
 title: "Function Composition"
 date: '2026-11-27'
 status: under-review
-updated: '2026-12-02'
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2269'
 ---
 
 > **Status — under review (2026-12-02).** Scheduled for v0.17.0 design settlement.
+>
+> **Narrowed (2026-12-03).** The language owner narrowed this RFC to the `>->` operator, with `?` on a stage for
+> fallible functions, defined as one closure. It may depend on other v0.17.0 RFCs. The `then` method, composition over
+> user-defined `Try` types and tuple spreading moved to RFC-0271.
+>
+> **Planned with its implementation (2026-12-04)**, in the Pipelines stage (metel-core#2346).
 
 ## Summary
 
-Compose two functions into a reusable callable using `f.then(g)`. A companion
-`try_then` would compose fallible functions through the `Try` contract. Symbolic
-operators remain deferred. This proposal was split from RFC-0204 so that the
-pipeline operator can be accepted independently.
+`f >-> g` builds a function that calls `f` and passes its result to `g`. A `?` after a stage unwraps that stage's result
+before passing it on, as in a pipeline. A chain means exactly one closure literal, so it has no typing rules of its own.
+Nothing here is accepted or implemented.
 
 ## Motivation
 
-A pipeline evaluates a chain for one input. A composition builds a function that
-can be stored, passed, or applied to multiple inputs:
+A pipeline evaluates a chain for one input. A composition builds a function that can be stored, passed, or applied to
+many inputs:
 
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
 ```metel
-let normalize := trim.then(to_lower).then(collapse_spaces);
+let normalize := trim >-> to_lower >-> collapse_spaces;
+let validate := parse_age? >-> check_adult? >-> to_group;
 ```
 
-An explicit closure already expresses this behavior. Composition gives the
-ordered pair of calls a standard vocabulary.
+A closure already expresses both. The operator gives the ordered calls a short spelling that matches `|>`.
 
-## Plain composition: `f.then(g)`
+## 1. A chain is one closure
 
+An unparenthesized chain of `>->` is one expression, whatever its length:
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
 ```metel
-let normalize := trim.then(to_lower).then(collapse_spaces);
-// normalize: fun(String): String
+f1 >-> f2? >-> f3
+
+// means
+{
+    let a := f1;
+    let b := f2;
+    let c := f3;
+    [a, b, c] |p| { c(b(a(p))?) }
+}
 ```
 
-`f.then(g)` is `|x| g(f(x))`: left to right, "f then g".
+- The operands are evaluated once each, left to right, when the chain is evaluated. The hidden bindings are not
+  nameable. A hidden binding is mutable where calling it needs that.
+- The closure captures them by value under the ordinary capture rules.
+- Its parameters are those of the first operand, as many as it takes, and are passed on unchanged. The first
+  operand's parameter list must be known from its type where the chain is checked; otherwise the result is `T0002`.
+- Every later operand takes one parameter, the result of the stage before it. A tuple result is not spread into
+  several parameters (RFC-0271).
+- Inference, ownership, borrowing, effects, the result type and every diagnostic about the calls are those of that
+  closure. An expected type supplies parameter and result types as it would for a written closure.
 
-**Typing.** If `f : fun(A): B` and `g : fun(B): C`, then `f.then(g) : fun(A): C`. Any other
-operand types are a type error naming which side failed to match.
+The compiler reads one thing from the first operand's type: how many parameters it has.
 
-**Proposed capture rules.** If either function is `once`, the result is `once`. If either
-is `var`, the result is `var`. Question 2 covers the interaction with the full callable
-contract, including linear captures.
+Grouping does not change a chain without `?`. With `?` it does, because a parenthesized chain is a closure of its own.
 
-**Where the method lives.** RFC-0161 and RFC-0232 supply a candidate `Callable` contract.
-Question 1 considers a method on that contract, a compiler-provided method, and a free
-function `compose(f, g)` with the same typing.
+## 2. Fallible stages
 
-**No new grammar.** `then` is an ordinary identifier after a `.`. It is not a keyword and
-nothing is reserved. (At the time of writing it appears neither in `grammar.pest` nor in the
-spec's lexical keyword list.)
+A trailing `?` on an unparenthesized operand applies to the result of that stage's call, not to the operand. This is the
+reading RFC-0204 gives a `?` on a pipeline stage. To obtain a function from a fallible expression, parenthesize it:
+`(load_step()?) >-> f3`.
 
----
+- `?` returns from the chain's closure, under the rules of `spec.functions.error-propagation`. Errors convert through
+  `From`. The stages after a failure are not called.
+- The chain therefore returns what its last stage returns, and after any `?` that must be a type of the same family:
+  `Result` with a convertible error, or `Option`.
+- A `?` on the last stage is applied to the closure's own result position. It is accepted only where the closure would
+  be, for instance for a nested `Result`.
+- A plain last stage after a `?` is an error. Nothing wraps it in `Ok` or `Some`, and a constructor cannot yet be named
+  as a function to append. A closure with a written return type expresses that case.
 
-## Candidate operators
+## 3. Capabilities and operands
 
-A dedicated operator is a deferred extension. If this proposal later includes one, it must
-satisfy these constraints:
+Whether the result is `once` or `var` is inferred from the closure (RFC-0262): calling a captured `once` function
+consumes it, and calling a captured `var` function mutates it. No qualifier rule belongs to the operator. Whether the
+result is `Copy` follows the closure rules.
 
-1. **Do not take `<<` or `>>`** (or `>>=`, `>>>`). Shifts and bitwise operators are not
-   specified today, but RFC-0154 and ADR-0017 both anticipate bitwise operators, and taking
-   the shift tokens would be hard to undo.
-2. **Keep `->` meaning "a type follows"**, so parsers, highlighters and readers can rely on
-   it.
-3. **Be visibly distinct from the pipeline `|>`**, whose loosest precedence is the opposite
-   of what a function-composition operator needs (tighter than comparison, looser than
-   arithmetic).
-4. **Stay a pure sugar for `then`**, so the typing rule for plain composition is unchanged.
-5. **Leave room for a fallible sibling.** `>=>` is reserved for composing fallible functions
-   under the `Try` aspect (RFC-0190); a plain-composition spelling should form a recognisable
-   pair with it.
+An operand is any value that can be called with the arguments of its stage. Today that is a function value, including a
+named function. User types that implement a callable aspect follow with RFC-0161 Phase A (metel-core#2136), where a type
+with more than one signature is ambiguous in a call (`T0013`). Linear operands follow the closure rules of RFC-0089 and
+RFC-0194; a linear stage that a failed `?` would skip is an error there, not here.
 
-Candidates considered. The first row is the preferred direction (see the next subsection);
-the rest are in rough order of preference:
+An operand with an open rest parameter (RFC-0247) is an error, because nothing fixes its arity. A written function type
+fixes it, as in `let f: fun(String, i64): () := log;`, and `f` is then an ordinary operand (decided 2026-12-04). The rule
+can be relaxed later without breaking programs.
+
+The result is a function value: calls on it are positional, and it is not generic even when an operand is (RFC-0197).
+
+## 4. Grammar
+
+`>->` is a new operator. It associates to the left, binds looser than arithmetic and tighter than comparison, and so
+needs parentheses to be applied in a pipeline: `x |> (f >-> g)()`. A closure literal used as an operand is
+parenthesized.
+
+### Spelling
+
+The language owner prefers `>->`. It must not take `<<` or `>>`, which bitwise operators are expected to use (RFC-0154,
+ADR-0017); it must leave `->` meaning that a type follows; and it must look unlike `|>`, whose precedence is the
+opposite. Candidates considered:
 
 | Spelling | Clashes with future shifts | Main cost |
 |---|---|---|
@@ -87,84 +121,47 @@ the rest are in rough order of preference:
 | `\|>` for both uses | No | `x \|> f()` applies and `f \|> g` composes, distinguished by one pair of parentheses; a missing `()` silently changes meaning. |
 | `.>`, `>>>`, `∘` | Varies | Rejected: field-access lookalike, unsigned-shift lookalike, and hard-to-type Unicode respectively. |
 
-### Preferred direction: `>->` and `>=>` as a pair
+A second operator `>=>` for fallible stages was considered and dropped in favour of `?` on a stage: one operator, with the
+same marker that pipelines use.
 
-If a composition operator is added, the preferred design is two operators that read as a
-family, the way `->` and `=>` already read as related arrows:
+## Depends on
 
-| Operator | Meaning | Method form | Lowering |
-|---|---|---|---|
-| `f >-> g` | plain composition | `f.then(g)` | `\|x\| g(f(x))` |
-| `f >=> g` | composition of fallible functions | `f.try_then(g)` | `\|x\| g(f(x)?)` |
+| RFC | For | Needed |
+|---|---|---|
+| RFC-0262 (under review, #2259) | `once` and `var` inferred from the closure | before this can be implemented as written |
+| RFC-0161 Phase A (integrated, #2136) | user-defined callables as operands | adds operands when it lands |
+| RFC-0089, RFC-0194 | linear operands | adds operands when they land |
 
-```metel
-let normalize := trim >-> to_lower >-> collapse_spaces;       // String -> String
-let validate  := parse_age >=> check_adult >=> to_group;      // String -> Result<String, E>
-```
+metel-core#2293 is a defect that hand-written closures have today: calling a captured `once` or `var` function does not
+require the qualifier. The inferred capability of a chain is only right once that is fixed.
 
-**`>=>` is sugar over `?` and a closure.** In the lowering, `?` exits the synthesized closure,
-not any enclosing function, and RFC-0190's `Try` and `FromResidual` aspects decide what that
-means for the operand and result types. No new type-system concept is needed, but the operator
-cannot be specified before RFC-0190 is accepted. The [error-propagation spec](../../reference/spec/functions/error-propagation.md) already specifies that
-`?` returns from its enclosing function or closure.
+## What was checked
 
-**Why a pair rather than one operator.** Haskell has both (`>>>` or `.` flipped, and `>=>`)
-because plain composition cannot chain `fun(A): M<B>` with `fun(B): M<C>`. The same holds here:
-`parse_age.then(check_adult)` is a type error when `check_adult` takes an `i64` and `parse_age`
-returns `Result<i64, E>`.
-
-**Lexical safety.** Both are distinct tokens, ordered before `>=` and `>` at a tier tighter
-than comparison. `>=>` appears only between two expressions, so it cannot be read as `>=`
-followed by `>`; a type followed directly by `=>` in a pattern is parsed in type context, where
-composition is not attempted. A formatter should still insert spaces around both.
-
-**Known hazards of the pair.**
-1. `f >-> g` and `f >=> g` differ by one character. A mix-up is normally a type error. The
-   exception is when `g` takes the wrapped type (`f >-> handle_result` where
-   `handle_result: fun(Result<T, E>): R`): that is valid and means something different, so the
-   compiler cannot catch it.
-2. `Result::and_then` already exists with different semantics, so the method form cannot be
-   `and_then`; `try_then` is proposed.
-3. The benefit is smaller than in Haskell: `?` already makes the closure form short
-   (`|x| g(f(x)?)`), so the operators mainly help point-free chains. Two operators to learn is a
-   real cost against that.
-4. Reverse variants (`<=<`, `<-<`) are not proposed; `<=` is a comparison operator and the
-   lexical cost is not worth it.
-
+Hand-written closures of the forms above were run on develop `946a89731`; the operator itself does not exist. Closures
+over one, two and zero parameters worked, as did a `var` closure keeping its state and a qualified `once` closure that
+could not be called twice. A chain with a `?` in the middle worked for both outcomes of `Result`. A plain last stage was
+rejected (`T0001`), as were mixed `Option` and `Result` stages (`T0001`) and errors with no `From` (`T0007`).
 
 ## Interactions
 
-- **RFC-0161 and RFC-0232:** callable contracts and markers determine where the
-  composition method lives and what callable type can be returned.
-- **RFC-0134, RFC-0153, RFC-0157, and RFC-0194:** composition captures its operands.
-  The design must account for ownership, mutation, and calling a linear operand
-  exactly once. It must also account for any early exit that could skip the second
-  operand.
-- **RFC-0197:** retaining a generic operand's polymorphism needs generic closures.
-- **RFC-0190:** `try_then` depends on `Try` and `FromResidual`. Closure-local
-  propagation is already specified.
-- **RFC-0204 and RFC-0205:** pipelines and hole sections are independent. A section
-  can be passed as an operand if it satisfies the callable contract.
+- **RFC-0204** (implemented): the same reading of a stage `?`.
+- **RFC-0205** (under review): a hole section can be an operand, as in `(pad(_, ..)) >-> send`.
+- **RFC-0164** (draft): if a mutating closure with `?` becomes call-once, a chain changes with hand-written closures.
+- **RFC-0247** (under review): section 3 states the rule for a variadic operand.
+- **RFC-0271** (draft): the `then` method must mean the same closure.
 
 ## Alternatives considered
 
-- A free function `compose(f, g)` has the same typing and remains an option if a
-  composition method has no suitable home.
-- An infix `then` keyword adds grammar for the same operation.
-- Ordinary closures already express both plain and fallible composition.
+- **A standard-library function the operator calls.** It needs no expansion in the compiler, but functions
+  cannot be overloaded, so it would cover plain `fun` operands with one argument only.
+- **A method `then`** as the primary form. Its homes need work outside v0.17.0 (RFC-0271).
+- **Wrapping a plain last stage** in `Ok` or `Some`. The meaning would depend on whether the stage already returns a
+  `Result`. It can be added later.
+- **Writing the closure.** Always available.
 
 ## Open questions
 
-1. Where does `then` live, and is `then` the right name? Consider a library
-   function, a compiler-provided method, or a callable-aspect method.
-2. How do shared, exclusive, `once`, `copy`, and linear operands compose?
-   Specify evaluation, captures, and the resulting callable contract. Check
-   whether a fallible composition can skip a linear operand.
-3. Should `try_then` live here or with RFC-0190? Is that the right name?
-4. Which fallible result families may compose? Start from what `Try` and
-   `FromResidual` admit under RFC-0190.
-5. Revisit symbolic operators after shifts and bitwise tokens are settled.
-   Decide whether the plain and fallible operators should be proposed together.
+None.
 
 ## Decision
 

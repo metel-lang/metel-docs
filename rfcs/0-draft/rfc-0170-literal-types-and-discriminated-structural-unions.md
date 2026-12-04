@@ -3,7 +3,12 @@ id: rfc-0170
 title: "Literal Types and Discriminated Structural Unions"
 date: '2026-09-27'
 status: draft
+updated: '2026-12-04'
 ---
+
+> **Amended (2026-12-04).** RFC-0165 was rewritten and leaves the representation of unions to the compiler, so this RFC
+> no longer asks for untagged unions. Literal types convert to their base type at fixed places instead of being
+> subtypes. These changes are proposals.
 
 ## Summary
 
@@ -23,15 +28,14 @@ is exhaustive. Literal types widen to their primitive base types, so `"ok"` is u
 where `String` is expected.
 
 This RFC owns the literal and narrowing half of TypeScript-style discriminated unions.
-It proposes that RFC-0165 resolve its tagged-vs-untagged question in favour of untagged
-unions; that joint decision is the sole gate on acceptance.
+RFC-0165 owns the union type itself.
 
 ---
 
 ## Motivation
 
-RFC-0165's tagged-coproduct lean cannot express the common protocol shape in which a
-field's **value** identifies the case:
+RFC-0165 tells union members apart by their types. In a common protocol shape a field's
+**value** identifies the case:
 
 ```metel
 type Message :=
@@ -40,8 +44,7 @@ type Message :=
 ```
 
 Without singleton types, both `op` fields are `String`. The checker cannot infer that
-`message.op` permits `.id` but not `.topic`; a hidden tag does not make the source value
-itself the discriminator. This matters for JSON, wire protocols, and configuration where
+`message.op` permits `.id` but not `.topic`. This matters for JSON, wire protocols, and configuration where
 the producer already emits the literal field.
 
 Nominal enums remain for declaration-owned names, methods, recursion, or a deliberately
@@ -54,7 +57,7 @@ its protocol.
 - Retain ordinary primitive-literal inference unless a literal type is expected.
 - Narrow structural unions from a distinct literal-valued record field.
 - Support literal record patterns and direct equality-based narrowing.
-- Require neither RTTI nor a synthetic runtime tag.
+- Need no run-time type information and no tag that programs can observe.
 
 ## Non-goals
 
@@ -69,11 +72,11 @@ In type position, existing non-interpolated string, character, boolean, and inte
 literals denote singleton types:
 
 ```metel
-"ok"       // subtype of String
-'x'        // subtype of Char
-true       // subtype of boolean
-404        // subtype of i64
-404u16     // subtype of u16
+"ok"       // base type String
+'x'        // base type Char
+true       // base type boolean
+404        // base type i64
+404u16     // base type u16
 ```
 
 The grammar adds `literal_type` as a type atom. `()` already has one inhabitant. Floats
@@ -83,11 +86,10 @@ so they belong with RFC-0168's equality design. An unsuffixed integer type liter
 so `1i8` and `1i64` differ. Interpolated strings are expressions, never literal types.
 
 The compiler conceptually represents a literal type as `Literal<Base, value>`. Equality
-uses both base and normalized value. Each literal type is a subtype of its base:
-
-```text
-"ok" <: String       404u16 <: u16       true <: boolean
-```
+uses both base and normalized value. A value of a literal type converts to its base type at
+the places listed in `spec.declarations.aspects.dyn-aspect.legality-6`. It is a conversion of
+values, not subtyping: `List<"ok">` is not a `List<String>`, and `&"ok"` does not convert to
+`&String`.
 
 The reverse conversion is not implicit. Expression literals retain current inference:
 `"ok"` normally infers `String` and unconstrained `404` infers `i64`. Precision is
@@ -155,20 +157,17 @@ assignment is independently rejected by the singleton field type.
 
 ## 4. Representation and RFC-0165
 
-This RFC proposes resolving RFC-0165 Open Question 1: structural unions are **untagged**.
-A member is represented as itself; the literal record field is its runtime discriminator.
-No wrapper or compiler-generated tag is allocated or observable.
+RFC-0165 section 7 leaves the storage of a union to the compiler. A literal field that
+distinguishes every member can serve as the tag, so a discriminated union needs no other. This
+cannot be observed, and no rule here depends on it.
 
-A tagged union can preserve identity for overlapping members, but foreign/wire values do
-not carry that identity. Untagged representation accepts the member directly and needs no
-RTTI for the discriminated subset. RFC-0165 remains the owner of spelling, normalization,
-coercions, and non-discriminated elimination; its tagged-construction language must be
-amended with this RFC if accepted.
+Members with different literal types under the same label are apart (RFC-0165 section 2) for
+every type argument. `Reply<T, E>` therefore puts no condition on `T` or `E`. A literal type and
+its base are not apart, so `"ok" | String` is an error.
 
 ## 5. Interactions
 
-- **RFC-0165:** direct dependency and joint representation decision; literal members
-  compare by full singleton identity.
+- **RFC-0165:** direct dependency; literal members compare by full singleton identity.
 - **RFC-0116:** records remain exact; `.{ .kind: "ok" }` and `.{ .kind: String }` differ.
 - **RFC-0160:** transparent aliases name public discriminated-union contracts.
 - **RFC-0109:** this is flow narrowing of an anonymous union, not branded self-view
@@ -187,8 +186,8 @@ field, as their tag.
 
 ### Literal types with hidden union tags
 
-This distinguishes shapes but leaves two competing case identities: a hidden compiler tag
-and a visible wire value. It is rejected for the TypeScript-style use case.
+A tag that programs can observe would give a value two case identities, the tag and the
+literal field. RFC-0165 makes the storage unobservable, so the field is the only one.
 
 ### General value-dependent types
 
@@ -197,14 +196,12 @@ RFC-0132 owns the comptime/const-generic foundation; this RFC admits only finite
 
 ## Open questions
 
-1. **Joint RFC-0165 resolution:** Does RFC-0165 accept §4's untagged representation,
-   including overlapping non-discriminated members? This is the sole acceptance blocker.
-   If rejected, literal types should split into their own RFC.
-
+1. ~~**Joint RFC-0165 resolution:** untagged representation.~~ No longer needed: RFC-0165 leaves the
+   representation unspecified (2026-12-04).
+2. **Recursive message types** depend on RFC-0165 open question 2.
 
 ---
 
 ## Decision
 
-**Outcome:** *(pending — `0-draft`. The literal-type proposal is concrete, but its
-TypeScript-style union semantics depend on RFC-0165's unresolved representation choice.)*
+**Outcome:** *(pending — `0-draft`. Depends on RFC-0165.)*

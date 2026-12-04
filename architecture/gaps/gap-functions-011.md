@@ -8,7 +8,7 @@ discovered_by: "language owner, design review of the callable aspects, 2026-12-0
 disposition: planned
 rfc: RFC-0265
 tracked_by: metel-core#2274
-relates: "GAP-FUNCTIONS-009 (about the number of signatures, not omitted arguments); GAP-FUNCTIONS-002 (about the callable aspect not existing yet); GAP-FUNCTIONS-008 (about weaker implementations on user types)"
+relates: "GAP-FUNCTIONS-009 (about the number of signatures, not omitted arguments); GAP-FUNCTIONS-002 (about callable objects not existing yet); GAP-FUNCTIONS-008 (about weaker implementations on user types)"
 review: null
 ---
 ## Gap
@@ -26,4 +26,6 @@ Code that selects or stores a function value supplies every argument, or wraps t
 
 ## Resolution
 
-Planned through RFC-0265 (metel-core#2274), reopened to reconcile its design with the three callable aspects.
+With RFC-0248, a function value with its defaults applied is a closure around a direct call,
+`|host| connect(host, ..)` (section 4). One value callable both with and without its defaults is planned through RFC-0265 (metel-core#2274), which
+is reopened to reconcile its design with the three callable aspects and is not scheduled.

@@ -1,28 +1,29 @@
 ---
 id: GAP-FUNCTIONS-003
 title: "Written function types are move-only, with no `copy` qualifier or `Erased` state yet"
-summary: "A written function type is always move-only; the `copy fun(T): U` qualifier and the `Erased` (capability unknown) state are not available."
+summary: "RESOLVED: RFC-0219 added `copy fun(T): U`, and RFC-0232 says that a bare function type is a callable object without `Copy`, so no separate state is needed."
 scope: "reference/spec/functions/first-class-functions.md"
 owner: language
 discovered_by: "metel-core#1235 records pass over the limit-phrasing lint of `reference/spec/functions/index.md`"
-disposition: planned
-tracked_by: metel-core#936
-rfc: RFC-0163
+disposition: resolved
 review: null
 ---
 
 ## Gap
 
-RFC-0166 (v0.13.0) makes a written function type lower to a concrete move-only type and erases copyability where a value flows into such a slot. The full surface (a `copy fun(T): U` qualifier for an explicitly copyable callable, and a distinct "capability unknown" state) is RFC-0163, rescheduled to v0.18.1, which refines the move-only state rather than replacing it.
+**Resolved.** A written function type was always move-only. There was no `copy fun(T): U` to ask for a copyable callable, and
+RFC-0163 planned a separate "capability unknown" state for the bare form.
 
 ## Impact
 
-A closure that could be copied loses that once it passes through a slot with a written function type, and there is no way to require or preserve copyability there.
+None remaining.
 
 ## Affects
 
-- `RFC-0163`
+- `RFC-0219`
+- `RFC-0232`
 
 ## Resolution
 
-Planned, tracked as metel-core#936 (RFC-0163).
+Resolved 2026-12-04. RFC-0219 (implemented) added the `copy` qualifier. RFC-0232 (integrated) says that a bare function type is
+`dyn Call` with no `Copy`, which is the state RFC-0163 described. RFC-0163 is superseded by both.
