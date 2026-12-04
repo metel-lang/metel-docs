@@ -1,23 +1,23 @@
 ---
 id: LIMIT-TYPE-INFERENCE-015
-title: "A bound argument that only a conditional impl can determine is not checked"
-summary: "If nothing else in a call fixes an argument of a bound, and the type has a generic or conditional impl, the bound is not checked at the call."
+title: "Aspect arguments of a bound are not compared in generic definitions and struct constructions"
+summary: "A generic function bounded by `Op<i64>` may pass its value where `Op<String>` is needed, and a struct with such a bound may be constructed."
 scope: "architecture/spec/type-inference.md#type-inference"
 owner: metel-frontend
-discovered_by: "metel-core#2327"
+discovered_by: "metel-core#2315"
 disposition: accepted
 review: "when the new compiler pipeline implements aspect selection"
 ---
 
 ## Limitation
 
-A bound can have an argument that nothing else in the call fixes, such as `R` in `F: CallOnce<A, R>`. For plain impls,
-aspect objects and function values the compiler looks through the list of impls and reports `T0012` if none fits. For a
-generic or conditional impl, such as `extend<..A, R, F: Call<A, R>> L<F>: CallOnce<A, R>`, it does not, and accepts the call.
+The arguments of a bound are checked at a call with concrete types. They are not checked where one bound has to follow from
+another inside a generic function, or where a struct with a bounded parameter is constructed. A function over `F: Op<i64>`
+may therefore pass its value to a function over `F: Op<String>`.
 
 ## Impact
 
-An invalid call is accepted and stops with `I0010` when it runs. No case is known that runs with a wrong result.
+An invalid definition is accepted. Its first call stops with `I0010`. An invalid construction gives no error by itself.
 
 ## Affects
 
@@ -25,5 +25,5 @@ An invalid call is accepted and stops with `I0010` when it runs. No case is know
 
 ## Resolution
 
-Deferred by the language owner on 2026-12-04 (metel-core#2327). The new compiler pipeline decides it with one rule for how a bound is
-proved. A fixture skipped with `pending: #2327` records the expected error.
+Deferred by the language owner on 2026-12-04 (metel-core#2315). The new compiler pipeline decides it with one rule for how a bound is
+proved. A fixture skipped with `pending: #2315` records the expected error.
