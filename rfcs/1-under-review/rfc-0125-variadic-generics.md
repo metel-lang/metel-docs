@@ -4,7 +4,7 @@ title: "Variadic Generics"
 date: '2026-07-25'
 status: under-review
 tracking: 'https://github.com/metel-lang/metel-core/issues/794'
-updated: '2026-11-14'
+updated: '2026-12-04'
 ---
 
 > **Amended 2026-10-27 (RFC-0186, then #1653):** the quantifier shared with rows has no keyword: pack bounds read `where ..Ts: Copy`, as row bounds read `where R: Copy`. The examples below use that spelling; `all` is removed and the interim `each` never shipped.
@@ -101,16 +101,17 @@ names a shifted row. A refinement on the argument does not say what comes back. 
    quantifies over labels and mentions field types, so it is a dependent type-level predicate, not a value refinement, and
    heavier than anything in the corpus.
 
-**Prerequisites**, none of which exists:
+**Prerequisites**, none of which is implemented:
 
-- (i) a `comptime` function whose result is a type usable in a signature (RFC-0132, under review);
+- (i) a `comptime` function whose result is a type usable in a signature, which RFC-0272 proposes. In a generic caller the
+  result of `cons(A, R)` is an unknown type with the bounds a `where` clause gives it, and nothing more;
 - (ii) the predicate itself, which RFC-0202 (predicates and refinement types, under review) supplies as `Dense` and `Tuple`. A row's labels are a finite set, so a predicate over them is
   decidable, which keeps the machinery small. RFC-0118's row bounds are already a restricted predicate language over rows
   (presence, absence, type of a label); "the integer labels are `.0 .. .N-1`" is the one statement they cannot make, because it
   quantifies over an unbounded set. The smallest first step is a **built-in bound** (`R: Tuple`, RFC-0151 section 5a) that a
   later refinement subsumes, so the first implementation need not wait for the general feature;
 - (iii) if a result names a length (`Tuple<N + 1>`), a compile-time integer parameter, which is const generics (RFC-0053
-  deferred them; #1811 already waits on RFC-0132's compile-time `N`);
+  deferred them; #1811 already waits on RFC-0132's compile-time `N`), and the equality rule for `N + 1` (RFC-0272 §3);
 - (iv) an inference rule for when a record is refined. For a closed row it is a check on its label set; for an open or abstract
   row the refinement is carried by the bound.
 

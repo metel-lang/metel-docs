@@ -4,7 +4,7 @@ title: "Comptime Execution Model — comptime let, comptime fun, comptime if"
 date: '2026-08-13'
 status: under-review
 tracking: 'https://github.com/metel-lang/metel-core/issues/726'
-updated: '2026-10-01'
+updated: '2026-12-04'
 ---
 
 > **§1.1 and §3.5 added, 2026-10-01 — a general "comptime value" rule, and three gaps
@@ -208,6 +208,21 @@ rule would need restating once §4 ships.
 **§3.2 is a restriction stated against this rule, not an independent one** — see the note
 added there.
 
+### 1.2 When a comptime value is computed
+
+> **Status: proposed 2026-12-04, unreviewed.**
+
+1. **A value that depends on no parameter is computed once**, the first time it is needed, and is the same everywhere.
+2. **A value that depends on a parameter is computed for each instantiation.** In a function with `comptime N: u64`,
+   `comptime let M: u64 := pow(N);` has one value for each `N` the function is called with. Until then `M` is an
+   unknown of type `u64`, as `N` is.
+3. **Code is checked before it is run.** A comptime call runs a function only after that function, and everything it
+   calls, has passed every check a runtime function must pass, ownership included.
+4. **A value that needs itself is an error.** Computing a value can need another function's signature, body or
+   implementations. If that leads back to the value, the program is rejected and the error lists the steps.
+5. **A failed computation is an error where the value is needed.** For a value that depends on a parameter, that is the
+   call that caused the instantiation, with a note at the expression that failed.
+
 ## 2. `pub comptime let`: public value exports
 
 *(Moved from RFC-0092 §0a, which resolved RFC-0083's circular dependency.)*
@@ -352,16 +367,13 @@ any other computed arity in a type are **out of scope for this RFC**. Admitting 
 requires deciding type-level equality of arithmetic expressions (is `[T; N + 1]` the same
 type as `[T; 1 + N]`? as `[T; M]` where `M = N + 1`?), which is where const generics gets
 genuinely hard in every language that has it, and none of the three blocked items above
-needs it. Deferred explicitly — and, per this RFC's own §Open Questions, deferred *to a
-named question here*, not to "a future RFC," which is the pattern that produced this
-situation in the first place.
+needs it. **RFC-0272 owns computed sizes**, the equality rule for them, and comptime
+functions used as types.
 
 **Confirmed 2026-09-27.** Checked against both drivers this slice exists for: `#263`'s
 blanket `Copy` impl (`extend<T: Copy, comptime N: u64> [T; N]: Copy;`) and `#1291`'s `T[N]`
 syntax amendment both need only a bare `comptime N` parameter, never a computed arity in a
-type. The boundary drawn here doesn't need to move for either. Stays open (Open Question
-4) rather than resolved, exactly as originally scoped — this confirms the line is drawn in
-the right place, not that the question behind it is answered.
+type. The boundary drawn here doesn't need to move for either.
 
 > **Stale cross-reference, caught 2026-10-01.** This section (written 2026-08-13) and the
 > paragraph above both describe `#1291` as a "`T[N]` syntax amendment" — its original
@@ -514,7 +526,8 @@ A `comptime fun` call is excluded for the reason §3.2 gives, and is wideneable 
 The field slot of a record type, row bound or row equation admits a bare reference to an in-scope
 `comptime L: Label` parameter, written `.[L]` (RFC-0188). This is §3.5a for labels: the slot parses a name and
 typechecking accepts only a label literal or a bare reference to an in-scope label parameter. A computed label
-in a type (`.[f(L)]`) is out of scope for the reason `[T; N + 1]` is (§3.4). In a value position `.[expr]`
+in a type (`.[f(L)]`) is out of scope for the reason `[T; N + 1]` is (§3.4), and RFC-0272 §1 admits it when its value
+is known. In a value position `.[expr]`
 takes any comptime-known `Label` expression (selection `r.[expr]`, record field `.[expr] = v`).
 
 #### 3.6c Representation
@@ -543,7 +556,8 @@ get::<.name, i64, _>(user)           // the same function written with the label
 3. **The argument must be comptime-known** (§1.1). A runtime value is an error that names the parameter.
 4. **This is not dependent typing.** `l` is a unification variable, like `T`. The call unifies `l` with the
    argument's label while it unifies `T` and `R` with the other arguments, in any order, and a later parameter's
-   type mentions `l` the way it mentions `T`. Nothing is evaluated during checking beyond §1.1's rules.
+   type mentions `l` the way it mentions `T`. Nothing is evaluated during checking beyond §1.1's rules. RFC-0272 lets a
+   type mention an expression over comptime parameters; neither RFC lets a type mention a runtime value.
 5. **It applies to `u64` as well.** `fun first_n<T>(comptime n: u64, a: [T; n])` is the same mechanism, with
    §3.5a's array-size slot resolving a name against comptime parameters of either position.
 6. **Instantiated at the call.** A function with a `comptime` parameter is called, not passed as a plain value,
@@ -581,10 +595,7 @@ Restrictions, inherited from RFC-0055: no I/O builtins (`print`, `println`); no 
 allocation via runtime allocators; no calls to non-comptime functions; no recursion
 beyond a compiler-enforced depth limit.
 
-**Two of these restrictions are not fully specified, and both are load-bearing for this
-RFC rather than for RFC-0092's half** — see Open Questions 1 and 2. This is the honest
-cost of the split: `type`-as-value and reflection could wait on derive, but recursion
-and comptime storage cannot wait on anything, because §1 cannot ship without them.
+Recursion and storage, which these restrictions leave unspecified, are the subject of §4.2.
 
 ### 4.1 Closures and first-class function values at comptime
 
@@ -615,6 +626,24 @@ subject to the ordinary runtime rules from that point on. Closures capturing run
 allocators or performing I/O remain barred by §4's inherited restrictions regardless of
 their axes.
 
+### 4.2 Recursion, storage and results
+
+> **Status: proposed 2026-12-04, unreviewed.** Answers Open Questions 1 and 2 if accepted.
+
+1. **Recursion is allowed.** One comptime evaluation has a limit on call depth and a limit on the number of steps.
+   Reaching either is an error that names the limit. The limits are part of the language, not of the machine, so
+   whether a program is accepted does not depend on how fast it was compiled.
+2. **Comptime code has its own storage.** Strings, lists and other growing values work in it. It is separate from every
+   runtime allocator and ends with the evaluation. An allocator handle is a runtime value and cannot be used.
+3. **A result is copied out as a constant.** It may be a number, a `boolean`, a `Char`, a `String`, a `type`, a `Label`, a
+   function, or a closure, array, tuple, record, struct or enum made of these. Each use of the constant gives a fresh
+   value, so a constant whose type is not `Copy` can be used more than once.
+4. **A result may not contain** a reference into comptime storage, an allocator handle or a linear value. The error names
+   the part that cannot leave.
+5. **Destructors run as usual** for values that are dropped during the evaluation.
+
+Memory cannot be reinterpreted as another type at comptime. A comptime value has a type and no byte layout.
+
 ## 5. `comptime if`
 
 *(Moved from RFC-0092 §0.)*
@@ -635,7 +664,8 @@ fun word_size() -> i64 {
 definition, and §3.3's definition-site checking applies. Both arms are checked at the definition under the
 declared bounds, with no assumption that the condition holds or fails inside an arm, and each instantiation
 keeps the arm its condition selects and emits only that one. "Never type-checked or emitted" above applies to a
-condition whose value is known at the definition, as `IS_64BIT` is.
+condition whose value is known at the definition, as `IS_64BIT` is. RFC-0272 §5 proposes one assumption: an arm whose
+condition is an equality is checked knowing that equality.
 
 This is the mechanism RFC-0095 Open Question 4 speculates might subsume `#cfg`; RFC-0055
 reached the same conclusion independently. Both converging is treated as confidence in
@@ -654,6 +684,7 @@ the answer, not as work to reconcile.
 | `typeinfo(T)` reflection, row metadata | RFC-0092 §2 |
 | `emit` (single-declaration form), coherence of emitted impls | RFC-0092 §3 |
 | Generalized `emit`, comptime-callable parsing | RFC-0094 |
+| Computed sizes, comptime functions used as types, equality of computed types | RFC-0272 |
 
 **RFC-0092 depends on this RFC**, not the reverse: `typeinfo` and `emit` are comptime
 functions in this RFC's sense, with additional capabilities layered on. §3's parameter
@@ -692,15 +723,16 @@ Consequences for this RFC:
   #288. This is a "co-design the shared pass" note, not a dependency edge.
 - The **no-arithmetic-in-type-position** deferral (§3.4) keeps the `comptime N` axis a
   finite set of concrete `u64` values per function, i.e. the same shape as the type-param
-  axis — which is what makes one collector viable. Admitting `[T; N + 1]` later would
-  reopen this.
+  axis — which is what makes one collector viable. RFC-0272 keeps that shape: at each
+  instantiation every comptime argument has a value, so `N + 1` is a `u64` like any other.
 
 ---
 
 ## Open Questions
 
 1. **Recursion and termination for `comptime fun`** *(inherited from RFC-0092 OQ6 /
-   RFC-0055 OQ1 — now blocking, where it previously was not).*
+   RFC-0055 OQ1 — now blocking, where it previously was not).* **Proposed answer: §4.2
+   rule 1.**
    **Out of scope for `#726`'s slice, 2026-09-27 — still genuinely open for §1/§4's
    broader scope.** §3.2's narrowing (above) excludes `comptime fun` calls as an
    `N`-source specifically so this question doesn't have to be answered before `#726`'s
@@ -710,7 +742,7 @@ Consequences for this RFC:
    answerable-later while it sat inside RFC-0092 alongside reflection; it is not
    answerable-later here.
 2. **Comptime and allocation** *(inherited from RFC-0092 OQ7 / RFC-0055 OQ2 — also now
-   blocking).* **Out of scope for `#726`'s slice, 2026-09-27, for the same reason as OQ1**
+   blocking).* **Proposed answer: §4.2 rules 2 to 4, which keep comptime strings.** **Out of scope for `#726`'s slice, 2026-09-27, for the same reason as OQ1**
    — a `comptime let` constant needs no allocation; only `comptime fun` does, and that's
    excluded from this slice's admissible set. Still open for §1/§4's broader scope. Can
    comptime functions allocate? RFC-0092 §0 asserted comptime needs "its
@@ -757,9 +789,8 @@ Consequences for this RFC:
    comptime function was evaluating. Less blocking than 1 and 2 — a merely-poor diagnostic
    does not make the feature unshippable — but it is the thing most likely to make
    comptime unpleasant in practice.
-4. **Computed arities** (§3.4). Is `[T; N + 1]` ever wanted, and if so what decides
-   type-level equality of arity expressions? Named here rather than deferred to an unnamed
-   future RFC, deliberately — see §3.4.
+4. ~~**Computed arities** (§3.4).~~ **Moved to RFC-0272**, which proposes `[T; N + 1]` and the
+   equality rule for it.
 5. **Does `extend<T: Copy, comptime N: u64> [T; N]: Copy;` actually satisfy
    `metel-core#263`,** or does the hardcoded arm also depend on RFC-0061's structural-impl
    machinery? #263 lists both a const-generics dependency *and* a structural-impl
