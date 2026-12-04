@@ -71,6 +71,16 @@ class ScheduledDraftTests(unittest.TestCase):
         self.assertIn("still in 0-draft", problems[0])
         self.assertIn("v0.20.0", problems[0])
 
+    def test_only_a_release_or_its_stage_requires_review(self):
+        def flagged(milestone):
+            return len(rfc.scheduled_draft_problems({"rfc-0139": "draft"}, [{
+                "rfc_id": "rfc-0139", "number": 831, "title": "RFC-0139", "milestone": milestone, "url": "",
+            }]))
+
+        self.assertEqual(1, flagged("[v0.17.0] Linear types"))
+        self.assertEqual(0, flagged("Linear records"))
+        self.assertEqual(0, flagged("Backlog"))
+
     def test_tracker_allows_under_review_or_later(self):
         tracker = [{
             "rfc_id": "rfc-0139",
@@ -598,6 +608,44 @@ class SkippedFixtureTests(unittest.TestCase):
         self.assertEqual(text.count("<details class=\"spec-fixture\""), 3)
         self.assertLess(text.index("<em>Tested by</em>"), text.index("Not run yet (2)"))
         self.assertEqual(rfc.fixtures_block_text([], tests_dir), "")
+
+
+class BucketTests(unittest.TestCase):
+    def problems(self, stage_dir, frontmatter):
+        import contextlib
+        import io
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rfcs" / stage_dir / "rfc-0001-x.md"
+            path.parent.mkdir(parents=True)
+            path.write_text(f"---\nid: rfc-0001\n{frontmatter}---\n\n## Summary\n")
+            with mock.patch.multiple(
+                rfc,
+                REPO_ROOT=Path(tmp),
+                INDEX_PATH=Path(tmp) / "no-index.md",
+                find_rfc_files=lambda: [path],
+                fetch_open_milestoned_rfc_trackers=lambda: ([], None),
+                status_citation_problems=lambda stages: [],
+                retired_host_references=lambda: [],
+                registry_drift_problem=lambda: None,
+                spec_exemption_problems=lambda: [],
+                planned_marker_problems=lambda: [],
+                coverage_check_problems=lambda warnings=None: ([], []),
+            ), contextlib.redirect_stdout(io.StringIO()):
+                return rfc.cmd_check(argparse.Namespace(strict=False))
+
+    def test_open_rfcs_need_a_known_bucket(self):
+        self.assertIn("bucket is ''", self.problems("0-draft", "status: draft\n")[0])
+        self.assertIn("bucket is 'big'", self.problems("0-draft", "status: draft\nbucket: big\n")[0])
+        self.assertEqual([], self.problems("0-draft", "status: draft\nbucket: core\n"))
+        self.assertIn("bucket", self.problems("1-under-review", "status: under-review\ntracking: x\n")[0])
+        self.assertEqual([], self.problems("6-refused", "status: refused\n"))
+
+    def test_a_draft_may_have_a_tracker_but_no_implementation_tracker(self):
+        base = "status: draft\nbucket: core\n"
+        self.assertEqual([], self.problems("0-draft", base + "tracking: x\n"))
+        self.assertIn("impl_tracking", self.problems("0-draft", base + "impl_tracking: x\n")[0])
 
 
 class CheckWiringTests(unittest.TestCase):
