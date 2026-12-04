@@ -204,6 +204,19 @@ class ImplementedCoverageGateTests(unittest.TestCase):
                 {"1"},
             )
 
+    def test_a_skipped_fixture_does_not_cover_a_section(self):
+        for skip in ('[options]\nskip = "pending: #1"\n', 'skip = "pending: #1"\n[options]\n'):
+            with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as tests:
+                rfc_path = self._rfc_file(
+                    tmp, f'coverage:\n  "1": {{ spec: "{self.SPEC_ID}" }}\n'
+                )
+                self._fixture(tests, f'{skip}spec = ["{self.SPEC_ID}"]\nrfc = ["rfc-9999§1"]\n')
+                (Path(tests) / "f.mtl").write_text("// RFC-9999§1\nfun main() {}\n")
+                self.assertEqual(
+                    rfc.uncovered_sections_for_implemented("rfc-9999", Path(tests), rfc_path),
+                    {"1"},
+                )
+
     def test_typed_exemption_still_counts(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as tests:
             rfc_path = self._rfc_file(
@@ -533,10 +546,59 @@ class SidecarTomlTests(unittest.TestCase):
             self.assertEqual(rfc.uncited_own_error_code_fixtures(tests_dir), [])
 
 
+class SkippedFixtureTests(unittest.TestCase):
+    """A fixture the harness skips is not evidence: its rule is pending, not tested."""
 
+    SPEC_ID = "spec.types.generics.open-rows.legality-1"
 
-if __name__ == "__main__":
-    unittest.main()
+    def corpus(self, **skips):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        tests_dir = Path(tmp.name) / "metel-interpreter" / "tests"
+        tests_dir.mkdir(parents=True)
+        for name, skip in skips.items():
+            (tests_dir / f"{name}.mtl").write_text("fun main() {}\n")
+            (tests_dir / f"{name}.toml").write_text(
+                "[options]\n"
+                + (f'skip = "{skip}"\n' if skip else "")
+                + f'spec = ["{self.SPEC_ID}"]\nerror = ["T0033"]\n'
+                + '[expect]\nstatus = "typecheck_error"\ncode = "T0033"\n'
+            )
+        return tests_dir
+
+    def pending(self, tests_dir):
+        return rfc.pending_spec_citations(tests_dir, rfc.scan_spec_citations(tests_dir))
+
+    def test_only_running_fixtures_are_citations(self):
+        tests_dir = self.corpus(runs=None, waits="pending: #1")
+        names = lambda cited, key: sorted(p.stem for p in cited[key])
+        for scan, key in (
+            (rfc.scan_spec_citations, self.SPEC_ID),
+            (rfc.scan_error_code_citations, "T0033"),
+        ):
+            self.assertEqual(names(scan(tests_dir), key), ["runs"])
+            self.assertEqual(names(scan(tests_dir, skipped=True), key), ["waits"])
+            self.assertEqual(names(scan(tests_dir, skipped=None), key), ["runs", "waits"])
+        self.assertEqual(names(rfc.scan_error_code_expectations(tests_dir), "T0033"), ["runs"])
+        self.assertEqual(self.pending(tests_dir), {})
+
+    def test_a_rule_with_only_skipped_fixtures_is_pending_until_implemented(self):
+        tests_dir = self.corpus(waits="pending: #1")
+        self.assertEqual(rfc.scan_spec_citations(tests_dir), {})
+        for stage, uncovered, pending in (("integrated", set(), {"1"}), ("implemented", {"1"}, set())):
+            entry = rfc.per_rfc_coverage(
+                {"rfc-9999": {"1"}}, {}, {"rfc-9999": {"1": self.SPEC_ID}}, {"rfc-9999": stage},
+                {}, {}, {}, self.pending(tests_dir),
+            )["rfc-9999"]
+            self.assertEqual((entry[1], entry[5]), (uncovered, pending), stage)
+
+    def test_skipped_fixtures_are_listed_apart(self):
+        tests_dir = self.corpus(runs=None, waits="pending: #1", waits_too="pending: #2")
+        text = rfc.fixtures_block_text(list(tests_dir.glob("*.toml")), tests_dir.parent.parent)
+        self.assertEqual(text.count("<details class=\"spec-fixture\""), 3)
+        self.assertLess(text.index("<em>Tested by</em>"), text.index("Not run yet (2)"))
+        self.assertEqual(rfc.fixtures_block_text([], tests_dir), "")
+
 
 class CheckWiringTests(unittest.TestCase):
     """metel-core#1510: how `cmd_check` treats a freshness signal, with everything slow or
@@ -586,3 +648,6 @@ class CheckWiringTests(unittest.TestCase):
             problems, _ = self.run_check(strict, hard=["retired host cited"])
             self.assertIn("retired host cited", problems)
 
+
+if __name__ == "__main__":
+    unittest.main()

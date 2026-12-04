@@ -766,6 +766,10 @@ of this process that don't need judgment:
   reachable from a bare docs-internal checkout — real enforcement only happens where the
   fixture corpus actually lives, in metel-core's CI.
 
+  **Added 2026-12-04:** a fixture with a `skip` never counts as coverage. A section whose rule
+  has only skipped fixtures is reported as *pending*: allowed while the RFC is `integrated`,
+  uncovered once it is `implemented`, and refused by `transition --to implemented`.
+
   **Added 2026-08-20:** `check`'s coverage summary now also reports
   spec-anchoring migration progress — per RFC, how many of its covered normative sections
   are spec-anchored (`coverage.spec` frontmatter link + a citing `spec =` fixture, both

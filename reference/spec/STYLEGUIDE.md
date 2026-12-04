@@ -135,6 +135,8 @@ and the one before it) is not flagged by the limit-phrasing lint.
 A fixture that documents the same not-yet-built part is skipped with `skip = "pending: #1234"`
 (a `[options]` or top-level `skip` in its sidecar) instead of a `LIMIT-*` citation. The same rule
 applies: valid while the issue is open and has a milestone, a failure once it is closed.
+A skipped fixture keeps its `spec = [...]` citation but does not test the rule: the page lists it
+under "Not run yet", and a rule whose fixtures are all skipped is reported as pending.
 
 **Release gate.** `/cut-release` runs `check_architecture.py --release-gate <milestone> --core .`.
 It refuses a tag while any pending marker or `pending:` fixture cites an issue still open in the
