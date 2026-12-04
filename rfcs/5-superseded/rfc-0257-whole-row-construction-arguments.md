@@ -7,7 +7,7 @@ updated: '2026-12-04'
 superseded_by: rfc-0255
 ---
 
-> **Split from [RFC-0100](../3-integrated/rfc-0100-constructor-call-construction.md) section 6 (language owner, 2026-11-27).** RFC-0100 originally defined its own
+> **Split from [RFC-0100](../4-implemented/rfc-0100-constructor-call-construction.md) section 6 (language owner, 2026-11-27).** RFC-0100 originally defined its own
 > `..r`/`..{ ... }` grammar for the constructor whole-row operand. RFC-0255 has
 > since proposed a shared "section" grammar and extraction contract for every
 > `..value`/`..{ entries }` consumer (record assembly, this one, and RFC-0256's
