@@ -3,7 +3,7 @@ id: rfc-0238
 title: "Derivation Registration"
 date: '2026-11-16'
 status: under-review
-updated: '2026-11-26'
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2158'
 ---
 
@@ -127,6 +127,11 @@ edges — including the degenerate case of a deriver asking about the very aspec
 rejected the same way the graph already rejects any other circular dependency, not silently accepted or deadlocked. This
 permits a strategy-selecting derivation (format through `Display` when a field has it, fall back otherwise) without
 reintroducing order-dependence: the answer is fixed by the graph's structure, not by which derivation happened to run first.
+
+Looking up an implementation runs at most the derivation that could provide it. A `derives A` clause on `T` already says
+that the implementation is of `A` and for `T` (section 4), so whether `U: A` holds never runs the deriver for `T`. A
+deriver for `Clone` may therefore clone values of other types in its own code. Only a lookup of `A` for the type being
+derived leads back to the same derivation, and that is the cycle above.
 
 ### 6. Who may provide a derivation
 

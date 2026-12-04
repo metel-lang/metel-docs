@@ -3,7 +3,7 @@ id: rfc-0202
 title: "Predicates and Refinement Types"
 date: '2026-11-01'
 status: under-review
-updated: '2026-11-28'
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2098'
 ---
 
@@ -243,7 +243,8 @@ rule that a struct never satisfies a row bound, as expected when this was deferr
 **Deferred in this RFC.**
 
 - *Length predicates and indexing* (`Len(N)`, `Tuple<N + 1>`): they need a compile-time integer in a bound, which is const generics
-  (RFC-0053 deferred them; #1811 waits on RFC-0132's compile-time `N`).
+  (RFC-0053 deferred them; #1811 waits on RFC-0132's compile-time `N`). RFC-0272 proposes computed integers in types and
+  leaves conditions on them, such as `N > 0` in a signature, to this RFC.
 - *Predicates over field types* beyond what row bounds already say.
 
 ### 6. Granting a predicate aspect: the colon list, refined, never `extend`

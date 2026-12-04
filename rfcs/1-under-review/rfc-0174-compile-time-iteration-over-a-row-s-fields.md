@@ -3,7 +3,7 @@ id: rfc-0174
 title: "Compile-time iteration over a row's fields"
 date: '2026-10-03'
 status: under-review
-updated: '2026-11-07'
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1340'
 ---
 
@@ -254,8 +254,9 @@ which RFC-0216 specifies, or `emit` (RFC-0093).
     would let a body specialise per field type, which breaks the "only the declared bounds"
     check of D3 unless the branch is checked on both sides. Allowed, or deferred? A condition on a label
     (`field.name == .password`) is settled: RFC-0132 §5 (as amended) checks both arms at the definition when the
-    condition depends on a parameter. A condition on `field.type` is checked the same way, so an arm cannot
-    assume `F = i64`, and the body cannot specialise per type; allowed with that limit, or deferred?
+    condition depends on a parameter. A condition on `field.type` is checked the same way. RFC-0272 §5 proposes the
+    missing half: the arm under `field.type == i64` is checked knowing `F = i64`, and the `else` arm knows only the
+    declared bounds. Both are still checked once, at the definition, so D3 holds.
 
 ---
 
