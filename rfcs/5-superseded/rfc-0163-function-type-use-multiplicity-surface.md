@@ -2,9 +2,10 @@
 id: rfc-0163
 title: "Function-Type Use-Multiplicity Surface"
 date: '2026-09-02'
-status: accepted
-updated: '2026-09-03'
+status: superseded
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/936'
+superseded_by: rfc-0219, rfc-0232
 ---
 
 > **Split (2026-11-06).** The `copy` qualifier on written function types is split into RFC-0219 (v0.16.0, Copy migration stage), now that the Copy and Clone settlement made the decisions this RFC was waiting for: sealed `Copy`, and one property for the declaration keyword and the qualifier (RFC-0206 section 5). The `Erased` state, the provenance model, the coercion table and the join rule stay here, rescheduled as below. The keyword is contextual (RFC-0207 section 3), which replaces the global reservation proposed below.
@@ -122,6 +123,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/936'
 >   today, but the rule needs no amendment when callable bounds arrive (J4).
 
 > **Status — accepted (2026-09-02).** design settled (bare=Erased, copy assertion, A-D weighed); adversarial pass folded in; RFC-0155 scoped out
+
+> **Status — superseded (2026-12-04).** the copy qualifier is RFC-0219, and the bare form without Copy is RFC-0232 section 1 (language owner, 2026-12-04)
 
 ## Summary
 

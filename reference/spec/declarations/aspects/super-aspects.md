@@ -77,6 +77,8 @@ Through a bound `T: A`, the methods of every direct and transitive super-aspect 
 
 ##### Legality Rule {#spec.declarations.aspects.super-aspects.legality-3}
 
+> **Pending** metel-core#2318 an impl of the super-aspect with stronger conditions is accepted.
+
 An explicit `extend T: A` requires a coherent impl of every direct and transitive super-aspect for `T`, written or derived. A missing one is an error naming it. The compiler does not manufacture it from the impl of `A`.
 
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->

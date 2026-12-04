@@ -199,13 +199,10 @@ Not required at once; each is a consequence, in the order they become possible:
 - **RFC-0134, RFC-0152, RFC-0153, RFC-0166, RFC-0219** (integrated or implemented). The qualifiers and their rules are
   kept; they are re-expressed as aspects (section 1) and the first-level restriction of RFC-0152 and RFC-0166 is relaxed
   by variance (section 3, decision 3).
-- **RFC-0155** (metel-core#904). This RFC absorbs it. Section 3 and design resolution 3 settle the
-  higher-order variance RFC-0155 left open: contravariant parameters and covariant results, by
-  marker subset, and no separate subtype lattice.
-- **RFC-0163** (accepted, metel-core#936). It specifies the erased use-multiplicity of the bare
-  function type. Section 1 and design resolution 2 express the same state: the bare
-  form is `dyn Call` with no `Copy`. RFC-0163 is not superseded here; the language owner decides
-  whether its remaining content folds into this RFC.
+- **RFC-0155** (superseded by this RFC, 2026-12-04). Section 3 and design resolution 3 settle the higher-order variance it
+  left open: contravariant parameters and covariant results, and no separate subtype lattice.
+- **RFC-0163** (superseded by this RFC and RFC-0219, 2026-12-04). It gave the bare function type a third, erased state of
+  use-multiplicity. Section 1 and design resolution 2 express it: the bare form is `dyn Call` with no `Copy`.
 - **RFC-0228** (aspects with type arguments). The callable aspects take arguments, and each of their impls establishes
   both the argument row and the result type.
 - **RFC-0151.** `Args` is a row.

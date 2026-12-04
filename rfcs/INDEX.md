@@ -1260,15 +1260,8 @@ implementation).
   spec-refinements, not gates. Below the first level of nesting an exact match is
   required (a sound under-approximation); struct fields stay invariant. Target v0.13.0;
   tracker metel-core#901.
-- **RFC-0155** *(under review, opened 2026-08-30)* — Higher-Order Function-Type
-  Multiplicity Variance — everything split out of RFC-0152 so its first-order half could
-  be accepted clean: the **contravariant** direction for a function type nested inside
-  another function type (or a permanent first-order cap), and whether the coercion should
-  be generalised into a real `Type::Fun` subtype lattice (`⊤`/`⊥` function types, variance
-  annotations, bounded quantification) — with the **marker-aspect model** (`Callable<A,R>`
-  + `CallMany` / `CallShared`, from RFC-0153's Alternatives) as the third option, under
-  which the area dissolves into aspect-bound subsetting. Not urgent: RFC-0152's cap is
-  sound, so nothing is unsound while this is open. Tracker metel-core#904 (v0.18.1).
+- **RFC-0155** *(superseded 2026-12-04 by RFC-0232)* — Higher-Order Function-Type Multiplicity Variance.
+  RFC-0232 section 3 states the variance of nested function types.
 - **RFC-0166** *(**implemented 2026-09-03**; metel-core#946; **v0.13.0**)* — Written Function
   Types Lower to Move-Only — the conservative v0.13.0 slice split out of RFC-0163. A written function type
   has concrete **`Move`** use-multiplicity; a `Copy` function value is accepted where
@@ -1278,18 +1271,8 @@ implementation).
   **No `copy` qualifier, no `Erased` state, no keyword reserved** — those are RFC-0163.
   Sound under every RFC-0162 Axis-A position (P0/P1/P4) and harmless under P2. Forward-
   compatible: `Move` refines to `Erased` under RFC-0163 with no source break.
-- **RFC-0163** *(**accepted 2026-09-02**; #936; **rescheduled v0.18.1**, split → RFC-0166)*
-  — Function-Type Use-Multiplicity Surface — the missing source spelling for `Type::Fun`'s
-  `Copy`-versus-move-only axis. A bare written function type **erases** that axis
-  (`Erased`, usable move-only); `copy |T| -> U` is the positive assertion of a copyable
-  callable, joining `once` / `var` as a reserved order-insensitive type qualifier, never on
-  a literal. Erasure is not RFC-0152 widening — it touches only the omitted axis and never
-  relaxes the exact nested `once` / `var` match. Six adversarial passes (F/G/H/I/J);
-  reframed as a coercion into a `written` bare node (per-node flag), first-order-only,
-  nested-exact, one directional relation. **Rescheduled to v0.18.1 (2026-09-03):** the
-  `Erased` machinery is downstream of RFC-0162's Axis-A decision (does the language keep
-  implicit `Copy`), and RFC-0162 P4 unifies the two `copy`s into one keyword; the v0.13.0
-  slice is RFC-0166. RFC-0155 (higher-order variance) scoped out.
+- **RFC-0163** *(superseded 2026-12-04 by RFC-0219 and RFC-0232)* — Function-Type Use-Multiplicity Surface.
+  The `copy` qualifier is RFC-0219, and a bare function type is `dyn Call` with no `Copy` (RFC-0232 section 1).
 - **RFC-0153** *(**integrated 2026-09-01**; v0.13.0, #902; impl metel-core#925)* —
   Closure Mutation Axis — the third `Type::Fun` field RFC-0134 §4 reserves and §5
   constrains (compose with `once`/`many` as an independent prefix). Records whether
@@ -1526,10 +1509,8 @@ implementation).
   via a free-variable check instead — without yet choosing one; the current shadowing
   example (`let x=1; fun get_x(){x}; let x=2;` — `get_x` must still see the first `x`)
   is the concrete case any design has to survive.
-- **RFC-0128** *(draft, opened 2026-08-04)* — Exportable Overload Sets and
-  Shadow-versus-Extend Semantics — same-name module functions form one overload set;
-  exports/imports preserve whole sets; lexical bindings shadow whole sets; and `extend`
-  methods remain aspect dispatch rather than free-function overloads.
+- **RFC-0128** *(refused 2026-12-04)* — Exportable Overload Sets and Shadow-versus-Extend Semantics.
+  Overloading of free functions is removed (metel-core#2112).
 - **RFC-0138** *(implemented 2026-08-27 — metel-core#736/#844)* —
   Generic Functions as First-Class Values — `functions.md`'s unqualified
   first-class-functions claim didn't hold for a `<T>`-declared named function: no
