@@ -358,7 +358,7 @@ are "the checker has nothing to work with here":
 
 ### T0003 — Undefined name
 
-A name is used but not defined in the current scope. The same code reports a method call on a type that has no such method, including a function type, which implements no aspect and so has no methods (`f.clone()`, or `"${f}"`, which calls `to_string`).
+A name is used but not defined in the current scope. The same code reports a method call on a type that has no such method, including a written function type, which has no such method (its callable aspects' methods cannot yet be called directly on it) (`f.clone()`, or `"${f}"`, which calls `to_string`).
 
 Naming `Perhaps`, the former name of the optional type, where nothing declares it is also this code. The message says `Perhaps` is now `Option` ([Types — `Option<T>`](spec/types/option-and-result.md#spec.types.perhaps-t.legality-2)).
 

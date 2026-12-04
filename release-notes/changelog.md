@@ -63,8 +63,9 @@ title: "Metel Language Changelog"
   (metel-core#2136). An implementation of the declaring aspect needs the implementation at those arguments, and a bound
   or a `dyn` object of the declaring aspect proves it.
 - `std::core` declares the callable aspects `CallOnce`, `CallMut` and `Call` (RFC-0161, metel-core#2136). A user type
-  implements them, a bound on one proves those it requires, and their methods are called by name. Function values do
-  not implement them yet, and call syntax on a user type is not yet available.
+  implements them, a bound on one proves those it requires, and their methods are called by name. Closures and named
+  functions implement the ones their qualifiers allow, so they satisfy callable bounds. Call syntax on a user type is
+  not yet available.
 
 - Pipelines pass a value forward through written calls (RFC 0204, metel-core#2265).
   `x |> f(a)` supplies `x` as the first positional argument. The pipeline input evaluates
@@ -72,6 +73,12 @@ title: "Metel Language Changelog"
   propagate a parse failure before the next stage runs.
 
 **Bug fixes:**
+
+- An aspect argument that nothing else in a call determines no longer skips the check of its bound: a type with one
+  instance has to match it, and bounds that share the argument have to agree (metel-core#2327).
+- A reference to a named function, such as `&inc`, no longer fails at run time (metel-core#2328).
+- A reference to a field can be passed to a generic function with a bound; it failed at run time before
+  (metel-core#2329).
 
 - A conditional implementation gives a type its aspect only when the aspect arguments its `where` clause names are
   implemented, through a generic bound and a `dyn` object too (metel-core#2320). Before, such a program type-checked

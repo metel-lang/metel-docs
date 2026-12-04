@@ -180,8 +180,23 @@ have more than one signature, the call is ambiguous (`T0013`).
 A callable bound is an ordinary aspect bound. `F: Call<A, R>` proves `F: CallMut<A, R>` and `F: CallOnce<A, R>`, and a
 generic `F` keeps the argument's type and its other aspects. The row and the result are aspect arguments and are
 determined as for any aspect: a result type named only in a bound and a return type is unresolved without an annotation
-(`T0002`).
+(`T0002`). An argument named only in bounds still has to agree, across the bounds of a call, with the instance of a type
+that has only one (`T0012`).
 
-<!-- rfc.py:last_reviewed 6c9e0df9 -->
+A written function type implements the aspects its qualifiers allow, at the record of its parameters under integer
+labels and its result: `fun` all three, `var fun` `CallMut` and `CallOnce`, and the `once` forms only `CallOnce`. So the
+values of closure literals and named functions satisfy callable bounds, and a bounded parameter calls them by the
+aspect's method, and `f(x)` calls a value of a written function type.
+
+> **Pending** metel-core#2333 `call`, `call_mut` and `call_once` cannot yet be called directly on a value of a written
+> function type.
+
+> **Pending** metel-core#2331 a blanket implementation conditional on a callable aspect does not apply to a function
+> value.
+
+> **Pending** metel-core#2327 an argument named only in bounds is not checked against a generic or conditional
+> implementation.
+
+<!-- rfc.py:last_reviewed 7cfe60e3 -->
 
 </details>
