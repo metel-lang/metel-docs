@@ -202,7 +202,7 @@ downwards, `Copy`, and a restriction on exclusive borrows. Those rules are for t
   aside). A narrow form of specialization, which interacts with negative bounds and with signatures.
 - **Blanket forwarders.** A wrapper then needs implementations made disjoint by negative bounds, and generic proofs
   need a case split.
-- **A rule that the implementing type determines the signature** (RFC-0269, set aside).
+- **A rule that the implementing type determines the signature** (RFC-0269).
 - **`call` with one parameter per argument.** The declaration cannot express it without a variadic parameter.
 - **The return type, or the row and the return type, as associated types.** It would remove the impl parameters of a
   wrapper that appear only in bounds. Probed on 2026-12-03 and not chosen: with only the return associated, the row

@@ -58,7 +58,7 @@ the curated thematic map.
 - **RFC-0266** — Marker Aspects on Aspect Objects (`0-draft` ; rfcs/0-draft/rfc-0266-marker-aspects-on-aspect-objects.md ; date 2026-12-03)
 - **RFC-0267** — Aspect-Supplied Super-Aspect Implementations (`0-draft` ; rfcs/0-draft/rfc-0267-aspect-supplied-super-aspect-implementations.md ; date 2026-12-03)
 - **RFC-0268** — Consuming Methods on Owned Aspect Objects (`0-draft` ; rfcs/0-draft/rfc-0268-consuming-methods-on-owned-aspect-objects.md ; date 2026-12-03)
-- **RFC-0269** — Self-Determined Aspect Parameters (`0-draft` ; rfcs/0-draft/rfc-0269-self-determined-aspect-parameters.md ; date 2026-12-03)
+- **RFC-0269** — Determined Aspect Parameters (`0-draft` ; rfcs/0-draft/rfc-0269-self-determined-aspect-parameters.md ; date 2026-12-03)
 - **RFC-0270** — Joining Disjoint Rows (`0-draft` ; rfcs/0-draft/rfc-0270-joining-disjoint-rows.md ; date 2026-12-03)
 - **RFC-0271** — Composition Methods and User-Defined Fallible Composition (`0-draft` ; rfcs/0-draft/rfc-0271-composition-methods-and-user-defined-fallible-composition.md ; date 2026-12-03)
 - **RFC-0272** — Types Computed at Comptime (`0-draft` ; rfcs/0-draft/rfc-0272-types-computed-at-comptime.md ; date 2026-12-04)

@@ -24,4 +24,4 @@ A call such as `apply(offset, 1)` is `T0002` until its result is annotated, alth
 
 ## Resolution
 
-No design is accepted. RFC-0269 (draft, set aside), which lets an aspect state that the implementing type determines its parameters, owns the question.
+No design is accepted. RFC-0269 (draft), which lets an aspect mark its result as determined by the implementing type and the other arguments, owns the question.
