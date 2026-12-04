@@ -32,7 +32,7 @@ coverage:
 
 > **Corrected 2026-08-03.** This RFC's own References section (and RFC-0124's) cited
 > RFC-0067 (Lifetime Anchors) as `2-accepted`. Checked directly against
-> `public/rfcs/1-under-review/rfc-0067-lifetime-anchors.md`: RFC-0067 was reverted to
+> `public/rfcs/0-draft/rfc-0067-lifetime-anchors.md`: RFC-0067 was reverted to
 > `1-under-review` on 2026-08-02 — one day before this correction — with a newly-written
 > blocking chain (RFC-0122 must settle first, then RFC-0067's own five open questions)
 > before it can reach `3-integrated`; implementation is now targeted v0.15.0. This does

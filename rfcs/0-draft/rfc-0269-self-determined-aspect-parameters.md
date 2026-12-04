@@ -3,6 +3,7 @@ id: rfc-0269
 title: "Determined Aspect Parameters"
 date: '2026-12-03'
 status: draft
+bucket: extended
 ---
 
 > **Set aside (2026-12-03, language owner).** The first version let the implementing type determine every parameter of

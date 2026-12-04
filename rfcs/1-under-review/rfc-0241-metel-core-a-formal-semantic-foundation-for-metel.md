@@ -5,6 +5,7 @@ date: '2026-11-17'
 status: under-review
 updated: '2026-11-20'
 tracking: metel-core#2095
+bucket: core
 ---
 
 > **Status — under review (2026-11-20).** Open milestoned tracking issue; PROCESS.md requires review

@@ -5,6 +5,7 @@ date: '2026-11-24'
 status: under-review
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2181'
+bucket: addition
 ---
 
 > **Status — under review.** Scheduled in Function types (metel-core#2181).

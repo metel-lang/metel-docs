@@ -3,6 +3,7 @@ id: rfc-0229
 title: "Single-Field Projection Shorthand"
 date: '2026-11-14'
 status: draft
+bucket: undecided
 ---
 
 ## Summary

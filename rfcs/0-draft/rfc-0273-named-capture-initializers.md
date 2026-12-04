@@ -3,6 +3,7 @@ id: rfc-0273
 title: "Named Capture Initializers"
 date: '2026-12-04'
 status: draft
+bucket: addition
 ---
 
 > **Status — draft (2026-12-04).** Split from [RFC-0262](../1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md),

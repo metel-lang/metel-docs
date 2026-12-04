@@ -5,6 +5,7 @@ date: '2026-08-13'
 status: under-review
 tracking: 'https://github.com/metel-lang/metel-core/issues/726'
 updated: '2026-12-04'
+bucket: core
 ---
 
 > **§1.1 and §3.5 added, 2026-10-01 — a general "comptime value" rule, and three gaps

@@ -3,6 +3,7 @@ id: rfc-0172
 title: "Sized and Unsized Kinds, and a Generalized Unsizing Coercion"
 date: '2026-10-01'
 status: draft
+bucket: extended
 ---
 
 ## Summary

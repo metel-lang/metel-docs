@@ -35,7 +35,7 @@ coverage:
 >
 > The remaining scope of the original RFC-0067 — lifetime anchors (`&r T`, `<&r>`
 > declarations, ordering bounds), allocator-pointer auto-deref/coercion, and move-out from
-> `@a T` — stays at `public/rfcs/1-under-review/rfc-0067-lifetime-anchors.md` under the
+> `@a T` — stays at `public/rfcs/0-draft/rfc-0067-lifetime-anchors.md` under the
 > same number, since every existing cross-reference to "RFC-0067" in the allocator-cluster
 > RFCs (0063/0065/0066/0068/0077) already refers to that anchor/allocator content
 > specifically, not to this rename. Supersedes RFC-0043 (Regular Pointers). Amends RFC-0044

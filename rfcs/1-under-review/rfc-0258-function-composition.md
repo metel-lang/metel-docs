@@ -5,6 +5,7 @@ date: '2026-11-27'
 status: under-review
 updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2269'
+bucket: addition
 ---
 
 > **Status — under review (2026-12-02).** Scheduled for v0.17.0 design settlement.

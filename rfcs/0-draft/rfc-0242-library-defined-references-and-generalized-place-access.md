@@ -4,6 +4,7 @@ title: "Library-Defined References and Generalized Place Access"
 date: '2026-11-17'
 updated: '2026-11-18'
 status: draft
+bucket: extended
 ---
 
 > **Replacement draft (2026-11-18).** This document replaces the earlier RFC-0242 draft under the **same RFC ID**. It proposes an integrated ownership, custody, validity, and access model, rather than treating access witnesses and origins in isolation. It is a design proposal, **not an accepted amendment** to the other RFCs cited here and not a claim about features available in Metel v0.16.0.

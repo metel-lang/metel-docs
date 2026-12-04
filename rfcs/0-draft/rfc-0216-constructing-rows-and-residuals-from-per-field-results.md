@@ -4,6 +4,7 @@ title: "Constructing Rows and Residuals from Per-Field Results"
 date: '2026-11-05'
 updated: '2026-11-07'
 status: draft
+bucket: extended
 ---
 
 > **Status — draft (2026-11-05).** First draft. Nothing here is decided.

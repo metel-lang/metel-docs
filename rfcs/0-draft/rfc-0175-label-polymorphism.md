@@ -4,6 +4,7 @@ title: "Label Polymorphism"
 date: '2026-10-06'
 updated: '2026-11-07'
 status: draft
+bucket: extended
 ---
 
 ## Summary

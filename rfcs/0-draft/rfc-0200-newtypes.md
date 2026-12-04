@@ -3,6 +3,7 @@ id: rfc-0200
 title: "Newtypes with Aspect Forwarding"
 date: '2026-11-01'
 status: draft
+bucket: undecided
 ---
 
 ## Summary

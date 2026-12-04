@@ -3,6 +3,7 @@ id: rfc-0230
 title: "Negative Label Entry Without the Dot"
 date: '2026-11-14'
 status: draft
+bucket: undecided
 ---
 
 ## Summary

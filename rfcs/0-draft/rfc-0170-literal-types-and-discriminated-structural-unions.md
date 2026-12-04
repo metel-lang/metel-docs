@@ -4,6 +4,7 @@ title: "Literal Types and Discriminated Structural Unions"
 date: '2026-09-27'
 status: draft
 updated: '2026-12-04'
+bucket: extended
 ---
 
 > **Amended (2026-12-04).** RFC-0165 was rewritten and leaves the representation of unions to the compiler, so this RFC

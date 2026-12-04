@@ -3,6 +3,7 @@ id: rfc-0004
 title: "main() return type — should main return Result instead of ()?"
 date: '2026-05-21'
 status: draft
+bucket: undecided
 ---
 
 ## Summary

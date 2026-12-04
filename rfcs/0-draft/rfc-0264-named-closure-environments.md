@@ -3,6 +3,7 @@ id: rfc-0264
 title: "Named Closure Environments"
 date: '2026-12-02'
 status: draft
+bucket: undecided
 ---
 
 ## Summary

@@ -3,6 +3,7 @@ id: rfc-0249
 title: "Lang items replace aspect declaration properties"
 date: '2026-11-23'
 status: draft
+bucket: extended
 ---
 
 ## Summary

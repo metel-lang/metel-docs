@@ -3,6 +3,7 @@ id: rfc-0145
 title: "Static Storage Duration"
 date: '2026-08-27'
 status: draft
+bucket: extended
 ---
 
 > **Written 2026-08-27**, prompted by issue #840 ("static/constant/comptime values

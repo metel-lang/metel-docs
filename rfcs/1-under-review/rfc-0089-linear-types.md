@@ -5,6 +5,7 @@ date: '2026-07-09'
 status: under-review
 updated: '2026-11-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/953'
+bucket: core
 ---
 
 > **Status — under review (2026-11-30).** RFC-0260 owns the proposed restriction on terminal operations and the checked `Dismantle` aspect. RFC-0261 owns review of the destructor-suppression rule (D13).

@@ -5,6 +5,7 @@ date: '2026-08-28'
 status: under-review
 updated: '2026-08-28'
 tracking: 'https://github.com/metel-lang/metel-core/issues/887'
+bucket: core
 ---
 
 > **New RFC, opened 2026-08-28 out of a design discussion on the "Drop dispatch against a

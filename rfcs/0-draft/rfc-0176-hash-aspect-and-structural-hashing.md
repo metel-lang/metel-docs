@@ -3,6 +3,7 @@ id: rfc-0176
 title: "Hash Aspect and Structural Hashing"
 date: '2026-10-06'
 status: draft
+bucket: addition
 ---
 
 ## Summary

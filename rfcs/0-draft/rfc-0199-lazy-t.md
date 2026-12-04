@@ -3,6 +3,7 @@ id: rfc-0199
 title: "Lazy<T> — Deferred, Once-Evaluated Values"
 date: '2026-11-01'
 status: draft
+bucket: undecided
 ---
 
 ## Summary

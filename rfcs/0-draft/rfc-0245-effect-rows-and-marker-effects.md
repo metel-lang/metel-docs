@@ -3,6 +3,7 @@ id: rfc-0245
 title: "Effect Rows and Marker Effects"
 date: '2026-11-22'
 status: draft
+bucket: core
 ---
 
 **Target:** planned for the minor release after v0.17.0 (theme "Effect rows and markers", design in "Effects design
