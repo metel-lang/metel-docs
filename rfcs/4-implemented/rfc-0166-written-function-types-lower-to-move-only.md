@@ -12,7 +12,7 @@ impl_tracking: 'https://github.com/metel-lang/metel-core/issues/946'
 impl_status: implemented
 ---
 
-> **Status — draft (2026-09-03).** Split from RFC-0163 (`2-accepted`) so the
+> **Status — draft (2026-09-03).** Split from RFC-0163 (then accepted, superseded 2026-12-04) so the
 > urgent, design-agnostic part of it ships in v0.13.0 while the rest is
 > rescheduled to v0.17.0 to co-design with RFC-0162 (Copy-model design space).
 > This RFC is deliberately small: one rule, one deletion, no new keyword, no new

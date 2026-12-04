@@ -82,7 +82,7 @@ A theme states one outcome in a sentence, an exit test, and what it must come af
 
 ### PROC-WORK-006 — Bugs are not scheduled into themes {#proc-work-006}
 
-A bug is observable behaviour that contradicts the spec or a documented guarantee; a known limitation or a not-yet-built feature is a feature. Severity is `soundness` (accepts a program that breaks a language guarantee; blocks the next release wherever it is found), `incorrect` (wrong result, crash, internal error, spurious rejection) or `diagnostic` (a misleading message only). A regression also carries `regression` and is fixed ahead of other bugs of its severity. A bug enters the numbered milestone only when the fix is committed for that release; a soundness bug or a regression since the last tag is committed by default. A deferred bug returns to Backlog, never to a theme. Integration findings go to Backlog, except soundness bugs and regressions, which go to the numbered milestone. A fix can ship in a patch when it makes the implementation follow the unchanged spec, including when it changes which programs are accepted (a spurious rejection removed, or a program the spec forbids now rejected). A fix that needs a spec change, or where the spec is silent or contradicts itself, is not a bug fix: the spec question is decided first (an RFC where one is required), and the change ships in a minor.
+A bug is observable behaviour that contradicts the spec or a documented guarantee; a known limitation or a not-yet-built feature is a feature. Severity is `soundness` (accepts a program that breaks a language guarantee; blocks the next release wherever it is found, unless it is deferred as described below), `incorrect` (wrong result, crash, internal error, spurious rejection) or `diagnostic` (a misleading message only). A regression also carries `regression` and is fixed ahead of other bugs of its severity. A bug enters the numbered milestone only when the fix is committed for that release; a soundness bug or a regression since the last tag is committed by default. A deferred bug returns to Backlog, never to a theme. Until the new compiler pipeline replaces the current one, the language owner may defer a soundness bug that has no small fix. The issue then records the decision, and the bug has a limitation record and a fixture skipped with `pending: #N`. Integration findings go to Backlog, except soundness bugs and regressions, which go to the numbered milestone. A fix can ship in a patch when it makes the implementation follow the unchanged spec, including when it changes which programs are accepted (a spurious rejection removed, or a program the spec forbids now rejected). A fix that needs a spec change, or where the spec is silent or contradicts itself, is not a bug fix: the spec question is decided first (an RFC where one is required), and the change ships in a minor.
 
 | Field | Value |
 |---|---|
@@ -110,13 +110,13 @@ Every question is batched into one report and answered before any issue is rewri
 
 ### PROC-WORK-008 — Work stops and asks when the ground is unclear {#proc-work-008}
 
-No destructive git command is used to obtain a clean tree, no shared history is rewritten, no merge commit is created locally, no RFC lifecycle state is changed silently, and no behaviour absent from the spec is implemented. A substantial type-system or architecture change gets an adversarial review whose job is to produce runnable counterexamples, kept separate from the implementation.
+No destructive git command is used to obtain a clean tree, no shared history is rewritten, no merge commit is created locally, no RFC lifecycle state is changed silently, and no behaviour absent from the spec is merged. A prototype of an RFC under review may be written on a branch (`rfcs/PROCESS.md`, Prototypes). A substantial type-system or architecture change gets an adversarial review whose job is to produce runnable counterexamples, kept separate from the implementation.
 
 | Field | Value |
 |---|---|
 | `status` | `implemented` |
 | `owner` | engineering |
-| `trigger` | the spec is ambiguous in a way that changes behaviour; a required RFC is below integrated; a closed dependency's code does not provide the assumed contract; several architectural choices differ materially; the task needs destructive cleanup or broader authority |
+| `trigger` | the spec is ambiguous in a way that changes behaviour; a required RFC is below integrated and the work is not a prototype; a closed dependency's code does not provide the assumed contract; several architectural choices differ materially; the task needs destructive cleanup or broader authority |
 | `produces` | a question to the maintainer instead of a guess |
 | `implemented by` | `metel-core/AGENTS.md` (Stop conditions, Review discipline) |
 | `verified by` | none automated |

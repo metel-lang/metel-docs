@@ -3,7 +3,7 @@ id: rfc-0247
 title: "Variadic parameters"
 date: '2026-11-23'
 status: under-review
-updated: '2026-11-29'
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2173'
 ---
 
@@ -106,19 +106,8 @@ is an error. This conversion requires no generic variadic `Callable` impl or typ
 
 ### 5. Overloads
 
-Overloaded functions are non-generic and resolved by exact argument-type match today
-(`spec.functions.keyword-arguments.legality-5`; the compiler rejects a generic overload). This RFC does not
-change that in v0.17.0 (2026-11-29):
-
-- A function with an **open rest** (`..rest: .{ R }`) is generic, so it cannot be overloaded: declaring a
-  second function of the same name is the existing error for a generic overload.
-- A function with a **closed rest** (`..point: .{ .0: i64, .1: i64 }`) has fixed arity and a concrete
-  signature. It may join an overload set, where the packed rest counts as its trailing positional slots and the
-  existing exact-match rule applies.
-
-Ranking open-rest candidates against fixed-arity ones (fixed arity first, ambiguity between open rests) is a
-change to the overload mechanism, which RFC-0228 resolution 5 assigns to the overload audit
-(metel-core#2112). It is recorded there as a proposal, not adopted here.
+There are none: overloading of free functions is removed before this RFC is implemented (metel-core#2112, decided
+2026-12-04). A variadic function is the only function of its name, so no ranking between candidates is needed.
 
 ---
 
@@ -155,8 +144,7 @@ change to the overload mechanism, which RFC-0228 resolution 5 assigns to the ove
 
 ## Costs
 
-- **Parser and checker.** One parameter kind, the packing of extras at a call, and keyword-only parameters after the rest. Overload resolution
-  is unchanged (section 5).
+- **Parser and checker.** One parameter kind, the packing of extras at a call, and keyword-only parameters after the rest.
 - **Per-call instantiation of a row.** `R` is inferred per call. The checker already instantiates row parameters, and the evaluator is
   indifferent to arity, but each variadic function adds instantiations the tree-walker never specialises.
 - **A feature expressible without itself.** Because an explicit tuple parameter already works, the justification is readability and
@@ -178,9 +166,7 @@ change to the overload mechanism, which RFC-0228 resolution 5 assigns to the ove
    remains with RFC-0125 or a follow-up. Rest parameters do not wait for call-site expansion.
 4. **Function values.** Resolved. The expected callable type fixes the arity. Callable values that can be
    invoked at multiple arities are deferred.
-5. **Overloads.** Resolved for v0.17.0 (2026-11-29). An open-rest function cannot be overloaded; a closed rest
-   is fixed arity and follows the existing exact-match rule. Ranking open rests against fixed arity moves to
-   the overload audit (metel-core#2112).
+5. **Overloads.** No longer a question: overloading of free functions is removed (2026-12-04, metel-core#2112).
 6. **Defaults before the rest.** Settled by RFC-0248 §5. Explicit arguments fill fixed positions before
    the rest. Only the final bare `..` supplies defaults.
 7. **Derivation flows.** Owned by RFC-0246. A derivation-specific `Flow` contract is outside this RFC.

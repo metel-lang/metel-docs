@@ -2,8 +2,11 @@
 id: rfc-0128
 title: "Exportable overload sets and shadow-versus-extend semantics"
 date: '2026-08-04'
-status: draft
+status: refused
+updated: '2026-12-04'
 ---
+
+> **Status — refused (2026-12-04).** overloading of free functions is removed (metel-core#2112, decided 2026-12-04)
 
 ## Summary
 
@@ -78,5 +81,4 @@ only after this RFC is accepted.
 
 ## Decision
 
-**Outcome:** *(pending)*
-**Target:** *(set when accepted)*
+**Outcome:** Refused (2026-12-04). Free functions can no longer be overloaded, so there are no overload sets to export.

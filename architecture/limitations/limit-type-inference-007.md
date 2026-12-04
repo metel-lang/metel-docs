@@ -5,9 +5,8 @@ summary: "Two confirmed O(n) per-function costs (metel-core#1232) cut an 8,000-f
 scope: "architecture/spec/type-inference.md#type-inference"
 owner: metel-frontend
 discovered_by: "size probe run while reviewing the type var generator (LIMIT-TYPE-INFERENCE-005)"
-disposition: known
-tracked_by: metel-core#2094
-review: null
+disposition: accepted
+review: "when the new compiler pipeline replaces the type checker"
 ---
 
 ## Limitation
@@ -89,3 +88,5 @@ work (param/return-type conversion, `ctx.solve()`'s own bookkeeping,
 `ctx.lookup`/`bind_poly` against `poly_env`) is unexamined.
 
 The residual is tracked as metel-core#2094. Measured on a release build, 2026-11-19, for `n` one-line functions: 1,000 takes 0.78 s, 2,000 takes 2.87 s, 4,000 takes 16.9 s.
+
+Not planned in the current type checker (2026-12-04, metel-core#2094 closed): the new compiler pipeline replaces it.

@@ -3,7 +3,7 @@ id: rfc-0258
 title: "Function Composition"
 date: '2026-11-27'
 status: under-review
-updated: '2026-12-03'
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2269'
 ---
 
@@ -12,6 +12,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2269'
 > **Narrowed (2026-12-03).** The language owner narrowed this RFC to the `>->` operator, with `?` on a stage for
 > fallible functions, defined as one closure. It may depend on other v0.17.0 RFCs. The `then` method, composition over
 > user-defined `Try` types and tuple spreading moved to RFC-0271.
+>
+> **Planned with its implementation (2026-12-04)**, in the Pipelines stage (metel-core#2346).
 
 ## Summary
 
@@ -89,6 +91,10 @@ named function. User types that implement a callable aspect follow with RFC-0161
 with more than one signature is ambiguous in a call (`T0013`). Linear operands follow the closure rules of RFC-0089 and
 RFC-0194; a linear stage that a failed `?` would skip is an error there, not here.
 
+An operand with an open rest parameter (RFC-0247) is an error, because nothing fixes its arity. A written function type
+fixes it, as in `let f: fun(String, i64): () := log;`, and `f` is then an ordinary operand (decided 2026-12-04). The rule
+can be relaxed later without breaking programs.
+
 The result is a function value: calls on it are positional, and it is not generic even when an operand is (RFC-0197).
 
 ## 4. Grammar
@@ -141,12 +147,12 @@ rejected (`T0001`), as were mixed `Option` and `Result` stages (`T0001`) and err
 - **RFC-0204** (implemented): the same reading of a stage `?`.
 - **RFC-0205** (under review): a hole section can be an operand, as in `(pad(_, ..)) >-> send`.
 - **RFC-0164** (draft): if a mutating closure with `?` becomes call-once, a chain changes with hand-written closures.
-- **RFC-0247** (under review): see open question 1.
+- **RFC-0247** (under review): section 3 states the rule for a variadic operand.
 - **RFC-0271** (draft): the `then` method must mean the same closure.
 
 ## Alternatives considered
 
-- **A standard-library function the operator calls.** It needs no expansion in the compiler, but generic functions
+- **A standard-library function the operator calls.** It needs no expansion in the compiler, but functions
   cannot be overloaded, so it would cover plain `fun` operands with one argument only.
 - **A method `then`** as the primary form. Its homes need work outside v0.17.0 (RFC-0271).
 - **Wrapping a plain last stage** in `Ok` or `Some`. The meaning would depend on whether the stage already returns a
@@ -155,7 +161,7 @@ rejected (`T0001`), as were mixed `Option` and `Result` stages (`T0001`) and err
 
 ## Open questions
 
-1. What does a first operand with a rest parameter (RFC-0247) give the chain?
+None.
 
 ## Decision
 

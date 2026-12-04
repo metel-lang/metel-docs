@@ -436,25 +436,18 @@ above it are.
   (RFC-0117), row bounds (RFC-0118), branding (RFC-0137), and the `Copy` / `Ord` derivations then
   apply to tuples with no second column; RFC-0150's tuple-residual open question dissolves and
   RFC-0125 is re-scoped to positional recursion. `()` as the empty row is RFC-0231. Implemented in full.
-- **RFC-0165** *(under review, opened 2026-09-02; metel-core#937; **unscheduled**)* — Structural Union Types — an anonymous
-  sum-type former `A | B | C`, the coproduct dual of RFC-0116 records and RFC-0151 tuples
-  (today Metel has structural products without a name but only nominal sums, `enum`).
-  Opened from RFC-0154's adversarial review (F11): RFC-0154 makes `|` a delimiter in type
-  position, so a future union spelling has to be reconciled with it or `|` is spent. The
-  reconciliation (§1) is close to settled — infix only, no leading bar, union looser than
-  `->`, function-type members parenthesised, disambiguated by the same operand-vs-operator
-  rule that separates `|| expr` from `a || b`. The open decision (OQ1) is **tagged
-  structural coproduct** (the lean — monomorphisation-friendly, no RTTI, `A \| A` collapses)
-  vs **untagged set-union with type tests** (TypeScript's model). No target; depends on
-  RFC-0154 landing and on OQ1 to be more than a sketch.
-- **RFC-0170** *(draft, opened 2026-09-27)* — Literal Types and Discriminated Structural
-  Unions — finite singleton literal types (`"ok"`, `404u16`, `true`) refine primitive base
+- **RFC-0165** *(under review, opened 2026-09-02, rewritten 2026-12-04; metel-core#937; **unscheduled**)* — Structural
+  Union Types. `A | B` is a value of exactly one of its member types, mainly for errors and JSON-like data. Members must be
+  apart for every type argument; a signature with `T | NotFound` implies that condition and each call checks it. Values
+  convert at the places where they convert to `dyn Aspect`, inference never creates a union, and the compiler provides
+  `From`, so `?` widens errors. Storage is unspecified, which replaces the tagged-or-untagged question. Open: how to write
+  the condition, and recursive unions.
+- **RFC-0170** *(draft, opened 2026-09-27, amended 2026-12-04)* — Literal Types and Discriminated Structural
+  Unions — finite singleton literal types (`"ok"`, `404u16`, `true`) convert to their primitive base
   types and distinguish exact record-union members by a value field. Record subpatterns
   and direct `value.field == literal` tests narrow the union, and discriminator cases are
-  exhaustive. It preserves ordinary primitive-literal inference, excludes floats and
-  arbitrary comptime expressions, and proposes RFC-0165 choose **untagged** unions: the
-  declared literal field, not a wrapper tag, identifies the value. Its sole acceptance
-  blocker is RFC-0165's representation decision; it has no schedule or tracker.
+  exhaustive. It preserves ordinary primitive-literal inference and excludes floats and
+  arbitrary comptime expressions. Depends on RFC-0165; it has no schedule or tracker.
 - **RFC-0118** *(implemented in v0.12.0, was #577)* — Row Bounds — `<record T: { .x: f64, .. }>` and `!{ token }`,
   replacing the `HasField`/`Lacks` family that never parsed. The trailing `..` is an
   anonymous row variable and is what makes a bound *open*; without it the bound is closed,
@@ -1146,9 +1139,11 @@ implementation).
   alongside RFC-0089 (companion issue), same v0.21.1 lane, same reasoning.
 - **RFC-0049** *(superseded 2026-10-29 by RFC-0194)* — `linear fun` Type System. Built on the refused RFC-0046; its
   questions (unconsumed closures, captured linear values, subtyping) are answered by RFC-0194 against the shipped closure model.
-- **RFC-0262** *(under review, #2259)* — Inferred Closure Capabilities and Named Capture Initializers. Infer
-  literal call capabilities from capture ownership and mutation, check the written public
-  callable contract, and generalize clone capture to a named creation-time initializer.
+- **RFC-0262** *(under review, #2259)* — Inferred Closure Capabilities. Infer
+  literal call capabilities from capture ownership and mutation, and check the written public
+  callable contract.
+- **RFC-0273** *(draft 2026-12-04, split from RFC-0262)* — Named Capture Initializers. `[name = expression]` evaluates
+  once when the closure is created, and replaces the `[x.clone()]` form. Not planned for a release.
 - **RFC-0050** *(**integrated 2026-09-01**; v0.13.0, #803; impl metel-core#925)* —
   Closure Capture Lists — `[&var count, &config, buf, prefix.clone()]` prefix on a closure
   literal. Specifiers: `&var`/`&` by reference; **bare `ident` = by-value** (copy for
@@ -1264,15 +1259,8 @@ implementation).
   spec-refinements, not gates. Below the first level of nesting an exact match is
   required (a sound under-approximation); struct fields stay invariant. Target v0.13.0;
   tracker metel-core#901.
-- **RFC-0155** *(under review, opened 2026-08-30)* — Higher-Order Function-Type
-  Multiplicity Variance — everything split out of RFC-0152 so its first-order half could
-  be accepted clean: the **contravariant** direction for a function type nested inside
-  another function type (or a permanent first-order cap), and whether the coercion should
-  be generalised into a real `Type::Fun` subtype lattice (`⊤`/`⊥` function types, variance
-  annotations, bounded quantification) — with the **marker-aspect model** (`Callable<A,R>`
-  + `CallMany` / `CallShared`, from RFC-0153's Alternatives) as the third option, under
-  which the area dissolves into aspect-bound subsetting. Not urgent: RFC-0152's cap is
-  sound, so nothing is unsound while this is open. Tracker metel-core#904 (v0.18.1).
+- **RFC-0155** *(superseded 2026-12-04 by RFC-0232)* — Higher-Order Function-Type Multiplicity Variance.
+  RFC-0232 section 3 states the variance of nested function types.
 - **RFC-0166** *(**implemented 2026-09-03**; metel-core#946; **v0.13.0**)* — Written Function
   Types Lower to Move-Only — the conservative v0.13.0 slice split out of RFC-0163. A written function type
   has concrete **`Move`** use-multiplicity; a `Copy` function value is accepted where
@@ -1282,18 +1270,8 @@ implementation).
   **No `copy` qualifier, no `Erased` state, no keyword reserved** — those are RFC-0163.
   Sound under every RFC-0162 Axis-A position (P0/P1/P4) and harmless under P2. Forward-
   compatible: `Move` refines to `Erased` under RFC-0163 with no source break.
-- **RFC-0163** *(**accepted 2026-09-02**; #936; **rescheduled v0.18.1**, split → RFC-0166)*
-  — Function-Type Use-Multiplicity Surface — the missing source spelling for `Type::Fun`'s
-  `Copy`-versus-move-only axis. A bare written function type **erases** that axis
-  (`Erased`, usable move-only); `copy |T| -> U` is the positive assertion of a copyable
-  callable, joining `once` / `var` as a reserved order-insensitive type qualifier, never on
-  a literal. Erasure is not RFC-0152 widening — it touches only the omitted axis and never
-  relaxes the exact nested `once` / `var` match. Six adversarial passes (F/G/H/I/J);
-  reframed as a coercion into a `written` bare node (per-node flag), first-order-only,
-  nested-exact, one directional relation. **Rescheduled to v0.18.1 (2026-09-03):** the
-  `Erased` machinery is downstream of RFC-0162's Axis-A decision (does the language keep
-  implicit `Copy`), and RFC-0162 P4 unifies the two `copy`s into one keyword; the v0.13.0
-  slice is RFC-0166. RFC-0155 (higher-order variance) scoped out.
+- **RFC-0163** *(superseded 2026-12-04 by RFC-0219 and RFC-0232)* — Function-Type Use-Multiplicity Surface.
+  The `copy` qualifier is RFC-0219, and a bare function type is `dyn Call` with no `Copy` (RFC-0232 section 1).
 - **RFC-0153** *(**integrated 2026-09-01**; v0.13.0, #902; impl metel-core#925)* —
   Closure Mutation Axis — the third `Type::Fun` field RFC-0134 §4 reserves and §5
   constrains (compose with `once`/`many` as an independent prefix). Records whether
@@ -1409,8 +1387,8 @@ implementation).
   tracked in rows or ambient is left open (working position for v0.17.0: ambient, with an
   opt-in no-panic guarantee whose spelling is also open, a callable marker or a negative entry) and the
   guarantee cannot use plain integer arithmetic until RFC-0142 exists. Native effect metadata on std's roughly 160
-  `native` declarations. Design tracked by metel-core#1672 (v0.17.0, stage "Effects
-  design settlement"; implementation is the stage "Effect rows and markers"). It carries no
+  `native` declarations. Design tracked by metel-core#1672 (theme "Effects
+  design settlement"; implementation is the theme "Effect rows and markers"). It carries no
   `tracking:` field while it is a draft (a draft may not), so the tracker is named here.
 
 ## Small, mostly standalone syntax/ergonomics items
@@ -1530,10 +1508,8 @@ implementation).
   via a free-variable check instead — without yet choosing one; the current shadowing
   example (`let x=1; fun get_x(){x}; let x=2;` — `get_x` must still see the first `x`)
   is the concrete case any design has to survive.
-- **RFC-0128** *(draft, opened 2026-08-04)* — Exportable Overload Sets and
-  Shadow-versus-Extend Semantics — same-name module functions form one overload set;
-  exports/imports preserve whole sets; lexical bindings shadow whole sets; and `extend`
-  methods remain aspect dispatch rather than free-function overloads.
+- **RFC-0128** *(refused 2026-12-04)* — Exportable Overload Sets and Shadow-versus-Extend Semantics.
+  Overloading of free functions is removed (metel-core#2112).
 - **RFC-0138** *(implemented 2026-08-27 — metel-core#736/#844)* —
   Generic Functions as First-Class Values — `functions.md`'s unqualified
   first-class-functions claim didn't hold for a `<T>`-declared named function: no
@@ -1800,7 +1776,7 @@ implementation).
 - **RFC-0204** *(implemented, #2265)* — Pipelines. `x |> f(a)` evaluates the input before the stage
   and inserts it as the first positional argument. A stage may end in `?`. Independent of RFC-0205.
   Reusable composition moved to RFC-0258.
-- **RFC-0258** *(under review 2026-12-02, #2269; v0.17.0 design settlement; narrowed 2026-12-03)* — Function
+- **RFC-0258** *(under review 2026-12-02, #2269; v0.17.0; narrowed 2026-12-03)* — Function
   composition. `f >-> g` means one closure that calls the stages in order, with `?` on a stage for fallible functions.
   Depends on RFC-0262 for the inferred call capability.
 - **RFC-0205** *(draft 2026-11-01)* — Hole sections (`(_ * 10)`) and operator functions (`ops::add`).
@@ -1860,7 +1836,7 @@ generated file as the exact source of truth.
 - **RFC-0207** *(implemented, #1786, #1800)* — Declaration clauses: `derives` and the colon list. Two clauses after a type's name: the colon list (user `declared` markers, an unchecked promise) and `derives` for aspects the compiler generates (`derives Copy`, `derives Clone`); `derives` replaces the request half of RFC-0093's `#derive`. The class keywords `copy` and `linear` (RFC-0089) are sugar for these clauses; affine is the default and has no keyword. Cut down from the earlier `header`/`derivable`/`provides` design.
 - **RFC-0208** *(integrated 2026-11-30, #1789; binder slice)* — Row-only generic parameters. `<..R>` binds ordinary field rows, including numeric rows; RFC-0254 proposes universal type-row extraction. Variant inventories are under review in RFC-0210.
 - **RFC-0209** *(superseded 2026-11-26 by RFC-0243 and RFC-0250)* — Per-aspect row visibility. Proposed a header entry making a nominal type's row visible to the row-conditional impls of that one aspect. Its opt-in principle is independently stated in RFC-0243's Decisions; the actual grant mechanisms that ship are RFC-0202 section 6 (a predicate fact, colon list) and RFC-0250 section 0 (adopted behavior, always named) — neither uses this RFC's header-entry/template design. See its own Reconciliation section for what carried forward and what didn't (RFC-0210, RFC-0217, RFC-0222 depended directly on the mechanism and now need a successor).
-- **RFC-0210** *(under review, #1791; unmilestoned)* — Enum variant types and variant rows. Explores variant-preserving construction and variant inventories, reconciled with the ordinary field-row binder and enum extraction in RFCs 0208 and 0254. Briefly milestoned in v0.17.0 Row visibility (2026-11-26), then removed the same day: that stage's own RFCs (RFC-0243 open question 6, RFC-0254's extracted-row table) name this RFC as where enum handling is deferred to, but neither is blocked on it.
+- **RFC-0210** *(under review, #1791; unmilestoned)* — Enum variant types and variant rows. Explores variant-preserving construction and variant inventories, reconciled with the ordinary field-row binder and enum extraction in RFCs 0208 and 0254. Amended 2026-12-04: a constructor has its enum's type unless a variant type is written or expected, and the first version has no methods or aspect implementations on individual variants. Briefly milestoned in v0.17.0 Row visibility (2026-11-26), then removed the same day: that stage's own RFCs (RFC-0243 open question 6, RFC-0254's extracted-row table) name this RFC as where enum handling is deferred to, but neither is blocked on it.
 - **RFC-0211** *(implemented 2026-11-16, #1830; integrated 2026-11-13, #1792)* — Aspects on residuals. What a residual `T.{ .fields }` satisfies in v0.16.0: structural `Copy` with its provided `Clone` when the brand grants `Copy` and the present fields are `Copy`, the existing `Drop` dispatch, and `T0012` for everything else (a written impl never applies to a residual; a derived impl waits for RFC-0217). The row-template half is RFC-0217.
 - **RFC-0217** *(under review 2026-11-06, #1834)* — Row templates for aspects on residuals. The end state: a granted aspect's row template applies to every residual of the granted brand, replacing the native structural `Copy` of v0.16.0. Needed RFC-0209 (now superseded — no successor mechanism yet) and RFC-0210. Already self-described as not a dependency of anything shipping, including the Copy/Clone settlement.
 - **RFC-0212** *(implemented, #1795, #1803)* — Aspect declaration properties. What an aspect declaration may state: `declared` (granted only in a type's declaration), `auto` (deferred), and the std-only `implicit` (a by-value use copies the representation instead of moving). Lets `Copy`, `Send`, `Sync` and `Linear` be ordinary declarations instead of special cases by name.

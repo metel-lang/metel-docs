@@ -29,8 +29,6 @@ fun main() -> i64 {
 
 ## Generic scope in methods
 
-> **Pending** metel-core#2254
-
 A method may [reuse an enclosing generic name](#spec.types.generics.method-generic-scope.legality-1). In
 `extend<T> Box<T> { fun independent<T>(&self, value: T) -> T { value } }`,
 a `Box<i64>` can call `independent(true)` and get a `boolean`.

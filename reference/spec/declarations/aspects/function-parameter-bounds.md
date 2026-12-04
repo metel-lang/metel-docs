@@ -22,6 +22,10 @@ fun print_pair<T: Printable>(a: T, b: T) {
 
 ##### Legality Rule {#spec.declarations.aspects.aspect-bounds-on-function-type-parameters.legality-7}
 
+> **Pending** metel-core#2327 an argument that only a generic or conditional impl can determine is not checked at the call.
+
+> **Pending** metel-core#2315 the arguments of a bound are not compared inside a generic definition or when a struct is constructed.
+
 At a generic-function call, each concrete type argument must satisfy every declared
 aspect bound, including the type arguments a bound names (`X: Conv<i64>` is not satisfied by
 a type that implements only `Conv<String>`); inferred type arguments are checked by the same rule.

@@ -2,9 +2,10 @@
 id: rfc-0155
 title: "Higher-Order Function-Type Multiplicity Variance"
 date: '2026-08-30'
-status: under-review
-updated: '2026-08-30'
+status: superseded
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/904'
+superseded_by: rfc-0232
 ---
 
 > **Split from RFC-0152 (2026-08-30).** RFC-0152 was accepted as the *first-order*
@@ -17,6 +18,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/904'
 > a real `Type::Fun` subtype lattice the whole checker reasons over.
 
 > **Status — under review (2026-08-30).** Split from RFC-0152 on 2026-08-30 to carry deferred higher-order/contravariant variance and the Type::Fun subtype-lattice question, so RFC-0152's first-order half could be accepted clean as a co-requirement of RFC-0134.
+
+> **Status — superseded (2026-12-04).** RFC-0232 sections 3 and 5 settle the higher-order variance left open here (language owner, 2026-12-04)
 
 ## Summary
 
@@ -149,10 +152,5 @@ view.
 
 ## Decision
 
-**Outcome:** *(pending — draft, split from RFC-0152 on 2026-08-30 so that RFC's
-first-order half could be accepted without an open higher-order tail. Not urgent:
-RFC-0152's first-order cap is a sound under-approximation, so nothing is unsound
-while this is open — higher-order `once`/`many` mismatches are simply rejected
-until a rule is chosen.)*
-**Target:** *(set when accepted; no earlier than the first higher-order closure
-combinator in the stdlib needs it.)*
+**Outcome:** Superseded by RFC-0232 (2026-12-04). Parameters of a callable widen in the reverse direction and results in
+the same direction, recursively, and there is no separate subtype lattice.
