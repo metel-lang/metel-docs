@@ -3,7 +3,7 @@ id: rfc-0094
 title: "Comptime Metaprogramming — Generalized Emit, Comptime-Callable Parsing, Diagnostics"
 date: '2026-07-09'
 status: under-review
-updated: '2026-09-09'
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1043'
 ---
 
@@ -91,6 +91,24 @@ side effect of compile-time evaluation that registers a checked declaration:
   textual position the caller invoked from — not some other scope the macro expansion
   reaches into — this does not reintroduce the identifier-capture hygiene problems
   syntax-level macros are known for; the caller's own scoping rules apply unchanged.
+
+### 1.1 When emitted code becomes visible
+
+> **Status: proposed 2026-12-04, unreviewed.**
+
+Comptime code can run only after the names it uses have been resolved. If it could add names to the scope it was resolved
+in, the meaning of a name would depend on which code ran first. Two rules prevent that.
+
+1. **Emitted names live in a module that the source names.** An emitted `extend` block adds no name to a module and is
+   found through its type, as any other is. Every other emitted declaration goes into a module whose name is written where
+   the comptime function is called, and is reached through it (`getters::name`). The contents of that module are known
+   once the call has run. Comptime code that needs a name from the module it is generating is a cycle, and an error
+   (RFC-0132 §1.2). A glob import of such a module is an error, because it would put unknown names into a scope.
+2. **An expression is emitted before the caller's body is type checked.** The comptime function sees the values of its
+   comptime arguments, such as the text of a pattern. It does not see the types inferred for its other arguments, and it
+   cannot choose what to emit by them. The emitted expression is then checked as if it had been written there.
+
+The syntax that names the module is left to this RFC's review.
 
 ---
 
@@ -231,7 +249,8 @@ broad, open-ended future direction — a small, specific, likely-skippable gap.
    other comptime functions before emitting; whether an emitted expression can
    reference comptime-local bindings from inside the emitting function, not just the
    caller's locals) is asserted, not specified. Needs a formal scoping rule before
-   §1/§2's pattern-as-argument examples can be trusted.
+   §1/§2's pattern-as-argument examples can be trusted. §1.1 proposes when the splice
+   happens; which scope each name in it uses is still open.
 
 2. **Comptime-callable parser API surface.** §2 sketches `parse_pattern`/`parse_sql`-
    style functions informally. Which grammar productions does Metel actually expose as

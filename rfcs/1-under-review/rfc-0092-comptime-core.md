@@ -3,7 +3,7 @@ id: rfc-0092
 title: "Comptime Core — Type-as-Value, Reflection, and Emit"
 date: '2026-07-09'
 status: under-review
-updated: '2026-08-23'
+updated: '2026-12-04'
 tracking: 'https://github.com/metel-lang/metel-core/issues/800'
 ---
 
@@ -261,6 +261,14 @@ The cost is that this checked layer is itself new design work: neither Zig (whic
 no such layer) nor RFC-0061 (which specifies checked bounds but not a comptime
 substitution mechanism underneath them) hands it over pre-assembled.
 
+**Types in signatures.** A comptime function may return a `type`, and a signature may call it. RFC-0272 owns what that
+means: when the call is evaluated, when two such types are equal while a parameter is unknown, and the identity of a
+type declared inside a comptime function. A `type` that is an ordinary parameter or local of a comptime function can
+be inspected, compared and passed on, but it is not comptime-known (RFC-0132 §1.1), so it cannot be written as a type in
+the function's own code. Marking the parameter `comptime` is what allows that. An emitted declaration (section 3) may
+name it, as `extend Target: Serialize` does in a deriver, because that code is checked after it is emitted, when `Target`
+is an ordinary type.
+
 ---
 
 ## 2. Reflection: `typeinfo(T)`, and its relationship to structural records
@@ -374,8 +382,9 @@ specified (ordering, visibility, attributes).
    recommends keeping RFC-0061's checked-bounds discipline layered on top of comptime
    type parameters, rather than drifting toward Zig's use-site duck typing. Is that
    check a distinct compiler pass that runs before any comptime evaluation of the body,
-   or is it itself expressible as comptime code? Neither Zig nor RFC-0061 specifies this
-   composition today — it is new design work either way.
+   or is it itself expressible as comptime code? **Proposed answer:** the check comes first
+   and is not comptime code. RFC-0132 §1.2 runs only code that has passed every check, and
+   RFC-0272 §3 gives the equality rules the check uses while a parameter is unknown.
 4. **Is the `<T>`-generics/comptime unification required, or just recommended?** This
    RFC works even if `<T>` generics remain a separate, unrelated mechanism — the
    unification in §1 is presented as desirable (one explanation instead of two, and a
@@ -401,8 +410,8 @@ specified (ordering, visibility, attributes).
    same mechanism, and that is exactly RFC-0053's deferred const generics. Opened as this
    RFC's OQ9 on 2026-08-12 and resolved by splitting rather than by answering in place —
    RFC-0132 §3 specifies it, §3.1 records the deliberate `comptime N: u64` vs. RFC-0053's
-   guessed `<const N: u64>` spelling divergence, and §3.4 defers computed arities
-   (`[T; N + 1]`) to a *named* question rather than to an unnamed future RFC. Kept here
+   guessed `<const N: u64>` spelling divergence, and RFC-0272 owns computed arities
+   (`[T; N + 1]`). Kept here
    as a stub because Open Question 4 below still refers to it.
 9. **Comptime error messages.** When a comptime computation fails (division by zero,
    an assertion, an unsupported type reaching `comptime if`), the error must report the

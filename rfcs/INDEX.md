@@ -634,11 +634,17 @@ part of the same records/views substrate review):
   since 2026-07-12). Its OQ1/OQ2 (comptime recursion, comptime allocation) are inherited
   from RFC-0092 OQ6/OQ7 but are **blocking here where they were not there** — you cannot
   ship `comptime fun`/`comptime let` without answering them. §3.1 deliberately spells the
-  parameter `comptime N: u64` rather than RFC-0053's guessed `<const N: u64>`; §3.4
-  excludes computed arities (`[T; N + 1]`) as a *named* deferral rather than another
-  unnamed future RFC. **Cross-ref added 2026-08-29:** §3's `comptime N` axis and
+  parameter `comptime N: u64` rather than RFC-0053's guessed `<const N: u64>`; computed
+  arities (`[T; N + 1]`) are RFC-0272's. §1.2 (when a comptime value is computed) and §4.2
+  (recursion, storage and what may leave comptime, for OQ1/OQ2) were proposed 2026-12-04. **Cross-ref added 2026-08-29:** §3's `comptime N` axis and
   type-parameter instantiation are one problem — `metel-core#288`'s frontend
   monomorphization pass (v0.17.0) should collect both; co-design, not a dependency.
+- **RFC-0272** *(draft 2026-12-04)* — Types Computed at Comptime. A type may contain a comptime-known expression: a
+  computed array size (`[T; N + M]`), a computed comptime argument, or a call to a comptime function that returns a
+  type. Known expressions are evaluated; ones that mention a parameter are compared by fixed rules (arithmetic, and
+  equal calls), and generic code is still checked once. `comptime if (T == i64)` lets its arm use the equality. Types
+  never depend on runtime values. Takes over RFC-0132 OQ4, answers RFC-0174 question 11, and provides prerequisite (i)
+  of RFC-0125's option A.
 - **RFC-0171** *(integrated 2026-09-28)* — Prefix Array Type Syntax `[T]` / `[T; N]`
   — the dynamic array type moves from postfix `T[]` to prefix `[T]`, matching `[T; N]`'s
   existing convention (`[T; N]` itself is untouched). Same bracket-mismatch tension as
@@ -706,7 +712,7 @@ part of the same records/views substrate review):
   `Send`/`Sync`/`Linear` themselves.
 - **RFC-0094** — Comptime Metaprogramming — generalized `emit`, comptime-callable
   parsing, diagnostics, body-reflection scoping. Depends on RFC-0092 only; independent
-  of RFC-0093.
+  of RFC-0093. §1.1 (proposed 2026-12-04) says when emitted names and expressions become visible.
 - **RFC-0095** *(under-review 2026-09-01, #934)* — Attributes and Metadata — `@` syntax, attributes as comptime-visible
   metadata. Mostly independent; only §2 depends on RFC-0092.
 - **RFC-0062** — Ord/Eq Comparison Aspects — `Eq`/`Ord`/`Ordering` in `std::core`.
