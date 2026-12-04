@@ -522,7 +522,7 @@ longer a prerequisite for compiler, Interop or Godot work.
 
 #### 7.9 Refinement as a later Core extension (exploratory)
 
-RFC-0202 (predicates and refinement types, under review, metel-core#2098) is the surface design. This section records where its
+RFC-0202 (predicates and refinement types, draft, metel-core#2098) is the surface design. This section records where its
 extension points, a flow-sensitive refinement and a decision procedure, would sit on Metel-Core, and what Core has to leave room
 for now. Nothing here is decided and none of it is built.
 

@@ -255,7 +255,7 @@ as for any `declared` aspect.
 `Linear` are both declared only in a declaration, so nothing elsewhere in the codebase can change what moving a type
 means, and a locking pair of negative impls would add nothing. **`Affine` needs no aspect of its own.** It's
 definitionally "not `Copy` and not `Linear`" — `T: !Copy + !Linear` (RFC-0072's mixed positive/negative bound form)
-says it, and RFC-0039 (`aspect` Alias Syntax, `1-under-review`) is the vehicle to name it:
+says it, and RFC-0039 (`aspect` Alias Syntax, `draft`) is the vehicle to name it:
 
 ```metel
 aspect Affine = !Copy + !Linear
@@ -563,7 +563,7 @@ with two declarations, and it is the better choice when the two parts have indep
 - RFC-0173 (Generic Bodies Are Checked Against Their Declared Bounds) — private `Discard` inference is
   a limited exception to D2, with definition-time checking preserved (§2.2)
 - RFC-0072 (Negative Bounds) — `T: !Copy + !Linear` compound bound form (§2.1)
-- RFC-0039 (`aspect` Alias Syntax, `1-under-review`) — vehicle for the `Affine` alias (§2.1)
+- RFC-0039 (`aspect` Alias Syntax, `draft`) — vehicle for the `Affine` alias (§2.1)
 - RFC-0049 (Linear Function Type System, superseded by RFC-0194) — documents the generic-`drop`-discharges-
   linearity hazard this RFC's `drop<T: Discard>` avoids
 - RFC-0063 (Allocator Handles, refused) — §9 item 5's deadline this RFC's §3

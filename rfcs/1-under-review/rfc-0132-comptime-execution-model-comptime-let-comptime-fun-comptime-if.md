@@ -827,7 +827,7 @@ Consequences for this RFC:
    "confirm against the built interpreter" step is empirical validation at implementation
    time, not a design decision left open; it belongs to whoever implements §3, not to this
    review pass.
-6. **Sequencing against RFC-0124.** RFC-0124 (Sequence Types, `1-under-review`) may change
+6. **Sequencing against RFC-0124.** RFC-0124 (Sequence Types, `draft`) may change
    what `[T; N]` and `T[]` *are*. Its OQ3 is answered by §3, but if RFC-0124 revisits
    `[T; N]`'s role more broadly, §3's parameter mechanism should follow that decision
    rather than precede it — the same warning #263 already gives ("any array work here

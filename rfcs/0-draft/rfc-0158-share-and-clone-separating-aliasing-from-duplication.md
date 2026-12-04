@@ -86,7 +86,7 @@ not more.
 
 ## Background: how duplication and sharing work today
 
-Checked against RFC-0080 (`1-under-review`), RFC-0076 (`1-under-review`), RFC-0074
+Checked against RFC-0080 (`draft`), RFC-0076 (`draft`), RFC-0074
 (`0-draft`):
 
 - **`Clone`** (RFC-0080 §1): `aspect Clone { fun clone(self: &Self) -> Self; }`. Blanket
@@ -153,13 +153,13 @@ use sites; `Drop` rules; `Send`/`Sync` (`Rc: !Send` so `Rc::share` stays thread-
   recommendation is "no divergence on the regular-value model"; this RFC is one of the two
   artifact removals it does endorse (the other being relaxing the `Copy`+`Drop` ban).
   Orthogonal to RFC-0157's P0/P1/P2/P3 and to RFC-0135.
-- **RFC-0080 (Stdlib Aspects — Clone, Deref, Send, Sync, `1-under-review`)** — amended:
+- **RFC-0080 (Stdlib Aspects — Clone, Deref, Send, Sync, `draft`)** — amended:
   §1.2 loses the refcount example; a new §1.x defines `Share`. §1.1's "independent owned
   value" becomes true without qualification.
 - **RFC-0074 (Shared Pointers — Rc and Arc, `0-draft`) / RFC-0076 (Rc Brands,
   `1-under-review`)** — `Rc`/`Arc` implement `Share`. RFC-0076's brand-preserving-`clone`
   clause becomes the definition of `Rc::share`; the brand machinery itself is unchanged.
-- **RFC-0039 (aspect Alias Syntax, `1-under-review`)** — *not* related despite the name;
+- **RFC-0039 (aspect Alias Syntax, `draft`)** — *not* related despite the name;
   RFC-0039 names compound aspect *bounds*. Noted to prevent a mix-up.
 - **RFC-0135 (Multiplicity for Ordinary Types, `refused`)** — independent. Its `Copy`→`many`
   rename did not proceed (RFC-0157's recommendation), so `Share` sits beside `Copy` and is

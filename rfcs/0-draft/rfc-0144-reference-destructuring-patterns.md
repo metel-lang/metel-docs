@@ -276,7 +276,7 @@ RFC-0109 stands on for its own mechanism.
 
 ## References
 
-- RFC-0109 (Self-View Narrowing, `1-under-review`) —
+- RFC-0109 (Self-View Narrowing, `draft`) —
   the sibling this RFC was split from; the named/reusable counterpart to this ad hoc
   mechanism.
 - RFC-0137 (Nominal Types as Branded Rows, `3-integrated`) — the narrowing

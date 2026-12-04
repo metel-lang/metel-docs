@@ -459,7 +459,7 @@ parameterized row.
   impl-eligibility on top (§4)
 - RFC-0117 (Row Narrowing, `4-implemented`) — the narrowing rule a `record` residual
   follows; carried the identical `Drop`-dispatch question (its OQ1) closed the same way
-- RFC-0076 (RC Brands, `1-under-review`) — related but **not a dependency**; OQ4's
+- RFC-0076 (RC Brands, `draft`) — related but **not a dependency**; OQ4's
   "same identity kind" concern is now RFC-0137's, not this RFC's
 
 ---

@@ -29,12 +29,12 @@ bucket: extended
 >   (`where all R: Display`). Different constraint kind — presence of fields vs. a
 >   capability of each field's type — and independent of this RFC; both are consumers of
 >   RFC-0121's `<row R>`.
-> - **RFC-0109 (Self-View Narrowing, `1-under-review`, `metel-core#842`)** lets a method
+> - **RFC-0109 (Self-View Narrowing, `draft`, `metel-core#842`)** lets a method
 >   name a *fixed* residual and take it as its receiver — `view V for S { a }` then
 >   `self: &V`, which it defines as exactly `self: &S.{ .a }`. This RFC generalizes that
 >   fixed residual to a parametric one; it builds directly on RFC-0109's
 >   residual-typed-receiver form.
-> - **RFC-0144 (Reference-Destructuring Patterns, `1-under-review`, `metel-core#843`)**
+> - **RFC-0144 (Reference-Destructuring Patterns, `draft`, `metel-core#843`)**
 >   is RFC-0109's split-off sibling — `&var { a, b } = h;` pattern work, unrelated to
 >   receiver typing. Named only to disambiguate.
 > - **RFC-0044 (Explicit Receiver Semantics, implemented)** — the receiver forms
@@ -352,10 +352,10 @@ In a generic `Drop` impl (`extend<T> Pair<T>: Drop`) the bound is a fixed set of
   algebra and unification; this RFC is a scoped consumer (see §6, Open Question 1)
 - RFC-0123 (Field-Wise Row Constraints, `4-implemented`, `metel-core#793`) — the other
   `<row R>` consumer; per-field aspect bounds, orthogonal to this RFC
-- RFC-0109 (Self-View Narrowing, `1-under-review`, `metel-core#842`) — fixed named
+- RFC-0109 (Self-View Narrowing, `draft`, `metel-core#842`) — fixed named
   residual receivers (`view V for S { a }`, `self: &V` = `self: &S.{ .a }`); this RFC
   generalizes the residual to a parameter
-- RFC-0144 (Reference-Destructuring Patterns, `1-under-review`, `metel-core#843`) —
+- RFC-0144 (Reference-Destructuring Patterns, `draft`, `metel-core#843`) —
   RFC-0109's split-off sibling; pattern work, unrelated to receiver typing
 - RFC-0118 (Row Bounds, implemented) — `{ a, .. }` open-bound spelling reused for the
   `where` clause

@@ -257,7 +257,7 @@ expected type, with no explicit depth limit. Chain bounded by type structure.
 - RFC-0043 (Regular Pointers) — superseded by this RFC.
 - RFC-0044 (Explicit Receiver Semantics) — `&self` / `&var self` receivers are now consistent
   with `&T` / `&var T` as general reference types.
-- RFC-0067 (the remaining document, now `1-under-review/`) — lifetime anchors (`&r T`, `<&r>`
+- RFC-0067 (the remaining document, now `draft/`) — lifetime anchors (`&r T`, `<&r>`
   declarations, ordering bounds), allocator-pointer auto-deref/coercion, and move-out from
   `@a T`. Builds directly on this RFC's `&T` / `&var T` without changing their syntax.
 - `reports/implementation/roadmap-2026-07-07.md` — Phase 1 (Cluster A) placement of this RFC,

@@ -368,7 +368,7 @@ not questions:
 - RFC-0100 (Constructor-Call Construction, implemented) §3 — a related but orthogonal
   axis (destructuring *shape*, `{ field }` vs. call-parens) explicitly kept unchanged by
   that RFC; this RFC only touches *qualification*, not shape.
-- RFC-0099 (Dot-Separated Module Paths, under review) — proposes `::` → `.` for
+- RFC-0099 (Dot-Separated Module Paths, draft) — proposes `::` → `.` for
   qualified enum-variant paths among other things; orthogonal to this RFC (separator
   choice vs. whether qualification is required at all) and not yet landed, so this RFC's
   examples use the current `::` form. If RFC-0099 ships first, the rewritten,

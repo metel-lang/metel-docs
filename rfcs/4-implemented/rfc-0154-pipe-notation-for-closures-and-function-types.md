@@ -283,7 +283,7 @@ No runtime effect; nothing leaves the compiler.
   reason `(A, B) -> C` must stop being a function type. This RFC frees `(...)` ahead of
   it; the `|(A, B)| -> C` one-record-parameter form becomes writable only once `(A, B)`
   type syntax lands.
-- **RFC-0125 (Variadic Generics, `1-under-review`, unscheduled)** — when it lands,
+- **RFC-0125 (Variadic Generics, `draft`, unscheduled)** — when it lands,
   `|...Ts| -> R` folds a pack into the parameter list with no extra rule beyond §1.
 - **RFC-0061** — its `fun(A) -> B` function-pointer prose is *already* superseded in the
   spec (`declarations.md`: "no separate function-pointer type … `fun(A) -> B` is a parse

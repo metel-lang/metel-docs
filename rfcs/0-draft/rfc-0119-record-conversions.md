@@ -172,7 +172,7 @@ expected. `.to_record()` has to appear in the source. Allowing implicit structur
 here would quietly grant every deriving struct the capability RFC-0120 exists to gate,
 without its author asking.
 
-This is the rule RFC-0109 (self-view narrowing, `1-under-review`) exists to work *around* for the
+This is the rule RFC-0109 (self-view narrowing, `draft`) exists to work *around* for the
 specific case of method receivers — deliberately, and by a mechanism that does not weaken it
 generally.
 

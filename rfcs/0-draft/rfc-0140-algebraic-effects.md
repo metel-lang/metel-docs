@@ -390,12 +390,12 @@ Revisit them against the allocator design before accepting this RFC.
   RFC-0010's own qualified-status ruling (2026-08-12) that `${...}` is full-expression by
   design. This RFC does not ask RFC-0010 to change; it names the consequence and defers
   the resolution to Open Question 7.
-- **RFC-0113 (Context Parameters, `1-under-review`)** — §11's reading of the effect row as
+- **RFC-0113 (Context Parameters, `draft`)** — §11's reading of the effect row as
   a row of borrowed handler references depends directly on RFC-0113's "ambiguity is always
   a compile error" resolution rule. Not a dependency in the blocking sense — this RFC does
   not require RFC-0113 to reach any particular stage first — but the two should stay
   reconciled; see Open Question 6.
-- **RFC-0076 (RC Brands, `1-under-review`)** — sketches `HandlerToken<'b, E>` for handler-state
+- **RFC-0076 (RC Brands, `draft`)** — sketches `HandlerToken<'b, E>` for handler-state
   exclusivity and O(1) brand-directed dispatch against an earlier form of this design; not
   yet reconciled with this RFC's own evidence-passing discussion (§10) in either direction
   — Open Question 3.
@@ -403,14 +403,14 @@ Revisit them against the allocator design before accepting this RFC.
   — §9 depends on the `Linear` multiplicity model these define; the linear-value-at-
   effect-site check (§9, Open Question 2) is real work belonging to both documents and is
   specified in neither yet.
-- **RFC-0003 (Concurrency Model, `1-under-review`)** and `structured-concurrency.md` (report) —
+- **RFC-0003 (Concurrency Model, `draft`)** and `structured-concurrency.md` (report) —
   §8's fiber-boundary interaction depends on `spawn`/`Chan<T>` as specified there; this RFC
   takes no position on the open `JoinHandle`-vs-`JoinToken` question RFC-0003 itself
   carries.
 - **RFC-0064 (Fork-Join Parallelism, `6-refused`)** — superseded by the `spawn`/`Chan<T>`
   model above; §8 (originally scoped against `||`) has been rescoped accordingly and cites
   nothing from RFC-0064.
-- **RFC-0122 (Borrow Checking, `1-under-review`)** — supplies the borrow-checker machinery
+- **RFC-0122 (Borrow Checking, `draft`)** — supplies the borrow-checker machinery
   §4's `&r var T` non-escaping guarantee depends on being actually enforced.
 
 ---
@@ -502,17 +502,17 @@ review might reasonably decide don't block acceptance.*
 - RFC-0063 (Allocator Handles, `6-refused`), RFC-0065 (Allocator Ergonomics,
   `6-refused`) — allocator-tag sendability
 - RFC-0066 (Allocated-Value Extraction, `6-refused`) — move-out form reused in §7
-- RFC-0067 (Lifetime Anchors, `1-under-review`) — the `&r var T` guarantee §4 depends on
+- RFC-0067 (Lifetime Anchors, `draft`) — the `&r var T` guarantee §4 depends on
 - RFC-0068 (Struct-Owned Allocators, `6-refused`) — §6's handler-state mechanism
 - RFC-0072 (Negative Bounds, `4-implemented`) — `T: !Drop`
 - RFC-0010 (String Interpolation, `4-implemented`) — §12's undeclared-effect-site finding
-- RFC-0113 (Context Parameters, `1-under-review`) — §11's labeling discipline
-- RFC-0076 (RC Brands, `1-under-review`) — Open Question 3's `HandlerToken<'b, E>` sketch
+- RFC-0113 (Context Parameters, `draft`) — §11's labeling discipline
+- RFC-0076 (RC Brands, `draft`) — Open Question 3's `HandlerToken<'b, E>` sketch
 - RFC-0091 (Linear Records, `superseded`) — §9's dependency, alongside `linear-types.md`
-- RFC-0003 (Concurrency Model, `1-under-review`) — §8's `spawn`/`Chan<T>` boundary
+- RFC-0003 (Concurrency Model, `draft`) — §8's `spawn`/`Chan<T>` boundary
 - RFC-0064 (Fork-Join Parallelism, `6-refused`) — superseded by the model RFC-0003 and
   `structured-concurrency.md` now specify; §8 no longer depends on it
-- RFC-0122 (Borrow Checking, `1-under-review`) — enforces the `&r var T` non-escaping
+- RFC-0122 (Borrow Checking, `draft`) — enforces the `&r var T` non-escaping
   guarantee §4 relies on
 - `rfcs/PROCESS.md` — the `2-accepted` pre-registered-blocker rule this RFC's header
   applies

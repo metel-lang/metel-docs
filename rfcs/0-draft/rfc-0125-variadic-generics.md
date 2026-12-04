@@ -108,7 +108,7 @@ names a shifted row. A refinement on the argument does not say what comes back. 
 
 - (i) a `comptime` function whose result is a type usable in a signature, which RFC-0272 proposes. In a generic caller the
   result of `cons(A, R)` is an unknown type with the bounds a `where` clause gives it, and nothing more;
-- (ii) the predicate itself, which RFC-0202 (predicates and refinement types, under review) supplies as `Dense` and `Tuple`. A row's labels are a finite set, so a predicate over them is
+- (ii) the predicate itself, which RFC-0202 (predicates and refinement types, draft) supplies as `Dense` and `Tuple`. A row's labels are a finite set, so a predicate over them is
   decidable, which keeps the machinery small. RFC-0118's row bounds are already a restricted predicate language over rows
   (presence, absence, type of a label); "the integer labels are `.0 .. .N-1`" is the one statement they cannot make, because it
   quantifies over an unbounded set. The smallest first step is a **built-in bound** (`R: Tuple`, RFC-0151 section 5a) that a

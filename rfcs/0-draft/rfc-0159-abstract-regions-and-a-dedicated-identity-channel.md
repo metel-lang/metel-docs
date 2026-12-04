@@ -204,18 +204,18 @@ RFC-0050's Resolved Question 4 is updated in parallel to record this contention.
 
 ## Relationship to existing RFCs
 
-- **RFC-0067 (Lifetime Anchors, `1-under-review`)** — this RFC **contradicts its
+- **RFC-0067 (Lifetime Anchors, `draft`)** — this RFC **contradicts its
   binding-specific premise**, not only its spelling. Adopting the direction requires a
   replacement or substantial rewrite covering abstract-region inference, subtyping,
   variance, higher ranks, existential escape, and diagnostics. RFC-0067a's implemented
   reference-type core (`4-implemented`) is untouched — the change is the explicit-lifetime
   layer above it.
-- **RFC-0076 (Brand Types, `1-under-review`)** — its open brand-kind question gains a
+- **RFC-0076 (Brand Types, `draft`)** — its open brand-kind question gains a
   candidate answer: brands and lifetimes share a substrate and channel but **not**
   flexibility or variance. This narrows `brand-kind-unification.md`'s stronger
   "one rigid, binding-anchored kind" thesis — abstract lifetime regions are neither
   necessarily rigid nor binding-anchored.
-- **RFC-0143 (Allocator Placement / Storage Identity, `1-under-review`)** — it need not
+- **RFC-0143 (Allocator Placement / Storage Identity, `draft`)** — it need not
   introduce `<storage s>` as another `<>` kind: an allocator binding supplies its own
   storage region, `T@_` covers the identity-preserving common case, and rare relational
   APIs use the general index channel. `T@a`, `place expr`, and handle families stay
