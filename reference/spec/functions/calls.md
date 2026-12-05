@@ -9,7 +9,7 @@ sidebar_position: 8
 [A call may name some of its arguments](#spec.functions.keyword-arguments.legality-1): `connect("db.local", port = 5432, timeout = 30)` binds `port` and `timeout` by name. The
 declaration keeps `:` (`port: i64`); only the call side, where a value is bound to a name, takes `=`. Positional arguments bind the leading
 parameters in declaration order and keyword arguments bind the rest, so a purely positional call is unchanged. Each parameter is
-bound once, every parameter must be bound, and a call through a function value is positional only because a function type carries no names.
+bound once, every parameter must be bound (by an argument, or by [a final `..` that applies the declared defaults](#default-parameter-values)), and a call through a function value is positional only because a function type carries no names.
 
 <details>
 <summary>Formal rules</summary>
@@ -19,7 +19,7 @@ bound once, every parameter must be bound, and a call through a function value i
 A keyword argument `name = value` binds the callee's parameter `name`. Positional arguments bind the leading parameters in order and
 keyword arguments bind the rest by name, with every positional argument before the first keyword argument. A keyword that names a
 parameter already bound, a repeated keyword and an unknown name are errors (T0039), as is a positional argument after a keyword argument
-(T0040). Every parameter must be bound, and a missing or extra argument is an arity error (T0004).
+(T0040). Every parameter must be bound, by an argument or by a final `..` ([Default Parameter Values](#spec.functions.default-parameter-values.legality-3)), and a missing or extra argument is an arity error (T0004).
 
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
 
@@ -117,6 +117,88 @@ are the resulting values bound to the callee's parameters. A keyword argument ne
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InYwXzE2XzBfa2V5d29yZF9jYWxsc19hbmRfYXNzaWdubWVudHNfaW5fY2FwdHVyZV9saXN0c19hbmRfbXV0YXRpbmdfY2xvc3VyZXMubXRsIiwic291cmNlIjoiLy8gdjAuMTYuMCBpbnRlZ3JhdGlvbjoga2V5d29yZCBhcmd1bWVudHMgeCBhc3NpZ25tZW50IHN0YXRlbWVudHMgeCBjYXB0dXJlIGxpc3RzIHggYSBtdXRhdGluZyBgdmFyYCBjbG9zdXJlIHggYSBgb25jZWAgY2xvc3VyZSB4XG4vLyBjbG9zdXJlIGVudmlyb25tZW50cywgYW5kIGNsb3N1cmUgY29udHJhY3RzIGluIGEgZ2VuZXJpYyBib2R5LlxuZnVuIGFkZChiYXNlOiBpNjQsIGJ5OiBpNjQpIC0+IGk2NCB7IGJhc2UgKyBieSB9XG5mdW4gc3ViKGJhc2U6IGk2NCwgYnk6IGk2NCkgLT4gaTY0IHsgYmFzZSAtIGJ5IH1cblxuZnVuIGNvdW50ZWQ8VD4odW51c2VkOiBUKSAtPiBpNjQge1xuICAgIHZhciBhY2MgOj0gMDtcbiAgICBsZXQgc3RlcCA6PSB8bjogaTY0fCB7IGFkZChiYXNlID0gbiwgYnkgPSAxKSB9O1xuICAgIGFjYyA9IHN0ZXAoYWNjKTtcbiAgICBhY2MgPSBzdGVwKGFjYyk7XG4gICAgYWNjXG59XG5cbmZ1biBtYWluKCkge1xuICAgIHZhciB0b3RhbCA6PSAwO1xuICAgIGxldCBzdGVwIDo9IDM7XG4gICAgdmFyIGJ1bXAgOj0gW3RvdGFsLCBzdGVwXSB2YXIgfHwgLT4gaTY0IHtcbiAgICAgICAgdG90YWwgPSBhZGQoYmFzZSA9IHRvdGFsLCBieSA9IHN0ZXApO1xuICAgICAgICB0b3RhbFxuICAgIH07XG4gICAgYXNzZXJ0KGJ1bXAoKSA9PSAzKTtcbiAgICBhc3NlcnQoYnVtcCgpID09IDYpO1xuICAgIGFzc2VydCh0b3RhbCA9PSAwKTtcbiAgICBsZXQgbmFtZSA6PSBcIm5cIjtcbiAgICBsZXQgb25jZV9mIDo9IFtuYW1lXSBvbmNlIHx8IC0+IFN0cmluZyB7IG5hbWUgfTtcbiAgICBhc3NlcnQob25jZV9mKCkgPT0gXCJuXCIpO1xuICAgIGFzc2VydChjb3VudGVkKDApID09IDIpO1xuICAgIHZhciBzZXEgOj0gMDtcbiAgICB2YXIgdGljayA6PSBbc2VxXSB2YXIgfHwgLT4gaTY0IHtcbiAgICAgICAgc2VxID0gc2VxICsgMTtcbiAgICAgICAgc2VxXG4gICAgfTtcbiAgICAvLyBBcmd1bWVudHMgYXJlIGV2YWx1YXRlZCBpbiB0aGUgb3JkZXIgd3JpdHRlbjogYGJ5YCBmaXJzdCwgdGhlbiBgYmFzZWAsIHdoYXRldmVyIHRoZSBwYXJhbWV0ZXIgb3JkZXIuXG4gICAgYXNzZXJ0KHN1YihieSA9IHRpY2soKSwgYmFzZSA9IHRpY2soKSkgPT0gMSk7XG59XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTYuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL2V2YWx1YXRvci9pbnRlZ3JhdGlvbi92MF8xNl8wX2tleXdvcmRfY2FsbHNfYW5kX2Fzc2lnbm1lbnRzX2luX2NhcHR1cmVfbGlzdHNfYW5kX211dGF0aW5nX2Nsb3N1cmVzLm10bCIsIm5hbWUiOiJ2MF8xNl8wX2tleXdvcmRfY2FsbHNfYW5kX2Fzc2lnbm1lbnRzX2luX2NhcHR1cmVfbGlzdHNfYW5kX211dGF0aW5nX2Nsb3N1cmVzLm10bCJ9"></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+</details>
+
+## Default Parameter Values
+
+> **Planned for v0.17.0 (RFC-0248).** A parameter can declare a default value, and a call uses the defaults only by ending its argument list with `..`.
+
+[A parameter may declare a default after its type](#spec.functions.default-parameter-values.legality-1), written with
+`:=` because the parameter introduces its name into the body. [A call that ends with a bare `..` binds every parameter it
+left unbound to its default](#spec.functions.default-parameter-values.legality-3); a call without `..` binds every
+parameter itself, so a reader can tell from the call whether something was left to the declaration.
+
+<!-- doc-example: skip reason="pending -- default parameter values are not implemented" -->
+```metel
+fun connect(host: String, port: i64 := 5432, tls: boolean := true) -> Conn { /* .. */ }
+
+connect("db", ..)                // port = 5432, tls = true
+connect("db", port = 1, ..)      // tls = true
+connect("db", 6000, false)       // no defaults used
+connect("db")                    // error: `port` and `tls` are not bound; write `..` to use their defaults
+```
+
+A default belongs to the declaration, not to a type: a function with defaults has its full-arity type, and [a call
+through a function value binds every parameter](#spec.functions.default-parameter-values.legality-4). A function value
+that applies the defaults is a closure around a direct call, `|host| connect(host, ..)`.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.functions.default-parameter-values.legality-1}
+
+A parameter of a named function, local function, associated function, method or aspect method may declare a default,
+`name: T := value`, after its type. Any parameter may have one, including a parameter before one without a default. The
+receiver has none. The default is checked against the parameter's declared type (`T0001`). A closure parameter has
+no default, and neither does the parameter of an implementation of an aspect method: the aspect declaration supplies
+those defaults (`T0049`). A row type and a written function type carry no defaults.
+
+> **Planned for v0.17.0 (RFC-0248).** Declaring a default.
+
+##### Legality Rule {#spec.functions.default-parameter-values.legality-2}
+
+A default is an ordinary expression in the scope of the declaration's earlier parameters: it may read or borrow one,
+under the ordinary type, ownership and borrowing rules, provided the parameter remains available for the body. A
+default that names a later parameter refers to no binding, and one that leaves an earlier parameter moved is an
+ownership error at the declaration. A default introduces no function body: `return` and `?` in it need a closure body
+of their own inside the expression.
+
+> **Planned for v0.17.0 (RFC-0248).** What a default may refer to.
+
+##### Legality Rule {#spec.functions.default-parameter-values.legality-3}
+
+A bare `..` may end the argument list of a call, after every positional and keyword argument; anywhere else it is a
+syntax error. The arguments bind first, by the keyword-argument rules. `..` then binds each parameter still unbound to
+its default; one with no default is an arity error (`T0004`) that names it. Without `..`, every parameter must be bound
+by an argument, and the arity error suggests `..` when every missing parameter has a default. `..` after every
+parameter is bound does nothing. In a pipeline stage the piped value is inserted first: `xs |> pad(4, ..)` is
+`pad(xs, 4, ..)`.
+
+> **Planned for v0.17.0 (RFC-0248).** The final `..` marker.
+
+##### Legality Rule {#spec.functions.default-parameter-values.legality-4}
+
+`..` applies only in a direct call to a named function, method or associated function, as a keyword argument does. A
+`..` in a call through a function value is `T0041`. The type of a function with defaults is its full-arity function
+type, and a call through a value of that type binds every parameter positionally.
+
+> **Planned for v0.17.0 (RFC-0248).** Defaults belong to direct calls.
+
+##### Legality Rule {#spec.functions.default-parameter-values.legality-5}
+
+A call to an aspect method takes its defaults from the aspect declaration, whether the call goes through a concrete
+receiver, a bound or an aspect object. The implementation receives the completed argument list.
+
+> **Planned for v0.17.0 (RFC-0248).** Defaults of aspect methods.
+
+##### Dynamic Semantics {#spec.functions.default-parameter-values.dynamics-1}
+
+A call that uses defaults evaluates its written arguments first, left to right as written, then the defaults it
+needs, in parameter order, each at that call. A parameter bound by an argument does not evaluate its default, nor
+incur its effects.
+
+> **Planned for v0.17.0 (RFC-0248).** Evaluating defaults.
 
 </details>
 

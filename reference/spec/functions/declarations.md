@@ -6,7 +6,7 @@ sidebar_position: 2
 
 ## Named Function Declarations
 
-[Every parameter of a named function is written with its type](#spec.functions.named-function-declarations.legality-2) (a receiver excepted), and the checker never infers a named declaration's signature from its body or its callers. The return type follows `->`; [a function with no return annotation and no `return expr;` returns `()`](#spec.functions.named-function-declarations.dynamics-1). `return expr;` and bare `return;` are both valid. A closure, by contrast, infers its parameter and return types ([Closures](closures/index.md)).
+[Every parameter of a named function is written with its type](#spec.functions.named-function-declarations.legality-2) (a receiver excepted), and the checker never infers a named declaration's signature from its body or its callers. The return type follows `->`; [a function with no return annotation and no `return expr;` returns `()`](#spec.functions.named-function-declarations.dynamics-1). `return expr;` and bare `return;` are both valid. A parameter may also declare a default value, `port: i64 := 5432`, which a call uses only through a final `..` ([Default Parameter Values](calls.md#default-parameter-values)). A closure, by contrast, infers its parameter and return types ([Closures](closures/index.md)).
 
 [A body whose value is not `()` under a signature with no `->`](#spec.functions.named-function-declarations.dynamics-1) is an ordinary type mismatch, [T0001](../../error-codes.md#t0001--type-mismatch), whose help line names the fix: write `-> T`, or, for a private function that captures nothing, calls no other function recursively and needs no generics, bind a closure instead.
 

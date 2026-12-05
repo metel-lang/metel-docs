@@ -2,15 +2,19 @@
 id: rfc-0248
 title: "Default parameter values and the rest marker"
 date: '2026-11-24'
-status: accepted
+status: integrated
 updated: '2026-12-05'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2181'
 bucket: addition
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2352'
+impl_status: not-started
 ---
 
 > **Status — under review.** Scheduled in Function types (metel-core#2181).
 
 > **Status — accepted (2026-12-05).** Accepted by the language owner (2026-12-05); declaration-side defaults use := per RFC-0136/RFC-0183
+
+> **Status — integrated (2026-12-05).** Integrated into reference/spec/functions/calls.md; every rule carries a Planned marker until defaults land (metel-core#2352)
 
 ## Summary
 
@@ -238,6 +242,56 @@ struct literals to calls.
    in a pipeline stage are rejected. Explicit hole sections use the ordinary call and default rules.
 
 ---
+
+## Integration: worked examples
+
+Integrated into `reference/spec/functions/calls.md` (Default Parameter Values) on 2026-12-05. These examples
+combine defaults with features already in the spec and with sibling RFCs still in flight, looking for a
+contradiction at the intersection. None was found; the notes record what each example pins down.
+
+<!-- doc-example: skip reason="proposal -- default parameter values are not implemented" -->
+```metel
+fun pad(s: String, width: i64 := 8, fill: String := " ") -> String { /* .. */ }
+
+// Keyword arguments (RFC-0223): keywords bind first, `..` fills only what is left, and it is last.
+pad("x", fill = "-", ..);        // width = 8
+pad("x", .., fill = "-");        // P0001: `..` must end the argument list
+
+// Pipelines (RFC-0204): the input is inserted before `..` applies.
+"x" |> pad(4, ..);               // pad("x", 4, ..)
+
+// Function types (RFC-0240): full arity, no defaults through a value.
+let f: fun(String, i64, String): String := pad;
+f("x", 4, " ");                  // fine
+f("x", ..);                      // T0041: a call through a function value binds every parameter
+let short := |s: String| pad(s, ..);   // the defaults are applied by a direct call inside a closure
+
+// Turbofish: explicit type arguments and `..` combine.
+fun repeat<T: Clone>(x: T, times: i64 := 2) -> T[] { /* .. */ }
+repeat::<String>("a", times = 3);
+repeat::<String>("a", ..);
+
+// Generic parameters: a default is checked once, against the declared type, for every instantiation.
+fun pick<T>(a: T, b: T := a) -> T { b }        // moves `a` into `b` when T is not Copy: an ownership
+                                                // error at the declaration, as section 3 requires
+fun pick_copy<T: Copy>(a: T, b: T := a) -> T { b }   // fine: reading a Copy parameter leaves it available
+
+// Aspect methods: the aspect's defaults, through a receiver or a bound; an impl declares none.
+aspect Scale { fun scale(self, by: i64 := 2) -> i64; }
+extend i64: Scale { fun scale(self, by: i64) -> i64 { self * by } }
+3.scale(..);                     // 6
+fun twice<S: Scale>(s: S) -> i64 { s.scale(..) }
+extend i32: Scale { fun scale(self, by: i64 := 3) -> i64 { /* .. */ } }   // T0049
+```
+
+- **Separator (RFC-0136, RFC-0183).** `width: i64 := 8` introduces `width`; `width = 4` at a call labels it. The
+  pair matches `let` against a struct-literal field, so no site in the audit table changes.
+- **Overloading.** Removed (metel-core#2344), so a call's callee is known from its name and `..` never
+  selects between candidates.
+- **Rest parameters (RFC-0247, under review).** A rest default applies only with no explicit extras and a final
+  `..` (section 5). RFC-0247's binding rule leaves fixed parameters to `..` in the same way, so the two agree.
+- **Callable defaults (RFC-0265, draft)** and **effects (RFC-0245, draft)** build on this RFC without changing it:
+  a default is a declaration property, and only the defaults a call evaluates contribute effects.
 
 ## Decision
 
