@@ -44,7 +44,6 @@
     "spec.functions.callable-types.legality-7",
     "spec.functions.callable-types.legality-8",
     "spec.functions.callable-types.legality-9",
-    "spec.functions.default-parameter-values.legality-5",
     "spec.types.generics.row-binders.legality-4"
   ]
 }
