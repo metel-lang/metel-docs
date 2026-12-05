@@ -1,12 +1,11 @@
 ---
 id: GAP-FUNCTIONS-001
 title: "Free-function overloading is implemented but the Language Spec does not describe it"
-summary: "RESOLVED: overloading was removed (metel-core#2344). A module could declare several free functions with one name and the compiler resolves calls by exact argument types, but the spec states no rules for it, including whether an overloaded name can be used as a value."
+summary: "SUPERSEDED: free-function overloading was removed (metel-core#2344), so the spec needs no rules for it; two functions of one name are T0037."
 scope: "reference/spec/functions/first-class-functions.md"
 owner: language
 discovered_by: "answering whether same-named functions share a SymbolId; checked against reference/spec/functions/index.md"
-disposition: resolved
-tracked_by: metel-core#2344
+disposition: superseded
 review: null
 ---
 
@@ -43,6 +42,6 @@ is also unspecified; the implementation does not support it (`metel-core#1229`).
 
 ## Resolution
 
-Resolved: overloading of free functions was removed (metel-core#2112, decided 2026-12-04; removed by
+Superseded: overloading of free functions was removed (metel-core#2112, decided 2026-12-04; removed by
 metel-core#2344), so it needs no rules. Two functions of one name are a duplicate declaration (T0037).
 RFC-0128, which covered exportable overload sets, is refused.
