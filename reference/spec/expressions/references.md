@@ -334,6 +334,11 @@ under an annotation. A binding annotated `&T` is a shared reference even when it
 Conditional branches, match arms and array elements that give `&T` and `&var T` in the same
 position, directly or inside a tuple, record, array or type argument, join at `&T` there.
 
+A type argument holding `&var T` is usable where `&T` is expected only where the struct or enum
+holds that parameter by value in every field. Where a field has the parameter in a parameter of
+a function type, under `&var` or in an argument of a `dyn` aspect, directly or through another
+generic type, the two do not substitute (`T0001`).
+
 In a parameter of a function type the substitution runs the other way: a function whose
 parameter is `&T` is usable where one whose parameter is `&var T` is expected, and the reverse
 is not (`T0001`). Sibling function values that mix the two in a parameter join at `&var T`
@@ -343,15 +348,11 @@ another, the two reference types do not substitute for each other.
 > **Pending** metel-core#2335: a type parameter, `loop` result or unannotated closure result
 > first fixed to `&var T` rejects a later `&T` value.
 
-> **Pending** metel-core#2337: a generic type argument holding `&var T` is accepted where `&T`
-> is expected even when the type uses that argument as a function parameter, so a shared
-> reference can still reach a function that writes through it.
-
 > **Pending** metel-core#2338: a function returning `&var T` is not yet usable where one
 > returning `&T` is expected, nor is a function taking `&T` inside a generic type argument
 > where one taking `&var T` is expected.
 
-<!-- rfc.py:last_reviewed d0172f2021dbcbf4c1fccbbde14ec4926f41cfa8 -->
+<!-- rfc.py:last_reviewed cc3b875fffc349c9302da1bc7b15ca335436e4e1 -->
 
 ##### Dynamic Semantics {#spec.expressions.references.dynamics-7}
 
