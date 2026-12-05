@@ -46,7 +46,7 @@ is no reproducing fixture.
 
 - `arch.name-resolution.requirement-1`
 - the former overload-selection requirement (removed with overloading, metel-core#2344)
-- `metel-frontend/src/pipeline/type_checking/overload/mod.rs::OverloadIds`
+- the overload id allocator (`type_checking/overload`, removed with overloading by metel-core#2344)
 
 ## Resolution
 
