@@ -2,13 +2,15 @@
 id: rfc-0248
 title: "Default parameter values and the rest marker"
 date: '2026-11-24'
-status: under-review
-updated: '2026-12-03'
+status: accepted
+updated: '2026-12-05'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2181'
 bucket: addition
 ---
 
 > **Status — under review.** Scheduled in Function types (metel-core#2181).
+
+> **Status — accepted (2026-12-05).** Accepted by the language owner (2026-12-05); declaration-side defaults use := per RFC-0136/RFC-0183
 
 ## Summary
 
@@ -17,7 +19,7 @@ to their defaults and can select a whole-rest default. A fixed parameter left ou
 is an error.
 
 ```metel
-fun connect(host: String, port: i64 = 5432, tls: boolean = true) -> Conn { /* .. */ }
+fun connect(host: String, port: i64 := 5432, tls: boolean := true) -> Conn { /* .. */ }
 
 connect("db", ..)                // port = 5432, tls = true
 connect("db", port = 1, ..)      // tls = true
@@ -48,7 +50,7 @@ of computed flows. Existing `derives A(..)` remains governed by RFC-0244.
 A parameter of a function, method, associated function or aspect method may declare a default after its type:
 
 ```metel
-fun pad(s: String, width: i64 = 8, fill: String = " ") -> String { /* .. */ }
+fun pad(s: String, width: i64 := 8, fill: String := " ") -> String { /* .. */ }
 ```
 
 - Any parameter may have one, positional or keyword (decided 2026-11-24). A default before a parameter without one is allowed, since
@@ -63,13 +65,21 @@ implementation receives the completed argument list.
 
 ```metel
 aspect Scale {
-    fun scale(self, by: i64 = 2) -> i64;
+    fun scale(self, by: i64 := 2) -> i64;
 }
 
 extend i64: Scale {
     fun scale(self, by: i64) -> i64 { self * by }
 }
 ```
+
+#### The separator is `:=`
+
+A default sits at a separator site: a separator between a name and a value. RFC-0136 fixed the token for such sites,
+and RFC-0183 reworded the rule: `:=` when the site introduces a name into scope, `=` everywhere else. A parameter
+introduces its name into the body, so its default is written `width: i64 := 8`, as `let width: i64 := 8` is. RFC-0136
+named this case in advance ("the invariant points at `x: T := e`"). The keyword argument that overrides the default
+stays `pad(s, width = 4)`: it labels an existing parameter and introduces nothing, like a field in a struct literal.
 
 ### 2. Using defaults: `..`
 
@@ -99,7 +109,7 @@ Use an explicit hole section under RFC-0205 to choose a position, as in `(pad(_,
 A default is an ordinary expression checked at the declaration against the parameter's declared type. It can
 refer to earlier parameters and uses the ordinary type, ownership, borrowing, and effect rules. It may read
 or borrow an earlier parameter, provided the parameter remains available for the function body. For example,
-`fun run(tx: Tx, audit: Audit = make_audit(&tx))` may inspect `tx` to compute `audit`. A default expression
+`fun run(tx: Tx, audit: Audit := make_audit(&tx))` may inspect `tx` to compute `audit`. A default expression
 that passes `tx` to a consuming helper and leaves it moved is an error at the declaration.
 
 An argument default does not introduce a function or closure body. A `return` or `?` in a
@@ -141,7 +151,7 @@ match the rest type. Supplying any extras bypasses the rest default. Defaults do
 positions in a partly supplied rest tuple.
 
 ```metel
-fun draw(..point: .{ .0: i64, .1: i64 } = (1, 2)) { /* ... */ }
+fun draw(..point: .{ .0: i64, .1: i64 } := (1, 2)) { /* ... */ }
 
 draw(..)        // point = (1, 2)
 draw(9, 8, ..) // point = (9, 8)
@@ -157,7 +167,7 @@ There are none: overloading of free functions is removed before this RFC is impl
 ### 7. Documentation and diagnostics
 
 Generated API documentation prints the declared default expression in the parameter list, for example
-`port: i64 = 5432`. An unbound-parameter diagnostic names the parameters. `connect("db")` can suggest
+`port: i64 := 5432`. An unbound-parameter diagnostic names the parameters. `connect("db")` can suggest
 `connect("db", ..)`. `connect(..)` identifies the required `host` parameter.
 
 ---
@@ -231,4 +241,11 @@ struct literals to calls.
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Acceptance review (2026-12-05).** The five design resolutions above stand. The separator check that
+`rfcs/PROCESS.md` requires of a new separator site found the draft's `=` at odds with RFC-0136 and RFC-0183;
+the declaration side now uses `:=` (section 1). The final bare `..` does not collide with existing syntax:
+ranges are binary (`a..b`), and in a call `..` follows a comma or the open parenthesis. Overloading of free
+functions is removed (metel-core#2344), so section 6 holds as written.
+
+**Outcome:** Accepted (language owner, 2026-12-05). Defaults on the declaration, written `name: T := value`,
+used only through a final bare `..`; a call without `..` binds every parameter.

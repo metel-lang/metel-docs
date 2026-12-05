@@ -214,11 +214,11 @@ type Dial = dyn Callable<.{ .0: String, .1: i64, .2: boolean }, Conn>
 ### 7.1 A callable selected at runtime
 
 ```metel
-fun local(host: String, port: i64 = 15432, tls: boolean = false) -> Conn {
+fun local(host: String, port: i64 := 15432, tls: boolean := false) -> Conn {
     connect(host, port, tls)
 }
 
-fun prod(host: String, port: i64 = 5432, tls: boolean = true) -> Conn {
+fun prod(host: String, port: i64 := 5432, tls: boolean := true) -> Conn {
     connect(host, port, tls)
 }
 
@@ -247,8 +247,8 @@ the missing port and TLS flag. A projection to `fun(String, i64, boolean): Conn`
 ### 7.2 Defaults can use earlier arguments
 
 ```metel
-fun routed(host: String, port: i64 = read_config_port(&host),
-           tls: boolean = port == 443) -> Conn {
+fun routed(host: String, port: i64 := read_config_port(&host),
+           tls: boolean := port == 443) -> Conn {
     connect(host, port, tls)
 }
 

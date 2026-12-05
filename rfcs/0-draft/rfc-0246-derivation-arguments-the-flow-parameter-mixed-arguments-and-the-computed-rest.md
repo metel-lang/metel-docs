@@ -77,7 +77,7 @@ as one complete rest. For example:
 ```metel
 extend Clone: Derivable {
     comptime fun derive(Target: type,
-                        ..flow: Flow<Target> = std::derive::needed_flow(Target, Clone)) -> Decl {
+                        ..flow: Flow<Target> := std::derive::needed_flow(Target, Clone)) -> Decl {
         field_wise(Clone, Target, flow)
     }
 }
