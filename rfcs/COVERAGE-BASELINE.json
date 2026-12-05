@@ -17,20 +17,25 @@
       "3",
       "4",
       "5"
+    ],
+    "rfc-0248": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
     ]
   },
   "spec": [
-    "spec.declarations.aspects.super-aspects.legality-7",
     "spec.functions.aspect-qualified-calls.legality-1",
     "spec.functions.aspect-qualified-calls.legality-2",
     "spec.functions.aspect-qualified-calls.legality-3",
     "spec.functions.aspect-qualified-calls.legality-4",
     "spec.functions.callable-types.legality-1",
     "spec.functions.callable-types.legality-10",
-    "spec.functions.callable-types.legality-11",
-    "spec.functions.callable-types.legality-12",
     "spec.functions.callable-types.legality-13",
-    "spec.functions.callable-types.legality-14",
     "spec.functions.callable-types.legality-2",
     "spec.functions.callable-types.legality-3",
     "spec.functions.callable-types.legality-4",

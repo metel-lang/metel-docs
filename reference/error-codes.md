@@ -1531,11 +1531,11 @@ A call writes a positional argument after a keyword argument. Positional argumen
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDQwIiwiY29sIjpudWxsLCJjb250YWlucyI6ImNhbm5vdCBmb2xsb3cgdGhlIGtleXdvcmQgYXJndW1lbnQgYGFgIiwibGluZSI6bnVsbCwic3RhdHVzIjoidHlwZWNoZWNrX2Vycm9yIn0sImZpbGVzIjpbeyJuYW1lIjoibmVnX2FfcG9zaXRpb25hbF9hcmd1bWVudF9hZnRlcl9hX2tleXdvcmRfaXNfdDAwNDAubXRsIiwic291cmNlIjoiZnVuIGYoYTogaTY0LCBiOiBpNjQpIC0+IGk2NCB7IGEgKiAxMCArIGIgfVxuXG5mdW4gbWFpbigpIHtcbiAgICBsZXQgXyA6PSBmKGEgPSAxLCAyKTtcbn1cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNi4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvdHlwZWNoZWNraW5nL2Z1bmN0aW9ucy9uZWdfYV9wb3NpdGlvbmFsX2FyZ3VtZW50X2FmdGVyX2Ffa2V5d29yZF9pc190MDA0MC5tdGwiLCJuYW1lIjoibmVnX2FfcG9zaXRpb25hbF9hcmd1bWVudF9hZnRlcl9hX2tleXdvcmRfaXNfdDAwNDAubXRsIiwic3BlY0xpbmtzIjpbeyJocmVmIjoic3BlYy9mdW5jdGlvbnMvY2FsbHMubWQjc3BlYy5mdW5jdGlvbnMua2V5d29yZC1hcmd1bWVudHMubGVnYWxpdHktMSIsImlkIjoic3BlYy5mdW5jdGlvbnMua2V5d29yZC1hcmd1bWVudHMubGVnYWxpdHktMSIsImxhYmVsIjoiS2V5d29yZCBhcmd1bWVudHMgTDEifV19"></details>
 <!-- rfc.py:fixtures:end -->
 
-### T0041 — Keyword argument in a call through a function value
+### T0041 — Keyword argument or `..` in a call through a function value
 
-A keyword argument appears in a call whose callee is a function value: a closure binding, a parameter of function type, or a function item bound to a local. A function type carries no parameter names.
+A keyword argument, or the final `..` that applies declared defaults, appears in a call whose callee is a function value: a closure binding, a parameter of function type, or a function item bound to a local. A function type carries no parameter names and no defaults.
 
-**Fix:** pass the arguments positionally, or call the named function directly.
+**Fix:** pass every argument positionally, or call the named function directly.
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -1678,6 +1678,14 @@ call, `Empty()`.
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDQ4IiwiY29sIjpudWxsLCJjb250YWlucyI6ImBTaGFwZTo6TGluZSguLilgIiwibGluZSI6bnVsbCwic3RhdHVzIjoidHlwZWNoZWNrX2Vycm9yIn0sImZpbGVzIjpbeyJuYW1lIjoibmVnX3ZhcmlhbnRfYnJhY2VfbGl0ZXJhbF9pbl9hbm90aGVyX3R5cGVzX2V4dGVuZF9ibG9ja19pc190MDA0OC5tdGwiLCJzb3VyY2UiOiIvLyBSRkMtMDEwMCBzZWN0aW9uIDMgKG1ldGVsLWNvcmUjMjIwMCk6IGFuIGBleHRlbmRgIGJsb2NrIG1heSBidWlsZCBvbmx5IGl0cyBvd24gdHlwZSB3aXRoIGEgYnJhY2Vcbi8vIGxpdGVyYWw7IGFub3RoZXIgdHlwZSdzIHZhcmlhbnQgaXMgYnVpbHQgd2l0aCB0aGUgY2FsbCBmb3JtIGV2ZW4gdGhlcmUuXG5lbnVtIFNoYXBlIHsgTGluZSB7IGxlbmd0aDogaTY0IH0gfVxuc3RydWN0IFJ1bGVyIHsgbGVuZ3RoOiBpNjQgfVxuXG5leHRlbmQgUnVsZXIge1xuICAgIGZ1biBhc19saW5lKHNlbGYpIC0+IFNoYXBlIHsgU2hhcGU6OkxpbmUgeyBsZW5ndGggPSBzZWxmLmxlbmd0aCB9IH1cbn1cblxuZnVuIG1haW4oKSB7fVxuIn1dLCJocmVmIjoiaHR0cHM6Ly9naXRodWIuY29tL21ldGVsLWxhbmcvbWV0ZWwtY29yZS9ibG9iL3YwLjE2LjAvbWV0ZWwtaW50ZXJwcmV0ZXIvdGVzdHMvaW50ZWdyYXRpb24vc291cmNlcy90eXBlY2hlY2tpbmcvZW51bXMvbmVnX3ZhcmlhbnRfYnJhY2VfbGl0ZXJhbF9pbl9hbm90aGVyX3R5cGVzX2V4dGVuZF9ibG9ja19pc190MDA0OC5tdGwiLCJuYW1lIjoibmVnX3ZhcmlhbnRfYnJhY2VfbGl0ZXJhbF9pbl9hbm90aGVyX3R5cGVzX2V4dGVuZF9ibG9ja19pc190MDA0OC5tdGwiLCJzcGVjTGlua3MiOlt7ImhyZWYiOiJzcGVjL2RlY2xhcmF0aW9ucy9zdHJ1Y3RzL2luc3RhbnRpYXRpb24tYW5kLWZpZWxkLWFjY2Vzcy5tZCNzcGVjLmRlY2xhcmF0aW9ucy5zdHJ1Y3RzLnByaXZpbGVnZWQtcmVwcmVzZW50YXRpb24tY29uc3RydWN0aW9uLmxlZ2FsaXR5LTEiLCJpZCI6InNwZWMuZGVjbGFyYXRpb25zLnN0cnVjdHMucHJpdmlsZWdlZC1yZXByZXNlbnRhdGlvbi1jb25zdHJ1Y3Rpb24ubGVnYWxpdHktMSIsImxhYmVsIjoiUHJpdmlsZWdlZCByZXByZXNlbnRhdGlvbiBjb25zdFx1MjAyNiBMMSJ9XX0="></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+### T0049 — Default value where none is allowed
+
+A default value is declared on a parameter that cannot have one: a parameter of a closure, or a parameter of an
+implementation of an aspect method, whose defaults come from the aspect declaration
+([Default Parameter Values](spec/functions/calls.md#spec.functions.default-parameter-values.legality-1)).
+
+**Fix:** remove the default. For an aspect method, declare it on the aspect's method instead.
 
 ### R0001 — No `main` function defined
 
