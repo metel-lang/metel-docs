@@ -7,7 +7,7 @@ updated: '2026-12-05'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2181'
 bucket: addition
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2352'
-impl_status: not-started
+impl_status: in-progress
 ---
 
 > **Status — under review.** Scheduled in Function types (metel-core#2181).

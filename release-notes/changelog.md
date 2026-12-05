@@ -96,6 +96,14 @@ title: "Metel Language Changelog"
   before the stage receiver and arguments. Write `raw |> parse()? |> process()` to
   propagate a parse failure before the next stage runs.
 
+- Default parameter values (RFC-0248, metel-core#2352). A parameter declares one after its type,
+  `fun pad(text: String, width: i64 := 8)`, and a call applies the defaults only by ending with a bare `..`:
+  `pad("x", ..)`, `pad("x", width = 4, ..)`. Without `..` every parameter is written, and the arity error (T0004)
+  suggests `..` when each missing parameter has a default. A default may read earlier parameters and is evaluated at
+  each call that needs it, after the written arguments. New code T0049: a default on a closure parameter or in an
+  aspect implementation. A default on an aspect method's parameter is not yet accepted. Local functions now take
+  keyword arguments too.
+
 **Bug fixes:**
 
 - A shared reference is no longer accepted where an exclusive one is required, which let a program write to an
