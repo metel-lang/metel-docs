@@ -72,11 +72,12 @@ AssocTypeDecl            → "type" IDENTIFIER ( ":" BoundList )? ";"
 Params              → Param ( "," Param )* ","?
 Param               → "&" "var"? "self"
                     | "self"
-                    | IDENTIFIER ( ":" Type )?
+                    | IDENTIFIER ( ":" Type ParamDefault? )?
 FunDeclParamList    → FunDeclParam ( "," FunDeclParam )* ","?
 FunDeclParam        → "&" "var"? "self"
                     | "self"
-                    | IDENTIFIER ( ":" ( OpenRecordType | OpenRecordProjectionType | Type ) )?
+                    | IDENTIFIER ( ":" ( OpenRecordType | OpenRecordProjectionType | Type ) ParamDefault? )?
+ParamDefault        → ":=" Expression
 GenericParams       → "<" GenericParam ( "," GenericParam )* ">"
 GenericParam        → ( ".." | "record" | "row" )? IDENTIFIER ( ":" BoundList )?
 BoundList           → Bound ( "+" Bound )*
@@ -137,9 +138,10 @@ AscribeExpression    → UnaryExpression ( ":" Type )?
 UnaryExpression      → ( "!" | "-" | "*" | "&" "var"? ) UnaryExpression
                      | PostfixExpression
 PostfixExpression    → PrimaryExpression ( "::<" TypeArgs ">" "(" Arguments? ")" | "(" Arguments? ")" | "." INT | "." IDENTIFIER "::<" TypeArgs ">" "(" Arguments? ")" | "." IDENTIFIER "(" Arguments? ")" | "." IDENTIFIER | "[" Expression "]" | "?" )*
-Arguments            → Argument ( "," Argument )* ","?
+Arguments            → ( Argument ( "," Argument )* ( "," UseDefaults )? | UseDefaults ) ","?
 Argument             → KeywordArgument
                      | Expression
+UseDefaults          → ".." &( "," ")" | ")" )
 Label                → "." ( INT | IDENTIFIER )
 KeywordArgument      → IDENTIFIER "=" !"=" Expression
 PrimaryExpression    → SUFFIXED_FLOAT
