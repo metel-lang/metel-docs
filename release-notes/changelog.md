@@ -10,6 +10,30 @@ title: "Metel Language Changelog"
 
 **Breaking changes:**
 
+- Free functions are no longer overloaded (metel-core#2344). Two `fun`s of one name in one module or one block are a
+  duplicate declaration (`T0037`), whatever their parameters; before, they formed an overload set and a call picked
+  one by its argument types. The standard `assert(cond, msg)` is now `assert_msg(cond, msg)`; `assert(cond)` is
+  unchanged. To keep one name for several types, put the per-type behaviour in an aspect and call it from a generic
+  function with a bound:
+
+  ```metel
+  aspect Describe {
+      fun describe(self) -> String;
+  }
+
+  extend i64: Describe {
+      fun describe(self) -> String { "int" }
+  }
+
+  extend String: Describe {
+      fun describe(self) -> String { "text" }
+  }
+
+  fun describe<T: Describe>(value: T) -> String { value.describe() }
+  ```
+
+  Otherwise give the functions two names, such as `area_of_rectangle` and `area_of_square`.
+
 - A closure that calls a method taking `self` on a non-`Copy` capture, or binds such a capture or part of it in a
   `match`, must be `once` (metel-core#2300). Such closures were accepted without it.
 

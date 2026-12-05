@@ -8,7 +8,7 @@ Panics are triggered by:
 - `.yolo()` on `None` or an `Err`
 - Out-of-bounds array access
 - Integer division by zero
-- `assert(false)` or `assert(false, msg)`
+- `assert(false)` or `assert_msg(false, msg)`
 - `panic(msg)`, called directly
 
 <details>
@@ -39,11 +39,11 @@ These are available in every module without any `import` declaration (provided b
 | `println`         | `<T>(x: T)`                          | Print to stdout with newline             |
 | `clock`           | `() -> i64`                          | Unix timestamp in milliseconds          |
 | `assert`          | `(cond: boolean)`                    | Panic with `"assertion failed"` if `cond` is `false` |
-| `assert`          | `(cond: boolean, msg: String)`       | Overload: panic with `msg` if `cond` is `false` |
+| `assert_msg`      | `(cond: boolean, msg: String)`       | Panic with `msg` if `cond` is `false` |
 | `dbg`             | `<T>(x: T) -> T`                     | Print `[dbg] <value>` to stderr and return the value unchanged |
 | `panic`           | `(msg: String) -> !`                 | Panic unconditionally with `msg` |
 
-`assert` is overloaded — [the two-argument form carries the panic message](#spec.runtime.built-in-functions.dynamics-2).
+[`assert_msg` is the form of `assert` that carries the panic message](#spec.runtime.built-in-functions.dynamics-2).
 
 `panic`'s return type `!` [coerces to whatever type its calling context expects](types/never/return-type.md#spec.types.never-type.legality-2) — see [Never Type](types/never/index.md).
 
@@ -85,7 +85,7 @@ writes the same result followed by a newline.
 
 ##### Dynamic Semantics {#spec.runtime.built-in-functions.dynamics-2}
 
-`assert(false)` panics with `"assertion failed"`; `assert(false, msg)` panics with `msg`.
+`assert(false)` panics with `"assertion failed"`; `assert_msg(false, msg)` panics with `msg`.
 
 <!-- rfc.py:last_reviewed 6c6828cdbc94434f2debbd7cc6dabbef1cb82ac6 -->
 
