@@ -4,8 +4,6 @@ sidebar_position: 3
 
 # First-Class Functions
 
-> **Gap** GAP-FUNCTIONS-001
-
 [Functions are first-class values and can be assigned, passed, and returned](#spec.functions.first-class-functions.legality-2):
 
 ```metel

@@ -578,8 +578,8 @@ not a legal pairing. Two imports that both provide a *type* `Foo`, or both a *va
 
 A module's nominal type declarations (`struct`, `enum`, `aspect`, type alias) and its
 ordinary value declarations (`fun`, `let`/`var` at module scope) share one namespace. A
-name denotes one type declaration, one non-function value, or a function overload set;
-existing function overloading is unaffected.
+name denotes one declaration: a type, a function or a binding. Free functions are not
+overloaded, so two functions of one name collide too.
 
 Declaring a type and a value, or two types, under the same name in the same scope is
 [an ordinary redeclaration error](#spec.modules.unified-type-and-value-namespace.legality-1)
@@ -606,10 +606,9 @@ the same namespace-aware path.
 
 A module's `struct`, `enum`, `aspect`, and type-alias declarations share one namespace
 with its `fun`, `let`, and `var` declarations at module scope. Declaring a type and a
-value, or two types, under the same name in the same scope is a redeclaration error.
-Function overload sets are unaffected: a repeated function name is governed by the
-existing overloading rules, not this rule. The collision is scoped per module, not
-program-wide.
+value, or two types, or two values, under the same name in the same scope is a
+redeclaration error. Two functions of one name are two values of one name. The collision is
+scoped per module, not program-wide.
 
 <!-- rfc.py:last_reviewed 8c1ea1466ae0621184adba0d01ce4dfde1ae1604 -->
 

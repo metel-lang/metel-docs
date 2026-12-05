@@ -62,8 +62,9 @@ fun main() {
 
 [A module's top-level names live in two namespaces](#spec.declarations.variables.scoping-and-shadowing.legality-5). Structs, enums, aspects and type aliases
 share the type namespace; functions, `let` and `var` share the value namespace. Declaring a
-name twice in one namespace is an error ([T0037](../../../error-codes.md#t0037--duplicate-top-level-declaration));
-a type and a value may share a name, and two functions of one name form an overload set.
+name twice in one module is an error ([T0037](../../../error-codes.md#t0037--duplicate-top-level-declaration)),
+in one namespace or across the two. Free functions are not overloaded, so two functions of one
+name are a duplicate too.
 
 Top-level `struct` and `enum` declarations are [hoisted to program scope](#spec.declarations.variables.scoping-and-shadowing.legality-4) — they may be
 referenced before their declaration appears in the source.
@@ -188,8 +189,9 @@ structs, enums, aspects and type aliases; the *value* namespace holds functions,
 `var`. A name declared twice in one module, in either namespace, is rejected with
 [`T0037`](../../../error-codes.md#t0037--duplicate-top-level-declaration) — a type and a value
 of one name conflict exactly as two types or two values of one name do. Two functions of one
-name are an overload set instead (identical parameter types are rejected as `T0011`), and
-`let _ := ...` binds no name, so it may be repeated.
+name are two values of one name, whatever their parameters: free functions are not overloaded.
+Two functions of one name in one block are rejected the same way. `let _ := ...` binds no
+name, so it may be repeated.
 
 <!-- rfc.py:last_reviewed 40ca983f4a7eea614d14e11988cd4636f1705804 -->
 

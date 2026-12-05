@@ -89,9 +89,8 @@ parameter of a `pub` function or aspect method changes the calls that name it.
 
 ##### Legality Rule {#spec.functions.keyword-arguments.legality-5}
 
-Overload resolution takes keyword names into account: for each candidate, the call's keyword names must match some of that candidate's own
-parameter names, the remaining arguments fill the other slots in order, and the resulting per-slot argument types must equal the candidate's
-parameter types. A keyword absent from a candidate's parameter list disqualifies that candidate.
+A free function is not overloaded, so a call's keyword names are checked against the one parameter list its callee declares. A keyword
+absent from that list is an unknown name (T0039).
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 

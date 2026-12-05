@@ -1457,9 +1457,9 @@ when the type implements `Drop`: transferring its fields would bypass its destru
 [A top-level name is declared twice in one namespace of one module](spec/declarations/variables/scoping-and-shadowing.md#spec.declarations.variables.scoping-and-shadowing.legality-5). Structs, enums,
 aspects and type aliases share the *type* namespace; functions, `let` and `var` share the
 *value* namespace. A type and a value may share a name (`struct Foo` and `fun Foo`
-coexist); two types, or a binding and a function, may not. Two `fun`s of one name are an
-overload set, so repeating a function is `T0011` only when their
-parameter types are identical. Without this error the second declaration shared the first
+coexist); two types, two functions, or a binding and a function, may not. Free functions
+are not overloaded, so two `fun`s of one name are a duplicate whatever their parameters, and
+so are two in one block. Without this error the second declaration shared the first
 one's identity and went unseen.
 
 `let _ := ...` binds nothing, so repeating it is allowed.

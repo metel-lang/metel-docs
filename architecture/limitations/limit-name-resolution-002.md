@@ -29,7 +29,7 @@ allocated (a test binary, or a long-lived tool that compiles repeatedly), and on
 thread interleaving when compilations run in parallel. `SymbolId`s are never
 shown to a Metel programmer, so no program behaves differently; the effect is
 on anything that would key or snapshot by id. It also means the "stable
-`SymbolId`" that `arch.type-construction.requirement-10` says is stamped on a
+`SymbolId`" that the former overload-selection requirement said is stamped on a
 call is stable within one compilation only. It compounds `LIMIT-RESOLUTION-001`:
 these ids could not be persisted or compared across runs even if the rest of
 the identity model could.
@@ -45,8 +45,8 @@ is no reproducing fixture.
 ## Affects
 
 - `arch.name-resolution.requirement-1`
-- `arch.type-construction.requirement-10`
-- `metel-frontend/src/pipeline/type_checking/overload/mod.rs::OverloadIds`
+- the former overload-selection requirement (removed with overloading, metel-core#2344)
+- the overload id allocator (`type_checking/overload`, removed with overloading by metel-core#2344)
 
 ## Resolution
 
