@@ -88,8 +88,9 @@ title: "Metel Language Changelog"
   or a `dyn` object of the declaring aspect proves it.
 - `std::core` declares the callable aspects `CallOnce`, `CallMut` and `Call` (RFC-0161, metel-core#2136). A user type
   implements them, a bound on one proves those it requires, and their methods are called by name. Closures and named
-  functions implement the ones their qualifiers allow, so they satisfy callable bounds. Call syntax on a user type is
-  not yet available.
+  functions implement the ones their qualifiers allow, so they satisfy callable bounds. A call `e(args)` on a value of
+  a user type, or through a callable bound, goes through the strongest callable aspect known for it, with an `&var`
+  argument reborrowed (metel-core#2136).
 
 - Pipelines pass a value forward through written calls (RFC 0204, metel-core#2265).
   `x |> f(a)` supplies `x` as the first positional argument. The pipeline input evaluates

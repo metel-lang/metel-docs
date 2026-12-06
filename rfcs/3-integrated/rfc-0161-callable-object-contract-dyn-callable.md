@@ -6,7 +6,14 @@ status: integrated
 tracking: 'https://github.com/metel-lang/metel-core/issues/923'
 updated: '2026-12-03'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2136'
-impl_status: not-started
+impl_status: in-progress
+coverage:
+  "1": { spec: "spec.functions.callable-types.legality-11" }
+  "2": { spec: "spec.functions.callable-types.legality-12" }
+  "3": { spec: "spec.functions.callable-types.legality-14" }
+  "4": { spec: "spec.functions.callable-types.legality-13" }
+  "5": { spec: "spec.functions.callable-types.legality-14" }
+  "6": { kind: blocked, reason: "Callable objects are Phase B, the written function types of RFC-0232.", ref: "metel-core#2287" }
 ---
 
 > **Status — under review (2026-09-01).**
