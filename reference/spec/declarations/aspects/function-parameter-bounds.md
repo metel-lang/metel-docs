@@ -479,9 +479,11 @@ concrete type; opacity changes what callers can name, not the value's ownership.
 
 A method call written on a value whose type is a type parameter with a bound `X: A<Args>` calls the method of the impl of
 `A` for the type arguments `Args` the bound names. A type that has impls of `A` for other type arguments, each providing a
-method of that name, is called through the one the bound names: the others do not take part.
+method of that name, is called through the one the bound names: the others do not take part. This holds for impls on
+record targets too, where more than one impl can match one record. A call written on a value of a concrete type that
+two such impls at different arguments both provide is ambiguous (`T0013`).
 
-<!-- rfc.py:last_reviewed ca2e38b863f965b9bd7155dd4ed54b94d7d54f86 -->
+<!-- rfc.py:last_reviewed ccf67191f4274c083cb56104d718a1c26b7a46e9 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
@@ -519,9 +521,9 @@ Write the call through a type parameter with a single bound of the aspect, which
 ##### Dynamic Semantics {#spec.declarations.aspects.aspect-bounds-on-function-type-parameters.dynamics-3}
 
 A call through a bound `X: A<Args>` runs the method of the impl of `A` for `Args`, whichever impl of `A` for other type
-arguments was declared first or last, and in whichever module.
+arguments was declared first or last, and in whichever module, record-target impls included.
 
-<!-- rfc.py:last_reviewed ca2e38b863f965b9bd7155dd4ed54b94d7d54f86 -->
+<!-- rfc.py:last_reviewed ccf67191f4274c083cb56104d718a1c26b7a46e9 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
