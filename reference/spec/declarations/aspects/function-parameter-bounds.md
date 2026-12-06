@@ -32,7 +32,7 @@ conditional ones included: an implementation whose conditions name aspect argume
 the instances those conditions require. A call no implementation gives is `T0012`; where more than one
 could, the argument is left to the other bounds and the call's other types.
 
-<!-- rfc.py:last_reviewed 9aec2cd877f3790cf077d70a300a99d58a4b200c -->
+<!-- rfc.py:last_reviewed e4ab6e4a60962d823b02d0771550eaadfaf8cd2b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
@@ -483,7 +483,7 @@ method of that name, is called through the one the bound names: the others do no
 record targets too, where more than one impl can match one record. A call written on a value of a concrete type that
 two such impls at different arguments both provide is ambiguous (`T0013`).
 
-<!-- rfc.py:last_reviewed ccf67191f4274c083cb56104d718a1c26b7a46e9 -->
+<!-- rfc.py:last_reviewed 1c8d11be6c71ad11d1b3b5f4b7d03fdc6c4c916a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
@@ -523,7 +523,7 @@ Write the call through a type parameter with a single bound of the aspect, which
 A call through a bound `X: A<Args>` runs the method of the impl of `A` for `Args`, whichever impl of `A` for other type
 arguments was declared first or last, and in whichever module, record-target impls included.
 
-<!-- rfc.py:last_reviewed ccf67191f4274c083cb56104d718a1c26b7a46e9 -->
+<!-- rfc.py:last_reviewed 1c8d11be6c71ad11d1b3b5f4b7d03fdc6c4c916a -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>

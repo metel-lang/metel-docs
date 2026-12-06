@@ -333,7 +333,7 @@ by the aspect's method.
 > **Pending** metel-core#2331 a blanket implementation conditional on a callable aspect does not apply to a function
 > value.
 
-<!-- rfc.py:last_reviewed 9aec2cd877f3790cf077d70a300a99d58a4b200c -->
+<!-- rfc.py:last_reviewed e4ab6e4a60962d823b02d0771550eaadfaf8cd2b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
