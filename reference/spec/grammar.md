@@ -250,7 +250,7 @@ Type                     → FunType
                          | "!"
                          | NamedType
 ExtendsType              → "extends" NamedType
-DynType                  → "dyn" NamedType
+DynType                  → "dyn" NamedType ( "+" NamedType )*
 GroupedType              → "(" Type ")"
 TupleType                → "(" Type ( "," Type )+ ")"
                          | "(" Type OneElementTupleComma ")"

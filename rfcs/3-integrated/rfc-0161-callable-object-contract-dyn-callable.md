@@ -13,7 +13,7 @@ coverage:
   "3": { spec: "spec.functions.callable-types.legality-14" }
   "4": { spec: "spec.functions.callable-types.legality-13" }
   "5": { spec: "spec.functions.callable-types.legality-14" }
-  "6": { kind: blocked, reason: "Callable objects are Phase B, the written function types of RFC-0232.", ref: "metel-core#2287" }
+  "6": { spec: "spec.functions.callable-types.legality-5" }
 ---
 
 > **Status — under review (2026-09-01).**
