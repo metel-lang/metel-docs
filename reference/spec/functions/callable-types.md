@@ -75,7 +75,7 @@ implement the object's aspect; behind `&var` its aspect is exactly the object's.
 from its one implementation of the aspect. A callable object over a row parameter is an aspect object and never
 `Copy`, so it cannot add `+ Copy`.
 
-<!-- rfc.py:last_reviewed bc1bab9e0b7ce211da531ceaba7cb81b939f9703 -->
+<!-- rfc.py:last_reviewed a2d3e364584314d4152287b3c6ee1e81a74cf619 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -130,7 +130,7 @@ discard it, so `linear fun(): ()` does not widen to `once fun(): ()`. A callable
 argument widens only where the generic type holds that parameter by value; where the type also uses it as a
 function parameter, the argument does not widen.
 
-<!-- rfc.py:last_reviewed 783f7c7000c8a8fd7fcc584b35fc3503d2cfd232 -->
+<!-- rfc.py:last_reviewed 1516c9dbd3e5c1d0e4d7ec8ec002df6e8b6ba388 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>
@@ -176,7 +176,7 @@ held by value. A conversion is accepted only when it needs no change of represen
 called through an adapter. Widening changes no representation: a callable object carries the methods of the weaker
 aspects too, and a call selects the method by the callee's type.
 
-<!-- rfc.py:last_reviewed dfbb15abfa886f84749cb95d9abd2304b6cd85e3 -->
+<!-- rfc.py:last_reviewed 12907d273402137a341405e87942db01a47da505 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
