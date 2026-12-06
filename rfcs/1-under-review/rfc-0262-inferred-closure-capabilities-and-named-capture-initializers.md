@@ -3,12 +3,16 @@ id: rfc-0262
 title: "Inferred Closure Capabilities"
 date: '2026-12-01'
 status: under-review
-updated: '2026-12-04'
+updated: '2026-12-06'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2259'
 bucket: addition
 ---
 
 > **Status — under review (2026-12-01).** Scheduled for design review in the Function types stage
+
+> **Design complete (2026-12-06).** The one open question is settled (a written qualifier states a floor, in "Explicit
+> qualifiers"), and the gaps found against the checker are closed: calls of captured callables and literals in
+> higher-order positions (section 1), diagnostics (section 2), rollout (section 3). What remains is the review's decision.
 
 > **Scope (2026-12-04).** Named capture initializers, formerly section 2, moved to
 > [RFC-0273](../0-draft/rfc-0273-named-capture-initializers.md). Only the inference is planned for the Function types
@@ -39,9 +43,16 @@ independently.
 | Evidence in the closure | Inferred capability |
 |---|---|
 | A call can consume a non-`Copy` capture under the existing ownership rules | `once` |
+| The body calls a captured callable whose type is `once` | `once` |
 | The captures and body permit repeated calls | *many* |
 | A call needs exclusive access under the existing capture mutation rules | `var` |
+| The body calls a captured callable whose type is `var` | `var` |
 | The capture mutation rules permit shared calls | *reading* |
+
+A call of a captured callable takes that callable's own capabilities: a closure that calls a captured `once` function
+is `once`, because the call consumes the capture, and one that calls a captured `var` function is `var`. This is how a
+literal that only composes other callables, as the lowering of `>->` does (RFC-0258), gets its capabilities. A captured
+callable's type is already known when the literal is classified, so classification needs no fixed point.
 
 A body that consumes one capture and mutates another can infer `once var`.
 A capture written `[&var x]` continues to force `var` even if the body only reads `x`.
@@ -59,11 +70,22 @@ be called repeatedly, even though its environment cannot be copied.
 ### Expected types and written contracts
 
 Parameter and result types can still come from the expected callable type. Once those types
-and body operations are resolved, the expected call capabilities constrain compatibility.
-Use the ordinary first-order widening rules. A `many` literal can fill a `once` slot and a
-reading literal can fill a `var` slot. A consuming literal cannot fill a `many` slot, even
-if the receiving function happens to call it only once. The capability of a binding or
-field with a written type remains the one that type exposes.
+and body operations are resolved, classify the literal and then compare its inferred
+capabilities with the expected ones, per axis:
+
+- **The expected type fixes the qualifiers** (a written callable type at a `let` ascription, a parameter, a field, a
+  return, a typed block tail). The literal is created at the expected capabilities when its inferred ones fit them: a
+  `many` literal fills a `once` slot and a reading literal fills a `var` slot. A consuming literal cannot fill a `many`
+  slot, even if the receiving function happens to call it only once. This is the rule of
+  [first-order widening](../4-implemented/rfc-0152-function-type-multiplicity-widening.md), applied when the literal is
+  created, so it also holds where an existing value would not widen: `|| { 1 }` fills `Option<once fun(): i64>`,
+  as it does today.
+- **The expected type does not fix the qualifiers** (no expected type, an unresolved inference variable, a bare generic
+  parameter). The literal takes its inferred capabilities, and a later check of a bound sees those.
+
+The capability of a binding or field with a written type remains the one that type exposes. A binding without a written
+type has the literal's inferred capabilities, so `let take := [owned] || { owned };` is `once` and a second call is the
+existing move error.
 
 The count of calls observed elsewhere is not evidence that a
 particular literal is safe to invoke repeatedly, and the number of times a function calls
@@ -75,11 +97,25 @@ public signature rules. A written type states the capability it exposes, includi
 the bare type spells *many* and *reading*. A local literal in the body of a public
 function still infers its own capabilities. This RFC adds no `many` keyword.
 
-When a literal names `once` or `var` explicitly, the primary proposal keeps the
-existing meaning of the written qualifier on that literal. It remains an error to
-write a contract that requires stronger capabilities than the body supports.
-Conversion to an expected type uses widening, including when a literal already
-has a written qualifier.
+### Explicit qualifiers on a literal
+
+A `once` or `var` written on a literal states a floor. The literal's type has at least that capability on that axis,
+and its inferred capability can only raise it. A qualifier the body does not need is allowed, and the literal has the
+written type. A qualifier weaker than the body needs is not possible to write: the body decides, and a literal that
+consumes a capture but is written without `once` is `once` where nothing expects otherwise, and an error where the
+expected type is reusable. Everything after the literal is created is the type's: it widens by the rules above and
+never narrows.
+
+For an explicitly `once` literal whose body only reads, and an explicitly `var` literal whose body does not write:
+
+| | Through its binding | In a `once` / `var` slot | In a reusable / reading slot |
+|---|---|---|---|
+| `[n] once \|\| { n }` (`n: i64`) | `once fun(): i64` | accepted | rejected: the literal is `once` |
+| `[&var c] var \|\| { c }` | `var fun(): i64` | accepted | rejected: the literal is `var` |
+
+Both rows are the checker's behavior today. A qualifier states how the literal may be used, as a written type does
+(`let a: once fun(): i64 := …`), for example to keep a callback's contract narrow or to give the arms of a conditional
+one type. `[&var x]` continues to force `var`.
 
 ### Worked examples
 
@@ -118,7 +154,33 @@ With a written reusable `fun(): String` contract, a callback that returns an
 owned non-`Copy` capture is rejected. Adding `once` to that literal cannot make it fit.
 If the API permits one call, its callable parameter should expose the `once` contract.
 
-## 2. Relationship to other RFCs
+## 2. Diagnostics
+
+A literal that does not fit its expected type is reported at the literal, naming the capture or operation that decides
+the capability and the expected contract. For a consuming literal in a reusable slot: `closure consumes captured
+`owned`, but the expected `fun(): String` can be called more than once; take `once fun(): String` or stop moving
+`owned``. The error code is `T0027`, as for the written-qualifier errors today, and the advice to "write `once`" or
+"write `var`" goes where nothing expects the capability, since inference supplies it. Errors about the capture mode
+stay as they are: a write through a `[&x]` capture still asks for `[&var x]`, because the capture list states how a
+value is captured and this RFC does not infer it.
+
+## 3. Compatibility and rollout
+
+The change only accepts programs that were errors: a literal that consumes or mutates a capture, without a written
+qualifier and without an expected type that supplies one. No accepted program changes meaning, because an accepted
+literal already had the capabilities its qualifiers wrote, and inference of an accepted literal gives the same ones
+plus the written floor.
+
+- **Spec.** Closures legality-8 and legality-25 become "the literal's capability follows its body", with the
+  expected-type check as the error; legality-18 covers the expected type that does not fix a qualifier;
+  `call-multiplicity.md` no longer says the qualifier is "written when the body" needs it.
+- **Fixtures.** The negative fixtures for an unqualified consuming or mutating literal with no expected type become
+  positive. The ones with a reusable or reading expected type stay negative, with the new message.
+- **Implementation.** The ownership analysis that today verifies the default reports the capability it found and the
+  literal's type takes it. The checker needs no new analysis. `>->` (#2346) lowers to a literal and takes its
+  `once` and `var` from the captured stages, as the table in section 1 gives.
+
+## 4. Relationship to other RFCs
 
 - [RFC-0050](../4-implemented/rfc-0050-closure-capture-lists.md) and
   [RFC-0157](../4-implemented/rfc-0157-copy-and-clone-model-re-analysis.md) supply explicit
@@ -144,6 +206,8 @@ If the API permits one call, its callable parameter should expose the `once` con
   exactly-once obligation. [RFC-0197](rfc-0197-generic-closures.md) owns generic closure
   literals, and this proposal adds no inferred let-polymorphism
   ([RFC-0196](../4-implemented/rfc-0196-remove-inferred-let-polymorphism.md)).
+- [RFC-0258](rfc-0258-function-composition.md) lowers `>->` to a closure literal and takes its capabilities from
+  this RFC, through the calls of captured callables in section 1.
 - [RFC-0245](../0-draft/rfc-0245-effect-rows-and-marker-effects.md) owns effect tracking. Effects of the closure
   body belong to invocation.
 
@@ -154,18 +218,22 @@ visible on every untyped consuming or mutating literal at the cost of writing in
 the compiler already has. It also keeps the difference between a local binding and a
 typed position.
 
+**A written qualifier as a contract over an independent intrinsic capability.** The literal would keep its inferred
+capabilities as a second, separate fact, and a written `once` or `var` would only widen them. It needs two capability
+sets on every closure type, and the only observable difference from a floor is a literal that is later used through the
+intrinsic capability, which a written type cannot expose. The floor gives the same results through every binding and
+slot and keeps one set. It is also how the qualifiers behave today.
+
 **Infer the capture mode as well.** Choosing among move, borrow and clone can alter source
 availability, borrow lifetimes or when code runs. The capture list continues to state those
 choices explicitly. Capability inference follows after those choices.
 
 ## Open questions
 
-1. **Explicit literal qualifiers.** Keep today's explicitly requested `once` or `var`
-   behavior on literals, as proposed, or make these qualifiers solely a written contract
-   that widens an independently inferred intrinsic capability? Review an explicitly
-   `once` reusable body and an explicitly `var` reading body through both their original
-   binding and a widened slot.
+None. The one that was open, the meaning of an explicit qualifier on a literal, is settled under "Explicit qualifiers on a literal", with the
+alternative that was weighed under Alternatives.
 
 ## Decision
 
-**Outcome:** Pending review.
+**Outcome:** Pending review. The design is complete: accept it to put the stage's implementation (inference, then
+`>->`) in motion.
