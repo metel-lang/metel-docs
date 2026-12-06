@@ -229,7 +229,7 @@ An equality constraint such as `Aspect<AssocType = U>` pins the associated type 
 right-hand type; a fresh type parameter may therefore name an otherwise ambiguous
 associated type.
 
-<!-- rfc.py:last_reviewed 9aec2cd877f3790cf077d70a300a99d58a4b200c -->
+<!-- rfc.py:last_reviewed e4ab6e4a60962d823b02d0771550eaadfaf8cd2b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>

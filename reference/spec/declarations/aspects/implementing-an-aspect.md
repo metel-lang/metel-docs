@@ -281,7 +281,7 @@ of a bound (`R` in `extend<A, R, F: Call<.{ .0: A }, R>> Logged<F>`), is a param
 of one of its methods fixes it from the projection the equality names, from the instance the bound needs, and from the
 type the call is expected to have, and the equality and the bound are checked there (`T0012`).
 
-<!-- rfc.py:last_reviewed 9aec2cd877f3790cf077d70a300a99d58a4b200c -->
+<!-- rfc.py:last_reviewed e4ab6e4a60962d823b02d0771550eaadfaf8cd2b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
