@@ -93,6 +93,10 @@ discard it, so `linear fun(): ()` does not widen to `once fun(): ()`.
 
 > **Planned for v0.17.0 (RFC-0232).** Widening is an upcast.
 
+> **Pending** metel-core#2339: a generic type argument widens a function's call capability even
+> where the type takes that argument as a function parameter, so a `once` function can be called
+> twice (RFC-0232).
+
 ##### Legality Rule {#spec.functions.callable-types.legality-7}
 
 A callable object may add `+ Copy`, and no other aspect may be added to an object this way. Only a `Copy` value
