@@ -277,7 +277,7 @@ satisfy every bound stated by that implementation.
 Conditional implementation bounds are checked whenever the aspect is required, including
 method dispatch, bound satisfaction, and implementation selection.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 38aa9818ba8d636efd216407765ef3f31e263743 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
@@ -338,7 +338,7 @@ its own type parameters; those bounds are not inferred from the function body.
 When a conditional implementation's bound is unsatisfied, the compiler reports `T0012`
 and identifies the unsatisfied condition.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 38aa9818ba8d636efd216407765ef3f31e263743 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
