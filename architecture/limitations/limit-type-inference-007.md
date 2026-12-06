@@ -65,7 +65,8 @@ checked more slowly than they should be, though the fixed causes accounted
 for the overwhelming majority of the originally measured cost. Ordinary
 hand-written modules are far below the size where the residual shows. It is
 also a reason parallelising the checker would not by itself be enough
-(`LIMIT-TYPE-INFERENCE-006`).
+(`LIMIT-TYPE-INFERENCE-006`). The two profiled causes were fixed by `metel-core#1232`; the residual
+(`metel-core#2094`) was closed as not planned on 2026-12-04.
 
 ## Affects
 
@@ -79,7 +80,7 @@ also a reason parallelising the checker would not by itself be enough
 
 ## Resolution
 
-Partial: the two confirmed, profiled causes above are fixed (metel-core#1232).
+Partial: the two confirmed, profiled causes above are fixed.
 The remaining super-linear residual in `inference_ns` needs its own profile
 (a large module with empty function bodies, so neither fixed cause
 contributes, still shows super-linear scaling) -- `generalize`/
@@ -87,6 +88,8 @@ contributes, still shows super-linear scaling) -- `generalize`/
 work (param/return-type conversion, `ctx.solve()`'s own bookkeeping,
 `ctx.lookup`/`bind_poly` against `poly_env`) is unexamined.
 
-The residual is tracked as metel-core#2094. Measured on a release build, 2026-11-19, for `n` one-line functions: 1,000 takes 0.78 s, 2,000 takes 2.87 s, 4,000 takes 16.9 s.
+Measured on a release build, 2026-11-19, for `n` one-line functions: 1,000 takes 0.78 s, 2,000 takes 2.87 s,
+4,000 takes 16.9 s.
 
-Not planned in the current type checker (2026-12-04, metel-core#2094 closed): the new compiler pipeline replaces it.
+Accepted 2026-12-04: the residual is not planned in the current type checker, which the new compiler pipeline
+replaces.

@@ -1,18 +1,17 @@
 ---
 id: LIMIT-TYPE-CONSTRUCTION-002
 title: "Overload sets are not exportable across modules"
-summary: "Overload sets are seeded by two different mechanisms; exporting them across modules (METEL-188) is future work."
+summary: "RESOLVED: overloading of free functions is removed, and overload sets with it."
 scope: "architecture/spec/type-construction.md#type-construction"
 owner: metel-frontend
 discovered_by: "ADR-0038"
-disposition: planned
-tracked_by: metel-core#2344
+disposition: resolved
 review: null
 ---
 
 ## Limitation
 
-An "exportable overload sets" mechanism — overloads carried in
+**Resolved.** An "exportable overload sets" mechanism — overloads carried in
 `GlobalExports`, resolved through ordinary imports like any other
 declaration — is future work, not scheduled. Today the graph-import
 path and the single-program path (which performs no imports) seed overload
@@ -34,5 +33,5 @@ into it by `SymbolId`.
 
 ## Resolution
 
-Planned: overloading of free functions is removed (metel-core#2112, decided 2026-12-04), and this limitation goes with it
-(metel-core#2344). RFC-0128, which covered exportable overload sets, is refused.
+Resolved 2026-12-05: overloading of free functions is removed (metel-core#2112, metel-core#2344, done in
+metel-core#2350), so there are no overload sets to export. RFC-0128, which covered exportable overload sets, is refused.
