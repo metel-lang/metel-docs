@@ -10,11 +10,10 @@ bucket: addition
 
 > **Status — under review (2026-12-01).** Scheduled for design review in the Function types stage
 
-> **Design complete (2026-12-06).** Two questions are settled: a written qualifier states a floor (in "Explicit
-> qualifiers"), and `var` is inferred from `[&var x]` captures and from calls of captured `var` callables, not from a
-> write to a by-value capture. The gaps found against the checker are closed: calls of captured callables and literals
-> in higher-order positions (section 1), diagnostics (section 2), rollout (section 3). What remains is the review's
-> decision.
+> **Design under revision (2026-12-06).** A review against the checker found errors, now corrected: a write to a
+> by-value capture is allowed where the expected type supplies `var`; the type checker's ownership scan and the move
+> checker disagree, so the compatibility claim is narrower; widening already goes through `Option` and nested callable
+> types; and error precedence follows legality-19. Seven design questions are open (see "Open questions").
 
 > **Scope (2026-12-04).** Named capture initializers, formerly section 2, moved to
 > [RFC-0273](../0-draft/rfc-0273-named-capture-initializers.md). Only the inference is planned for the Function types
@@ -55,26 +54,25 @@ A call of a captured callable held by value takes that callable's own capabiliti
 `once` function is `once`, because the call consumes the capture, and one that calls a captured `var` function is
 `var`. A callable held only by reference does not give the literal a capability: calling a `once` one through a
 reference is an error today (`T0019`) and stays one, since a reference never grants the consumption. This is how a
-literal that only composes other callables, as the lowering of `>->` does (RFC-0258), gets its capabilities. A captured
-callable's type is already known when the literal is classified, so classification needs no fixed point.
+literal that only composes other callables, as the lowering of `>->` does (RFC-0258), gets its capabilities. Whether a captured callable's type is known when the literal is classified is open question 3.
 
 A body that consumes one capture and calls a captured `var` callable can infer `once var`.
 
 **A write to a by-value capture is not evidence.** A literal that assigns to a capture taken by value, takes `&var` of
-it, or calls a `&var self` method on it still needs `var` written, as today (`T0028`). The closure then mutates its own
+it, or calls a `&var self` method on it still needs `var`, as today (`T0028`): written on the literal, or supplied by
+an expected `var` type (`apply(|| { v = x; })` with `apply(f: var fun(): ())` is accepted today and stays so). The closure then mutates its own
 copy and the original binding is unchanged, which is a choice about how the value is captured; the author usually
 means `[&var x]`, and the error asks which. This RFC infers capabilities after the capture mode is chosen and does not
 choose the mode, so it leaves that error where it is. A `[&var x]` capture states the choice, and a call of a captured
 `var` callable the author already holds by value, so those two are inferred. A capture written `[&var x]` forces `var`
 even if the body only reads `x`, as today.
-The classification is the one the type checker already runs on the literal's body
-(`closure_uses.rs`), because the type has to be known while types are inferred, before the move checker runs. It sees a
-capture, or a field of it, taken by value in a position that takes ownership, on any path: a call that can consume
-counts, and a consume followed by writing the capture back does not count as a restore (`s = …` after `take(s)` still
-makes the literal `once`). The move checker's own check of a consumed capture stays as a backstop and cannot
-disagree about a literal this classification calls many. Moving a branch-local value has no effect on a closure's call
-multiplicity. A more precise classification, one that sees a restoration, may come later; it would only turn some
-`once` literals into *many*, and widening already lets those fill a `once` slot. For a generic capture,
+The ownership evidence has to come from one classification, and the checker today has two that disagree. The type
+checker scans the body syntactically (`closure_uses.rs`): a capture, or a field of one, taken by value in a position
+that takes ownership, on any path; it does not see a restoration (`s = …` after `take(s)` still counts as consuming),
+it does not see that `r?` takes `r`, it looks only at captures taken by value as `Owned` and not as `Clone`
+(`[s.clone()] || { s }`), and it counts a bare `&var` argument to a `&var` parameter as consumed, which the move checker
+reborrows. The move checker analyses the control-flow graph and is the authority on ownership. Which of them supplies
+the capability is open question 1. Moving a branch-local value has no effect on a closure's call multiplicity. For a generic capture,
 classify using the bounds in force at the definition. A type parameter with a `Copy` bound
 allows copying its captured value. A later instantiation does not upgrade the published
 capability of the generic definition.
@@ -92,10 +90,12 @@ capabilities with the expected ones, per axis:
 - **The expected type fixes the qualifiers** (a written callable type at a `let` ascription, a parameter, a field, a
   return, a typed block tail). The literal is created at the expected capabilities when its inferred ones fit them: a
   `many` literal fills a `once` slot and a reading literal fills a `var` slot. A consuming literal cannot fill a `many`
-  slot, even if the receiving function happens to call it only once. This is the rule of
-  [first-order widening](../4-implemented/rfc-0152-function-type-multiplicity-widening.md), applied when the literal is
-  created, so it also holds where an existing value would not widen: `|| { 1 }` fills `Option<once fun(): i64>`,
-  as it does today.
+  slot, even if the receiving function happens to call it only once. This is the widening relation of
+  [RFC-0152](../4-implemented/rfc-0152-function-type-multiplicity-widening.md) and RFC-0232, applied when the literal
+  is created. It is separate from converting an existing value, which already goes through a covariant aggregate
+  (`Option<fun(): i64>` to `Option<once fun(): i64>`) and through a nested callable signature by variance; closures
+  legality-15 still says first-order only and is out of date against callable-types legality-6 and -8.
+  `|| { 1 }` fills `Option<once fun(): i64>` today.
 - **The expected type does not fix the qualifiers** (no expected type, an unresolved inference variable, a bare generic
   parameter). The literal takes its inferred capabilities, and a later check of a bound sees those.
 
@@ -179,6 +179,11 @@ the capability and the expected contract. For a consuming literal in a reusable 
 today, and the advice to "write `once`" or "write `var`" goes where nothing expects the capability, since inference
 supplies it.
 
+When more than one thing is wrong, one error is reported, for the first failing stage in the order of closures
+legality-19: an illegal capture, then `use_multiplicity`, then `once`, then `var`. Closures legality-19 also says the
+axes are "reported against both"; that wording is amended to say the first failing stage. A literal written `once` in a
+reusable slot has no offending capture to name, so its error names the written qualifier.
+
 A literal bound without a written type and used later at a typed position has no expected type where it is written, so
 the mismatch appears at the use (`cannot unify once fun(): String with fun(): String` today). That is the common way
 to meet the rule once the qualifier is no longer written, so the use-site error carries a note at the literal: the
@@ -190,9 +195,12 @@ does not infer it.
 ## 3. Compatibility and rollout
 
 The change only accepts programs that were errors: a literal that consumes a capture, captures `[&var x]` or calls a
-captured `var` callable, without a written qualifier and without an expected type that supplies one. No accepted program changes meaning, because an accepted
-literal already had the capabilities its qualifiers wrote, and inference of an accepted literal gives the same ones
-plus the written floor.
+captured `var` callable, without a written qualifier and without an expected type that supplies one. A literal that was accepted with its written qualifiers keeps them, and inference adds
+nothing to it. This holds for programs both the type checker and the move checker accept. A program only the type
+checker accepts can change: `[r] || { let s := r?; take(s); done() }` with a non-`Copy` `Result` runs today and is
+called twice, because the syntactic scan does not see that `?` takes `r`; with the capability computed from the move
+checker's classification the literal is `once` and the second call is a use of a moved value, as `--move-check` already
+reports (`T0027`). Whether to count such programs is open question 1.
 
 - **Spec.** Closures legality-8 becomes "the literal's call multiplicity follows its body", and legality-25 "the
   literal is `var` when it captures `[&var x]` or calls a captured `var` callable, and a write to a by-value capture
@@ -201,8 +209,8 @@ plus the written floor.
 - **Fixtures.** The negative fixtures for an unqualified consuming literal, or one with `[&var x]`, with no expected
   type become positive. Those for a write to a by-value capture stay negative (`T0028`), and so do the ones with a
   reusable or reading expected type, with the new message.
-- **Implementation.** The ownership analysis that today verifies the default reports the capability it found and the
-  literal's type takes it. The checker needs no new analysis. `>->` (#2346) lowers to a literal and takes its
+- **Implementation.** The literal's type takes the capability the classification finds; which classification
+  that is, and how it reaches the type while types are inferred, is open question 1. `>->` (#2346) lowers to a literal and takes its
   `once` and `var` from the captured stages, as the table in section 1 gives.
 
 ## 4. Relationship to other RFCs
@@ -255,11 +263,48 @@ choices explicitly. Capability inference follows after those choices.
 
 ## Open questions
 
-None. The two that were open are settled: the meaning of an explicit qualifier on a literal, under "Explicit
-qualifiers on a literal" (the alternative is weighed under Alternatives), and a write to a by-value capture, under
-section 1 (the capture list, not the body, says how a value is captured).
+The explicit-qualifier question is settled (a written qualifier states a floor, with the alternative under
+Alternatives), and so is the write to a by-value capture (not evidence). A review against the checker raised these.
+
+1. **Which analysis classifies a literal.** Types are inferred before the move checker runs, but only the move
+   checker agrees with ownership in the cases above (`r?`, a `Clone` capture, a reborrowed `&var` argument,
+   restoration). Options: make the type checker's scan match the move checker's classification case by case; compute a
+   literal's capability in the move checker and feed it back to types; or infer only from a defined, narrower set of
+   evidence and leave the rest to the move checker's error. The choice decides what "accepted programs keep their
+   meaning" covers.
+2. **Calls of captured callables are classified by the operation selected and the receiver place.** `[f] || { f() }`
+   with `F: CallMut` is a `call_mut`, which takes `&var self`, so it is a write to a by-value capture by the rule
+   above; with `F: CallOnce + Copy` the call can take a copy and leave the capture reusable (RFC-0161); a shared `[&f]`
+   cannot authorize a mutating call, and a `once` call through a reference stays an error. The table and the by-value
+   write rule need to say how they apply to native callables, callable aspects, an explicit `.call_mut` or
+   `.call_once`, and projected receivers, and section 4 should use the names `Call`, `CallMut` and `CallOnce`.
+3. **Expected-type selection must not depend on solver order.** `fun first<F>(a: F, b: F) -> F` called as
+   `first(|| { 1 }, once || { 2 })` fits or not depending on which argument fixes `F` first, and a literal inside an
+   unresolved parameter (`use_wrapper(|f| { [f] || { f() } })`) can be visited while `f` is still unknown. The RFC
+   needs one rule for four cases: a written callable shape with holes, an explicitly specialized generic argument, a
+   bare generic parameter fixed by a sibling or the result, and a variable fixed only by the literal itself; and it
+   needs to say when classification waits for the selected call or for a `Copy` proof.
+4. **Conditional joins.** `let f := if (b) { || { 1 } } else { once || { 2 } };` joins at `once` in inference,
+   while construction takes the first arm's type when nothing is expected, so swapping the arms could change what the
+   move checker does with `f()`. The rule has to say that an outer written expectation flows into the arms, that an
+   untyped conditional computes a common type and widens each arm to it, for `if` and `match`, and that the solved join
+   reaches construction. Section 3 should test arm permutations.
+5. **Two axes against the callable-object contract.** `let f: once fun(): i64 := [&var n] || { n };` infers `var`, so
+   a reading `once` slot rejects it; RFC-0232 rule 4 and callable-types legality-4 say `var` or `once` suffices for
+   `[&var]`, and both `once` and `once var` map to `dyn CallOnce`. Does mutation stay a separate requirement once the
+   call consumes the receiver? The floor example `[n] once || { n }` has a related conflict: its `i64` capture is
+   `Copy`, and closures legality-20 says a `Copy` closure is necessarily *many*.
+6. **Partial moves and generic captures.** In `[p] |b: bool| { if (b) { take(p.name); } }` a legal move of a
+   non-`Copy` field on either arm is enough for `once`; a read of a `Copy` field is not; a move through a reference or
+   out of a `Drop` type stays illegal with `once`. For `[n, x] || { let k := n; x }` with `n: i64` and `x: T`, the
+   `Copy` candidate comes first but the `T` one needs `once` for every instantiation. Classification has to look at
+   every legal consumption against the definition's bounds, not the first.
+7. **Composition with the drafts.** RFC-0164: whether a typed `var` callback that propagates `?` from an invocation-local
+   value becomes `once var` depends on whether contextual `var` or only intrinsic mutation triggers the rule.
+   RFC-0194: `[x] || { x }` with a bare `T` is affine `once` here, and needs `linear` or `T: Discard` once that RFC
+   applies. RFC-0197: a generic literal needs one definition-time capability across every instantiation, and its rule
+   that qualifiers are checked as written needs amending.
 
 ## Decision
 
-**Outcome:** Pending review. The design is complete: accept it to put the stage's implementation (inference, then
-`>->`) in motion.
+**Outcome:** Pending review, with seven open questions.
