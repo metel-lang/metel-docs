@@ -22,15 +22,17 @@ fun print_pair<T: Printable>(a: T, b: T) {
 
 ##### Legality Rule {#spec.declarations.aspects.aspect-bounds-on-function-type-parameters.legality-7}
 
-> **Pending** metel-core#2327 an argument that only a generic or conditional impl can determine is not checked at the call.
-
 > **Pending** metel-core#2315 the arguments of a bound are not compared inside a generic definition or when a struct is constructed.
 
 At a generic-function call, each concrete type argument must satisfy every declared
 aspect bound, including the type arguments a bound names (`X: Conv<i64>` is not satisfied by
 a type that implements only `Conv<String>`); inferred type arguments are checked by the same rule.
+An argument named only in bounds is fixed by the implementations of the bounded type, generic and
+conditional ones included: an implementation whose conditions name aspect arguments fixes it through
+the instances those conditions require. A call no implementation gives is `T0012`; where more than one
+could, the argument is left to the other bounds and the call's other types.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 64df0d0aff5fd04019f17a4d7a475d2a068e4eb4 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
