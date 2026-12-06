@@ -6,7 +6,7 @@ status: integrated
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2060'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2287'
-impl_status: not-started
+impl_status: in-progress
 ---
 
 > **Accepted design.** It reframes RFC-0161 and RFC-0219 and absorbs the idea of metel-core#702 for
