@@ -10,9 +10,9 @@ bucket: addition
 
 > **Status — under review (2026-12-01).** Scheduled for design review in the Function types stage
 
-> **Design complete (2026-12-06).** The one open question is settled (a written qualifier states a floor, in "Explicit
+> **Design nearly complete (2026-12-06).** The explicit-qualifier question is settled (a written qualifier states a floor, in "Explicit
 > qualifiers"), and the gaps found against the checker are closed: calls of captured callables and literals in
-> higher-order positions (section 1), diagnostics (section 2), rollout (section 3). What remains is the review's decision.
+> higher-order positions (section 1), diagnostics (section 2), rollout (section 3). One question is left (writes to by-value captures) and then the review's decision.
 
 > **Scope (2026-12-04).** Named capture initializers, formerly section 2, moved to
 > [RFC-0273](../0-draft/rfc-0273-named-capture-initializers.md). Only the inference is planned for the Function types
@@ -49,16 +49,23 @@ independently.
 | The body calls a captured callable whose type is `var` | `var` |
 | The capture mutation rules permit shared calls | *reading* |
 
-A call of a captured callable takes that callable's own capabilities: a closure that calls a captured `once` function
-is `once`, because the call consumes the capture, and one that calls a captured `var` function is `var`. This is how a
+A call of a captured callable held by value takes that callable's own capabilities: a closure that calls a captured
+`once` function is `once`, because the call consumes the capture, and one that calls a captured `var` function is
+`var`. A callable held only by reference does not give the literal a capability: calling a `once` one through a
+reference is an error today (`T0019`) and stays one, since a reference never grants the consumption. This is how a
 literal that only composes other callables, as the lowering of `>->` does (RFC-0258), gets its capabilities. A captured
 callable's type is already known when the literal is classified, so classification needs no fixed point.
 
 A body that consumes one capture and mutates another can infer `once var`.
 A capture written `[&var x]` continues to force `var` even if the body only reads `x`.
-The analysis uses reachability and ownership of the captured places, including conditional
-and partial moves and any restoration the existing ownership rules recognize. Moving a
-branch-local value has no effect on a closure's call multiplicity. For a generic capture,
+The classification is the one the type checker already runs on the literal's body
+(`closure_uses.rs`), because the type has to be known while types are inferred, before the move checker runs. It sees a
+capture, or a field of it, taken by value in a position that takes ownership, on any path: a call that can consume
+counts, and a consume followed by writing the capture back does not count as a restore (`s = …` after `take(s)` still
+makes the literal `once`). The move checker's own check of a consumed capture stays as a backstop and cannot
+disagree about a literal this classification calls many. Moving a branch-local value has no effect on a closure's call
+multiplicity. A more precise classification, one that sees a restoration, may come later; it would only turn some
+`once` literals into *many*, and widening already lets those fill a `once` slot. For a generic capture,
 classify using the bounds in force at the definition. A type parameter with a `Copy` bound
 allows copying its captured value. A later instantiation does not upgrade the published
 capability of the generic definition.
@@ -159,8 +166,14 @@ If the API permits one call, its callable parameter should expose the `once` con
 A literal that does not fit its expected type is reported at the literal, naming the capture or operation that decides
 the capability and the expected contract. For a consuming literal in a reusable slot: `closure consumes captured
 `owned`, but the expected `fun(): String` can be called more than once; take `once fun(): String` or stop moving
-`owned``. The error code is `T0027`, as for the written-qualifier errors today, and the advice to "write `once`" or
-"write `var`" goes where nothing expects the capability, since inference supplies it. Errors about the capture mode
+`owned``. The error code is `T0027` for a consuming literal and `T0028` for a mutating one, as for the written-qualifier errors
+today, and the advice to "write `once`" or "write `var`" goes where nothing expects the capability, since inference
+supplies it.
+
+A literal bound without a written type and used later at a typed position has no expected type where it is written, so
+the mismatch appears at the use (`cannot unify once fun(): String with fun(): String` today). That is the common way
+to meet the rule once the qualifier is no longer written, so the use-site error carries a note at the literal: the
+capture or operation that made it `once` or `var`. Errors about the capture mode
 stay as they are: a write through a `[&x]` capture still asks for `[&var x]`, because the capture list states how a
 value is captured and this RFC does not infer it.
 
@@ -230,10 +243,15 @@ choices explicitly. Capability inference follows after those choices.
 
 ## Open questions
 
-None. The one that was open, the meaning of an explicit qualifier on a literal, is settled under "Explicit qualifiers on a literal", with the
-alternative that was weighed under Alternatives.
+1. **A write to a by-value capture.** Today a literal that writes `n` captured by value (`[n] || { n += 1; n }`) is
+   `T0028`: "write `var` (the closure then mutates its own copy), stop mutating it, or share it with `[&var n]`". With
+   inference the literal is silently `var` and the outer `n` stays 0, which is not what the author usually meant; the
+   error is a guard against choosing a capture mode by accident, and the RFC does not infer capture modes. Either
+   (a) infer `var` from every write, as the table says, or (b) infer it from `[&var x]` captures and calls of captured
+   `var` callables only, and keep requiring a written `var` for a write to a by-value capture. The review should
+   choose; (b) is recommended. The explicit-qualifier question that was open before is settled under "Explicit
+   qualifiers on a literal", with the alternative weighed under Alternatives.
 
 ## Decision
 
-**Outcome:** Pending review. The design is complete: accept it to put the stage's implementation (inference, then
-`>->`) in motion.
+**Outcome:** Pending review, with one open question (writes to by-value captures).
