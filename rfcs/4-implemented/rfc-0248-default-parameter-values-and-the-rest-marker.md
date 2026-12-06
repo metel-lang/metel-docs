@@ -2,12 +2,20 @@
 id: rfc-0248
 title: "Default parameter values and the rest marker"
 date: '2026-11-24'
-status: integrated
-updated: '2026-12-05'
+status: implemented
+updated: '2026-12-06'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2181'
 bucket: addition
+coverage:
+  "1": { spec: "spec.functions.default-parameter-values.legality-1" }
+  "2": { spec: "spec.functions.default-parameter-values.legality-3" }
+  "3": { spec: "spec.functions.default-parameter-values.dynamics-1" }
+  "4": { spec: "spec.functions.default-parameter-values.legality-4" }
+  "5": { kind: blocked, reason: "Defaults of a rest parameter need rest parameters, which RFC-0247 proposes and which are not implemented.", ref: "metel-core#2173" }
+  "6": { spec: "spec.functions.default-parameter-values.legality-3" }
+  "7": { spec: "spec.functions.default-parameter-values.legality-3" }
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2352'
-impl_status: in-progress
+impl_status: implemented
 ---
 
 > **Status — under review.** Scheduled in Function types (metel-core#2181).
@@ -15,6 +23,8 @@ impl_status: in-progress
 > **Status — accepted (2026-12-05).** Accepted by the language owner (2026-12-05); declaration-side defaults use := per RFC-0136/RFC-0183
 
 > **Status — integrated (2026-12-05).** Integrated into reference/spec/functions/calls.md; every rule carries a Planned marker until defaults land (metel-core#2352)
+
+> **Status — implemented (2026-12-06).** Implemented by metel-core#2353 and its follow-up for generic aspect methods and aspect functions without a receiver (metel-core#2352)
 
 ## Summary
 
