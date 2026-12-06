@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-05'
+generated_on: '2026-12-06'
 ---
 
 # RFC Registry
@@ -13,9 +13,9 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**279 RFCs total.** 94 draft, 10 under review, 0 accepted, 11 integrated (115 live), 103 implemented, 34 superseded, 27 refused (164 settled).
+**280 RFCs total.** 94 draft, 11 under review, 0 accepted, 11 integrated (116 live), 103 implemented, 34 superseded, 27 refused (164 settled).
 
-Open RFCs by bucket: 21 core, 40 extended, 24 addition, 19 undecided.
+Open RFCs by bucket: 21 core, 40 extended, 25 addition, 19 undecided.
 
 ## Draft (94)
 
@@ -114,7 +114,7 @@ Open RFCs by bucket: 21 core, 40 extended, 24 addition, 19 undecided.
 - **RFC-0280** — Calling Rust Through Generated Bindings (`0-draft` ; rfcs/0-draft/rfc-0280-calling-rust-through-generated-bindings.md ; bucket addition ; date 2026-12-04)
 - **RFC-0281** — Shared Values That Can Change (`0-draft` ; rfcs/0-draft/rfc-0281-shared-values-that-can-change.md ; bucket extended ; date 2026-12-04)
 
-## Under Review (10)
+## Under Review (11)
 
 - **RFC-0089** — Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0089-linear-types.md ; bucket core ; date 2026-07-09 ; updated 2026-11-30)
 - **RFC-0132** — Comptime Execution Model — comptime let, comptime fun, comptime if (`1-under-review` ; rfcs/1-under-review/rfc-0132-comptime-execution-model-comptime-let-comptime-fun-comptime-if.md ; bucket core ; date 2026-08-13 ; updated 2026-12-04)
@@ -126,6 +126,7 @@ Open RFCs by bucket: 21 core, 40 extended, 24 addition, 19 undecided.
 - **RFC-0247** — Variadic parameters (`1-under-review` ; rfcs/1-under-review/rfc-0247-variadic-parameters.md ; bucket addition ; date 2026-11-23 ; updated 2026-12-04)
 - **RFC-0258** — Function Composition (`1-under-review` ; rfcs/1-under-review/rfc-0258-function-composition.md ; bucket addition ; date 2026-11-27 ; updated 2026-12-04)
 - **RFC-0262** — Inferred Closure Capabilities (`1-under-review` ; rfcs/1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; bucket addition ; date 2026-12-01 ; updated 2026-12-04)
+- **RFC-0282** — Calls through Self and type parameters (`1-under-review` ; rfcs/1-under-review/rfc-0282-calls-through-self-and-type-parameters.md ; bucket addition ; date 2026-12-06 ; updated 2026-12-06)
 
 ## Accepted (0)
 
