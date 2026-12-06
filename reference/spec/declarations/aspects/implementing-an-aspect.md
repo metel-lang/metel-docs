@@ -275,9 +275,12 @@ satisfy every bound stated by that implementation.
 ##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-4}
 
 Conditional implementation bounds are checked whenever the aspect is required, including
-method dispatch, bound satisfaction, and implementation selection.
+method dispatch, bound satisfaction, and implementation selection. An implementation parameter that the target does
+not name and only an associated-type equality does (`C` in `extend<C, F> W<F> where F: Step<Out = C>`) is a parameter
+of each use like the others: a call of one of its methods fixes it from the projection the equality names and from the
+type the call is expected to have, and the equality is checked there (`T0012`).
 
-<!-- rfc.py:last_reviewed 38aa9818ba8d636efd216407765ef3f31e263743 -->
+<!-- rfc.py:last_reviewed a5514bd6d276554afedd1676e5cd9c5c8c6867bd -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
