@@ -10,9 +10,11 @@ bucket: addition
 
 > **Status — under review (2026-12-01).** Scheduled for design review in the Function types stage
 
-> **Design nearly complete (2026-12-06).** The explicit-qualifier question is settled (a written qualifier states a floor, in "Explicit
-> qualifiers"), and the gaps found against the checker are closed: calls of captured callables and literals in
-> higher-order positions (section 1), diagnostics (section 2), rollout (section 3). One question is left (writes to by-value captures) and then the review's decision.
+> **Design complete (2026-12-06).** Two questions are settled: a written qualifier states a floor (in "Explicit
+> qualifiers"), and `var` is inferred from `[&var x]` captures and from calls of captured `var` callables, not from a
+> write to a by-value capture. The gaps found against the checker are closed: calls of captured callables and literals
+> in higher-order positions (section 1), diagnostics (section 2), rollout (section 3). What remains is the review's
+> decision.
 
 > **Scope (2026-12-04).** Named capture initializers, formerly section 2, moved to
 > [RFC-0273](../0-draft/rfc-0273-named-capture-initializers.md). Only the inference is planned for the Function types
@@ -45,7 +47,7 @@ independently.
 | A call can consume a non-`Copy` capture under the existing ownership rules | `once` |
 | The body calls a captured callable whose type is `once` | `once` |
 | The captures and body permit repeated calls | *many* |
-| A call needs exclusive access under the existing capture mutation rules | `var` |
+| The literal captures a binding as `[&var x]`, whatever the body does through it | `var` |
 | The body calls a captured callable whose type is `var` | `var` |
 | The capture mutation rules permit shared calls | *reading* |
 
@@ -56,8 +58,15 @@ reference is an error today (`T0019`) and stays one, since a reference never gra
 literal that only composes other callables, as the lowering of `>->` does (RFC-0258), gets its capabilities. A captured
 callable's type is already known when the literal is classified, so classification needs no fixed point.
 
-A body that consumes one capture and mutates another can infer `once var`.
-A capture written `[&var x]` continues to force `var` even if the body only reads `x`.
+A body that consumes one capture and calls a captured `var` callable can infer `once var`.
+
+**A write to a by-value capture is not evidence.** A literal that assigns to a capture taken by value, takes `&var` of
+it, or calls a `&var self` method on it still needs `var` written, as today (`T0028`). The closure then mutates its own
+copy and the original binding is unchanged, which is a choice about how the value is captured; the author usually
+means `[&var x]`, and the error asks which. This RFC infers capabilities after the capture mode is chosen and does not
+choose the mode, so it leaves that error where it is. A `[&var x]` capture states the choice, and a call of a captured
+`var` callable the author already holds by value, so those two are inferred. A capture written `[&var x]` forces `var`
+even if the body only reads `x`, as today.
 The classification is the one the type checker already runs on the literal's body
 (`closure_uses.rs`), because the type has to be known while types are inferred, before the move checker runs. It sees a
 capture, or a field of it, taken by value in a position that takes ownership, on any path: a call that can consume
@@ -147,7 +156,7 @@ fun main() {
     assert(read_twice(read) == 6);
 
     var count := 0;
-    let tick := [&var count] || { count += 1; count }; // many, var
+    let tick := [&var count] || { count += 1; count }; // many, var: `[&var count]` says so
     assert(tick() == 1);
     assert(tick() == 2);
 }
@@ -174,21 +183,24 @@ A literal bound without a written type and used later at a typed position has no
 the mismatch appears at the use (`cannot unify once fun(): String with fun(): String` today). That is the common way
 to meet the rule once the qualifier is no longer written, so the use-site error carries a note at the literal: the
 capture or operation that made it `once` or `var`. Errors about the capture mode
-stay as they are: a write through a `[&x]` capture still asks for `[&var x]`, because the capture list states how a
-value is captured and this RFC does not infer it.
+stay as they are: a write through a `[&x]` capture still asks for `[&var x]`, and a write to a by-value capture still
+asks for `var`, `[&var x]` or no write (`T0028`), because the capture list states how a value is captured and this RFC
+does not infer it.
 
 ## 3. Compatibility and rollout
 
-The change only accepts programs that were errors: a literal that consumes or mutates a capture, without a written
-qualifier and without an expected type that supplies one. No accepted program changes meaning, because an accepted
+The change only accepts programs that were errors: a literal that consumes a capture, captures `[&var x]` or calls a
+captured `var` callable, without a written qualifier and without an expected type that supplies one. No accepted program changes meaning, because an accepted
 literal already had the capabilities its qualifiers wrote, and inference of an accepted literal gives the same ones
 plus the written floor.
 
-- **Spec.** Closures legality-8 and legality-25 become "the literal's capability follows its body", with the
-  expected-type check as the error; legality-18 covers the expected type that does not fix a qualifier;
+- **Spec.** Closures legality-8 becomes "the literal's call multiplicity follows its body", and legality-25 "the
+  literal is `var` when it captures `[&var x]` or calls a captured `var` callable, and a write to a by-value capture
+  still needs `var` written", with the expected-type check as the error; legality-18 covers the expected type that does not fix a qualifier;
   `call-multiplicity.md` no longer says the qualifier is "written when the body" needs it.
-- **Fixtures.** The negative fixtures for an unqualified consuming or mutating literal with no expected type become
-  positive. The ones with a reusable or reading expected type stay negative, with the new message.
+- **Fixtures.** The negative fixtures for an unqualified consuming literal, or one with `[&var x]`, with no expected
+  type become positive. Those for a write to a by-value capture stay negative (`T0028`), and so do the ones with a
+  reusable or reading expected type, with the new message.
 - **Implementation.** The ownership analysis that today verifies the default reports the capability it found and the
   literal's type takes it. The checker needs no new analysis. `>->` (#2346) lowers to a literal and takes its
   `once` and `var` from the captured stages, as the table in section 1 gives.
@@ -243,15 +255,11 @@ choices explicitly. Capability inference follows after those choices.
 
 ## Open questions
 
-1. **A write to a by-value capture.** Today a literal that writes `n` captured by value (`[n] || { n += 1; n }`) is
-   `T0028`: "write `var` (the closure then mutates its own copy), stop mutating it, or share it with `[&var n]`". With
-   inference the literal is silently `var` and the outer `n` stays 0, which is not what the author usually meant; the
-   error is a guard against choosing a capture mode by accident, and the RFC does not infer capture modes. Either
-   (a) infer `var` from every write, as the table says, or (b) infer it from `[&var x]` captures and calls of captured
-   `var` callables only, and keep requiring a written `var` for a write to a by-value capture. The review should
-   choose; (b) is recommended. The explicit-qualifier question that was open before is settled under "Explicit
-   qualifiers on a literal", with the alternative weighed under Alternatives.
+None. The two that were open are settled: the meaning of an explicit qualifier on a literal, under "Explicit
+qualifiers on a literal" (the alternative is weighed under Alternatives), and a write to a by-value capture, under
+section 1 (the capture list, not the body, says how a value is captured).
 
 ## Decision
 
-**Outcome:** Pending review, with one open question (writes to by-value captures).
+**Outcome:** Pending review. The design is complete: accept it to put the stage's implementation (inference, then
+`>->`) in motion.
