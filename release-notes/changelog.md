@@ -102,9 +102,8 @@ title: "Metel Language Changelog"
   `pad("x", ..)`, `pad("x", width = 4, ..)`. Without `..` every parameter is written, and the arity error (T0004)
   suggests `..` when each missing parameter has a default. A default may read earlier parameters and is evaluated at
   each call that needs it, after the written arguments. New code T0049: a default on a closure parameter or in an
-  aspect implementation; an aspect method's defaults are declared on the aspect and apply through a concrete
-  receiver, a bound or a `dyn` object. Defaults on an aspect method with generic parameters of its own, or on an
-  aspect function without a receiver, are not yet accepted. Local functions now take keyword arguments too.
+  aspect implementation; an aspect method's or aspect function's defaults are declared on the aspect and apply
+  through a concrete receiver, a bound or a `dyn` object. Local functions now take keyword arguments too.
 
 **Bug fixes:**
 
