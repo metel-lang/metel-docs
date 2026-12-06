@@ -28,7 +28,8 @@ Two modules that declare a type with the same name can be confused. Reproduced
 against current `develop`: with `a::Item { x }` and `b::Item { y }`, field
 access on a value returned from `a::make()` fails with `T0003` (`no field `x`
 on `Item``) once `b` is also imported, while the same program passes when only
-`a` is imported. The symptom is tracked as `metel-core#1222`.
+`a` is imported. That symptom (`metel-core#1222`) was fixed by `metel-core#1258`; carrying the declaration
+id on the typed IR's type spellings (`metel-core#2093`) was closed as not planned on 2026-12-04.
 
 This does not contradict `arch.resolution.requirement-1`, which is scoped to
 phases *after* inference has solved a body and the resolution is frozen; the
@@ -41,6 +42,6 @@ fallback lives in the inference-time registry, before that freeze.
 
 ## Resolution
 
-None yet; tracked as metel-core#2093: carry the declaration id on the typed IR's type spellings and remove `resolve_type_key_broad`, which is still used at 28 sites. The user-visible symptom, same-named structs in two modules confusing field access (metel-core#1222), was fixed by metel-core#1258.
-
-Not planned in the current type checker (2026-12-04, metel-core#2093 closed): the new compiler pipeline replaces it.
+Accepted 2026-12-04: not planned in the current type checker, which the new compiler pipeline replaces.
+Carrying the declaration id on the typed IR's type spellings, and removing `resolve_type_key_broad` (still
+used at 28 sites), is the fix there.

@@ -62,8 +62,6 @@ A closure value keeps its own copyability until it flows into a slot with a writ
 
 [`Display`, `Eq`, `Ord`, `Hash`, `Send`, `Sync`, and `Drop` do not apply to function types either — there is no canonical string form, function equality is undecidable in general, and there is no state to drop.](#spec.declarations.structural-aspect-bounds.legality-10)
 
-> **Gap** GAP-FUNCTIONS-002
-
 **Array auto-impl propagation.** `[T]: Send`, `[T]: Sync`, and `[T]: Drop` are not
 provided in this language version.
 
