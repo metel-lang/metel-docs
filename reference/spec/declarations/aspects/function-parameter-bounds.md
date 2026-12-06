@@ -32,7 +32,7 @@ conditional ones included: an implementation whose conditions name aspect argume
 the instances those conditions require. A call no implementation gives is `T0012`; where more than one
 could, the argument is left to the other bounds and the call's other types.
 
-<!-- rfc.py:last_reviewed 64df0d0aff5fd04019f17a4d7a475d2a068e4eb4 -->
+<!-- rfc.py:last_reviewed 9aec2cd877f3790cf077d70a300a99d58a4b200c -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
