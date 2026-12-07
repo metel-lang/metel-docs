@@ -356,7 +356,7 @@ that is not `Copy` and that the capture holds — makes the literal `once`, whet
 error naming the offending capture and the fix only where the slot the literal flows into asks for less than `once`.
 A written `once` is a floor: the literal's capability is at least `once`, and `once var` is `once`.
 
-> **Pending** metel-core#2389 the checker still requires `once` written on a consuming literal that has no expected type (`T0027`).
+> **Pending** metel-core#2389 the checker infers `once` only where the type of the consumed capture is known when the literal is checked, and otherwise still requires `once` written (`T0027`). Where the slot asks for less than `once` it reports a type mismatch (`T0001`) and does not name the capture and the fix.
 
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
 
@@ -390,7 +390,7 @@ is a compile error naming the offending capture and the fix (add `var`, stop the
 instead). A write through a capture held by `[&x]`, including an exclusive reborrow of a captured `&var`, is a compile
 error at every capability. A `var` callable captured `[&x]` cannot be called.
 
-> **Pending** metel-core#2389 the checker rejects a by-value write in a closure written `once` (`T0028`), and still requires `var` written on a literal without an expected type.
+> **Pending** metel-core#2389 the checker still requires `var` written on a literal that has no expected type and writes a by-value capture, and does not infer `var` from `[&var x]` or from a `var` callable that the literal holds.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -436,7 +436,6 @@ The call capability of a closure is one of three, ordered by what a call takes: 
 closure fills a `var` or a `once` slot, a `var` closure fills a `once` slot, and a `once` closure fills only a `once` slot.
 `once var` is `once`. `Copy` is independent of the capability ([legality-20](#spec.functions.closures.legality-20)).
 
-> **Pending** metel-core#2389 the checker keeps `once var` as a type of its own, which does not fill a `once` slot.
 
 <!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
 
@@ -696,7 +695,6 @@ A closure value is `Send` (respectively `Sync`) when every one of its captures i
 the reference rules for `&T` / `&var T` captures. The capability is not an input: no extra rule makes a `var` closure
 not `Sync`, because a call needs `&var self`, which a shared reference cannot supply.
 
-> **Pending** metel-core#2389 the spec and the checker still say that a `mutating` closure is not `Sync`.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
