@@ -116,86 +116,87 @@ ForInit             → ExpressionStatement
                     | ";"
 ForInStatement      → "for" "(" ( "let" "var"? | "var" )? IDENTIFIER "in" Expression ")" Block
 
-Expression           → PipelineExpression
-StatementExpression  → AssignmentExpression
-                     | Expression
-AssignmentExpression → UnaryExpression AssignOp Expression
-AssignOp             → "+="
-                     | "-="
-                     | "*="
-                     | "/="
-                     | "%="
-                     | "=" !( "=" | ">" )
-PipelineExpression   → LogicalOrExpression ( "|>" PostfixExpression )*
-LogicalOrExpression  → LogicalAndExpression ( "||" LogicalAndExpression )*
-LogicalAndExpression → ComparisonExpression ( "&&" ComparisonExpression )*
-ComparisonExpression → RangeExpression ( ( "==" | "!=" | "<=" | ">=" | "<" | ">" ) RangeExpression )?
-RangeExpression      → TermExpression ( ( "..=" | ".." ) TermExpression )?
-TermExpression       → FactorExpression ( ( "+" | "-" ) FactorExpression )*
-FactorExpression     → CastExpression ( ( "*" | "/" | "%" ) CastExpression )*
-CastExpression       → AscribeExpression ( "as" Type )*
-AscribeExpression    → UnaryExpression ( ":" Type )?
-UnaryExpression      → ( "!" | "-" | "*" | "&" "var"? ) UnaryExpression
-                     | PostfixExpression
-PostfixExpression    → PrimaryExpression ( "::<" TypeArgs ">" "(" Arguments? ")" | "(" Arguments? ")" | "." INT | "." IDENTIFIER "::<" TypeArgs ">" "(" Arguments? ")" | "." IDENTIFIER "(" Arguments? ")" | "." IDENTIFIER | "[" Expression "]" | "?" )*
-Arguments            → ( Argument ( "," Argument )* ( "," UseDefaults )? | UseDefaults ) ","?
-Argument             → KeywordArgument
-                     | Expression
-UseDefaults          → ".." &( "," ")" | ")" )
-Label                → "." ( INT | IDENTIFIER )
-KeywordArgument      → IDENTIFIER "=" !"=" Expression
-PrimaryExpression    → SUFFIXED_FLOAT
-                     | FLOAT
-                     | SUFFIXED_INT
-                     | INT
-                     | STRING
-                     | CHAR
-                     | "true"
-                     | "false"
-                     | ClosureExpression
-                     | "()"
-                     | TupleOrParen
-                     | RepeatArray
-                     | ArrayLiteral
-                     | MatchExpression
-                     | IfExpression
-                     | LoopExpression
-                     | ReturnExpression
-                     | BreakExpression
-                     | ContinueExpression
-                     | RecordProjectionExpr
-                     | RecordLiteral
-                     | StructLiteral
-                     | PathExpr
-ReturnExpression     → "return" Expression?
-BreakExpression      → "break" Expression?
-ContinueExpression   → "continue"
-TupleOrParen         → "(" Expression ( "," Expression )+ ")"
-                     | "(" Expression OneElementTupleComma ")"
-                     | "(" Expression ")"
-OneElementTupleComma → ","
-RepeatArray          → "[" Expression ";" INT "]"
-ArrayLiteral         → "[" ( Expression ( "," Expression )* ","? )? "]"
-MatchExpression      → "match" ( "()" | TupleOrParen ) "{" ( MatchArm ( "," MatchArm )* ","? )? "}"
-MatchArm             → Pattern ( "if" Expression )? "=>" ( Block | StatementExpression )
-IfExpression         → "if" "(" Expression ")" ( Block | Expression ) ( "else" ( IfExpression | Block | Expression ) )?
-LoopExpression       → "loop" Block
-ClosureExpression    → CaptureList? "copy"? "once"? "var"? "|" Params? "|" ( "->" Type )? Block
-CaptureList          → "[" ( CaptureItem ( "," CaptureItem )* ","? )? "]"
-CaptureItem          → "&" "var" IDENTIFIER
-                     | "&" IDENTIFIER
-                     | IDENTIFIER "." "clone" "(" ")"
-                     | IDENTIFIER
-StructLiteral        → TypePath "{" ( StructFieldInit ( "," StructFieldInit )* ","? )? "}"
-RecordLiteral        → ".{" ( RecordInitializer ( "," RecordInitializer )* ","? )? "}"
-RecordProjectionExpr → TypePath ".{" Label ( "," Label )* ","? "}"
-FieldInit            → Label ( "=" Expression )?
-RecordInitializer    → RecordSpread
-                     | FieldInit
-RecordSpread         → ".." Expression
-PathExpr             → PathRoot ( "::" IDENTIFIER )*
-TypePath             → PathRoot ( "::" IDENTIFIER )*
-StructFieldInit      → IDENTIFIER ( "=" Expression )?
+Expression            → PipelineExpression
+StatementExpression   → AssignmentExpression
+                      | Expression
+AssignmentExpression  → UnaryExpression AssignOp Expression
+AssignOp              → "+="
+                      | "-="
+                      | "*="
+                      | "/="
+                      | "%="
+                      | "=" !( "=" | ">" )
+PipelineExpression    → LogicalOrExpression ( "|>" PostfixExpression )*
+LogicalOrExpression   → LogicalAndExpression ( "||" LogicalAndExpression )*
+LogicalAndExpression  → ComparisonExpression ( "&&" ComparisonExpression )*
+ComparisonExpression  → RangeExpression ( ( "==" | "!=" | "<=" | ">=" | "<" | ">" ) RangeExpression )?
+RangeExpression       → CompositionExpression ( ( "..=" | ".." ) CompositionExpression )?
+CompositionExpression → TermExpression ( ">->" TermExpression )*
+TermExpression        → FactorExpression ( ( "+" | "-" ) FactorExpression )*
+FactorExpression      → CastExpression ( ( "*" | "/" | "%" ) CastExpression )*
+CastExpression        → AscribeExpression ( "as" Type )*
+AscribeExpression     → UnaryExpression ( ":" Type )?
+UnaryExpression       → ( "!" | "-" | "*" | "&" "var"? ) UnaryExpression
+                      | PostfixExpression
+PostfixExpression     → PrimaryExpression ( "::<" TypeArgs ">" "(" Arguments? ")" | "(" Arguments? ")" | "." INT | "." IDENTIFIER "::<" TypeArgs ">" "(" Arguments? ")" | "." IDENTIFIER "(" Arguments? ")" | "." IDENTIFIER | "[" Expression "]" | "?" )*
+Arguments             → ( Argument ( "," Argument )* ( "," UseDefaults )? | UseDefaults ) ","?
+Argument              → KeywordArgument
+                      | Expression
+UseDefaults           → ".." &( "," ")" | ")" )
+Label                 → "." ( INT | IDENTIFIER )
+KeywordArgument       → IDENTIFIER "=" !"=" Expression
+PrimaryExpression     → SUFFIXED_FLOAT
+                      | FLOAT
+                      | SUFFIXED_INT
+                      | INT
+                      | STRING
+                      | CHAR
+                      | "true"
+                      | "false"
+                      | ClosureExpression
+                      | "()"
+                      | TupleOrParen
+                      | RepeatArray
+                      | ArrayLiteral
+                      | MatchExpression
+                      | IfExpression
+                      | LoopExpression
+                      | ReturnExpression
+                      | BreakExpression
+                      | ContinueExpression
+                      | RecordProjectionExpr
+                      | RecordLiteral
+                      | StructLiteral
+                      | PathExpr
+ReturnExpression      → "return" Expression?
+BreakExpression       → "break" Expression?
+ContinueExpression    → "continue"
+TupleOrParen          → "(" Expression ( "," Expression )+ ")"
+                      | "(" Expression OneElementTupleComma ")"
+                      | "(" Expression ")"
+OneElementTupleComma  → ","
+RepeatArray           → "[" Expression ";" INT "]"
+ArrayLiteral          → "[" ( Expression ( "," Expression )* ","? )? "]"
+MatchExpression       → "match" ( "()" | TupleOrParen ) "{" ( MatchArm ( "," MatchArm )* ","? )? "}"
+MatchArm              → Pattern ( "if" Expression )? "=>" ( Block | StatementExpression )
+IfExpression          → "if" "(" Expression ")" ( Block | Expression ) ( "else" ( IfExpression | Block | Expression ) )?
+LoopExpression        → "loop" Block
+ClosureExpression     → CaptureList? "copy"? "once"? "var"? "|" Params? "|" ( "->" Type )? Block
+CaptureList           → "[" ( CaptureItem ( "," CaptureItem )* ","? )? "]"
+CaptureItem           → "&" "var" IDENTIFIER
+                      | "&" IDENTIFIER
+                      | IDENTIFIER "." "clone" "(" ")"
+                      | IDENTIFIER
+StructLiteral         → TypePath "{" ( StructFieldInit ( "," StructFieldInit )* ","? )? "}"
+RecordLiteral         → ".{" ( RecordInitializer ( "," RecordInitializer )* ","? )? "}"
+RecordProjectionExpr  → TypePath ".{" Label ( "," Label )* ","? "}"
+FieldInit             → Label ( "=" Expression )?
+RecordInitializer     → RecordSpread
+                      | FieldInit
+RecordSpread          → ".." Expression
+PathExpr              → PathRoot ( "::" IDENTIFIER )*
+TypePath              → PathRoot ( "::" IDENTIFIER )*
+StructFieldInit       → IDENTIFIER ( "=" Expression )?
 
 Pattern                → "_"
                        | ArrayPattern
