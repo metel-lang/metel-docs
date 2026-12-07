@@ -562,7 +562,7 @@ whichever argument is visited first. Signature equations are solved while types 
 capability, the operation that a call through it selects, and the proof that a capture is `Copy` wait for the analysis;
 a selection that cannot wait is an error that asks for a written type.
 
-> **Pending** metel-core#2389 the checker joins the function arguments that flow into one bare generic parameter of a call, and takes the capability from the expected type everywhere else; a slot that asks for less is reported as a type mismatch, and the capability is not solved after the enclosing function's types are.
+> **Pending** metel-core#2389 the checker joins the function arguments that flow into one bare generic parameter of a call, and takes the capability from the expected type everywhere else; a slot that asks for less is reported as a type mismatch. A literal over a capture whose type is a type parameter or is still unresolved is not given `once` by inference: unification does not compare the capability of a function type while a type variable is in it, so `once` has to be written there.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -583,7 +583,6 @@ A closure literal is resolved in a fixed stage order: (1) capture classification
 slot it flows into, which is one comparison on the chain ([legality-18](#spec.functions.closures.legality-18)). The first
 failing stage is reported; later stages are suppressed.
 
-> **Pending** metel-core#2389 the checker still verifies `once` and `var` as two stages.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -710,7 +709,6 @@ exclusive reference is not `Copy`) make the closure non-`Copy`. `Copy` is indepe
 that is `once` is called on a copy, so it fills a reusable slot; one that is `var` does not. A linear environment, or one
 declared `linear`, is never `Copy`.
 
-> **Pending** metel-core#2389 the checker still describes a `Copy` closure as necessarily reusable.
 
 <!-- rfc.py:last_reviewed c2ade817c8bc3f617bbec842a0e63beab2a83094 -->
 
