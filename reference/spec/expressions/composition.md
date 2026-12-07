@@ -11,8 +11,6 @@ result type are those of that closure.
 
 ## Chains
 
-> **Pending** metel-core#2401 the first operand's parameter count must show in its declaration; a local whose type is only inferred, or a call, is rejected.
-
 <!-- doc-example: skip reason="the operator is implemented in part; this example is checked by its fixtures" -->
 ```metel
 fun parse(s: String) -> Option<i64> { s.parse() }
@@ -131,11 +129,10 @@ compose_expr)?` and `compose_expr = add_expr (">->" add_expr)*`.
 
 The closure's parameters are the parameters of the first operand's function
 type, in order. Each later operand is called with the single result of the
-stage before it. The count is read from where the first operand is declared: a
-function, a closure literal, a function type written on a local or ascribed to
-the operand, or an earlier chain.
+stage before it. A first operand that is not a function, or whose type is not
+known where the chain is checked, is an error.
 
-<!-- rfc.py:last_reviewed d75a39c21f0f1f79073d90e5c357dfe62dc83aa8 -->
+<!-- rfc.py:last_reviewed 48ba237a2c5180c547a9e7e9a1872015622924ae -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
