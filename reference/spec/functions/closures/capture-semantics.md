@@ -356,7 +356,7 @@ that is not `Copy` and that the capture holds — makes the literal `once`, whet
 error naming the offending capture and the fix only where the slot the literal flows into asks for less than `once`.
 A written `once` is a floor: the literal's capability is at least `once`, and `once var` is `once`.
 
-> **Pending** metel-core#2394 the checker infers `once` only where the type of the consumed capture is closed when the literal is checked, and otherwise still requires `once` written (`T0027`). **Pending** metel-core#2389 where a literal that was bound first flows into a slot that asks for less than `once`, the checker reports a type mismatch (`T0001`) and does not name the capture and the fix.
+> **Pending** metel-core#2394 the checker infers `once` only where the type of the consumed capture is closed when the literal is checked, and otherwise still requires `once` written (`T0027`).
 
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
 
@@ -467,7 +467,7 @@ out of a type with a destructor is an error. A move of a value whose type is a t
 `Copy` bound is in force at the definition, and a later instantiation does not change it. A bare `&var` argument is a
 reborrow: it is not a move, and it is a write use of what the capture refers to.
 
-> **Pending** metel-core#2389 the scan that classifies the uses of a capture is still syntactic and separate from the move check, and a bare `&var` argument of a method call is read as a write through the capture whatever the parameter is.
+> **Pending** metel-core#2389 the scan that classifies the uses of a capture is still syntactic and separate from the move check, which judges the same uses again on typed trees.
 
 <!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
 
