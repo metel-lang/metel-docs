@@ -6,11 +6,6 @@
     "rfc-0232": [
       "2",
       "5"
-    ],
-    "rfc-0273": [
-      "1",
-      "2",
-      "3"
     ]
   },
   "spec": [
@@ -21,11 +16,7 @@
     "spec.functions.aspect-qualified-calls.legality-4",
     "spec.functions.callable-types.legality-2",
     "spec.functions.callable-types.legality-4",
-    "spec.functions.closures.dynamics-15",
-    "spec.functions.closures.legality-33",
-    "spec.functions.closures.legality-34",
     "spec.functions.closures.legality-35",
-    "spec.functions.closures.legality-36",
     "spec.types.generics.row-binders.legality-4"
   ]
 }

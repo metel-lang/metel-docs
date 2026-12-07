@@ -13,7 +13,7 @@ coverage:
 updated: '2026-12-07'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2405'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2406'
-impl_status: not-started
+impl_status: in-progress
 ---
 
 > **Status — draft (2026-12-04).** Split from [RFC-0262](../3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md),
@@ -242,4 +242,11 @@ it does, and the form is defined as `[x = x.clone()]` (section 3).
 
 ## Decision
 
-**Outcome:** Pending review, with no open design question; the review of the whole design remains.
+**Outcome:** Accepted (2026-12-07). The owner decided the one open question: `[x.clone()]` is `[x = x.clone()]`
+and calls `Clone::clone`.
+
+**Implementation:** metel-core#2406, partial. Done: the syntax, scoping, typing, ownership, order of effect, exits, the
+`copy` check, the `.clone()` form as `[x = x.clone()]`, and the lowering of `>->` operands that are not names. Not yet:
+an initializer in a generic function body is skipped by the abstract-body analysis; an initializer that can exit while
+an earlier item holds a value that is not `Discard` is not rejected; a reference result is checked only as far as
+`[&x]` is (metel-core#2404).
