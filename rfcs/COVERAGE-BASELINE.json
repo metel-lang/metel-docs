@@ -4,28 +4,31 @@
       "5"
     ],
     "rfc-0232": [
+      "2",
+      "5"
+    ],
+    "rfc-0258": [
       "1",
       "2",
       "3",
-      "4",
-      "5"
+      "4"
     ]
   },
   "spec": [
+    "spec.expressions.composition.dynamics-1",
+    "spec.expressions.composition.dynamics-2",
+    "spec.expressions.composition.legality-1",
+    "spec.expressions.composition.legality-2",
+    "spec.expressions.composition.legality-3",
+    "spec.expressions.composition.legality-4",
+    "spec.expressions.composition.legality-5",
+    "spec.expressions.composition.legality-6",
     "spec.functions.aspect-qualified-calls.legality-1",
     "spec.functions.aspect-qualified-calls.legality-2",
     "spec.functions.aspect-qualified-calls.legality-3",
     "spec.functions.aspect-qualified-calls.legality-4",
-    "spec.functions.callable-types.legality-1",
-    "spec.functions.callable-types.legality-10",
     "spec.functions.callable-types.legality-2",
-    "spec.functions.callable-types.legality-3",
     "spec.functions.callable-types.legality-4",
-    "spec.functions.callable-types.legality-5",
-    "spec.functions.callable-types.legality-6",
-    "spec.functions.callable-types.legality-7",
-    "spec.functions.callable-types.legality-8",
-    "spec.functions.callable-types.legality-9",
     "spec.types.generics.row-binders.legality-4"
   ]
 }
