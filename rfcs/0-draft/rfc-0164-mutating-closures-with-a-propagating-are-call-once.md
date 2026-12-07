@@ -21,7 +21,7 @@ bucket: addition
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
-> **Amendment (2026-12-07, [RFC-0262](../1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)).**
+> **Amendment (2026-12-07, [RFC-0262](../3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)).**
 > RFC-0262 reads `once` and `var` as one ordered capability, *reusable* < `var` < `once`, and `once var` is `once`. The rule
 > here then raises a closure to `once`. Its trigger is **the body's own write to captured state** together with a
 > propagating `?`: a write through a `[&var]` capture, a write to the copy of a by-value capture, an exclusive reborrow of a

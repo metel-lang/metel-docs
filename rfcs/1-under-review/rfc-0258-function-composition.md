@@ -129,7 +129,7 @@ same marker that pipelines use.
 
 | RFC | For | Needed |
 |---|---|---|
-| RFC-0262 (under review, #2259) | `once` and `var` inferred from the closure | before this can be implemented as written |
+| RFC-0262 (integrated, #2259) | `once` and `var` inferred from the closure | before this can be implemented as written |
 | RFC-0161 Phase A (integrated, #2136) | user-defined callables as operands | adds operands when it lands |
 | RFC-0089, RFC-0194 | linear operands | adds operands when they land |
 

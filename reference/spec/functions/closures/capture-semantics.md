@@ -32,8 +32,7 @@ closure value is dropped](#spec.functions.closures.dynamics-11), in capture-list
 
 Closures [implement the callable aspects and no other aspect with
 operations](#spec.functions.closures.legality-12): `==`, `<` and the like do not type-check on a closure value. [A closure's `Send` / `Sync` follows the
-aggregate rule over its captures](#spec.functions.closures.legality-14); a `mutating`
-closure is not `Sync`.
+aggregate rule over its captures](#spec.functions.closures.legality-14).
 
 ## Closure literals
 
@@ -342,19 +341,22 @@ and makes the closure `mutating` ([legality-25](#spec.functions.closures.legalit
 
 ## Qualifiers and call multiplicity
 
-[`once` and `var` are written qualifiers, verified against the body at the creation site](#spec.functions.closures.legality-8), and a function value satisfies a slot by its multiplicity and mutation.
+A closure literal's capability, *reusable*, `var` or `once`, is [inferred from its body](#spec.functions.closures.legality-8) and [from the mutation it makes](#spec.functions.closures.legality-25), [solved against the slots it flows into](#spec.functions.closures.legality-18), and [fits a slot that asks for less](#spec.functions.closures.legality-29). [A call of a captured callable](#spec.functions.closures.legality-30), [each use of a capture](#spec.functions.closures.legality-31) and [a conditional of closures](#spec.functions.closures.legality-32) are classified by the rules below.
 
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.functions.closures.legality-8}
 
-`once` is a written qualifier, verified against the body at the closure's creation site;
-the default is *many*. A closure whose body moves a non-`Copy` capture, or a non-`Copy`
-field of one, out — returns it, passes it by value to something that takes ownership,
-calls a method on it that takes `self`, binds it or part of it in a `match`, or calls a
-`once` function that the capture holds — written without `once`, is a compile error naming
-the offending capture and the fix (add `once`, or stop moving the capture).
+A closure literal's call capability is one of *reusable* (the bare spelling, `Call`), `var` (`CallMut`) and `once`
+(`CallOnce`), ordered by what a call needs from the closure, and it is the strongest evidence in the literal's body. A
+body that moves a non-`Copy` capture, or a non-`Copy` field of one, out — returns it, passes it by value to something that
+takes ownership, calls a method on it that takes `self`, binds it or part of it in a `match`, or calls a `once` callable
+that is not `Copy` and that the capture holds — makes the literal `once`, whether or not `once` is written. It is a compile
+error naming the offending capture and the fix only where the slot the literal flows into asks for less than `once`.
+A written `once` is a floor: the literal's capability is at least `once`, and `once var` is `once`.
+
+> **Pending** metel-core#2389 the checker still requires `once` written on a consuming literal that has no expected type (`T0027`).
 
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
 
@@ -380,13 +382,15 @@ the offending capture and the fix (add `once`, or stop moving the capture).
 
 ##### Legality Rule {#spec.functions.closures.legality-25}
 
-`var` is a written qualifier, verified against the body at the closure's creation site;
-the default is *reading*. A closure whose body assigns to a by-value capture, takes `&var`
-of one, calls a `&var self` method on one, or calls a `var` function that one holds — and
-always a closure that captures any binding `[&var …]`, regardless of what the body does
-through it — written without `var`, is a compile error naming the offending capture and the
-fix (add `var`, stop the mutation, or capture `[&x]` instead). A `var` function captured
-`[&x]` cannot be called.
+A closure literal is at least `var` when it captures any binding `[&var …]`, regardless of what the body does through
+it, or calls a `var` callable that it holds by value. A write to a by-value capture — assigning to it, taking `&var` of it,
+reborrowing it exclusively, or calling a `&var self` method on it — needs permission: a written `var` or `once` on the
+literal, or a `var` or `once` slot that the literal flows into. A permitted write is `var` evidence. Without permission it
+is a compile error naming the offending capture and the fix (add `var`, stop the mutation, or capture `[&var x]`
+instead). A write through a capture held by `[&x]`, including an exclusive reborrow of a captured `&var`, is a compile
+error at every capability. A `var` callable captured `[&x]` cannot be called.
+
+> **Pending** metel-core#2389 the checker accepts a write through a reborrow of a captured `&var` under `[&x]`, rejects a by-value write in a closure written `once` (`T0028`), and still requires `var` written on a literal without an expected type.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -424,6 +428,61 @@ fix (add `var`, stop the mutation, or capture `[&x]` instead). A `var` function 
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InYwXzE1XzBfdmFyX2Nsb3N1cmVfY2FsbHNfcmVmdmFyX3NlbGZfbWV0aG9kX29uX2l0c19vd25fY29weS5tdGwiLCJzb3VyY2UiOiIvLyBtZXRlbC1jb3JlIzE2NzYgKFJGQyAwMTUzIGxlZ2FsaXR5LTI1KTogd3JpdHRlbiB3aXRoIGB2YXJgLCBhIGNsb3N1cmUgbWF5IGNhbGwgYVxuLy8gYCZ2YXIgc2VsZmAgbWV0aG9kIG9uIGEgYnktdmFsdWUgY2FwdHVyZSwgbGlzdGVkIG9yIG5vdC4gSXQgbXV0YXRlcyBpdHMgb3duIGNvcHlcbi8vIGFjcm9zcyBjYWxsczsgdGhlIG91dGVyIGJpbmRpbmcgaXMgdW5jaGFuZ2VkLlxuY29weSBzdHJ1Y3QgUyB7IG46IGk2NCB9XG5leHRlbmQgUyB7XG4gICAgZnVuIGluYygmdmFyIHNlbGYpIHsgc2VsZi5uID0gc2VsZi5uICsgMTsgfVxuICAgIGZ1biBnZXQoJnNlbGYpIC0+IGk2NCB7IHNlbGYubiB9XG59XG5cbmZ1biBtYWluKCkge1xuICAgIHZhciBhIDo9IFMobiA9IDApO1xuICAgIHZhciBsaXN0ZWQgOj0gW2FdIHZhciB8fCB7IGEuaW5jKCk7IGEuZ2V0KCkgfTtcbiAgICBhc3NlcnQobGlzdGVkKCkgPT0gMSk7XG4gICAgYXNzZXJ0KGxpc3RlZCgpID09IDIpO1xuICAgIGFzc2VydChhLm4gPT0gMCk7XG5cbiAgICB2YXIgYiA6PSBTKG4gPSAxMCk7XG4gICAgdmFyIGltcGxpY2l0IDo9IHZhciB8fCB7IGIuaW5jKCk7IGIuZ2V0KCkgfTtcbiAgICBhc3NlcnQoaW1wbGljaXQoKSA9PSAxMSk7XG4gICAgYXNzZXJ0KGIubiA9PSAxMCk7XG59XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTYuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL2V2YWx1YXRvci9jbG9zdXJlcy92MF8xNV8wX3Zhcl9jbG9zdXJlX2NhbGxzX3JlZnZhcl9zZWxmX21ldGhvZF9vbl9pdHNfb3duX2NvcHkubXRsIiwibmFtZSI6InYwXzE1XzBfdmFyX2Nsb3N1cmVfY2FsbHNfcmVmdmFyX3NlbGZfbWV0aG9kX29uX2l0c19vd25fY29weS5tdGwifQ=="></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.functions.closures.legality-29}
+
+The call capability of a closure is one of three, ordered by what a call takes: *reusable* (`&self`, `Call`), `var`
+(`&var self`, `CallMut`) and `once` (`self`, `CallOnce`). A closure fits a slot that asks for less of it: a reusable
+closure fills a `var` or a `once` slot, a `var` closure fills a `once` slot, and a `once` closure fills only a `once` slot.
+`once var` is `once`. `Copy` is independent of the capability ([legality-20](#spec.functions.closures.legality-20)).
+
+> **Pending** metel-core#2389 the checker keeps `once var` as a type of its own, which does not fill a `once` slot.
+
+<!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0262](../../../../rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)_</span>
+<!-- rfc.py:origins:end -->
+
+##### Legality Rule {#spec.functions.closures.legality-30}
+
+A call of a captured callable selects its operation as the same call outside the closure would: the least demanding
+aspect that the callee's type or bounds provide, in the order `Call`, `CallMut`, `CallOnce`. The capture is then used as
+that operation uses its receiver. `Call` reads it and is no evidence. `CallMut` writes through it, which is `var` evidence
+for a callable that the closure owns, and needs `[&var f]` for one held by reference. `CallOnce` moves it, which is `once`
+evidence unless the callable is `Copy`, and is an error (`T0019`) through a reference. An explicit `.call_mut` or
+`.call_once` is an ordinary method call, classified by its receiver. A captured callable that is a closure provides the
+capability found for it, innermost literal first. A captured exclusive reference to a callable is a reborrow of the
+reference, and the permission rule of [legality-25](#spec.functions.closures.legality-25) applies to it.
+
+> **Pending** metel-core#2389 the checker classifies a call of a captured callable by its type only, and accepts the unqualified form with a captured exclusive reference.
+
+<!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
+
+##### Legality Rule {#spec.functions.closures.legality-31}
+
+Every use of a capture, or of a field of one, is classified on its own, and the strongest evidence wins, in whatever order
+the uses appear. The analysis is flow-insensitive: a legal move on any path counts, and a restoration after the move does
+not undo it. A move of a non-`Copy` field of a by-value capture is `once` evidence. A read or a move of a `Copy` field is
+none. A move of a field out of a capture held by reference is an error (`T0019`) at every capability. A move of a field
+out of a type with a destructor is an error. A move of a value whose type is a type parameter is `once` evidence, unless a
+`Copy` bound is in force at the definition, and a later instantiation does not change it. A bare `&var` argument is a
+reborrow: it is not a move, and it is a write use of what the capture refers to.
+
+> **Pending** metel-core#2389 the move check accepts a move of a field out of a `[&p]` capture (metel-core#2386), and the checker's scan misses `?`, a `.clone()` capture and an exclusive reborrow.
+
+<!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
+
+##### Legality Rule {#spec.functions.closures.legality-32}
+
+A conditional (`if` or `match`) whose arms are closures, literals or bound values of a callable type, has one capability
+for its value, the strongest of its arms in whatever order they appear, and it is `Copy` only if every arm is. A written type
+that the conditional flows into is an upper bound for every arm. The solved capability and ownership facts are the ones
+construction and the move check use, and not those of the first arm.
+
+> **Pending** metel-core#2389 construction takes the type of the first arm, so a `once` arm can be called twice (metel-core#2388).
+
+<!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
 
 ##### Legality Rule {#spec.functions.closures.legality-9}
 
@@ -497,13 +556,17 @@ arm is the ordinary type mismatch.
 
 ##### Legality Rule {#spec.functions.closures.legality-18}
 
-An unqualified closure literal in a position with an expected function type — a `let` or
-parameter ascription, an argument to a call or a method, a struct-field initializer, a return,
-or the tail expression of a typed block — is checked against that type's `once` / `var` qualifiers rather than taking
-the *many* / *reading* default and then failing. When the expected type does not fix a
-qualifier (an unresolved inference variable, or a bare generic parameter), the literal
-takes the default and [legality-9](#spec.functions.closures.legality-9) widening resolves
-any remaining gap at the concrete site.
+Each closure literal has a capability that is solved after the enclosing function's types are solved: it is the strongest
+demand of the literals that flow into the same destination, and a compile error, reported at the evidence, when that
+exceeds the upper bound that a written callable type states. A written callable type states an upper bound at a `let` or
+parameter ascription, an argument to a call or a method, a struct-field initializer, a return, and the tail expression
+of a typed block, and it states it even when its parameter or result types have holes. A bare generic parameter or an
+unresolved inference variable states none: the capability is the strongest demand of every literal that flows into it,
+whichever argument is visited first. Signature equations are solved while types are inferred. A bound check on the
+capability, the operation that a call through it selects, and the proof that a capture is `Copy` wait for the analysis;
+a selection that cannot wait is an error that asks for a written type.
+
+> **Pending** metel-core#2389 the checker still takes the capability from the expected type when one is written, and the default otherwise.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -518,14 +581,13 @@ any remaining gap at the concrete site.
 
 ##### Legality Rule {#spec.functions.closures.legality-19}
 
-A closure literal is resolved in a fixed stage order: (1) capture classification
-(referenced free variables, each one's `Copy`-ness, whether a list is required, and —
-when present — its exhaustiveness and specifier-match); (2)
-`use_multiplicity` ([legality-20](#spec.functions.closures.legality-20)); (3) `once`
-verification ([legality-8](#spec.functions.closures.legality-8)); (4) `var` verification
-([legality-25](#spec.functions.closures.legality-25)). The first failing stage is
-reported; later stages are suppressed. Stages 3 and 4 are independent: a body that both
-consumes and mutates without the qualifiers is reported against both.
+A closure literal is resolved in a fixed stage order: (1) capture classification (referenced free variables, each one's
+`Copy`-ness, whether a list is required, and — when present — its exhaustiveness and specifier-match); (2)
+`use_multiplicity` ([legality-20](#spec.functions.closures.legality-20)); (3) the capability of the literal against the
+slot it flows into, which is one comparison on the chain ([legality-18](#spec.functions.closures.legality-18)). The first
+failing stage is reported; later stages are suppressed.
+
+> **Pending** metel-core#2389 the checker still verifies `once` and `var` as two stages.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -632,9 +694,11 @@ Structural equality of two function *types* is a type relation and does not make
 
 ##### Legality Rule {#spec.functions.closures.legality-14}
 
-A closure value is `Send` (respectively `Sync`) when every one of its captures is `Send`
-(respectively `Sync`), applying the reference rules for `&T` / `&var T` captures. A
-`mutating` closure value is additionally not `Sync`.
+A closure value is `Send` (respectively `Sync`) when every one of its captures is `Send` (respectively `Sync`), applying
+the reference rules for `&T` / `&var T` captures. The capability is not an input: no extra rule makes a `var` closure
+not `Sync`, because a call needs `&var self`, which a shared reference cannot supply.
+
+> **Pending** metel-core#2389 the spec and the checker still say that a `mutating` closure is not `Sync`.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -645,11 +709,13 @@ A closure value is `Send` (respectively `Sync`) when every one of its captures i
 
 ##### Legality Rule {#spec.functions.closures.legality-20}
 
-A closure value is `Copy` exactly when every one of its captures is `Copy`. `[x]` of a
-`Copy` binding and `[&x]` (a shared reference is `Copy`) preserve it; `[x]` of a
-non-`Copy` binding, `[x.clone()]` of a non-`Copy` type, and `[&var x]` (an exclusive
-reference is not `Copy`) make the closure non-`Copy`. A `Copy` closure is necessarily
-*many* — it holds nothing non-`Copy` for a call to consume.
+A closure value is `Copy` exactly when every one of its captures is `Copy`. `[x]` of a `Copy` binding and `[&x]` (a shared
+reference is `Copy`) preserve it; `[x]` of a non-`Copy` binding, `[x.clone()]` of a non-`Copy` type, and `[&var x]` (an
+exclusive reference is not `Copy`) make the closure non-`Copy`. `Copy` is independent of the capability. A `Copy` closure
+that is `once` is called on a copy, so it fills a reusable slot; one that is `var` does not. A linear environment, or one
+declared `linear`, is never `Copy`.
+
+> **Pending** metel-core#2389 the checker still describes a `Copy` closure as necessarily reusable.
 
 <!-- rfc.py:last_reviewed c2ade817c8bc3f617bbec842a0e63beab2a83094 -->
 

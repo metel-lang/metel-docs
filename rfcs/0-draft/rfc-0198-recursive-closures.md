@@ -19,7 +19,7 @@ bucket: addition
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
-> **Amendment (2026-12-07, [RFC-0262](../1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)).**
+> **Amendment (2026-12-07, [RFC-0262](../3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)).**
 > Rules 5 and 6 are checked "as written". With RFC-0262 a closure's capability can be inferred, so they apply to the
 > solved capability: a direct self-call is typed at the closure's own signature and is not evidence, its receiver is
 > resolved after the capability is solved (`&var self` reborrowed in a `var` closure, `&self` otherwise), and a `let rec`

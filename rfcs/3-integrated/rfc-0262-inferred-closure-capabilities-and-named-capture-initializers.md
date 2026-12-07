@@ -2,10 +2,18 @@
 id: rfc-0262
 title: "Inferred Closure Capabilities"
 date: '2026-12-01'
-status: under-review
+status: integrated
 updated: '2026-12-07'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2259'
 bucket: addition
+coverage:
+  "1": { spec: "spec.functions.closures.legality-29" }
+  "2": { kind: untestable, reason: "The wording of diagnostics. The rules that raise them are anchored in section 1, and the codes are checked by those rules' fixtures." }
+  "3": { kind: untestable, reason: "Compatibility and rollout discussion: what changes for programs and fixtures, not a rule of its own." }
+  "4": { kind: untestable, reason: "Requirements that this RFC puts on a later one (RFC-0275), not behavior of the language." }
+  "5": { kind: untestable, reason: "Relationships to other RFCs and the amendments they carry, not a claim of its own." }
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2389'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-01).** Scheduled for design review in the Function types stage
@@ -17,9 +25,13 @@ bucket: addition
 > about the callable-object contract. No design question is open (see "Open questions").
 
 > **Scope (2026-12-04).** Named capture initializers, formerly section 2, moved to
-> [RFC-0273](../0-draft/rfc-0273-named-capture-initializers.md). Only the inference is planned for the Function types
+> RFC-0273. Only the inference is planned for the Function types
 > stage. The question about overloaded contexts is gone, because overloading of free functions is removed
 > (metel-core#2112).
+
+> **Status — accepted (2026-12-07).** Design settled; two Codex reviews
+
+> **Status — integrated (2026-12-07).** Integrated into reference/spec/functions/closures; implementation tracked by #2389
 
 ## Summary
 
@@ -441,14 +453,14 @@ RFC-0275.
   representation. The same classification supplies the closure's `CallMany` and
   `CallShared` evidence if that representation lands. This RFC specifies source
   behavior and can use the current callable representation.
-  [RFC-0240](rfc-0240-spelling-of-written-function-types.md) owns the spelling of written
+  [RFC-0240](../4-implemented/rfc-0240-spelling-of-written-function-types.md) owns the spelling of written
   callable types. [RFC-0219](../4-implemented/rfc-0219-the-copy-function-type-qualifier.md)
   owns the `copy` qualifier.
-- [RFC-0164](rfc-0164-mutating-closures-with-a-propagating-are-call-once.md) owns whether
+- RFC-0164 owns whether
   an escaping `?` in a `var` closure requires `once`. If adopted, that rule feeds the
   same inference, as one more row of the evidence table: a body that writes captured state and can propagate `?` is
   `once`. The trigger is the body's own write, not the slot the literal is typed into. RFC-0164 carries the amendment.
-- [RFC-0194](rfc-0194-linear-closures-and-captures.md) owns the obligation to call a
+- RFC-0194 owns the obligation to call a
   linear closure. Inferring an affine `once` capability adds no
   exactly-once obligation, and nothing infers `linear`: a literal that captures a linear value, or any owned value whose
   type the bounds in scope do not prove `Discard` (a bare `T`, or an aggregate that contains one such as `Option<T>`), is
@@ -456,15 +468,15 @@ RFC-0275.
   written `linear` sets that floor. A conditional or a pack that joins a `linear` arm with an affine one keeps the
   obligation: the affine arm is strengthened to the linear destination, since the obligation of the other arm cannot be
   dropped. RFC-0194 carries the amendment.
-  [RFC-0197](rfc-0197-generic-closures.md) owns generic closure
+  RFC-0197 owns generic closure
   literals, and this proposal adds no inferred let-polymorphism
   ([RFC-0196](../4-implemented/rfc-0196-remove-inferred-let-polymorphism.md)). A generic literal has one capability,
   inferred on the definition from the bounds in force there, and a written qualifier is a floor. RFC-0197 carries the
   amendment. RFC-0198 (`let rec`) carries one too: a `let rec` whose capability is `once` is the same error with the
   evidence named.
-- [RFC-0258](rfc-0258-function-composition.md) lowers `>->` to a closure literal and takes its capabilities from
+- RFC-0258 lowers `>->` to a closure literal and takes its capabilities from
   this RFC, through the calls of captured callables in section 1.
-- [RFC-0245](../0-draft/rfc-0245-effect-rows-and-marker-effects.md) owns effect tracking. Effects of the closure
+- RFC-0245 owns effect tracking. Effects of the closure
   body belong to invocation.
 
 ## Alternatives

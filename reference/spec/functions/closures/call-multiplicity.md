@@ -4,37 +4,33 @@ sidebar_position: 6
 
 # Call multiplicity and the mutation axis
 
-A closure's function type carries two written qualifiers besides its parameter and return
-types:
+A closure has one call capability, one of three: *reusable* (the bare spelling, called *many* elsewhere on this page),
+`var` and `once`. It is [inferred from the body of the literal](capture-semantics.md#spec.functions.closures.legality-8),
+and a written `once` or `var` is a floor that only raises it:
 
-- **`once`** — invoking the closure consumes one of its captures. Written when the body
-  moves a capture out (returns it, or passes it by value to something that takes
-  ownership). [Omitting it when the body consumes a capture is an error](capture-semantics.md#spec.functions.closures.legality-8);
-  the default is *many* (reusable).
-- **`var`** — invoking the closure mutates a capture. Written when the body assigns to a
-  by-value capture, takes `&var` of one, or calls a `&var self` method on one, and
-  [always when the closure captures `[&var x]`](capture-semantics.md#spec.functions.closures.legality-25),
-  regardless of what the body does through it. The default is *reading*.
+- **`once`** — invoking the closure consumes one of its captures. The literal is `once` when the body moves a capture
+  out (returns it, or passes it by value to something that takes ownership), without writing it. Writing it where the slot
+  asks for less is [an error](capture-semantics.md#spec.functions.closures.legality-8).
+- **`var`** — invoking the closure mutates a capture. A literal that captures `[&var x]`, or calls a `var` callable that it
+  holds, [is `var`](capture-semantics.md#spec.functions.closures.legality-25), regardless of what the body does through it.
+  A write to a by-value capture needs `var` or `once` written, or a `var` or `once` slot.
 
-The two qualifiers are [order-insensitive as a *type* spelling](capture-semantics.md#spec.functions.closures.legality-24);
+`once var` is `once`. The two qualifiers are [order-insensitive as a *type* spelling](capture-semantics.md#spec.functions.closures.legality-24);
 in a closure *literal* the [fixed order is `[captures] once? var? (params)`](capture-semantics.md#spec.functions.closures.legality-23).
-An unqualified literal in a typed position takes [its `once` / `var` from the expected
-type](capture-semantics.md#spec.functions.closures.legality-18) rather than defaulting and then failing.
-Verification runs in a [fixed stage order — capture classification, then `use_multiplicity`,
-then `once`, then `var`](capture-semantics.md#spec.functions.closures.legality-19); the two axes are checked
-independently.
+[A literal's capability is solved against the slots it flows into](capture-semantics.md#spec.functions.closures.legality-18)
+and the [verification runs in a fixed stage order](capture-semantics.md#spec.functions.closures.legality-19).
 
 [A function value may be used where a *less permissive* multiplicity is
-expected](capture-semantics.md#spec.functions.closures.legality-9) — a *many* value satisfies a `once` slot, a
-*reading* value satisfies a `var` slot, a `Copy` value satisfies a non-`Copy` slot — at
+expected](capture-semantics.md#spec.functions.closures.legality-9) — a reusable value satisfies a `var` or a `once` slot, a
+`var` value satisfies a `once` slot, a `Copy` value satisfies a non-`Copy` slot — at
 first-order argument, ascription, field-init, and return positions. The reverse is
-rejected. A conditional's type is the least-permissive of its arms, each arm widening to
-it. [Widening changes only the static type](capture-semantics.md#spec.functions.closures.dynamics-12): a
+rejected. [A conditional's capability is the strongest of its arms](capture-semantics.md#spec.functions.closures.legality-32),
+each arm widening to it. [Widening changes only the static type](capture-semantics.md#spec.functions.closures.dynamics-12): a
 widened `reading` value keeps its plain call behaviour, and a `var`-typed field that holds
 one is [thereafter observed `var`, with no re-narrowing](capture-semantics.md#spec.functions.closures.dynamics-14).
 
 Whether a closure value is [`Copy` is exactly whether every capture is
-`Copy`](capture-semantics.md#spec.functions.closures.legality-20); a `Copy` closure is necessarily *many*.
+`Copy`](capture-semantics.md#spec.functions.closures.legality-20); `Copy` is independent of the capability.
 
 [A `mutating` call needs exclusive access to the closure value for the call's
 duration](capture-semantics.md#spec.functions.closures.legality-10): the callee must be an owned binding, an
