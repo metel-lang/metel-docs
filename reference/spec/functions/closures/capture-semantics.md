@@ -220,7 +220,8 @@ When a closure has a capture list, every free local binding its body references 
 appear in the list, with a specifier consistent with how the body uses it. A referenced
 free local absent from a non-empty list is a compile error. Module-level functions,
 constants, types, and aspects are resolved by ordinary name resolution and are never
-capture items.
+capture items: naming one in a capture list is `T0026` at that item, and a name that
+resolves to nothing is `T0003`.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
