@@ -390,7 +390,7 @@ is a compile error naming the offending capture and the fix (add `var`, stop the
 instead). A write through a capture held by `[&x]`, including an exclusive reborrow of a captured `&var`, is a compile
 error at every capability. A `var` callable captured `[&x]` cannot be called.
 
-> **Pending** metel-core#2389 the checker accepts a write through a reborrow of a captured `&var` under `[&x]`, rejects a by-value write in a closure written `once` (`T0028`), and still requires `var` written on a literal without an expected type.
+> **Pending** metel-core#2389 the checker rejects a by-value write in a closure written `once` (`T0028`), and still requires `var` written on a literal without an expected type.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -469,7 +469,7 @@ out of a type with a destructor is an error. A move of a value whose type is a t
 `Copy` bound is in force at the definition, and a later instantiation does not change it. A bare `&var` argument is a
 reborrow: it is not a move, and it is a write use of what the capture refers to.
 
-> **Pending** metel-core#2389 the move check accepts a move of a field out of a `[&p]` capture (metel-core#2386), and the checker's scan misses `?`, a `.clone()` capture and an exclusive reborrow.
+> **Pending** metel-core#2389 the checker's scan misses `?`, a `.clone()` capture and an exclusive reborrow of a by-value capture.
 
 <!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
 
@@ -479,8 +479,6 @@ A conditional (`if` or `match`) whose arms are closures, literals or bound value
 for its value, the strongest of its arms in whatever order they appear, and it is `Copy` only if every arm is. A written type
 that the conditional flows into is an upper bound for every arm. The solved capability and ownership facts are the ones
 construction and the move check use, and not those of the first arm.
-
-> **Pending** metel-core#2389 construction takes the type of the first arm, so a `once` arm can be called twice (metel-core#2388).
 
 <!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
 
