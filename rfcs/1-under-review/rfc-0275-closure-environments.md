@@ -152,9 +152,14 @@ What this asks of the design:
 
 1. **Facts per capture, not one fact per closure.** Each row above reads individual captures: their types, whether each is
    moved, written or borrowed, and whether it is linear. A closure's capability (RFC-0262) is a summary of them.
-2. **A closure's facts are a set of implementations, conditional on bounds.** A closure that captures `x: T` and returns
-   it implements `CallOnce`, and `Call` only where `T: Copy`. RFC-0161 section 2 already writes such triples by hand for a
-   wrapper.
+2. **One capability per definition, from the bounds in force there.** The environment implements the aspect that the
+   analysis of RFC-0262 finds, and the weaker ones follow by blanket implementations (`Call` gives `CallMut` gives
+   `CallOnce`). A closure that captures `x: T` and returns it is `CallOnce`, unless a bound `T: Copy` is in scope at the
+   definition. A later instantiation does not change it. This is Rust's rule, and implementations that are conditional on
+   a bound can be added later without changing it.
+   The capability is decided in type checking, after the body is typed, and the obligations that need it (`F: Call`, the
+   operation a call selects) wait for that. Nothing is inferred from it, so typing does not depend on it. The move
+   checker verifies the result.
 3. **Erasure is where facts are chosen.** Packing into a written function type keeps the facts the type names, so
    `Send`, a tracing aspect and an origin have to be nameable there, or checked at the pack. Without that the facts of the
    closure are lost for the systems above.
@@ -180,6 +185,9 @@ What this asks of the design:
 - **RFC-0197** (generic closures). One environment type with a generic `Call` implementation.
 - **RFC-0238.** Derivation over fields.
 - **RFC-0003.** `Send` for closures that start a fiber.
+- **Rust** gives each closure a type of its own with the captures as fields, decides the kind in type checking
+  and derives `Copy`, `Clone`, `Send` and `Sync` from the captures. Two different closures in a branch are an error,
+  except that closures without captures coerce to a function pointer. Option A of section 4 is more permissive.
 - **RFC-0262.** A closure's capability, inferred from its body. Its section 4 states what it keeps open for this RFC.
 
 ## Alternatives considered
