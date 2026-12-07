@@ -14,7 +14,7 @@ bucket: core
 
 > **Status — under review (2026-10-29).** design drafted; tracked by metel-core#1670 (Linear types); one open question (spelling of must-call)
 
-> **Amendment (2026-12-07, [RFC-0262](rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)).**
+> **Amendment (2026-12-07, [RFC-0262](../3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)).**
 > Capability inference does not infer `linear`. The analysis of RFC-0262 finds a capability for every literal, and this
 > RFC's check then applies: a closure that captures a linear value, or any owned value whose type the bounds in scope do not prove `Discard` (a bare `T`, or an aggregate that contains one, such as
 > `Option<T>`), is an error unless it is declared `linear`, whatever capability was inferred. `[x] || { x }` with a bare `T`

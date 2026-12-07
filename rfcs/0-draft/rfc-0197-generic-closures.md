@@ -21,7 +21,7 @@ bucket: extended
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
-> **Amendment (2026-12-07, [RFC-0262](../1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)).**
+> **Amendment (2026-12-07, [RFC-0262](../3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)).**
 > Rule 3 says the qualifiers are "unchanged and checked once, on the definition". With RFC-0262 the capability is
 > *inferred* once, on the definition, from the bounds in force there (the binder's and the enclosing function's), and a
 > written `once` or `var` is a floor, not a statement the body must match. `once var` is `once`. An instantiation never

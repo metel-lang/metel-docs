@@ -6,7 +6,7 @@ status: draft
 bucket: addition
 ---
 
-> **Status — draft (2026-12-04).** Split from [RFC-0262](../1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md),
+> **Status — draft (2026-12-04).** Split from [RFC-0262](../3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md),
 > formerly its section 2. Not planned for a release.
 
 ## Summary
