@@ -173,7 +173,7 @@ same marker that pipelines use.
 | RFC-0262 (integrated) | `once` and `var` inferred from the closure | Implemented (metel-core#2389, #2394). A chain over a `once` operand is `once`, one over a `var` operand is `var`, and a generic or unresolved capture is judged the same way. |
 | RFC-0161 Phase A (integrated, #2136) | user-defined callables as operands | Adds operands when it lands |
 | RFC-0089, RFC-0194 | linear operands | Adds operands when they land |
-| RFC-0273 (under review) | a capture initializer: operands that are not names, evaluated once when the chain is built | Needed by the full lowering (RFC-0273 section 4); names are lowered without it (metel-core#2346) |
+| RFC-0273 (integrated) | a capture initializer: operands that are not names, evaluated once when the chain is built | Needed by the full lowering (RFC-0273 section 4); names are lowered without it (metel-core#2346) |
 
 metel-core#2293, a defect that hand-written closures had (calling a captured `once` or `var` function did not require
 the qualifier), is fixed.
@@ -202,7 +202,7 @@ operator itself does not exist.
 - **RFC-0164** (draft): if a mutating closure with `?` becomes call-once, a chain changes with hand-written closures.
 - **RFC-0247** (under review): section 3 states the rule for a variadic operand.
 - **RFC-0265** (draft): if a function value ever applies a default, the first operand's arity in section 1 changes with it.
-- **RFC-0273** (under review): its capture initializer is the notation of section 1 and the form the lowering takes for an operand that is not a name; its section 4 states the lowering by operand kind.
+- **RFC-0273** (integrated): its capture initializer is the notation of section 1 and the form the lowering takes for an operand that is not a name; its section 4 states the lowering by operand kind.
 - **RFC-0282** (under review): a call through a type parameter is the bounded operand of section 3.
 - **RFC-0271** (draft): the `then` method must mean the same closure.
 

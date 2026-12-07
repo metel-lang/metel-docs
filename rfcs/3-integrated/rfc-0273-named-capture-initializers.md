@@ -2,10 +2,18 @@
 id: rfc-0273
 title: "Named Capture Initializers"
 date: '2026-12-04'
-status: under-review
+status: integrated
 bucket: addition
+coverage:
+  "1": { spec: "spec.functions.closures.legality-33" }
+  "2": { spec: "spec.functions.closures.legality-34" }
+  "3": { spec: "spec.functions.closures.legality-33" }
+  "4": { kind: untestable, reason: "How RFC-0258 uses this one: the lowering of a chain is anchored in spec.expressions.composition, whose rules are this RFC's customer, not its content." }
+  "5": { kind: untestable, reason: "Compatibility discussion: what changes for programs, not a rule of its own." }
 updated: '2026-12-07'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2405'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2406'
+impl_status: not-started
 ---
 
 > **Status — draft (2026-12-04).** Split from [RFC-0262](../3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md),
@@ -16,6 +24,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2405'
 > missing piece of RFC-0258: a `>->` chain whose operands are not names cannot be lowered without it (metel-core#2346).
 
 > **Status — under review (2026-12-07).** Needed by RFC-0258 (v0.17.0 Pipelines); design completed and reviewed
+
+> **Status — accepted (2026-12-07).** Design complete and reviewed; the owner decided the clone form
+
+> **Status — integrated (2026-12-07).** Written into reference/spec/functions/closures/capture-semantics.md
 
 ## Summary
 
