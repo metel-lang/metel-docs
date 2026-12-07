@@ -390,7 +390,7 @@ is a compile error naming the offending capture and the fix (add `var`, stop the
 instead). A write through a capture held by `[&x]`, including an exclusive reborrow of a captured `&var`, is a compile
 error at every capability. A `var` callable captured `[&x]` cannot be called.
 
-> **Pending** metel-core#2389 the checker still requires `var` written on a literal that has no expected type and writes a by-value capture, and does not infer `var` from `[&var x]` or from a `var` callable that the literal holds.
+> **Pending** metel-core#2389 the checker does not count a call of a `var` callable that the literal holds, or an exclusive reborrow of a by-value `&var` capture, as `var` evidence.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
