@@ -91,15 +91,17 @@ place: a move of the field is a partial move of `s` (see "Partial moves and gene
 or a write of it. This is how a literal that only composes other callables, as the lowering of `>->` does (RFC-0258),
 gets its capabilities.
 
-**A write to a by-value capture is not evidence.** A literal that assigns to a capture taken by value, takes `&var` of
-it, reborrows it exclusively (`inc(p)` for a captured `p: &var i64`, or the implicit reborrow of a receiver), or calls a
-`&var self` method on it still needs `var`, as today (`T0028`): written on the literal, or supplied by
-an expected `var` type (`apply(|| { v = x; })` with `apply(f: var fun(): ())` is accepted today and stays so). The closure then mutates its own
-copy and the original binding is unchanged, which is a choice about how the value is captured; the author usually
-means `[&var x]`, and the error asks which. This RFC infers capabilities after the capture mode is chosen and does not
-choose the mode, so it leaves that error where it is. A `[&var x]` capture states the choice, and a call of a captured
-`var` callable the author already holds by value, so those two are inferred. A capture written `[&var x]` forces `var`
-even if the body only reads `x`, as today.
+**A write to a by-value capture needs permission, and a permitted write is `var` evidence.** A literal that assigns to a
+capture taken by value, takes `&var` of it, reborrows it exclusively (`inc(p)` for a captured `p: &var i64`, or the
+implicit reborrow of a receiver), or calls a `&var self` method on it writes to the closure's own copy of the value; the
+original binding is unchanged. The author usually means `[&var x]`, so the write is not inferred from the body alone. It
+is permitted when the literal states that it may mutate: a written `var` or `once` on the literal, or a slot that the
+literal flows into whose upper bound is `var` or `once` (`apply(|| { v = x; })` with `apply(f: var fun(): ())` is accepted
+today and stays so). `once` grants it because a closure that may be consumed may also mutate. A permitted write demands
+`var`, so the literal's capability is `var` or `once`. With no permission, as for an unconstrained `let f := [n] || { n += 1 }`
+or a slot that is reusable, the error is `T0028` as today, and it asks which of the two the author means. A `[&var x]`
+capture states the choice, and a call of a captured `var` callable the author already holds by value, so those two are
+inferred without permission. A capture written `[&var x]` forces `var` even if the body only reads `x`, as today.
 The evidence comes from one analysis, which takes Rust's upvar analysis as its model for the use analysis, the receiver adjustments and the capture-based
 auto traits (rustc decides the closure kind in type checking, after the body is typed, and its borrow checker only
 verifies the result). The schedule of capability variables in the next subsection is this RFC's own: rustc fixes the kind
@@ -158,11 +160,25 @@ exceeds a slot's upper bound. The four cases follow:
 | A bare generic parameter fixed by a sibling argument or the result | One variable for every literal that flows into the parameter, solved as the strongest demand. `first(\|\| { 1 }, once \|\| { 2 })` is `once` whichever argument is visited first. A written result type that flows out of it is an upper bound |
 | A variable fixed only by the literal itself (`let f := ..`, an unresolved parameter) | The literal's own demand |
 
-A capability variable never *selects* anything while types are inferred. A check of a bound on it (`F: Call`), the
-operation of a call through it, and the proof that a capture is `Copy` all wait for the analysis. A selection that cannot
-wait, such as choosing between two implementations by the capability, is an error that asks for a written type. A
-binding without a written type has the solved capability, so `let take := [owned] || { owned };` is `once` and a second
-call is the existing move error.
+**One variable per producer, and directional constraints.** Each literal, each join, and each generic destination (a
+bare parameter that several arguments flow into) has its own variable. A flow adds a constraint from the producer to the
+destination (`demand ≤ variable`, and `variable ≤` an upper bound), never the reverse, so the constraints are monotone
+on the chain and a solution is reached in a bounded number of steps. A join does not share the variable of one of its
+arms. This matters for a call: a closure `g := [f] || { f() }` that calls a captured `f` classifies the call by the
+capability and the `Copy` fact that `f`'s type finally exposes. So a call through a captured callable is classified only
+after the capability and the `Copy` fact of that callable are stable, in dependency order, innermost first. A dependency
+that is a cycle, and that is not a direct self-call of `let rec` (below), is an error that asks for a written type. The
+join of a `copy` `var` arm and a `copy` `once` arm, for example, is `copy` `once`, and a closure that only calls a copy of
+it is reusable.
+
+**What waits, and what does not.** Signature equations are emitted at once and never wait for a capability: the
+parameter and result types that an aspect bound or a conditional implementation supplies (`Wrapper<F>` implementing
+`CallOnce<.{ .0: A }, R>` where `F: Call<.{ .0: A }, R>` fixes `R`) are solved while types are inferred, from the written
+or inferred signature alone. What waits for the analysis is the proof that a type has a given capability: a check of a
+bound such as `F: Call`, the operation of a call through the variable, and the proof that a capture is `Copy`. A selection
+that cannot wait, such as choosing between two implementations by the capability, is an error that asks for a written
+type. A binding without a written type has the solved capability, so `let take := [owned] || { owned };` is `once` and a
+second call is the existing move error.
 
 The capability of a binding or field with a written type remains the one that type exposes.
 
@@ -217,6 +233,21 @@ is reusable if `T: Copy` is in force where the literal is written. The `Copy` us
 it. The checker already does this today (`T0027` names `x`), and so does a conditional partial move of a field. A
 generic literal has one capability across all instantiations, from the bounds at its definition, and a later
 instantiation with a `Copy` type does not upgrade it.
+
+### Recursive closures
+
+A direct call of `let rec`'s own name inside its body (RFC-0198) is typed at the closure's own signature and is not
+evidence: it neither moves nor writes a capture. Its receiver access follows the capability after it is solved, so a
+recursive call in a `var` closure reborrows the `&var self` that the outer call holds, and in a reusable closure it
+reads `&self`. A `let rec` whose solved capability is `once` is rejected, because the first call consumes the closure and
+the recursive call would use it after the move. The error names the evidence that made it `once`:
+
+```metel
+let rec f := [s] |n: i64| -> String { if (n == 0) { s } else { f(n - 1) } };   // error: `s` is moved at the base case, so f is `once`
+```
+
+A nested closure literal that names the recursive name and can escape the invocation is not a direct self-call and has
+no receiver to reborrow; it is an error as it is in RFC-0198.
 
 ### Explicit qualifiers on a literal
 
@@ -314,7 +345,7 @@ release, so this change is counted as part of that one.
 
 - **Spec.** Closures legality-8 becomes "the literal's call multiplicity follows its body", and legality-25 "the
   literal is `var` when it captures `[&var x]` or calls a captured `var` callable, and a write to a by-value capture
-  still needs `var` written", with the expected-type check as the error; legality-18 covers the expected type that does not fix a qualifier;
+  is permitted by a written `var` or `once`, or by a `var` or `once` slot, and is otherwise `T0028`", with the expected-type check as the error; legality-18 covers the expected type that does not fix a qualifier;
   `call-multiplicity.md` no longer says the qualifier is "written when the body" needs it.
 - **`Sync`.** A closure's `Send` and `Sync` follow its captures alone. The extra rule that a `mutating` closure is not
   `Sync` (closures legality-14 and the sentence in capture-semantics, from RFC-0153) is removed, and no marker takes its
@@ -330,6 +361,8 @@ release, so this change is counted as part of that one.
 - **Moves out of reference captures.** `[&p] once || { take(p.name) }` is accepted today by the move check, although
   the same move in a function with `p: &P` is `T0019`. The hole is in the move checker and not in this inference, and
   the section 1 table relies on it being an error. It is fixed once, there.
+- **By-value writes.** A literal written `once`, or in a `once` slot, that writes to a by-value capture is accepted. It
+  is `T0028` today (`[n] once || { n += 1; n }`).
 - **Defects this design relies on being fixed**, each in the move checker or in construction and not in the inference:
   a move of a field out of a `[&p]` capture (metel-core#2386), a write through a reborrow of a captured `&var` in a
   reusable closure (#2387), and the join of bound closure values (#2388).
@@ -405,12 +438,15 @@ RFC-0275.
   linear closure. Inferring an affine `once` capability adds no
   exactly-once obligation, and nothing infers `linear`: a literal that captures a linear value or a bare `T` without
   `T: Discard` is an error unless written `linear`, whatever capability is inferred. `linear` implies `once`, so a
-  written `linear` sets that floor. RFC-0194 carries the amendment.
+  written `linear` sets that floor. A conditional or a pack that joins a `linear` arm with an affine one keeps the
+  obligation: the affine arm is strengthened to the linear destination, since the obligation of the other arm cannot be
+  dropped. RFC-0194 carries the amendment.
   [RFC-0197](rfc-0197-generic-closures.md) owns generic closure
   literals, and this proposal adds no inferred let-polymorphism
   ([RFC-0196](../4-implemented/rfc-0196-remove-inferred-let-polymorphism.md)). A generic literal has one capability,
   inferred on the definition from the bounds in force there, and a written qualifier is a floor. RFC-0197 carries the
-  amendment.
+  amendment. RFC-0198 (`let rec`) carries one too: a `let rec` whose capability is `once` is the same error with the
+  evidence named.
 - [RFC-0258](rfc-0258-function-composition.md) lowers `>->` to a closure literal and takes its capabilities from
   this RFC, through the calls of captured callables in section 1.
 - [RFC-0245](../0-draft/rfc-0245-effect-rows-and-marker-effects.md) owns effect tracking. Effects of the closure
@@ -442,11 +478,11 @@ choices explicitly. Capability inference follows after those choices.
 ## Open questions
 
 The explicit-qualifier question is settled (a written qualifier states a floor, with the alternative under
-Alternatives), and so is the write to a by-value capture (not evidence), and the shape of the capability: one ordered
+Alternatives), and so is the write to a by-value capture (permitted by a written qualifier or a `var` or `once` slot, then `var` evidence), and the shape of the capability: one ordered
 chain of three, not two independent axes. The analysis that classifies a literal is settled (section 1: one flow-insensitive, type-aware use analysis in the
 type checker, as in Rust). Calls of captured callables (section 1: by the operation selected, as in Rust), the order in which
 expected types are used (capability variables solved after the analysis), conditional joins (the strongest arm, in
-any order), partial moves and generic captures (each use on its own, the strongest wins), and the `!Sync` rule for mutating closures
+any order), partial moves and generic captures (each use on its own, the strongest wins), recursion (a direct self-call is no evidence, and a `let rec` that is `once` is rejected), the solving order (one variable per producer, directional constraints, signature equations before capability proofs), linearity in a join (the affine arm is strengthened), and the `!Sync` rule for mutating closures
 (removed: `Sync` follows the captures) are settled too. A review against the
 checker raised these questions, and the last of them, the composition with the drafts, is settled in section 5.
 

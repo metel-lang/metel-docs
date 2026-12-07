@@ -72,6 +72,11 @@ twice(inc);                                    // packed at the call
 
 A named function used as a value has a type of its own too, with no fields, and packs in the same way.
 
+Packing keeps the obligation to call. An environment that is `linear` (RFC-0194) packs only into a `linear` function
+type, and a join or a pack of a `linear` environment with an affine one, as in `if (b) { [ticket] linear || { finish(ticket); } } else { once || {} }`,
+strengthens the affine arm to the linear destination: the result is not `Discard`, and the obligation of the first arm
+cannot be dropped. A declared `linear` is kept even if the environment has no fields.
+
 ## 4. Where two closures meet
 
 Today these are accepted, because all closures of one signature share a type:
@@ -125,6 +130,10 @@ by hand already does the same, with more to write.
 ## 6. What this changes
 
 - **RFC-0232 rule 4.** A literal no longer has the written function type. Rules 1 to 3 and 5 to 10 stay.
+- **Write permission (RFC-0262).** A write to a by-value capture is permitted by a written `var` or `once`, or by the
+  slot the closure is packed or passed into. The check is made against the context and does not change the type of the
+  closure, so the type of a literal still does not depend on where it is used, and `apply(|| { v = x; })` with a `var`
+  parameter keeps working.
 - **Inference (RFC-0262).** A literal may leave out its qualifiers when its type is expected. With an environment type the
   callable aspects follow from the body, so there is less to leave out.
 - **Recursive closures (RFC-0198).** `let rec` names the closure in its own body. The environment must not contain itself,

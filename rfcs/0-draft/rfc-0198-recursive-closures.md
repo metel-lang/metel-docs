@@ -19,6 +19,13 @@ bucket: addition
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
+> **Amendment (2026-12-07, [RFC-0262](../1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)).**
+> Rules 5 and 6 are checked "as written". With RFC-0262 a closure's capability can be inferred, so they apply to the
+> solved capability: a direct self-call is typed at the closure's own signature and is not evidence, its receiver is
+> resolved after the capability is solved (`&var self` reborrowed in a `var` closure, `&self` otherwise), and a `let rec`
+> whose solved capability is `once` is rejected, with the error naming the evidence that made it `once` (a move of a
+> capture, not a written qualifier).
+
 ## Summary
 
 A closure bound with `let rec` may call itself by its own name. The name inside the body refers to the closure
