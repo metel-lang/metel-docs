@@ -2,10 +2,18 @@
 id: rfc-0262
 title: "Inferred Closure Capabilities"
 date: '2026-12-01'
-status: under-review
+status: integrated
 updated: '2026-12-07'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2259'
 bucket: addition
+coverage:
+  "1": { spec: "spec.functions.closures.legality-29" }
+  "2": { kind: untestable, reason: "The wording of diagnostics. The rules that raise them are anchored in section 1, and the codes are checked by those rules' fixtures." }
+  "3": { kind: untestable, reason: "Compatibility and rollout discussion: what changes for programs and fixtures, not a rule of its own." }
+  "4": { kind: untestable, reason: "Requirements that this RFC puts on a later one (RFC-0275), not behavior of the language." }
+  "5": { kind: untestable, reason: "Relationships to other RFCs and the amendments they carry, not a claim of its own." }
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2389'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-01).** Scheduled for design review in the Function types stage
@@ -20,6 +28,10 @@ bucket: addition
 > [RFC-0273](../0-draft/rfc-0273-named-capture-initializers.md). Only the inference is planned for the Function types
 > stage. The question about overloaded contexts is gone, because overloading of free functions is removed
 > (metel-core#2112).
+
+> **Status — accepted (2026-12-07).** Design settled; two Codex reviews
+
+> **Status — integrated (2026-12-07).** Integrated into reference/spec/functions/closures; implementation tracked by #2389
 
 ## Summary
 
