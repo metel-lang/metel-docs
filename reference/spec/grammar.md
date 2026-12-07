@@ -186,7 +186,6 @@ CaptureList           → "[" ( CaptureItem ( "," CaptureItem )* ","? )? "]"
 CaptureItem           → "&" "var" IDENTIFIER
                       | "&" IDENTIFIER
                       | IDENTIFIER "=" !"=" Expression
-                      | IDENTIFIER "." "clone" "(" ")"
                       | IDENTIFIER
 StructLiteral         → TypePath "{" ( StructFieldInit ( "," StructFieldInit )* ","? )? "}"
 RecordLiteral         → ".{" ( RecordInitializer ( "," RecordInitializer )* ","? )? "}"

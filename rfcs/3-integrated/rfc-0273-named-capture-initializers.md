@@ -32,14 +32,14 @@ impl_status: in-progress
 ## Summary
 
 Allow a capture to bind the result of an ordinary expression at creation time.
-`[snapshot = source.clone()]` is the general form of the special `[source.clone()]` capture.
+`[snapshot = source.clone()]` replaces the special `[source.clone()]` capture, which this RFC removes.
 The same syntax can capture a projection or a computed value, or a value that has to be computed once when the
 closure is built.
 
 ## Motivation
 
 1. **Capture lists make ownership choices visible, but one form is special.** `[x.clone()]` looks like an expression,
-   yet only that one call shape is legal. An initialized capture uses ordinary expression typing and shows the name
+   yet only that one call shape is legal, and it does not behave like the call it looks like. An initialized capture uses ordinary expression typing and shows the name
    of the captured value.
 2. **A closure cannot hold a value it did not take from a binding.** A capture takes an existing local. To hold the
    result of `make_parser()`, or one field of a record, a program has to bind it to a local first, and that is not
@@ -75,7 +75,7 @@ assert(consume_title() == "title");
   before the bare `ident`. `=` is never part of a capture item today, so no program changes meaning, and `[a == b]`,
   `[a = b == c]`, nested closures and capture lists inside an initializer, and `||` or `|>` in one, all parse as the
   expression they are. An implementation classifies an item from its grammar node, not from the text: the existing
-  builder treats an item that ends in `.clone()` as the clone form, and `[a = b.clone()]` is an initializer.
+  builder treated an item that ends in `.clone()` as the clone form, and `[a = b.clone()]` is an initializer.
 - **Order of effect.** The items take effect strictly in the order written, each of any form, and each updates the
   enclosing flow before the next item starts. A bare `[n]` copies or moves `n` at its own position, so with
   `var n := 0`, `[n, stamp = bump(&var n)]` holds `(0, 1)`, and `[left = pair.left, pair]` sees the residual of `pair` after
@@ -131,28 +131,27 @@ assert(consume_title() == "title");
   parameters, and then the capture is non-`Copy` unless bounded (`legality-17`).
 - **Linear values** are captured under RFC-0194 like any owned capture.
 
-## 3. The `.clone()` form
+## 3. The `.clone()` form is removed
 
-`[x.clone()]` stays as a spelling, and this RFC defines it as exactly `[x = x.clone()]`: the capture is the result of
-the expression `x.clone()`, owned by the closure, with the method lookup and the type that expression has anywhere
-else. `x` is untouched. An implementation can then treat the short form as the long one in every stage, which removes
-the special case. RFC-0050 already says the short form evaluates `ident.clone()` and requires `Clone`.
+A capture item is `x`, `&x`, `&var x` or `x = expression`. `x.clone()` is not an item. The call is written in an
+initializer, `[x = x.clone()]`, where it is an ordinary method call: the method lookup, the `Clone` bound and the type
+are those it has anywhere else, `x` is untouched, and the capture is owned by the closure. `[x.clone()]` is a parse
+error. Nothing in the language treats a clone capture specially, so no stage needs a case for it.
 
-That is **not** what the form does today, and the difference is observable. The spec says only that `[x.clone()]`
-"stores an independent copy" (closures `dynamics-5`), and the interpreter takes the binding's own type and makes a
-structural copy of its value. It never consults the `Clone` aspect or method lookup (metel-core#2403):
+The form was not the call it looked like, which is why it is removed rather than redefined. The spec said only that it
+"stores an independent copy" (closures `dynamics-5`), and the interpreter took the binding's own type and made a
+structural copy of its value. It never consulted the `Clone` aspect or method lookup (metel-core#2403):
 
-- a type with its own `Clone` impl is copied field by field, and the impl does not run, so `[t.clone()]` and
-  `let c := t.clone(); [c]` capture different values;
-- a type with no `Clone` impl at all is accepted, where `[x = x.clone()]` is the ordinary missing-aspect error;
-- with `rr: &&T`, the capture holds a `&&T`, where `rr.clone()` is a `&T`, so `[rr.clone()] || { **rr }` is valid
-  today and not after.
+- a type with its own `Clone` impl was copied field by field, and the impl did not run, so `[t.clone()]` and
+  `let c := t.clone(); [c]` captured different values;
+- a type with no `Clone` impl at all was accepted, where `[x = x.clone()]` is the ordinary missing-method error;
+- with `rr: &&T`, the capture held a `&&T`, where `rr.clone()` is a `&T`;
+- the copy of a partly moved record kept its original shape, so a closure could restore a moved field through it;
+  `[q = q.clone()]` clones the residual, which has no such field. An owned `[q]` still restores it.
 
-Defining the short form as the long one repairs all three and changes the meaning of an accepted program in exactly
-those cases. They are rare, and the second becomes a compile error with a clear message. The owner decided this on
-2026-12-07, in preference to keeping a separate primitive that disagrees with `x.clone()` written anywhere else.
-
-Deprecating the short form is a separate change, if it is wanted.
+Removing the short form repairs all of these and changes the meaning of an accepted program in exactly those cases. The
+owner decided on 2026-12-07 that the form has no special treatment anywhere, in preference to redefining it as sugar.
+RFC-0050 and the other implemented RFCs describe the short form as they were written.
 
 ## 4. What this is for: RFC-0258
 
@@ -195,8 +194,9 @@ reference into an enclosing environment) and the ordinary codes of the initializ
 
 Two things change the meaning of an accepted program, and both are corrections:
 
-- the `.clone()` form, section 3: a type whose `Clone` impl is not the structural copy now runs it, a type without
-  `Clone` is an error, and a capture of `&&T` holds the `&T` that `clone` returns;
+- the `.clone()` form, section 3: it is removed, so `[x.clone()]` is a parse error and the call is written
+  `[x = x.clone()]`. The call then runs the type's `Clone` impl, a type without `Clone` is an error, and a capture of
+  `&&T` holds the `&T` that `clone` returns;
 - the interim `>->` lowering, section 4: the same non-`Copy` local used as two operands, and a module-level `var` as an
   operand. The release that ships the interim lowering is v0.17.0, so no released program is affected.
 
@@ -222,8 +222,9 @@ Two things change the meaning of an accepted program, and both are corrections:
 
 ## Alternatives
 
-**Keep clone as dedicated syntax only.** The current shorthand is shorter for a same-name capture, and it is kept
-(section 3). It does not cover a field, a projection, or a computed value.
+**Keep clone as dedicated syntax.** The shorthand is shorter for a same-name capture. It does not cover a field, a
+projection, or a computed value, and it is the only capture item whose meaning differs from the expression it looks like
+(section 3). Rejected by the owner, 2026-12-07.
 
 **An ordinary temporary.** `let t := expr; [t] || { … }` is equivalent when the `let` can be introduced at the same
 evaluation point. It cannot when the closure is written inside an expression, behind a short-circuit, or in a chain,
@@ -232,21 +233,18 @@ because the `let` would run before, or whether or not, the expression runs.
 **Evaluate the initializers before all the other items.** It would let a bare capture see a state no list order
 shows. Rejected for the order in section 1.
 
-**Remove `[x.clone()]` with a targeted diagnostic.** Costs a migration of every use for a spelling that is already
-the idiom, and gains nothing the long form does not. Left to a later decision.
-
 ## Open questions
 
 None. The one that was open, whether `[x.clone()]` calls `Clone::clone`, is decided (language owner, 2026-12-07):
-it does, and the form is defined as `[x = x.clone()]` (section 3).
+it is not a form of its own, and the call is written as an initializer (section 3).
 
 ## Decision
 
-**Outcome:** Accepted (2026-12-07). The owner decided the one open question: `[x.clone()]` is `[x = x.clone()]`
-and calls `Clone::clone`.
+**Outcome:** Accepted (2026-12-07). The owner decided the one open question: `[x.clone()]` has no special treatment
+anywhere, so the short form is removed and the call is written `[x = x.clone()]`, an ordinary method call.
 
 **Implementation:** metel-core#2406, partial. Done: the syntax, scoping, typing, ownership, order of effect, exits, the
-`copy` check, the `.clone()` form as `[x = x.clone()]`, and the lowering of `>->` operands that are not names. Not yet:
-an initializer in a generic function body is skipped by the abstract-body analysis; an initializer that can exit while
+`copy` check, the removal of the `.clone()` form, initializers in generic function bodies, and the lowering of `>->`
+operands that are not names. Not yet: an initializer that can exit while
 an earlier item holds a value that is not `Discard` is not rejected; a reference result is checked only as far as
 `[&x]` is (metel-core#2404).

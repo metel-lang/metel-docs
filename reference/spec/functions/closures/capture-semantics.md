@@ -171,8 +171,8 @@ closure *literals* only.
 ##### Legality Rule {#spec.functions.closures.legality-5}
 
 A capture list is `[` followed by zero or more comma-separated capture items and `]`. A
-capture item is `&var ident`, `&ident`, `ident`, `ident = expression`, or `ident.clone()`, the
-last being exactly `ident = ident.clone()` ([legality-33](#spec.functions.closures.legality-33)). A
+capture item is `&var ident`, `&ident`, `ident`, or `ident = expression`
+([legality-33](#spec.functions.closures.legality-33)). A
 binding may not appear more than once in the list, under any combination of specifiers. The literal prefix
 order is [legality-23](#spec.functions.closures.legality-23); the function-type spelling's
 order rules are [legality-24](#spec.functions.closures.legality-24).
@@ -375,7 +375,7 @@ fun main() {
 }
 ```
 
-> **Pending** metel-core#2406 a capture initializer in a generic function body is not analysed there (the body is reported as skipped), and an initializer that can exit while an earlier item holds a value that is not `Discard` is not rejected; a reference result is checked as far as `[&x]` is, not through a local (metel-core#2404).
+> **Pending** metel-core#2406 an initializer that can exit while an earlier item holds a value that is not `Discard` is not rejected; a reference result is checked as far as `[&x]` is, not through a local (metel-core#2404).
 
 <details>
 <summary>Formal rules</summary>
@@ -387,11 +387,11 @@ of the closure literal: it sees the enclosing locals and parameters and any oute
 name the list introduces, and it sees neither the closure's own parameters nor any name the
 list introduces, whether earlier, later or its own. The introduced names are then bound for the
 body, and the closure's parameters shadow them as they shadow any capture. A name may appear
-once in a list under any combination of forms. `[x.clone()]` means `[x = x.clone()]`: the
-expression `x.clone()` with the method lookup and the type it has anywhere else.
+once in a list under any combination of forms. `x.clone()` is no capture item: the call is written in an
+initializer, `[x = x.clone()]`, where it is an ordinary method call.
 
 
-<!-- rfc.py:last_reviewed 0eef916daa6df23bf0f16429ff83bbb1b2cf30bf -->
+<!-- rfc.py:last_reviewed 23e450d17d204280a42364c63846070a51b5c224 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/3-integrated/rfc-0273-named-capture-initializers.md)_</span>
@@ -425,7 +425,7 @@ its captures and its capability, whether or not the closure it builds is called.
 only by an initializer is not a capture of the closure being built.
 
 
-<!-- rfc.py:last_reviewed 0eef916daa6df23bf0f16429ff83bbb1b2cf30bf -->
+<!-- rfc.py:last_reviewed 23e450d17d204280a42364c63846070a51b5c224 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/3-integrated/rfc-0273-named-capture-initializers.md)_</span>
@@ -453,7 +453,7 @@ or loop, and no closure is created. The values already held by earlier items of 
 dropped in the reverse of the order taken, and an initializer that can exit is an error when an
 earlier item holds a value that is not `Discard`.
 
-<!-- rfc.py:last_reviewed 0eef916daa6df23bf0f16429ff83bbb1b2cf30bf -->
+<!-- rfc.py:last_reviewed 23e450d17d204280a42364c63846070a51b5c224 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -467,7 +467,7 @@ the order written, each of any form, each updating the enclosing flow before the
 begins. An initializer is evaluated once, then, and never by a call of the closure. A bare
 `[n]` copies or moves `n` at its own position in the order.
 
-<!-- rfc.py:last_reviewed 0eef916daa6df23bf0f16429ff83bbb1b2cf30bf -->
+<!-- rfc.py:last_reviewed 23e450d17d204280a42364c63846070a51b5c224 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -942,7 +942,7 @@ not `Sync`, because a call needs `&var self`, which a shared reference cannot su
 ##### Legality Rule {#spec.functions.closures.legality-20}
 
 A closure value is `Copy` exactly when every one of its captures is `Copy`. `[x]` of a `Copy` binding and `[&x]` (a shared
-reference is `Copy`) preserve it; `[x]` of a non-`Copy` binding, `[x.clone()]` of a non-`Copy` type, and `[&var x]` (an
+reference is `Copy`) preserve it; `[x]` of a non-`Copy` binding, an initializer of a non-`Copy` type, and `[&var x]` (an
 exclusive reference is not `Copy`) make the closure non-`Copy`. `Copy` is independent of the capability. A `Copy` closure
 that is `once` is called on a copy, so it fills a reusable slot; one that is `var` does not. A linear environment, or one
 declared `linear`, is never `Copy`.
@@ -1007,7 +1007,7 @@ environment drops only its still-owned captures.
 When a closure is created, each free variable named in its capture list (or, for a
 listless closure, each free `Copy` variable) is placed into the closure's environment
 according to its specifier: `[x]` moves a non-`Copy` value / copies a `Copy` value,
-`[x.clone()]` stores the result of `x.clone()`, `[name = expression]` stores the result of the
+`[name = expression]` stores the result of the
 expression ([dynamics-15](#spec.functions.closures.dynamics-15)), `[&x]` / `[&var x]` store a reference.
 
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
@@ -1083,7 +1083,7 @@ lands; unenforced before then).
 ##### Dynamic Semantics {#spec.functions.closures.dynamics-5}
 
 Capturing a non-`Copy` binding by value (`[x]`) moves it, consuming the outer binding; a
-`Copy` binding captured by value is copied; `[x.clone()]` produces the result of `x.clone()`
+`Copy` binding captured by value is copied; `[x = x.clone()]` stores the result of the call
 regardless of `Copy`-ness. The captured environment is constructed once, at closure
 creation, and is not re-cloned per call.
 
