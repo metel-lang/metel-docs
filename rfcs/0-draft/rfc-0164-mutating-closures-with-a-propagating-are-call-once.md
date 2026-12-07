@@ -21,6 +21,15 @@ bucket: addition
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
+> **Amendment (2026-12-07, [RFC-0262](../1-under-review/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)).**
+> RFC-0262 reads `once` and `var` as one ordered capability, *reusable* < `var` < `once`, and `once var` is `once`. The rule
+> here then raises a closure to `once`. Its trigger is **the body's own write to captured state** together with a
+> propagating `?`: a write through a `[&var]` capture, a write to the copy of a by-value capture, or a call of a captured
+> `var` callable. It is not the slot the literal is typed into. A literal that is expected as `var fun` and whose body
+> writes nothing leaves no partial state, so a propagating `?` changes nothing. One that writes and propagates is `once`,
+> so it no longer fits the `var` slot, and the error is reported at the `?`. The analysis of RFC-0262 already records
+> which captures a body writes, so the rule reads that record.
+
 ## Summary
 
 A closure whose function type is `var` (mutating, RFC-0153) and whose body can propagate

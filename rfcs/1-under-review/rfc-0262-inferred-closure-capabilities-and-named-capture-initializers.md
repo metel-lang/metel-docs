@@ -14,7 +14,7 @@ bucket: addition
 > by-value capture is allowed where the expected type supplies `var`; the type checker's ownership scan and the move
 > checker disagree, so the compatibility claim is narrower; widening already goes through `Option` and nested callable
 > types; and error precedence follows legality-19. The two keywords are read as one ordered capability, not two independent axes (section 1), which settles the question
-> about the callable-object contract. One design question is open (see "Open questions").
+> about the callable-object contract. No design question is open (see "Open questions").
 
 > **Scope (2026-12-04).** Named capture initializers, formerly section 2, moved to
 > [RFC-0273](../0-draft/rfc-0273-named-capture-initializers.md). Only the inference is planned for the Function types
@@ -382,12 +382,18 @@ RFC-0275.
   owns the `copy` qualifier.
 - [RFC-0164](rfc-0164-mutating-closures-with-a-propagating-are-call-once.md) owns whether
   an escaping `?` in a `var` closure requires `once`. If adopted, that rule feeds the
-  same inference.
+  same inference, as one more row of the evidence table: a body that writes captured state and can propagate `?` is
+  `once`. The trigger is the body's own write, not the slot the literal is typed into. RFC-0164 carries the amendment.
 - [RFC-0194](rfc-0194-linear-closures-and-captures.md) owns the obligation to call a
   linear closure. Inferring an affine `once` capability adds no
-  exactly-once obligation. [RFC-0197](rfc-0197-generic-closures.md) owns generic closure
+  exactly-once obligation, and nothing infers `linear`: a literal that captures a linear value or a bare `T` without
+  `T: Discard` is an error unless written `linear`, whatever capability is inferred. `linear` implies `once`, so a
+  written `linear` sets that floor. RFC-0194 carries the amendment.
+  [RFC-0197](rfc-0197-generic-closures.md) owns generic closure
   literals, and this proposal adds no inferred let-polymorphism
-  ([RFC-0196](../4-implemented/rfc-0196-remove-inferred-let-polymorphism.md)).
+  ([RFC-0196](../4-implemented/rfc-0196-remove-inferred-let-polymorphism.md)). A generic literal has one capability,
+  inferred on the definition from the bounds in force there, and a written qualifier is a floor. RFC-0197 carries the
+  amendment.
 - [RFC-0258](rfc-0258-function-composition.md) lowers `>->` to a closure literal and takes its capabilities from
   this RFC, through the calls of captured callables in section 1.
 - [RFC-0245](../0-draft/rfc-0245-effect-rows-and-marker-effects.md) owns effect tracking. Effects of the closure
@@ -425,14 +431,11 @@ type checker, as in Rust). Calls of captured callables (section 1: by the operat
 expected types are used (capability variables solved after the analysis), conditional joins (the strongest arm, in
 any order), partial moves and generic captures (each use on its own, the strongest wins), and the `!Sync` rule for mutating closures
 (removed: `Sync` follows the captures) are settled too. A review against the
-checker raised these.
+checker raised these questions, and the last of them, the composition with the drafts, is settled in section 5.
 
-1. **Composition with the drafts.** RFC-0164: whether a typed `var` callback that propagates `?` from an invocation-local
-   value becomes `once var` depends on whether contextual `var` or only intrinsic mutation triggers the rule.
-   RFC-0194: `[x] || { x }` with a bare `T` is affine `once` here, and needs `linear` or `T: Discard` once that RFC
-   applies. RFC-0197: a generic literal needs one definition-time capability across every instantiation, and its rule
-   that qualifiers are checked as written needs amending.
+None remain. The compositions with RFC-0164, RFC-0194 and RFC-0197 are settled in section 5, and each of those RFCs carries
+the amendment.
 
 ## Decision
 
-**Outcome:** Pending review, with one open question.
+**Outcome:** Pending review, with no open design question; the review of the whole design remains.
