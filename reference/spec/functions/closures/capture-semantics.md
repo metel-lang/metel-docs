@@ -356,7 +356,6 @@ that is not `Copy` and that the capture holds — makes the literal `once`, whet
 error naming the offending capture and the fix only where the slot the literal flows into asks for less than `once`.
 A written `once` is a floor: the literal's capability is at least `once`, and `once var` is `once`.
 
-> **Pending** metel-core#2394 the checker infers `once` only where the type of the consumed capture is closed when the literal is checked, and otherwise still requires `once` written (`T0027`).
 
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
 
@@ -453,7 +452,6 @@ evidence unless the callable is `Copy`, and is an error (`T0019`) through a refe
 capability found for it, innermost literal first. A captured exclusive reference to a callable is a reborrow of the
 reference, and the permission rule of [legality-25](#spec.functions.closures.legality-25) applies to it.
 
-> **Pending** metel-core#2394 a direct call through a `CallOnce` bound is `once` evidence only where `once` is written, because the captured callable's type is a type parameter.
 
 <!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
 
@@ -562,7 +560,7 @@ whichever argument is visited first. Signature equations are solved while types 
 capability, the operation that a call through it selects, and the proof that a capture is `Copy` wait for the analysis;
 a selection that cannot wait is an error that asks for a written type.
 
-> **Pending** metel-core#2389 the checker joins the function arguments that flow into one bare generic parameter of a call, and takes the capability from the expected type everywhere else; a slot that asks for less is reported as a type mismatch. The capability of a function type is compared at a call's arguments, and not yet while a type variable is in it at a return, a `let` ascription or a field (metel-core#2394).
+> **Pending** metel-core#2389 the checker joins the function arguments that flow into one bare generic parameter of a call, and takes the capability from the expected type everywhere else; a slot that asks for less is reported as a type mismatch. In a generic function the capability of a function value is compared at its arguments, returns and `let` ascriptions by the move check, which is not on by default; a function value held in an array or an enum variant there is not yet analysed (metel-core#2306, metel-core#2307).
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
