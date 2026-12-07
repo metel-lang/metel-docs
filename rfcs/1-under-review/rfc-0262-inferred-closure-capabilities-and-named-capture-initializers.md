@@ -14,7 +14,7 @@ bucket: addition
 > by-value capture is allowed where the expected type supplies `var`; the type checker's ownership scan and the move
 > checker disagree, so the compatibility claim is narrower; widening already goes through `Option` and nested callable
 > types; and error precedence follows legality-19. The two keywords are read as one ordered capability, not two independent axes (section 1), which settles the question
-> about the callable-object contract. Five design questions are open (see "Open questions").
+> about the callable-object contract. Three design questions are open (see "Open questions").
 
 > **Scope (2026-12-04).** Named capture initializers, formerly section 2, moved to
 > [RFC-0273](../0-draft/rfc-0273-named-capture-initializers.md). Only the inference is planned for the Function types
@@ -84,7 +84,7 @@ aspect implemented by a struct and a closure captured earlier all go through the
 aspects the type provides, and a captured closure provides what the analysis found for it, innermost literal first. An
 explicit `f.call_mut(..)` or `f.call_once(..)` is an ordinary method call, classified by its receiver (`&var self`,
 `self`) like any method on a capture. A call through a projected place (`s.f()` with a captured `s`) is a use of that
-place: a move of the field is a partial move of `s` (open question 4), a call that reads or writes the field is a read
+place: a move of the field is a partial move of `s` (open question 2), a call that reads or writes the field is a read
 or a write of it. This is how a literal that only composes other callables, as the lowering of `>->` does (RFC-0258),
 gets its capabilities.
 
@@ -101,8 +101,7 @@ checking, after the body is typed, and its borrow checker only verifies the resu
 
 - **It runs in the type checker**, after the types of the enclosing function are solved, innermost literal first (a
   captured closure's capability is needed to classify the literal that calls it), and before the capability is
-  checked against any slot. How an expected type uses the capability while types are still being solved is open
-  question 1. The move checker never feeds a result back into types. It verifies the chosen capability
+  checked against any slot. How an expected type uses the capability while types are still being solved is the next subsection. The move checker never feeds a result back into types. It verifies the chosen capability
   and reports where the body disagrees with it.
 - **It is flow-insensitive.** A capture that is moved on any path counts as moved, whatever happens afterwards. A
   restoration (`s = …` after `take(s)`) still counts, which is today's behavior: `[s] var || { let t := s; s = "b"; t }`
@@ -125,25 +124,40 @@ be called repeatedly, even though its environment cannot be copied.
 
 ### Expected types and written contracts
 
-Parameter and result types can still come from the expected callable type. Once those types
-and body operations are resolved, classify the literal and then compare its inferred
-capability with the expected one:
+Parameter and result types come from the expected callable type while types are inferred, as today. The capability does
+not wait for them and does not depend on the order in which arguments are visited. Each literal has a **capability
+variable** until the analysis of the enclosing function has run (section 1), and the variable is solved on the chain
+*reusable* < `var` < `once` from two kinds of constraint:
 
-- **The expected type fixes the qualifiers** (a written callable type at a `let` ascription, a parameter, a field, a
-  return, a typed block tail). The literal is created at the expected capability when its inferred one fits it: a
-  reusable literal fills a `var` or a `once` slot and a `var` literal fills a `once` slot. A consuming literal cannot
-  fill a reusable or a `var` slot, even if the receiving function happens to call it only once. This is the widening relation of
-  [RFC-0152](../4-implemented/rfc-0152-function-type-multiplicity-widening.md) and RFC-0232, applied when the literal
-  is created. It is separate from converting an existing value, which already goes through a covariant aggregate
+- **Demand.** A literal contributes its evidence (`once`, `var` or *reusable*), raised to a written `once` or `var` on
+  the literal, which is a floor. The variable is at least the strongest demand of every literal that flows into it.
+- **Slot.** A written callable type that the literal flows into, at a `let` ascription, a parameter, a field, a return
+  or a typed block tail, contributes the capability it states as an upper bound. A literal fills a slot that asks for
+  less of it: a reusable literal fills a `var` or a `once` slot, a `var` literal fills a `once` slot, and a consuming literal fills only a
+  `once` slot, even if the receiving function happens to call it only once. This is the widening relation of
+  [RFC-0152](../4-implemented/rfc-0152-function-type-multiplicity-widening.md) and RFC-0232, applied when the literal is
+  created. It is separate from converting an existing value, which already goes through a covariant aggregate
   (`Option<fun(): i64>` to `Option<once fun(): i64>`) and through a nested callable signature by variance; closures
   legality-15 still says first-order only and is out of date against callable-types legality-6 and -8.
   `|| { 1 }` fills `Option<once fun(): i64>` today.
-- **The expected type does not fix the qualifiers** (no expected type, an unresolved inference variable, a bare generic
-  parameter). The literal takes its inferred capabilities, and a later check of a bound sees those.
 
-The capability of a binding or field with a written type remains the one that type exposes. A binding without a written
-type has the literal's inferred capabilities, so `let take := [owned] || { owned };` is `once` and a second call is the
-existing move error.
+The variable is solved after the analysis as the strongest demand, and it is an error, reported at the evidence, when that
+exceeds a slot's upper bound. The four cases follow:
+
+| Case | The variable |
+|---|---|
+| A written callable shape, with holes in its parameter or result types | It has the stated capability as upper bound. The holes do not affect it |
+| An explicitly specialized generic argument (`first::<once fun(): i64>(..)`) | The same, from the written type |
+| A bare generic parameter fixed by a sibling argument or the result | One variable for every literal that flows into the parameter, solved as the strongest demand. `first(\|\| { 1 }, once \|\| { 2 })` is `once` whichever argument is visited first. A written result type that flows out of it is an upper bound |
+| A variable fixed only by the literal itself (`let f := ..`, an unresolved parameter) | The literal's own demand |
+
+A capability variable never *selects* anything while types are inferred. A check of a bound on it (`F: Call`), the
+operation of a call through it, and the proof that a capture is `Copy` all wait for the analysis. A selection that cannot
+wait, such as choosing between two implementations by the capability, is an error that asks for a written type. A
+binding without a written type has the solved capability, so `let take := [owned] || { owned };` is `once` and a second
+call is the existing move error.
+
+The capability of a binding or field with a written type remains the one that type exposes.
 
 The count of calls observed elsewhere is not evidence that a
 particular literal is safe to invoke repeatedly, and the number of times a function calls
@@ -154,6 +168,24 @@ determines a type. An API must still state its public callable types under the e
 public signature rules. A written type states the capability it exposes, including when
 the bare type spells *reusable*. A local literal in the body of a public
 function still infers its own capabilities. This RFC adds no keyword for *reusable*.
+
+### Conditional joins
+
+An `if` or a `match` whose arms are closure literals has one capability variable for its value, and every arm flows into
+it. The join is therefore the strongest demand of its arms, whatever their order, and an outer written type is an upper
+bound that flows into every arm, as for any other slot:
+
+```metel
+let f := if (b) { [s] || { s.len() } } else { [t] once || { let u := t; u.len() } };   // once
+let g: fun(): i64 := if (b) { || { 1 } } else { once || { 2 } };                      // error at `once`, the second arm
+```
+
+The solved capability is the one the rest of the pipeline sees. The checker today decides the join in inference as the
+strongest, but construction takes the type of the first arm when nothing is expected, so the result depends on the order
+of the arms: with the arms above in this order `f()` can be called twice, and with the arms swapped the second call is
+`use of moved value` (`T0019`), which is the right answer. A `once` arm that is called twice consumes its captures
+twice, so the first order is a hole and not a choice. Construction has to read the solved type of the conditional and
+not the type of its first arm. Section 3 lists the swapped-arm programs as fixtures.
 
 ### Explicit qualifiers on a literal
 
@@ -256,6 +288,9 @@ release, so this change is counted as part of that one.
   necessarily many") is amended to RFC-0161's rule: `Copy` is independent of the capability, and a `Copy` closure that is
   only `once` is called on a copy. `Copy` follows the captures, as in Rust, including that the copy of a `var` closure
   that owns its state has an independent environment (closures capture-semantics already says so).
+- **Joins.** A conditional whose arms have different capabilities takes the strongest in either order of the arms. A
+  program that is accepted today only because its first arm is the weaker one, and then calls the join more than once,
+  is rejected: it can call a `once` closure twice.
 - **Fixtures.** The negative fixtures for an unqualified consuming literal, or one with `[&var x]`, with no expected
   type become positive. Those for a write to a by-value capture stay negative (`T0028`), and so do the ones with a
   reusable or `var` expected type, with the new message.
@@ -288,10 +323,10 @@ requirements on what this RFC specifies, so that RFC-0275 can land later without
 5. **The capture list stays explicit.** It is the field list of an environment. Capture modes are not inferred here, and
    would not be there.
 6. **The expected type is used at one place.** "Created at the expected capability" (section 1) chooses the type of a
-   literal from its context, which makes open questions 1 and 2 depend on the order in which types are inferred. If
+   literal from its context, which is why it needs a capability variable that waits for the analysis. If
    RFC-0275 lands, the type of a literal no longer depends on context: the expected type gives the types of its
-   parameters and the pack to a written type checks that the environment implements the aspect. The two questions then
-   reduce to RFC-0275 section 4.
+   parameters and the pack to a written type checks that the environment implements the aspect. The variable then goes
+   away, and the join rule reduces to RFC-0275 section 4.
 
 Sendability has one more requirement that this RFC cannot meet: it has to be checked before the closure is erased, and
 the draft `spawn` takes a written `fun(): Output` that has no place to say `Send`. That belongs to RFC-0003 and
@@ -356,32 +391,22 @@ choices explicitly. Capability inference follows after those choices.
 The explicit-qualifier question is settled (a written qualifier states a floor, with the alternative under
 Alternatives), and so is the write to a by-value capture (not evidence), and the shape of the capability: one ordered
 chain of three, not two independent axes. The analysis that classifies a literal is settled (section 1: one flow-insensitive, type-aware use analysis in the
-type checker, as in Rust). Calls of captured callables are settled too (section 1: by the operation selected, as in Rust). A review against the
+type checker, as in Rust). Calls of captured callables (section 1: by the operation selected, as in Rust), the order in which
+expected types are used (capability variables solved after the analysis) and conditional joins (the strongest arm, in
+any order) are settled too. A review against the
 checker raised these.
 
-1. **Expected-type selection must not depend on solver order.** `fun first<F>(a: F, b: F) -> F` called as
-   `first(|| { 1 }, once || { 2 })` fits or not depending on which argument fixes `F` first, and a literal inside an
-   unresolved parameter (`use_wrapper(|f| { [f] || { f() } })`) can be visited while `f` is still unknown. The RFC
-   needs one rule for four cases: a written callable shape with holes, an explicitly specialized generic argument, a
-   bare generic parameter fixed by a sibling or the result, and a variable fixed only by the literal itself; and it
-   needs to say when classification waits for the selected call or for a `Copy` proof. With closure environments
-   (RFC-0275) this question and the next one mostly go away (section 4, point 6).
-2. **Conditional joins.** `let f := if (b) { || { 1 } } else { once || { 2 } };` joins at `once` in inference,
-   while construction takes the first arm's type when nothing is expected, so swapping the arms could change what the
-   move checker does with `f()`. The rule has to say that an outer written expectation flows into the arms, that an
-   untyped conditional computes a common type and widens each arm to it, for `if` and `match`, and that the solved join
-   reaches construction. Section 3 should test arm permutations.
-3. **Does mutation of shared state need a marker?** With one ordered capability, `once` and `once var` no longer
+1. **Does mutation of shared state need a marker?** With one ordered capability, `once` and `once var` no longer
    differ, and `var` on a reusable closure means that a call needs exclusive access. What is left of "this closure
    mutates state others can see" is the `!Sync` fact of RFC-0153's residuals (`[&var n] once || { n += 1 }` writes a
    binding outside the closure). It would be a marker like `copy`, independent of the chain, if it is kept; or it
    is dropped, and the `Sync` rule is stated in terms of `[&var]` captures. The choice does not affect inference.
-4. **Partial moves and generic captures.** In `[p] |b: bool| { if (b) { take(p.name); } }` a legal move of a
+2. **Partial moves and generic captures.** In `[p] |b: bool| { if (b) { take(p.name); } }` a legal move of a
    non-`Copy` field on either arm is enough for `once`; a read of a `Copy` field is not; a move through a reference or
    out of a `Drop` type stays illegal with `once`. For `[n, x] || { let k := n; x }` with `n: i64` and `x: T`, the
    `Copy` candidate comes first but the `T` one needs `once` for every instantiation. Classification has to look at
    every legal consumption against the definition's bounds, not the first.
-5. **Composition with the drafts.** RFC-0164: whether a typed `var` callback that propagates `?` from an invocation-local
+3. **Composition with the drafts.** RFC-0164: whether a typed `var` callback that propagates `?` from an invocation-local
    value becomes `once var` depends on whether contextual `var` or only intrinsic mutation triggers the rule.
    RFC-0194: `[x] || { x }` with a bare `T` is affine `once` here, and needs `linear` or `T: Discard` once that RFC
    applies. RFC-0197: a generic literal needs one definition-time capability across every instantiation, and its rule
@@ -389,4 +414,4 @@ checker raised these.
 
 ## Decision
 
-**Outcome:** Pending review, with five open questions.
+**Outcome:** Pending review, with three open questions.
