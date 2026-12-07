@@ -16,8 +16,8 @@ bucket: core
 
 > **Amendment (2026-12-07, [RFC-0262](rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)).**
 > Capability inference does not infer `linear`. The analysis of RFC-0262 finds a capability for every literal, and this
-> RFC's check then applies: a closure that captures a linear value, or a value of bare type `T` with no `T: Discard` in
-> scope, is an error unless it is declared `linear`, whatever capability was inferred. `[x] || { x }` with a bare `T`
+> RFC's check then applies: a closure that captures a linear value, or any owned value whose type the bounds in scope do not prove `Discard` (a bare `T`, or an aggregate that contains one, such as
+> `Option<T>`), is an error unless it is declared `linear`, whatever capability was inferred. `[x] || { x }` with a bare `T`
 > infers `once`, and is then rejected for lacking `linear` or `T: Discard`. It is not accepted as an affine `once`.
 > A conditional or a pack that joins a `linear` arm with an affine arm keeps the obligation: the affine arm is
 > strengthened to the linear destination, since the obligation of the other arm cannot be dropped, and the result is not

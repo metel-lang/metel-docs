@@ -80,9 +80,11 @@ operation makes of its receiver:
 The evidence table at the start of this section summarizes this one: a captured callable whose call selects `CallOnce`
 gives `once` only if it is not `Copy`, because a `Copy` callable is copied by the call and the capture stays reusable.
 
-A callable held by value that is `CallMut` gives `var` evidence even though the by-value rule below says a write to a
-by-value capture is not: the author chose to hold the callable and the call is its only use, so the closure that calls
-it is as `var` as the callable is. A native function type, a generic parameter with a callable bound, a callable
+A callable that the closure owns and that is `CallMut` gives `var` evidence without permission, although a write to a
+by-value capture otherwise needs it: the author chose to hold the callable and the call is its only use, so the closure
+that calls it is as `var` as the callable is. The exception is for an owned callable. A captured exclusive reference to
+a callable (`p := &var f`, then `[p] || { p() }`) is a reborrow of `p`, and the permission rule applies to it: a written
+`var` or `once`, or a `var` or `once` slot. The checker accepts the unqualified form today, which is a change. A native function type, a generic parameter with a callable bound, a callable
 aspect implemented by a struct and a closure captured earlier all go through the same rule. They differ only in which
 aspects the type provides, and a captured closure provides what the analysis found for it, innermost literal first. An
 explicit `f.call_mut(..)` or `f.call_once(..)` is an ordinary method call, classified by its receiver (`&var self`,
@@ -102,6 +104,11 @@ today and stays so). `once` grants it because a closure that may be consumed may
 or a slot that is reusable, the error is `T0028` as today, and it asks which of the two the author means. A `[&var x]`
 capture states the choice, and a call of a captured `var` callable the author already holds by value, so those two are
 inferred without permission. A capture written `[&var x]` forces `var` even if the body only reads `x`, as today.
+
+**A shared capture cannot authorize a write at any capability.** A write use of a capture held by `[&x]`, including an
+exclusive reborrow of a captured `&var` (`inc(p)` and `inc(&var *p)` with `[&p]`), is an error whatever the closure is
+written or expected as, `once` included. It is never evidence. The access has to be `[&var p]`, or the `&var` has to be
+captured by value, and then the permission rule above applies. The checker accepts it today (metel-core#2387).
 The evidence comes from one analysis, which takes Rust's upvar analysis as its model for the use analysis, the receiver adjustments and the capture-based
 auto traits (rustc decides the closure kind in type checking, after the body is typed, and its borrow checker only
 verifies the result). The schedule of capability variables in the next subsection is this RFC's own: rustc fixes the kind
@@ -246,8 +253,9 @@ the recursive call would use it after the move. The error names the evidence tha
 let rec f := [s] |n: i64| -> String { if (n == 0) { s } else { f(n - 1) } };   // error: `s` is moved at the base case, so f is `once`
 ```
 
-A nested closure literal that names the recursive name and can escape the invocation is not a direct self-call and has
-no receiver to reborrow; it is an error as it is in RFC-0198.
+The recursive name is valid only as the callee of a direct call in the body of its own closure. Aliasing it
+(`let again := f`), passing it, or capturing it in a nested closure, whether or not that closure escapes, is not a direct
+self-call and has no receiver to reborrow, and is an error. RFC-0198 carries the same restriction.
 
 ### Explicit qualifiers on a literal
 
@@ -364,9 +372,12 @@ release, so this change is counted as part of that one.
 - **By-value writes.** A literal written `once`, or in a `once` slot, that writes to a by-value capture is accepted. It
   is `T0028` today (`[n] once || { n += 1; n }`).
 - **Defects this design relies on being fixed**, each in the move checker or in construction and not in the inference:
-  a move of a field out of a `[&p]` capture (metel-core#2386), a write through a reborrow of a captured `&var` in a
-  reusable closure (#2387), and the join of bound closure values (#2388).
-- **Joins.** A conditional whose arms have different capabilities takes the strongest in either order of the arms. A
+  a move of a field out of a `[&p]` capture (metel-core#2386), a write through a reborrow of a captured `&var` under `[&p]`, at every capability (#2387), and the join of bound
+  closure values, including arms that differ only in `Copy` (#2388).
+- **Joins.** A conditional whose arms have different capabilities takes the strongest in either order of the arms, and
+  one whose arms have the same capability and differ only in `Copy` (`copy once` against a move-only `once`) takes the
+  move-only fact in either order; today the second call is accepted when the move-only arm is not the first. The
+  fixtures cover both orders, for `if` and for `match`. A
   program that is accepted today only because its first arm is the weaker one, and then calls the join more than once,
   is rejected: it can call a `once` closure twice.
 - **Fixtures.** The negative fixtures for an unqualified consuming literal, or one with `[&var x]`, with no expected
@@ -436,8 +447,9 @@ RFC-0275.
   `once`. The trigger is the body's own write, not the slot the literal is typed into. RFC-0164 carries the amendment.
 - [RFC-0194](rfc-0194-linear-closures-and-captures.md) owns the obligation to call a
   linear closure. Inferring an affine `once` capability adds no
-  exactly-once obligation, and nothing infers `linear`: a literal that captures a linear value or a bare `T` without
-  `T: Discard` is an error unless written `linear`, whatever capability is inferred. `linear` implies `once`, so a
+  exactly-once obligation, and nothing infers `linear`: a literal that captures a linear value, or any owned value whose
+  type the bounds in scope do not prove `Discard` (a bare `T`, or an aggregate that contains one such as `Option<T>`), is
+  an error unless written `linear`, whatever capability is inferred. `linear` implies `once`, so a
   written `linear` sets that floor. A conditional or a pack that joins a `linear` arm with an affine one keeps the
   obligation: the affine arm is strengthened to the linear destination, since the obligation of the other arm cannot be
   dropped. RFC-0194 carries the amendment.

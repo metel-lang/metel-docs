@@ -36,7 +36,10 @@ illustrative. Nothing here is accepted or implemented.
 
 ## 1. The environment type
 
-Each closure literal introduces one environment type, per instantiation of the generic function around it. Two literals
+Each closure literal introduces one environment type, per instantiation of every generic function and every generic
+closure binder (RFC-0197) around it that the environment depends on. So `<T: Copy>|x: T| { [x] || { x } }` called at `i64`
+and at `boolean` has two inner environments, with different fields. The callable capability is solved once, on the
+definition, and the instantiations share it. Two literals
 have different types even when they are written the same.
 
 | Capture | Field |
@@ -52,7 +55,9 @@ RFC-0161.
 ## 2. Facts about an environment
 
 An environment has `Copy`, `Clone`, `Discard`, `Send` or `Sync` when a struct with the same fields could have it. It is
-linear when a capture is linear, and it then has to be declared `linear` (RFC-0194). It is destroyed as its fields are.
+linear when a capture is linear, and it then has to be declared `linear` (RFC-0194). The linear class is applied before
+the other facts are derived: a linear environment, or one declared `linear` even with no fields, is never `Copy` and never
+`Discard`, whatever its fields. It is destroyed as its fields are.
 
 A library aspect can be provided the same way, if the aspect has a derivation that works on fields (RFC-0238). A closure
 has no place to write `derives`, so the derivation runs when the fact is needed. Whether every derivable aspect takes part

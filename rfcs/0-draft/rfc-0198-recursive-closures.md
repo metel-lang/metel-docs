@@ -24,7 +24,8 @@ bucket: addition
 > solved capability: a direct self-call is typed at the closure's own signature and is not evidence, its receiver is
 > resolved after the capability is solved (`&var self` reborrowed in a `var` closure, `&self` otherwise), and a `let rec`
 > whose solved capability is `once` is rejected, with the error naming the evidence that made it `once` (a move of a
-> capture, not a written qualifier).
+> capture, not a written qualifier). The recursive name is valid only as the callee of a direct call in the body of its
+> own closure. Aliasing it, passing it, or capturing it in a nested closure, escaping or not, is an error.
 
 ## Summary
 
