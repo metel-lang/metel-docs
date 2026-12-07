@@ -2,7 +2,7 @@
 id: rfc-0258
 title: "Function Composition"
 date: '2026-11-27'
-status: under-review
+status: accepted
 updated: '2026-12-07'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2269'
 bucket: addition
@@ -21,11 +21,13 @@ bucket: addition
 > specified (sections 1, 3 and 4). Every dependency has landed: RFC-0262 and the defects it needed (metel-core#2293,
 > #2389, #2394). What was checked is re-run on the current develop.
 
+> **Status — accepted (2026-12-07).** Design complete, every dependency landed, no open question
+
 ## Summary
 
 `f >-> g` builds a function that calls `f` and passes its result to `g`. A `?` after a stage unwraps that stage's result
 before passing it on, as in a pipeline. A chain means exactly one closure literal, so it has no typing rules of its own.
-Nothing here is accepted or implemented.
+Nothing here is implemented.
 
 ## Motivation
 
@@ -210,4 +212,9 @@ None.
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Design resolutions.** `>->` is one closure literal, with `?` on a stage, lowered in place with names no program can
+write. Arity is that of the first operand's function type, passed on unchanged. A plain last stage is not wrapped.
+Variadic operands need a written function type.
+
+**Outcome:** Accepted (language owner, 2026-12-07). `>->` as specified in sections 1 to 4, with no open design
+question. Implementation is metel-core#2346.
