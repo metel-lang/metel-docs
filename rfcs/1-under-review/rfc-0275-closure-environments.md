@@ -2,9 +2,13 @@
 id: rfc-0275
 title: "Closure Environments"
 date: '2026-12-04'
-status: draft
+status: under-review
 bucket: core
+updated: '2026-12-07'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 ---
+
+> **Status — under review (2026-12-07).** Committed to the v0.17.0 stage Function types with RFC-0262
 
 ## Summary
 
@@ -32,7 +36,10 @@ illustrative. Nothing here is accepted or implemented.
 
 ## 1. The environment type
 
-Each closure literal introduces one environment type, per instantiation of the generic function around it. Two literals
+Each closure literal introduces one environment type, per instantiation of every generic function and every generic
+closure binder (RFC-0197) around it that the environment depends on. So `<T: Copy>|x: T| { [x] || { x } }` called at `i64`
+and at `boolean` has two inner environments, with different fields. The callable capability is solved once, on the
+definition, and the instantiations share it. Two literals
 have different types even when they are written the same.
 
 | Capture | Field |
@@ -48,7 +55,9 @@ RFC-0161.
 ## 2. Facts about an environment
 
 An environment has `Copy`, `Clone`, `Discard`, `Send` or `Sync` when a struct with the same fields could have it. It is
-linear when a capture is linear, and it then has to be declared `linear` (RFC-0194). It is destroyed as its fields are.
+linear when a capture is linear, and it then has to be declared `linear` (RFC-0194). The linear class is applied before
+the other facts are derived: a linear environment, or one declared `linear` even with no fields, is never `Copy` and never
+`Discard`, whatever its fields. It is destroyed as its fields are.
 
 A library aspect can be provided the same way, if the aspect has a derivation that works on fields (RFC-0238). A closure
 has no place to write `derives`, so the derivation runs when the fact is needed. Whether every derivable aspect takes part
@@ -67,6 +76,16 @@ twice(inc);                                    // packed at the call
 ```
 
 A named function used as a value has a type of its own too, with no fields, and packs in the same way.
+
+Packing keeps the obligation to call. An environment that is `linear` (RFC-0194) packs only into a `linear` function
+type, and a join or a pack of a `linear` environment with an affine one, as in `if (b) { [ticket] linear || { finish(ticket); } } else { once || {} }`,
+strengthens the affine arm to the linear destination: the result is not `Discard`, and the obligation of the first arm
+cannot be dropped. A declared `linear` is kept even if the environment has no fields.
+
+A `Copy` environment that is `once` packs into a reusable function type, because each call takes a copy and nothing is
+lost. One that is `var` does not, as today: a copy for each call would drop the mutation, and the state cannot be shared
+through the shared receiver of a reusable call. Packing such an environment needs an owned adapter that this RFC does
+not propose.
 
 ## 4. Where two closures meet
 
@@ -87,7 +106,9 @@ With distinct types a rule is needed for the common type:
 | **B. Ask for an annotation** | An error that suggests the written type | More to write, and every use above needs a change |
 | **C. Pack at every binding** | `let` and `var` hold the written type. Only an argument to a generic parameter keeps the environment | Less changes. `let f := ..; map(f)` still loses the type |
 
-Proposed: A for branches and array elements. A `var` that receives different closures needs an annotation, because its type
+Proposed: A for branches and array elements, and for any single destination that two distinct environments flow into, such
+as a bare generic parameter (`first(a, b)` with two closures of the same signature, which works today). The destination
+is the written function type with the facts that all of the incoming values have, and it is `Copy` only if every one is. A `var` that receives different closures needs an annotation, because its type
 is fixed before the second closure is seen. The cost is an error for reassignments that work today, with the fix in the
 message.
 
@@ -121,12 +142,51 @@ by hand already does the same, with more to write.
 ## 6. What this changes
 
 - **RFC-0232 rule 4.** A literal no longer has the written function type. Rules 1 to 3 and 5 to 10 stay.
+- **Write permission (RFC-0262).** A write to a by-value capture is permitted by a written `var` or `once`, or by the
+  slot the closure is packed or passed into. The check is made against the context and does not change the type of the
+  closure, so the type of a literal still does not depend on where it is used, and `apply(|| { v = x; })` with a `var`
+  parameter keeps working.
 - **Inference (RFC-0262).** A literal may leave out its qualifiers when its type is expected. With an environment type the
   callable aspects follow from the body, so there is less to leave out.
 - **Recursive closures (RFC-0198).** `let rec` names the closure in its own body. The environment must not contain itself,
   so the body refers to the environment it was called with.
 - **The compiler.** Closure conversion becomes the construction of a struct. The contracts that the move check keeps for
   captures become ordinary types of fields.
+
+## 7. What other designs need from it
+
+Where a design states a need, the source is given. Where none does, it says so.
+
+| Design | What it needs from the type of a closure | Source |
+|---|---|---|
+| **Sendability** | `Send` and `Sync` follow from the captures, by the rule for a struct. The check has to happen before the closure is erased: `Spawnable::spawn` takes a written `fun(): Output`, and a marker on an erased callable (`+ Send`) was set aside | RFC-0050 and RFC-0153 state the rule. RFC-0003 draft. RFC-0266 set aside |
+| **Tracing and a collector** | The collector has to find the edges inside a closure. An erased callable carries a trace entry, so it needs a call aspect and a tracing aspect at once | RFC-0274 motivation 2. RFC-0139 never mentions closures, and has to say how a captured handle is a root or an edge, and how a moving collector updates a field of an environment |
+| **Linear and `Discard`** | `Discard` and `linear` follow from the captures. Today a closure that captures a linear value must be declared `linear`, which this makes a consequence | RFC-0194 |
+| **Borrows and origins** | A `[&x]` capture is a borrow, so the type of the closure carries the origin of it, as a struct with a reference field does. A written function type that erases the environment has to keep the origin | RFC-0122 section 2f. RFC-0159. Open question 6 here |
+| **Effects** | The effect row of a closure is inferred, and a call of a captured callable contributes that callable's row. The row belongs to the `Call` implementation of the environment | RFC-0245 rules 2 and 4 |
+| **Context parameters** | A closure that uses a context either closes over it, as a field, or takes it at the call. Both are a field or a call parameter of an environment, and the second would be a deferred-context function type otherwise | RFC-0113 question 4 |
+| **Proofs and refinements** | Not stated. A proof value and a brand name are erased at run time and still have to be fields of the environment while checking, and a refinement of a captured value stays on its field. The type of an environment cannot mention a run-time value (RFC-0272), as no type can | RFC-0279 and RFC-0202 say nothing about closures. Inferred, to be confirmed |
+| **Generic code and the compiler** | Code generic over a callable is compiled for the concrete closure, and the move check stops keeping the captures of a closure beside its type and merging them (`owned_captures`, `merge_contracts`, `bind_template`) | GAP-FUNCTIONS-012. RFC-0232 motivation 4 |
+| **Returning a closure** | A function returns a closure without naming its type, through an opaque type | RFC-0252, RFC-0274 |
+
+What this asks of the design:
+
+1. **Facts per capture, not one fact per closure.** Each row above reads individual captures: their types, whether each is
+   moved, written or borrowed, and whether it is linear. A closure's capability (RFC-0262) is a summary of them.
+2. **One capability per definition, from the bounds in force there.** The environment implements the aspect that the
+   analysis of RFC-0262 finds, and the weaker ones follow by blanket implementations (`Call` gives `CallMut` gives
+   `CallOnce`). A closure that captures `x: T` and returns it is `CallOnce`, unless a bound `T: Copy` is in scope at the
+   definition. A later instantiation does not change it. This is Rust's rule, and implementations that are conditional on
+   a bound can be added later without changing it.
+   The capability is decided in type checking, after the body is typed, and the obligations that need it (`F: Call`, the
+   operation a call selects) wait for that. Nothing is inferred from it, so typing does not depend on it. The move
+   checker verifies the result.
+3. **Erasure is where facts are chosen.** Packing into a written function type keeps the facts the type names, so
+   `Send`, a tracing aspect and an origin have to be nameable there, or checked at the pack. Without that the facts of the
+   closure are lost for the systems above.
+4. **The type of a literal does not depend on where it is used.** Context chooses the types of its parameters and whether
+   the pack is allowed. It does not choose the closure's own type, or the order in which arguments are checked would.
+5. **The capture list is the field list**, so capture modes stay explicit (RFC-0050) and are part of the type.
 
 ---
 
@@ -146,6 +206,11 @@ by hand already does the same, with more to write.
 - **RFC-0197** (generic closures). One environment type with a generic `Call` implementation.
 - **RFC-0238.** Derivation over fields.
 - **RFC-0003.** `Send` for closures that start a fiber.
+- **Rust** gives each closure a type of its own with the captures as fields, decides the kind in type checking
+  and derives `Copy`, `Clone`, `Send` and `Sync` from the captures. Rust also uses an expected closure kind before it
+  checks the body. Two different closures in a branch are an error unless they are coerced (boxed, or without captures
+  and so a function pointer). Option A of section 4 is more permissive.
+- **RFC-0262.** A closure's capability, inferred from its body. Its section 4 states what it keeps open for this RFC.
 
 ## Alternatives considered
 

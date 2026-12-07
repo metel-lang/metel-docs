@@ -14,6 +14,16 @@ bucket: core
 
 > **Status — under review (2026-10-29).** design drafted; tracked by metel-core#1670 (Linear types); one open question (spelling of must-call)
 
+> **Amendment (2026-12-07, [RFC-0262](rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)).**
+> Capability inference does not infer `linear`. The analysis of RFC-0262 finds a capability for every literal, and this
+> RFC's check then applies: a closure that captures a linear value, or any owned value whose type the bounds in scope do not prove `Discard` (a bare `T`, or an aggregate that contains one, such as
+> `Option<T>`), is an error unless it is declared `linear`, whatever capability was inferred. `[x] || { x }` with a bare `T`
+> infers `once`, and is then rejected for lacking `linear` or `T: Discard`. It is not accepted as an affine `once`.
+> A conditional or a pack that joins a `linear` arm with an affine arm keeps the obligation: the affine arm is
+> strengthened to the linear destination, since the obligation of the other arm cannot be dropped, and the result is not
+> `Discard`. An empty environment does not change a declared `linear`. `linear` is not a point on the chain of RFC-0262. It adds the obligation to call, and it implies `once`, so a written
+> `linear` sets that floor. The parameter table below uses RFC-0262's names, where *many* is *reusable*.
+
 ## Summary
 
 A closure that captures a `Linear` value (RFC-0089) must be declared `linear`: written in its
@@ -140,11 +150,12 @@ and belongs to the cleanup design, not to the closure model.
 A parameter's written function type says how the callee may use the closure (RFC-0134 §3):
 `many` by default, `once` when written. The callee's freedom determines what it may be given:
 
-| the parameter expects | accepts a `many` closure | accepts an affine `once` closure | accepts a linear closure |
-|---|---|---|---|
-| `many` (the default) | yes | no | no |
-| `once` (affine: the callee may drop it) | yes | yes | **no** |
-| `linear` (the callee consumes it exactly once) | yes | yes | yes |
+| the parameter expects | accepts a reusable closure (`many`) | accepts a `var` closure | accepts an affine `once` closure | accepts a linear closure |
+|---|---|---|---|---|
+| reusable (`many`, the default) | yes | no | no | no |
+| `var` (the callee may call it repeatedly and it may mutate) | yes | yes | no | no |
+| `once` (affine: the callee may drop it) | yes | yes | yes | **no** |
+| `linear` (the callee consumes it exactly once) | yes | yes | yes | yes |
 
 `-> linear fun(): ()` names a **linear callable type**. A binding of a linear type needs no qualifier, so the caller may
 write a plain `let`; RFC-0220's rule that a linear result is bound with `linear let` concerns the `-> linear T`
