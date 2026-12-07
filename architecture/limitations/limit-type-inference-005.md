@@ -64,8 +64,8 @@ of functions (`LIMIT-TYPE-INFERENCE-007`).
 ## Affects
 
 - `arch.type-inference.requirement-1`
-- `metel-frontend/src/pipeline/type_checking/type_engine/type_var_space/mod.rs::TypeVarGenerator`
-- `metel-frontend/src/pipeline/type_checking/type_engine/mod.rs::split_gen`
+- [`metel-frontend/src/pipeline/type_checking/type_engine/type_var_space/mod.rs::TypeVarGenerator`](https://github.com/metel-lang/metel-core/blob/1863edd2c11b61ec834145170159f2b0ebcc880a/metel-frontend/src/pipeline/type_checking/type_engine/type_var_space/mod.rs#L102)
+- [`metel-frontend/src/pipeline/type_checking/type_engine/mod.rs::split_gen`](https://github.com/metel-lang/metel-core/blob/1863edd2c11b61ec834145170159f2b0ebcc880a/metel-frontend/src/pipeline/type_checking/type_engine/mod.rs#L9605)
 - `metel-frontend/src/pipeline/type_checking/mod.rs`, `typechecker/construction.rs`, `move_check/mod.rs` (the offsets)
 
 ## Resolution

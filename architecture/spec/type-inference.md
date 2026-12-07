@@ -33,8 +33,8 @@ Type inference is Hindley-Milner with let-polymorphism: `instantiate` gives each
 | `status` | `implemented` |
 | `owner` | `metel-frontend` |
 | `specified by` | `#type-inference` |
-| `implements` | _Generated at publish._ |
-| `verified by` | _Generated at publish._ |
+| `implements` | [`metel-frontend/src/pipeline/type_checking/type_engine/mod.rs::instantiate`](https://github.com/metel-lang/metel-core/blob/d0ad3501ef5296dbf2fcdbc3198ec40301c4ccdc/metel-frontend/src/pipeline/type_checking/type_engine/mod.rs#L3100) |
+| `verified by` | [`metel-interpreter/tests/integration/sources/typechecking/functions/06_let_polymorphism.toml`](https://github.com/metel-lang/metel-core/blob/8b844c9117d5c6a730882aeaf521184c3055eb2f/metel-interpreter/tests/integration/sources/typechecking/functions/06_let_polymorphism.toml#L1); [`metel-interpreter/tests/unit/type_engine_tests.rs::test_instantiate_twice_gives_different_vars`](https://github.com/metel-lang/metel-core/blob/da49cbfbb718c340810ce3e78ae99c9777631b52/metel-interpreter/tests/unit/type_engine_tests.rs#L763) |
 | `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
 | `related` | `metel-frontend/docs/typechecker.md` |
 
@@ -47,8 +47,8 @@ Type inference is Hindley-Milner with let-polymorphism: `instantiate` gives each
 | `status` | `implemented` |
 | `owner` | `metel-frontend` |
 | `specified by` | `#type-inference` |
-| `implements` | _Generated at publish._ |
-| `verified by` | _Generated at publish._ |
+| `implements` | [`metel-frontend/src/pipeline/type_checking/type_engine/mod.rs::merge_from`](https://github.com/metel-lang/metel-core/blob/9468bc0450df68d88073c92b2b7080fea7680ac9/metel-frontend/src/pipeline/type_checking/type_engine/mod.rs#L7871) |
+| `verified by` | [`metel-frontend/src/pipeline/type_checking/tests.rs::block_local_types_in_two_modules_keep_distinct_ids_through_check_graph`](https://github.com/metel-lang/metel-core/blob/c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca/metel-frontend/src/pipeline/type_checking/tests.rs#L71); [`metel-frontend/src/pipeline/type_checking/type_engine/mod.rs::block_local_type_id_is_disjoint_from_name_resolver_ids`](https://github.com/metel-lang/metel-core/blob/c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca/metel-frontend/src/pipeline/type_checking/type_engine/mod.rs#L11608); [`metel-frontend/src/pipeline/type_checking/type_engine/mod.rs::merge_from_does_not_collapse_same_named_structs`](https://github.com/metel-lang/metel-core/blob/c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca/metel-frontend/src/pipeline/type_checking/type_engine/mod.rs#L11573); [`metel-frontend/src/pipeline/type_checking/type_engine/mod.rs::merge_from_keeps_block_local_ids_unique_across_a_chain_of_modules`](https://github.com/metel-lang/metel-core/blob/c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca/metel-frontend/src/pipeline/type_checking/type_engine/mod.rs#L11518); [`metel-frontend/src/pipeline/type_checking/type_engine/mod.rs::same_named_structs_in_two_modules_keep_distinct_field_sets`](https://github.com/metel-lang/metel-core/blob/c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca/metel-frontend/src/pipeline/type_checking/type_engine/mod.rs#L11360) |
 | `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
 | `related` | ADR-0025 (unified `TypeDefinitionRegistry`), ADR-0041 |
 
@@ -61,8 +61,8 @@ Type inference is Hindley-Milner with let-polymorphism: `instantiate` gives each
 | `status` | `implemented` |
 | `owner` | `metel-frontend` |
 | `specified by` | `#type-inference` |
-| `implements` | _Generated at publish._ |
-| `verified by` | _Generated at publish._ |
+| `implements` | [`metel-frontend/src/pipeline/type_checking/inference/mod.rs::infer_propagate_error`](https://github.com/metel-lang/metel-core/blob/50875ef529fdbf39df5fd51694ec61559d603c63/metel-frontend/src/pipeline/type_checking/inference/mod.rs#L2718) |
+| `verified by` | [`metel-frontend/src/pipeline/type_checking/construction/tests.rs::from_impl_lookup_runs_in_inference_not_construction`](https://github.com/metel-lang/metel-core/blob/c6932074a86151f5faa1d265d6a761d574ded021/metel-frontend/src/pipeline/type_checking/construction/tests.rs#L1391); [`metel-interpreter/tests/integration/sources/typechecking/error_handling/stage6_neg_06_error_propagation_mismatched_types.toml`](https://github.com/metel-lang/metel-core/blob/8b844c9117d5c6a730882aeaf521184c3055eb2f/metel-interpreter/tests/integration/sources/typechecking/error_handling/stage6_neg_06_error_propagation_mismatched_types.toml#L1) |
 | `last_reviewed` | 91cd3a168e82ef3c9b318f55b2e56a7dd0f88714 |
 | `related` | ADR-0030 (`?` desugared in `path_normalizer` pre-pass), `#13` (full coercion for arbitrary type pairs) |
 
@@ -75,8 +75,8 @@ Inference and construction are separate passes: inference solves constraints and
 | `status` | `implemented` |
 | `owner` | `metel-frontend` |
 | `specified by` | `#type-inference` |
-| `implements` | _Generated at publish._ |
-| `verified by` | _Generated at publish._ |
+| `implements` | [`metel-frontend/src/pipeline/type_checking/construction/mod.rs::construct_program`](https://github.com/metel-lang/metel-core/blob/5f828a070636382ab2106294ee3aedc2da6259b9/metel-frontend/src/pipeline/type_checking/construction/mod.rs#L1432) |
+| `verified by` | [`metel-frontend/src/pipeline/type_checking/construction/tests.rs::construction_never_runs_the_constraint_solver`](https://github.com/metel-lang/metel-core/blob/c6932074a86151f5faa1d265d6a761d574ded021/metel-frontend/src/pipeline/type_checking/construction/tests.rs#L1402); [`metel-interpreter/tests/integration/sources/typechecking/functions/stage7_01_return_type_propagation.toml`](https://github.com/metel-lang/metel-core/blob/8b844c9117d5c6a730882aeaf521184c3055eb2f/metel-interpreter/tests/integration/sources/typechecking/functions/stage7_01_return_type_propagation.toml#L1) |
 | `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
 | `related` | ADR-0002, `arch.type-construction.requirement-1` |
 
@@ -89,8 +89,8 @@ Let-bound polymorphic closures are represented in the polymorphic scheme environ
 | `status` | `implemented` |
 | `owner` | `metel-frontend` |
 | `specified by` | `#type-inference` |
-| `implements` | _Generated at publish._ |
-| `verified by` | _Generated at publish._ |
+| `implements` | [`metel-frontend/src/pipeline/type_checking/inference/declarations.rs::infer_decl`](https://github.com/metel-lang/metel-core/blob/5e7ce16246eb7ac2ac9e908fa125b53be44d21e3/metel-frontend/src/pipeline/type_checking/inference/declarations.rs#L27) |
+| `verified by` | [`metel-interpreter/tests/integration/sources/evaluator/generics/52_let_bound_closure_one_type.toml`](https://github.com/metel-lang/metel-core/blob/f2f770f8d63f665c48c47046ce6cecfc9842ef65/metel-interpreter/tests/integration/sources/evaluator/generics/52_let_bound_closure_one_type.toml#L1); [`metel-interpreter/tests/integration/sources/typechecking/aspects/stage21_12_aspect_impl_generic_constraint_in_where_clause.toml`](https://github.com/metel-lang/metel-core/blob/8b844c9117d5c6a730882aeaf521184c3055eb2f/metel-interpreter/tests/integration/sources/typechecking/aspects/stage21_12_aspect_impl_generic_constraint_in_where_clause.toml#L1) |
 | `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
 | `related` | ADR-0011, ADR-0010 |
 
@@ -103,8 +103,8 @@ Let-bound polymorphic closures are represented in the polymorphic scheme environ
 | `status` | `implemented` |
 | `owner` | `metel-frontend` |
 | `specified by` | `#type-inference` |
-| `implements` | _Generated at publish._ |
-| `verified by` | _Generated at publish._ |
+| `implements` | [`metel-frontend/src/pipeline/type_checking/type_engine/mod.rs::unify`](https://github.com/metel-lang/metel-core/blob/d9091a8c46be937cebddad835dc6ddc4c3ca1c34/metel-frontend/src/pipeline/type_checking/type_engine/mod.rs#L1433) |
+| `verified by` | [`metel-interpreter/tests/unit/type_engine_tests.rs::test_occurs_check_array`](https://github.com/metel-lang/metel-core/blob/e0e5da3a0862fd63b6842e0f5fffa0fa97ab4d4c/metel-interpreter/tests/unit/type_engine_tests.rs#L485); [`metel-interpreter/tests/unit/type_engine_tests.rs::test_occurs_check_function`](https://github.com/metel-lang/metel-core/blob/aeeeb62b91c0037bc42e292ed2d124389abd7c0c/metel-interpreter/tests/unit/type_engine_tests.rs#L494) |
 | `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
 | `related` | `metel-frontend/docs/typechecker.md` |
 
@@ -117,8 +117,8 @@ Let-bound polymorphic closures are represented in the polymorphic scheme environ
 | `status` | `implemented` |
 | `owner` | `metel-frontend` |
 | `specified by` | `#type-inference` |
-| `implements` | _Generated at publish._ |
-| `verified by` | _Generated at publish._ |
+| `implements` | [`metel-frontend/src/pipeline/type_checking/type_engine/mod.rs::generalize`](https://github.com/metel-lang/metel-core/blob/da49cbfbb718c340810ce3e78ae99c9777631b52/metel-frontend/src/pipeline/type_checking/type_engine/mod.rs#L3057) |
+| `verified by` | [`metel-interpreter/tests/unit/type_engine_tests.rs::test_generalize_env_blocks_capture`](https://github.com/metel-lang/metel-core/blob/aeeeb62b91c0037bc42e292ed2d124389abd7c0c/metel-interpreter/tests/unit/type_engine_tests.rs#L691); [`metel-interpreter/tests/unit/type_engine_tests.rs::test_generalize_partial_capture`](https://github.com/metel-lang/metel-core/blob/aeeeb62b91c0037bc42e292ed2d124389abd7c0c/metel-interpreter/tests/unit/type_engine_tests.rs#L705) |
 | `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
 | `related` | `metel-frontend/docs/typechecker.md` |
 
@@ -133,8 +133,8 @@ one-way `[T; N]` → `[T]` coercion without changing the expression's type ident
 | `status` | `implemented` |
 | `owner` | `metel-frontend` |
 | `specified by` | `#type-inference` |
-| `implements` | _Generated at publish._ |
-| `verified by` | _Generated at publish._ |
+| `implements` | [`metel-frontend/src/pipeline/type_checking/type_engine/mod.rs::infer_type_satisfies_aspect`](https://github.com/metel-lang/metel-core/blob/2b1eaaf4b54ab0949fab378b57faaff6deefc073/metel-frontend/src/pipeline/type_checking/type_engine/mod.rs#L6258) |
+| `verified by` | [`metel-interpreter/tests/integration/sources/evaluator/aspects/76_array_display_structural_impl.toml`](https://github.com/metel-lang/metel-core/blob/2976fde037fd1e36839a9f8b09ec457577da5cac/metel-interpreter/tests/integration/sources/evaluator/aspects/76_array_display_structural_impl.toml#L1) |
 | `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
 | `related` | RFC-0177; `spec.declarations.structural-aspect-bounds.legality-2` |
 

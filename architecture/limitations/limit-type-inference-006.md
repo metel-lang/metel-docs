@@ -51,6 +51,11 @@ attempt at parallel checking was made.
 - `metel-frontend/src/pipeline/type_checking/mod.rs` (`check_graph`, `export_gen`)
 - `metel-frontend/src/pipeline/type_checking/type_engine/mod.rs` (`InferContext`, `TypeVarGenerator`)
 
+<!-- limit.py:markers:start -->
+- [`metel-frontend/src/pipeline/type_checking/mod.rs::check_graph`](https://github.com/metel-lang/metel-core/blob/559f9e2c2a976c1663c42a254b9911b4c93746d3/metel-frontend/src/pipeline/type_checking/mod.rs#L390)
+- [`metel-frontend/src/pipeline/type_checking/type_engine/type_var_space/mod.rs::TypeVarGenerator`](https://github.com/metel-lang/metel-core/blob/1863edd2c11b61ec834145170159f2b0ebcc880a/metel-frontend/src/pipeline/type_checking/type_engine/type_var_space/mod.rs#L101)
+<!-- limit.py:markers:end -->
+
 ## Resolution
 
 None yet. There is no plan or issue for parallel type checking.

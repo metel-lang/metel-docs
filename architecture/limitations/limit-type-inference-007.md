@@ -78,6 +78,10 @@ also a reason parallelising the checker would not by itself be enough
 - `metel-frontend/src/pipeline/type_checking/inference/declarations.rs`
   (`infer_fun_decl`, where the remaining residual most likely lives)
 
+<!-- limit.py:markers:start -->
+- [`metel-frontend/src/pipeline/type_checking/inference/declarations.rs::infer_fun_decl`](https://github.com/metel-lang/metel-core/blob/5f828a070636382ab2106294ee3aedc2da6259b9/metel-frontend/src/pipeline/type_checking/inference/declarations.rs#L989)
+<!-- limit.py:markers:end -->
+
 ## Resolution
 
 Partial: the two confirmed, profiled causes above are fixed.

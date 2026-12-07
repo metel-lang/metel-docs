@@ -32,6 +32,10 @@ as a hard requirement elsewhere (ADR-0004's compiler path, ADR-0010).
 - `arch.type-construction.requirement-2`
 - `arch.evaluation.requirement-1`
 
+<!-- limit.py:markers:start -->
+- [`metel-frontend/src/pipeline/type_checking/construction/mod.rs::construct_generic_body`](https://github.com/metel-lang/metel-core/blob/5c06ffc625822e353b7aadfd6a4d347df5edb5e8/metel-frontend/src/pipeline/type_checking/construction/mod.rs#L1258)
+<!-- limit.py:markers:end -->
+
 ## Resolution
 
 None yet. ADR-0010's own "Future work" note: if performance becomes a

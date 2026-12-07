@@ -67,11 +67,11 @@ a string key, not the declaration.
 
 - `arch.name-resolution.requirement-1`
 - `arch.resolution.requirement-1`
-- `metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs::intern_all_symbols`
-- `metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs::decl_any_name`
-- `metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs::method_symbol_name`
-- `metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs::impl_method_symbol_name`
-- `metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs::check_duplicate_declarations`
+- [`metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs::intern_all_symbols`](https://github.com/metel-lang/metel-core/blob/56f455a46224d206b1e4fc3d3dfd116052685918/metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs#L409)
+- [`metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs::decl_any_name`](https://github.com/metel-lang/metel-core/blob/7605f111964ad23992af57dfc3f639852f73e451/metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs#L639)
+- [`metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs::method_symbol_name`](https://github.com/metel-lang/metel-core/blob/ffc8db866d34f6ff1d1d6990d9e7a9421267cd88/metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs#L253)
+- [`metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs::impl_method_symbol_name`](https://github.com/metel-lang/metel-core/blob/703187718680e63a486017330b38a7d90194f95c/metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs#L369)
+- [`metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs::check_duplicate_declarations`](https://github.com/metel-lang/metel-core/blob/5f828a070636382ab2106294ee3aedc2da6259b9/metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs#L562)
 - `metel-frontend/src/identity/allocate.rs` (method-symbol lookup)
 - `spec.modules.unified-type-and-value-namespace.legality-1` (case 1's "that pair is legal" conclusion, superseded by RFC-0100)
 
