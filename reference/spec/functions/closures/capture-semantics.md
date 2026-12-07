@@ -390,7 +390,6 @@ is a compile error naming the offending capture and the fix (add `var`, stop the
 instead). A write through a capture held by `[&x]`, including an exclusive reborrow of a captured `&var`, is a compile
 error at every capability. A `var` callable captured `[&x]` cannot be called.
 
-> **Pending** metel-core#2389 the checker still requires `var` written on a literal that has no expected type and writes a by-value capture, and does not infer `var` from `[&var x]` or from a `var` callable that the literal holds.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -454,7 +453,7 @@ evidence unless the callable is `Copy`, and is an error (`T0019`) through a refe
 capability found for it, innermost literal first. A captured exclusive reference to a callable is a reborrow of the
 reference, and the permission rule of [legality-25](#spec.functions.closures.legality-25) applies to it.
 
-> **Pending** metel-core#2389 the checker classifies a call of a captured callable by its type only, and accepts the unqualified form with a captured exclusive reference.
+> **Pending** metel-core#2389 the checker classifies a call of a captured callable by the callee's function type, and not by the least demanding aspect that its bounds provide, and an explicit `.call_mut` or `.call_once` is not yet classified as an ordinary method call.
 
 <!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
 
@@ -468,7 +467,7 @@ out of a type with a destructor is an error. A move of a value whose type is a t
 `Copy` bound is in force at the definition, and a later instantiation does not change it. A bare `&var` argument is a
 reborrow: it is not a move, and it is a write use of what the capture refers to.
 
-> **Pending** metel-core#2389 the checker's scan misses `?`, a `.clone()` capture and an exclusive reborrow of a by-value capture.
+> **Pending** metel-core#2389 the scan that classifies the uses of a capture is still syntactic and separate from the move check, and it takes a bare `&var` argument for a reborrow whatever the parameter type is.
 
 <!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
 
@@ -563,7 +562,7 @@ whichever argument is visited first. Signature equations are solved while types 
 capability, the operation that a call through it selects, and the proof that a capture is `Copy` wait for the analysis;
 a selection that cannot wait is an error that asks for a written type.
 
-> **Pending** metel-core#2389 the checker still takes the capability from the expected type when one is written, and the default otherwise.
+> **Pending** metel-core#2389 the checker joins the function arguments that flow into one bare generic parameter of a call, and takes the capability from the expected type everywhere else; a slot that asks for less is reported as a type mismatch. A literal over a capture whose type is a type parameter or is still unresolved is not given `once` by inference: unification does not compare the capability of a function type while a type variable is in it, so `once` has to be written there.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -584,7 +583,6 @@ A closure literal is resolved in a fixed stage order: (1) capture classification
 slot it flows into, which is one comparison on the chain ([legality-18](#spec.functions.closures.legality-18)). The first
 failing stage is reported; later stages are suppressed.
 
-> **Pending** metel-core#2389 the checker still verifies `once` and `var` as two stages.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -711,7 +709,6 @@ exclusive reference is not `Copy`) make the closure non-`Copy`. `Copy` is indepe
 that is `once` is called on a copy, so it fills a reusable slot; one that is `var` does not. A linear environment, or one
 declared `linear`, is never `Copy`.
 
-> **Pending** metel-core#2389 the checker still describes a `Copy` closure as necessarily reusable.
 
 <!-- rfc.py:last_reviewed c2ade817c8bc3f617bbec842a0e63beab2a83094 -->
 
