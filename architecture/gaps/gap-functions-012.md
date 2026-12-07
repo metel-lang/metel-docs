@@ -24,4 +24,4 @@ An author who needs a callable with its own aspects or a nameable identity decla
 
 ## Resolution
 
-No design is accepted. RFC-0275 (draft), on closure types of their own and their names, owns the question.
+No design is accepted. RFC-0275 (under review), on closure types of their own and their names, owns the question.

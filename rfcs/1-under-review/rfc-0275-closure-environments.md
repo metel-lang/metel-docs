@@ -2,9 +2,13 @@
 id: rfc-0275
 title: "Closure Environments"
 date: '2026-12-04'
-status: draft
+status: under-review
 bucket: core
+updated: '2026-12-07'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 ---
+
+> **Status — under review (2026-12-07).** Committed to the v0.17.0 stage Function types with RFC-0262
 
 ## Summary
 
@@ -128,6 +132,36 @@ by hand already does the same, with more to write.
 - **The compiler.** Closure conversion becomes the construction of a struct. The contracts that the move check keeps for
   captures become ordinary types of fields.
 
+## 7. What other designs need from it
+
+Where a design states a need, the source is given. Where none does, it says so.
+
+| Design | What it needs from the type of a closure | Source |
+|---|---|---|
+| **Sendability** | `Send` and `Sync` follow from the captures, by the rule for a struct. A closure that mutates is not `Sync`. The check has to happen before the closure is erased: `Spawnable::spawn` takes a written `fun(): Output`, and a marker on an erased callable (`+ Send`) was set aside | RFC-0050 and RFC-0153 state the rule. RFC-0003 draft. RFC-0266 set aside |
+| **Tracing and a collector** | The collector has to find the edges inside a closure. An erased callable carries a trace entry, so it needs a call aspect and a tracing aspect at once | RFC-0274 motivation 2. RFC-0139 never mentions closures, and has to say how a captured handle is a root or an edge, and how a moving collector updates a field of an environment |
+| **Linear and `Discard`** | `Discard` and `linear` follow from the captures. Today a closure that captures a linear value must be declared `linear`, which this makes a consequence | RFC-0194 |
+| **Borrows and origins** | A `[&x]` capture is a borrow, so the type of the closure carries the origin of it, as a struct with a reference field does. A written function type that erases the environment has to keep the origin | RFC-0122 section 2f. RFC-0159. Open question 6 here |
+| **Effects** | The effect row of a closure is inferred, and a call of a captured callable contributes that callable's row. The row belongs to the `Call` implementation of the environment | RFC-0245 rules 2 and 4 |
+| **Context parameters** | A closure that uses a context either closes over it, as a field, or takes it at the call. Both are a field or a call parameter of an environment, and the second would be a deferred-context function type otherwise | RFC-0113 question 4 |
+| **Proofs and refinements** | Not stated. A proof value and a brand name are erased at run time and still have to be fields of the environment while checking, and a refinement of a captured value stays on its field. The type of an environment cannot mention a run-time value (RFC-0272), as no type can | RFC-0279 and RFC-0202 say nothing about closures. Inferred, to be confirmed |
+| **Generic code and the compiler** | Code generic over a callable is compiled for the concrete closure, and the move check stops keeping the captures of a closure beside its type and merging them (`owned_captures`, `merge_contracts`, `bind_template`) | GAP-FUNCTIONS-012. RFC-0232 motivation 4 |
+| **Returning a closure** | A function returns a closure without naming its type, through an opaque type | RFC-0252, RFC-0274 |
+
+What this asks of the design:
+
+1. **Facts per capture, not one fact per closure.** Each row above reads individual captures: their types, whether each is
+   moved, written or borrowed, and whether it is linear. A closure's capability (RFC-0262) is a summary of them.
+2. **A closure's facts are a set of implementations, conditional on bounds.** A closure that captures `x: T` and returns
+   it implements `CallOnce`, and `Call` only where `T: Copy`. RFC-0161 section 2 already writes such triples by hand for a
+   wrapper.
+3. **Erasure is where facts are chosen.** Packing into a written function type keeps the facts the type names, so
+   `Send`, a tracing aspect and an origin have to be nameable there, or checked at the pack. Without that the facts of the
+   closure are lost for the systems above.
+4. **The type of a literal does not depend on where it is used.** Context chooses the types of its parameters and whether
+   the pack is allowed. It does not choose the closure's own type, or the order in which arguments are checked would.
+5. **The capture list is the field list**, so capture modes stay explicit (RFC-0050) and are part of the type.
+
 ---
 
 ## Tests for the design
@@ -146,6 +180,7 @@ by hand already does the same, with more to write.
 - **RFC-0197** (generic closures). One environment type with a generic `Call` implementation.
 - **RFC-0238.** Derivation over fields.
 - **RFC-0003.** `Send` for closures that start a fiber.
+- **RFC-0262.** A closure's capability, inferred from its body. Its section 4 states what it keeps open for this RFC.
 
 ## Alternatives considered
 

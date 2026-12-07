@@ -3,7 +3,7 @@ id: rfc-0262
 title: "Inferred Closure Capabilities"
 date: '2026-12-01'
 status: under-review
-updated: '2026-12-06'
+updated: '2026-12-07'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2259'
 bucket: addition
 ---
@@ -233,7 +233,41 @@ reports (`T0027`). Whether to count such programs is open question 1.
   that is, and how it reaches the type while types are inferred, is open question 1. `>->` (#2346) lowers to a literal and takes its
   `once` and `var` from the captured stages, as the table in section 1 gives.
 
-## 4. Relationship to other RFCs
+## 4. Keeping closure environments open
+
+RFC-0275 (under review) proposes that every closure has a type of its own, an environment whose fields are its captures, and
+that a written function type is where it is packed. Today RFC-0232 rule 4 gives a literal the written type, and this
+RFC is written against that. It does not depend on RFC-0275 and does not wait for it. Systems that read the captures of a
+closure, which RFC-0275 section 7 lists (sendability, tracing, linearity, borrows, effects, proofs), put these
+requirements on what this RFC specifies, so that RFC-0275 can land later without rewriting it:
+
+1. **The classification keeps the evidence per capture.** For each capture it records how the body uses it: moved,
+   written, called (and with which callable operation), or only read. The capability of section 1 is a summary of that
+   record, and the record is what sendability, linearity and borrow checking would read. This is open question 1's
+   requirement on the one analysis that classifies a literal.
+2. **A capability is a fact about the literal, not a qualifier it must carry.** The wording of section 1 is "the literal
+   has the capability `once`", and the written qualifier on a type is one way to state it. With RFC-0275 the same fact is
+   which of `Call`, `CallMut` and `CallOnce` the environment implements.
+3. **A capability can depend on bounds.** For a generic capture the classification uses the bounds in force at the
+   definition (section 1). With RFC-0275 the result is a set of implementations: `[x] || { x }` with `x: T` implements
+   `CallOnce`, and `Call` only where `T: Copy`. This RFC publishes the capability for the definition and does not upgrade
+   it per instantiation, which is the rule an environment type would follow when it is fixed at the definition.
+4. **A written `once` or `var` is a constraint, not an extra type.** The floor of "Explicit qualifiers on a literal" says
+   that the literal implements at least the aspect the qualifier names. That reads the same for a written type and for an
+   environment.
+5. **The capture list stays explicit.** It is the field list of an environment. Capture modes are not inferred here, and
+   would not be there.
+6. **The expected type is used at one place.** "Created at the expected capability" (section 1) chooses the type of a
+   literal from its context, which makes open questions 3 and 4 depend on the order in which types are inferred. If
+   RFC-0275 lands, the type of a literal no longer depends on context: the expected type gives the types of its
+   parameters and the pack to a written type checks that the environment implements the aspect. The two questions then
+   reduce to RFC-0275 section 4.
+
+Sendability has one more requirement that this RFC cannot meet: it has to be checked before the closure is erased, and
+the draft `spawn` takes a written `fun(): Output` that has no place to say `Send`. That belongs to RFC-0003 and
+RFC-0275.
+
+## 5. Relationship to other RFCs
 
 - [RFC-0050](../4-implemented/rfc-0050-closure-capture-lists.md) and
   [RFC-0157](../4-implemented/rfc-0157-copy-and-clone-model-re-analysis.md) supply explicit
@@ -289,7 +323,7 @@ chain of three, not two independent axes. A review against the checker raised th
 
 1. **Which analysis classifies a literal.** Types are inferred before the move checker runs, but only the move
    checker agrees with ownership in the cases above (`r?`, a `Clone` capture, a reborrowed `&var` argument,
-   restoration). Options: make the type checker's scan match the move checker's classification case by case; compute a
+   restoration). Whatever supplies it keeps the evidence per capture (section 4). Options: make the type checker's scan match the move checker's classification case by case; compute a
    literal's capability in the move checker and feed it back to types; or infer only from a defined, narrower set of
    evidence and leave the rest to the move checker's error. The choice decides what "accepted programs keep their
    meaning" covers.
@@ -304,7 +338,8 @@ chain of three, not two independent axes. A review against the checker raised th
    unresolved parameter (`use_wrapper(|f| { [f] || { f() } })`) can be visited while `f` is still unknown. The RFC
    needs one rule for four cases: a written callable shape with holes, an explicitly specialized generic argument, a
    bare generic parameter fixed by a sibling or the result, and a variable fixed only by the literal itself; and it
-   needs to say when classification waits for the selected call or for a `Copy` proof.
+   needs to say when classification waits for the selected call or for a `Copy` proof. With closure environments
+   (RFC-0275) this question and the next one mostly go away (section 4, point 6).
 4. **Conditional joins.** `let f := if (b) { || { 1 } } else { once || { 2 } };` joins at `once` in inference,
    while construction takes the first arm's type when nothing is expected, so swapping the arms could change what the
    move checker does with `f()`. The rule has to say that an outer written expectation flows into the arms, that an
