@@ -390,7 +390,6 @@ is a compile error naming the offending capture and the fix (add `var`, stop the
 instead). A write through a capture held by `[&x]`, including an exclusive reborrow of a captured `&var`, is a compile
 error at every capability. A `var` callable captured `[&x]` cannot be called.
 
-> **Pending** metel-core#2389 the checker does not count a call of a `var` callable that the literal holds, or an exclusive reborrow of a by-value `&var` capture, as `var` evidence.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -454,7 +453,7 @@ evidence unless the callable is `Copy`, and is an error (`T0019`) through a refe
 capability found for it, innermost literal first. A captured exclusive reference to a callable is a reborrow of the
 reference, and the permission rule of [legality-25](#spec.functions.closures.legality-25) applies to it.
 
-> **Pending** metel-core#2389 the checker classifies a call of a captured callable by its type only, and accepts the unqualified form with a captured exclusive reference.
+> **Pending** metel-core#2389 the checker classifies a call of a captured callable by the callee's function type, and not by the least demanding aspect that its bounds provide, and an explicit `.call_mut` or `.call_once` is not yet classified as an ordinary method call.
 
 <!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
 
@@ -468,7 +467,7 @@ out of a type with a destructor is an error. A move of a value whose type is a t
 `Copy` bound is in force at the definition, and a later instantiation does not change it. A bare `&var` argument is a
 reborrow: it is not a move, and it is a write use of what the capture refers to.
 
-> **Pending** metel-core#2389 the checker's scan misses `?`, a `.clone()` capture and an exclusive reborrow of a by-value capture.
+> **Pending** metel-core#2389 the scan that classifies the uses of a capture is still syntactic and separate from the move check, and it takes a bare `&var` argument for a reborrow whatever the parameter type is.
 
 <!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
 
@@ -563,7 +562,7 @@ whichever argument is visited first. Signature equations are solved while types 
 capability, the operation that a call through it selects, and the proof that a capture is `Copy` wait for the analysis;
 a selection that cannot wait is an error that asks for a written type.
 
-> **Pending** metel-core#2389 the checker still takes the capability from the expected type when one is written, and the default otherwise.
+> **Pending** metel-core#2389 the checker joins the function arguments that flow into one bare generic parameter of a call, and takes the capability from the expected type everywhere else; a slot that asks for less is reported as a type mismatch, and the capability is not solved after the enclosing function's types are.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
