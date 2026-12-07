@@ -6,22 +6,9 @@
     "rfc-0232": [
       "2",
       "5"
-    ],
-    "rfc-0258": [
-      "1",
-      "2",
-      "3",
-      "4"
     ]
   },
   "spec": [
-    "spec.expressions.composition.dynamics-1",
-    "spec.expressions.composition.dynamics-2",
-    "spec.expressions.composition.legality-1",
-    "spec.expressions.composition.legality-2",
-    "spec.expressions.composition.legality-3",
-    "spec.expressions.composition.legality-4",
-    "spec.expressions.composition.legality-5",
     "spec.expressions.composition.legality-6",
     "spec.functions.aspect-qualified-calls.legality-1",
     "spec.functions.aspect-qualified-calls.legality-2",
