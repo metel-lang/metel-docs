@@ -243,8 +243,9 @@ it is not a form of its own, and the call is written as an initializer (section 
 **Outcome:** Accepted (2026-12-07). The owner decided the one open question: `[x.clone()]` has no special treatment
 anywhere, so the short form is removed and the call is written `[x = x.clone()]`, an ordinary method call.
 
-**Implementation:** metel-core#2406, partial. Done: the syntax, scoping, typing, ownership, order of effect, exits, the
-`copy` check, the removal of the `.clone()` form, initializers in generic function bodies, and the lowering of `>->`
-operands that are not names. Not yet: an initializer that can exit while
-an earlier item holds a value that is not `Discard` is not rejected; a reference result is checked only as far as
-`[&x]` is (metel-core#2404).
+**Implementation:** metel-core#2406. Done: the syntax, scoping, typing, ownership, order of effect, exits, the `copy`
+check, the removal of the `.clone()` form, initializers in generic function bodies and in closures generalized over a
+row, references into an enclosing environment (held directly, in a local, or returned by a call; metel-core#2404), the
+tooling queries, and the lowering of `>->` operands that are not names. Not enforceable yet: the rule that an initializer
+which can exit may not follow an item holding a value that is not `Discard`, because no value is outside `Discard`
+until RFC-0089 is enforced; it is recorded as Pending in the spec and belongs with the enforcement of RFC-0089 and RFC-0194.

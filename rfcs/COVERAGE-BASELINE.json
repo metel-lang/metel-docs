@@ -16,7 +16,6 @@
     "spec.functions.aspect-qualified-calls.legality-4",
     "spec.functions.callable-types.legality-2",
     "spec.functions.callable-types.legality-4",
-    "spec.functions.closures.legality-35",
     "spec.types.generics.row-binders.legality-4"
   ]
 }
