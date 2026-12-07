@@ -46,6 +46,10 @@ issue needs to be found or filed.
 - `arch.type-construction.requirement-7`
 - `metel-frontend/src/pipeline/type_checking/construction/mod.rs` (equality guard)
 
+<!-- limit.py:markers:start -->
+- [`metel-frontend/src/pipeline/type_checking/construction/mod.rs::construct_binop`](https://github.com/metel-lang/metel-core/blob/306e6c322d828799aefcc460aa2b8129fa6a8b09/metel-frontend/src/pipeline/type_checking/construction/mod.rs#L1738)
+<!-- limit.py:markers:end -->
+
 ## Resolution
 
 None yet. Dispatching `==` and `!=` through `Eq` is part of operator overloading aspects (RFC-0011, `1-under-review`), and metel-core#2031 (`Eq` for every row) is blocked on it. The earlier citation, metel-core#263, tracked the hardcoded tuple `Copy` rule and is closed.
