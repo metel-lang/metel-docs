@@ -13,7 +13,7 @@ coverage:
   "4": { kind: untestable, reason: "Requirements that this RFC puts on a later one (RFC-0275), not behavior of the language." }
   "5": { kind: untestable, reason: "Relationships to other RFCs and the amendments they carry, not a claim of its own." }
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2389'
-impl_status: not-started
+impl_status: in-progress
 ---
 
 > **Status — under review (2026-12-01).** Scheduled for design review in the Function types stage
