@@ -82,6 +82,11 @@ type, and a join or a pack of a `linear` environment with an affine one, as in `
 strengthens the affine arm to the linear destination: the result is not `Discard`, and the obligation of the first arm
 cannot be dropped. A declared `linear` is kept even if the environment has no fields.
 
+A `Copy` environment that is `once` packs into a reusable function type, because each call takes a copy and nothing is
+lost. One that is `var` does not, as today: a copy for each call would drop the mutation, and the state cannot be shared
+through the shared receiver of a reusable call. Packing such an environment needs an owned adapter that this RFC does
+not propose.
+
 ## 4. Where two closures meet
 
 Today these are accepted, because all closures of one signature share a type:
@@ -101,7 +106,9 @@ With distinct types a rule is needed for the common type:
 | **B. Ask for an annotation** | An error that suggests the written type | More to write, and every use above needs a change |
 | **C. Pack at every binding** | `let` and `var` hold the written type. Only an argument to a generic parameter keeps the environment | Less changes. `let f := ..; map(f)` still loses the type |
 
-Proposed: A for branches and array elements. A `var` that receives different closures needs an annotation, because its type
+Proposed: A for branches and array elements, and for any single destination that two distinct environments flow into, such
+as a bare generic parameter (`first(a, b)` with two closures of the same signature, which works today). The destination
+is the written function type with the facts that all of the incoming values have, and it is `Copy` only if every one is. A `var` that receives different closures needs an annotation, because its type
 is fixed before the second closure is seen. The cost is an error for reassignments that work today, with the fix in the
 message.
 

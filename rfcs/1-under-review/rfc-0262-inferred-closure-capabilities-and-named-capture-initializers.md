@@ -275,7 +275,10 @@ the closure is not `Copy`:
 | `[&var c] var \|\| { c }` | `var fun(): i64` | accepted | accepted | rejected: the literal is `var` |
 
 A `Copy` closure is different: a call takes a copy, so a written `once` on one does not restrict it and it fills a
-reusable slot, as it does today (`twice(once || { 1 })` runs). The checker accepts the rows above today, except that it keeps `once var` as a type of its own that does not fill a `once` slot
+reusable slot, as it does today (`twice(once || { 1 })` runs). That is for `once`. A `Copy` closure that is `var` does not fill a
+reusable slot: a copy for each call would discard the mutation, and sharing the state would need a mutation through a
+shared receiver. It is `T0001` today and stays so, and the message says why (`[n] var || { n += 1; n }` is `Copy`, and its
+calls would not advance it). The checker accepts the rows above today, except that it keeps `once var` as a type of its own that does not fill a `once` slot
 (`cannot unify once var fun(): i64 with once fun(): i64`); this RFC makes the two the same type. A qualifier states how the literal may be used, as a written type does
 (`let a: once fun(): i64 := …`), for example to keep a callback's contract narrow or to give the arms of a conditional
 one type. `[&var x]` continues to force at least `var`.
