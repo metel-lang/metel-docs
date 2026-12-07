@@ -14,7 +14,7 @@ bucket: addition
 > by-value capture is allowed where the expected type supplies `var`; the type checker's ownership scan and the move
 > checker disagree, so the compatibility claim is narrower; widening already goes through `Option` and nested callable
 > types; and error precedence follows legality-19. The two keywords are read as one ordered capability, not two independent axes (section 1), which settles the question
-> about the callable-object contract. Two design questions are open (see "Open questions").
+> about the callable-object contract. One design question is open (see "Open questions").
 
 > **Scope (2026-12-04).** Named capture initializers, formerly section 2, moved to
 > [RFC-0273](../0-draft/rfc-0273-named-capture-initializers.md). Only the inference is planned for the Function types
@@ -304,6 +304,12 @@ release, so this change is counted as part of that one.
   literal is `var` when it captures `[&var x]` or calls a captured `var` callable, and a write to a by-value capture
   still needs `var` written", with the expected-type check as the error; legality-18 covers the expected type that does not fix a qualifier;
   `call-multiplicity.md` no longer says the qualifier is "written when the body" needs it.
+- **`Sync`.** A closure's `Send` and `Sync` follow its captures alone. The extra rule that a `mutating` closure is not
+  `Sync` (closures legality-14 and the sentence in capture-semantics, from RFC-0153) is removed, and no marker takes its
+  place. Calling a `var` closure needs `&var self`, which a shared reference cannot supply, so two fibers that share a
+  `&` to one can never run its body at once. What remains is whether the captures can be shared, and the reference
+  rules already say it: `[&var n]` holds a `&var i64`, and the closure is `Sync` exactly when RFC-0080 makes `&var i64` so. Rust has no such rule either.
+  The capability is not an input to `Send` or `Sync`.
 - **Types.** `once var` is normalized to `once` where a function type is built, so the two are one type and a `var`
   closure, written or inferred, fills a `once` slot, as it does today. Closures legality-20 ("a `Copy` closure is
   necessarily many") is amended to RFC-0161's rule: `Copy` is independent of the capability, and a `Copy` closure that is
@@ -416,16 +422,12 @@ The explicit-qualifier question is settled (a written qualifier states a floor, 
 Alternatives), and so is the write to a by-value capture (not evidence), and the shape of the capability: one ordered
 chain of three, not two independent axes. The analysis that classifies a literal is settled (section 1: one flow-insensitive, type-aware use analysis in the
 type checker, as in Rust). Calls of captured callables (section 1: by the operation selected, as in Rust), the order in which
-expected types are used (capability variables solved after the analysis) conditional joins (the strongest arm, in
-any order), and partial moves and generic captures (each use on its own, the strongest wins) are settled too. A review against the
+expected types are used (capability variables solved after the analysis), conditional joins (the strongest arm, in
+any order), partial moves and generic captures (each use on its own, the strongest wins), and the `!Sync` rule for mutating closures
+(removed: `Sync` follows the captures) are settled too. A review against the
 checker raised these.
 
-1. **Does mutation of shared state need a marker?** With one ordered capability, `once` and `once var` no longer
-   differ, and `var` on a reusable closure means that a call needs exclusive access. What is left of "this closure
-   mutates state others can see" is the `!Sync` fact of RFC-0153's residuals (`[&var n] once || { n += 1 }` writes a
-   binding outside the closure). It would be a marker like `copy`, independent of the chain, if it is kept; or it
-   is dropped, and the `Sync` rule is stated in terms of `[&var]` captures. The choice does not affect inference.
-2. **Composition with the drafts.** RFC-0164: whether a typed `var` callback that propagates `?` from an invocation-local
+1. **Composition with the drafts.** RFC-0164: whether a typed `var` callback that propagates `?` from an invocation-local
    value becomes `once var` depends on whether contextual `var` or only intrinsic mutation triggers the rule.
    RFC-0194: `[x] || { x }` with a bare `T` is affine `once` here, and needs `linear` or `T: Discard` once that RFC
    applies. RFC-0197: a generic literal needs one definition-time capability across every instantiation, and its rule
@@ -433,4 +435,4 @@ checker raised these.
 
 ## Decision
 
-**Outcome:** Pending review, with two open questions.
+**Outcome:** Pending review, with one open question.

@@ -138,7 +138,7 @@ Where a design states a need, the source is given. Where none does, it says so.
 
 | Design | What it needs from the type of a closure | Source |
 |---|---|---|
-| **Sendability** | `Send` and `Sync` follow from the captures, by the rule for a struct. A closure that mutates is not `Sync`. The check has to happen before the closure is erased: `Spawnable::spawn` takes a written `fun(): Output`, and a marker on an erased callable (`+ Send`) was set aside | RFC-0050 and RFC-0153 state the rule. RFC-0003 draft. RFC-0266 set aside |
+| **Sendability** | `Send` and `Sync` follow from the captures, by the rule for a struct. The check has to happen before the closure is erased: `Spawnable::spawn` takes a written `fun(): Output`, and a marker on an erased callable (`+ Send`) was set aside | RFC-0050 and RFC-0153 state the rule. RFC-0003 draft. RFC-0266 set aside |
 | **Tracing and a collector** | The collector has to find the edges inside a closure. An erased callable carries a trace entry, so it needs a call aspect and a tracing aspect at once | RFC-0274 motivation 2. RFC-0139 never mentions closures, and has to say how a captured handle is a root or an edge, and how a moving collector updates a field of an environment |
 | **Linear and `Discard`** | `Discard` and `linear` follow from the captures. Today a closure that captures a linear value must be declared `linear`, which this makes a consequence | RFC-0194 |
 | **Borrows and origins** | A `[&x]` capture is a borrow, so the type of the closure carries the origin of it, as a struct with a reference field does. A written function type that erases the environment has to keep the origin | RFC-0122 section 2f. RFC-0159. Open question 6 here |
