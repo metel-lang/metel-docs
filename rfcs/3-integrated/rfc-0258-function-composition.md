@@ -200,7 +200,7 @@ operator itself does not exist.
 - **RFC-0204** (implemented): the same reading of a stage `?`.
 - **RFC-0205** (under review): a hole section can be an operand, as in `(pad(_, ..)) >-> send`.
 - **RFC-0164** (draft): if a mutating closure with `?` becomes call-once, a chain changes with hand-written closures.
-- **RFC-0247** (under review): section 3 states the rule for a variadic operand.
+- **RFC-0247** (under review): section 5 states the rule for a variadic operand.
 - **RFC-0265** (draft): if a function value ever applies a default, the first operand's arity in section 1 changes with it.
 - **RFC-0273** (integrated): its capture initializer is the notation of section 1 and the form the lowering takes for an operand that is not a name; its section 4 states the lowering by operand kind.
 - **RFC-0282** (under review): a call through a type parameter is the bounded operand of section 3.
