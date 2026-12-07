@@ -57,7 +57,7 @@ After resolving the types, captures and operations of a literal, take the strong
 | Evidence in the closure | Inferred capability |
 |---|---|
 | A call can consume a non-`Copy` capture under the existing ownership rules | `once` |
-| The body calls a captured callable whose type is `once` | `once` |
+| The body calls a captured callable that is `once` and not `Copy` | `once` |
 | The literal captures a binding as `[&var x]`, whatever the body does through it | at least `var` |
 | The body calls a captured callable whose type is `var` | at least `var` |
 | None of the above | *reusable* |
@@ -77,6 +77,9 @@ operation makes of its receiver:
 | `CallMut` (`&var self`) | a write through the capture | at least `var` | needs `[&var f]`; through `[&f]` it is an error |
 | `CallOnce` (`self`) | a move, or a copy if the callable is `Copy` | `once`; none if `Copy` | an error (`T0019`) |
 
+The evidence table at the start of this section summarizes this one: a captured callable whose call selects `CallOnce`
+gives `once` only if it is not `Copy`, because a `Copy` callable is copied by the call and the capture stays reusable.
+
 A callable held by value that is `CallMut` gives `var` evidence even though the by-value rule below says a write to a
 by-value capture is not: the author chose to hold the callable and the call is its only use, so the closure that calls
 it is as `var` as the callable is. A native function type, a generic parameter with a callable bound, a callable
@@ -89,15 +92,18 @@ or a write of it. This is how a literal that only composes other callables, as t
 gets its capabilities.
 
 **A write to a by-value capture is not evidence.** A literal that assigns to a capture taken by value, takes `&var` of
-it, or calls a `&var self` method on it still needs `var`, as today (`T0028`): written on the literal, or supplied by
+it, reborrows it exclusively (`inc(p)` for a captured `p: &var i64`, or the implicit reborrow of a receiver), or calls a
+`&var self` method on it still needs `var`, as today (`T0028`): written on the literal, or supplied by
 an expected `var` type (`apply(|| { v = x; })` with `apply(f: var fun(): ())` is accepted today and stays so). The closure then mutates its own
 copy and the original binding is unchanged, which is a choice about how the value is captured; the author usually
 means `[&var x]`, and the error asks which. This RFC infers capabilities after the capture mode is chosen and does not
 choose the mode, so it leaves that error where it is. A `[&var x]` capture states the choice, and a call of a captured
 `var` callable the author already holds by value, so those two are inferred. A capture written `[&var x]` forces `var`
 even if the body only reads `x`, as today.
-The evidence comes from one analysis, which follows Rust's upvar analysis (rustc decides the closure kind in type
-checking, after the body is typed, and its borrow checker only verifies the result):
+The evidence comes from one analysis, which takes Rust's upvar analysis as its model for the use analysis, the receiver adjustments and the capture-based
+auto traits (rustc decides the closure kind in type checking, after the body is typed, and its borrow checker only
+verifies the result). The schedule of capability variables in the next subsection is this RFC's own: rustc fixes the kind
+from an expected bound when there is one and reports the use that exceeds it:
 
 - **It runs in the type checker**, after the types of the enclosing function are solved, innermost literal first (a
   captured closure's capability is needed to classify the literal that calls it), and before the capability is
@@ -108,7 +114,8 @@ checking, after the body is typed, and its borrow checker only verifies the resu
   is `T0027` today.
 - **It is type-aware**, so it sees what the checker's syntactic scan (`closure_uses.rs`) does not: that `r?` takes
   `r`, that a capture initialized by `.clone()` is an owned value of its own (`[s.clone()] || { s }` consumes it),
-  and that a bare `&var` argument to a `&var` parameter is a reborrow and not a use of the capture.
+  and that a bare `&var` argument to a `&var` parameter is a reborrow: it is not a move of the capture, but it is an
+  exclusive use of what the capture refers to, so it is classified with the writes and never as no use at all.
 - **It is shared with the move checker.** Both read one classification of a use as copy, move, borrow or write, so that a
   gap is fixed once. Where the two still disagree, the move checker reports it as an error on the chosen capability. It
   never changes the type.
@@ -171,9 +178,10 @@ function still infers its own capabilities. This RFC adds no keyword for *reusab
 
 ### Conditional joins
 
-An `if` or a `match` whose arms are closure literals has one capability variable for its value, and every arm flows into
-it. The join is therefore the strongest demand of its arms, whatever their order, and an outer written type is an upper
-bound that flows into every arm, as for any other slot:
+An `if` or a `match` whose arms are closures, literals or bound values of a callable type, has one capability variable
+for its value, and every arm flows into it. The capability of an arm that is a bound value is the one its type exposes.
+The join is therefore the strongest of its arms, whatever their order, and it is `Copy` only if every arm is. An outer
+written type is an upper bound that flows into every arm, as for any other slot:
 
 ```metel
 let f := if (b) { [s] || { s.len() } } else { [t] once || { let u := t; u.len() } };   // once
@@ -185,7 +193,9 @@ strongest, but construction takes the type of the first arm when nothing is expe
 of the arms: with the arms above in this order `f()` can be called twice, and with the arms swapped the second call is
 `use of moved value` (`T0019`), which is the right answer. A `once` arm that is called twice consumes its captures
 twice, so the first order is a hole and not a choice. Construction has to read the solved type of the conditional and
-not the type of its first arm. Section 3 lists the swapped-arm programs as fixtures.
+not the type of its first arm, and this holds when the arms are bound values, `let a := [s] || { s.len() };`
+and `let c := [t] once || { … };` with `if (b) { a } else { c }`, which calls the `once` closure twice today
+(metel-core#2388). Section 3 lists the swapped-arm programs as fixtures.
 
 ### Partial moves and generic captures
 
@@ -217,14 +227,16 @@ consumes a capture but is written without `once` is `once` where nothing expects
 expected type is reusable. Everything after the literal is created is the type's: it widens by the rules above and
 never narrows.
 
-For an explicitly `once` literal whose body only reads, and an explicitly `var` literal whose body does not write:
+For an explicitly `once` literal whose body only reads, and an explicitly `var` literal whose body does not write, when
+the closure is not `Copy`:
 
 | | Through its binding | In a `once` slot | In a `var` slot | In a reusable slot |
 |---|---|---|---|---|
-| `[n] once \|\| { n }` | `once fun(): i64` | accepted | rejected: the literal is `once` | rejected |
+| `[s] once \|\| { s.len() }` (`s: String`) | `once fun(): i64` | accepted | rejected: the literal is `once` | rejected |
 | `[&var c] var \|\| { c }` | `var fun(): i64` | accepted | accepted | rejected: the literal is `var` |
 
-The checker accepts these today, except that it keeps `once var` as a type of its own that does not fill a `once` slot
+A `Copy` closure is different: a call takes a copy, so a written `once` on one does not restrict it and it fills a
+reusable slot, as it does today (`twice(once || { 1 })` runs). The checker accepts the rows above today, except that it keeps `once var` as a type of its own that does not fill a `once` slot
 (`cannot unify once var fun(): i64 with once fun(): i64`); this RFC makes the two the same type. A qualifier states how the literal may be used, as a written type does
 (`let a: once fun(): i64 := …`), for example to keep a callback's contract narrow or to give the arms of a conditional
 one type. `[&var x]` continues to force at least `var`.
@@ -318,6 +330,9 @@ release, so this change is counted as part of that one.
 - **Moves out of reference captures.** `[&p] once || { take(p.name) }` is accepted today by the move check, although
   the same move in a function with `p: &P` is `T0019`. The hole is in the move checker and not in this inference, and
   the section 1 table relies on it being an error. It is fixed once, there.
+- **Defects this design relies on being fixed**, each in the move checker or in construction and not in the inference:
+  a move of a field out of a `[&p]` capture (metel-core#2386), a write through a reborrow of a captured `&var` in a
+  reusable closure (#2387), and the join of bound closure values (#2388).
 - **Joins.** A conditional whose arms have different capabilities takes the strongest in either order of the arms. A
   program that is accepted today only because its first arm is the weaker one, and then calls the join more than once,
   is rejected: it can call a `once` closure twice.
@@ -344,9 +359,11 @@ requirements on what this RFC specifies, so that RFC-0275 can land later without
    has the capability `once`", and the written qualifier on a type is one way to state it. With RFC-0275 the same fact is
    which of `Call`, `CallMut` and `CallOnce` the environment implements.
 3. **A capability can depend on bounds.** For a generic capture the classification uses the bounds in force at the
-   definition (section 1). With RFC-0275 the result is a set of implementations: `[x] || { x }` with `x: T` implements
-   `CallOnce`, and `Call` only where `T: Copy`. This RFC publishes the capability for the definition and does not upgrade
-   it per instantiation, which is the rule an environment type would follow when it is fixed at the definition.
+   definition (section 1). With RFC-0275 the environment implements the aspect of that one capability and the weaker ones by blanket
+   implementations: `[x] || { x }` with `x: T` is `CallOnce` unless a bound `T: Copy` is in scope at the definition.
+   This RFC publishes the capability for the definition and does not upgrade it per instantiation, which is the rule an
+   environment type follows, as in Rust. Implementations that are conditional on a bound could be added later and are
+   not part of either RFC.
 4. **A written `once` or `var` is a constraint, not an extra type.** The floor of "Explicit qualifiers on a literal" says
    that the literal implements at least the aspect the qualifier names. That reads the same for a written type and for an
    environment.

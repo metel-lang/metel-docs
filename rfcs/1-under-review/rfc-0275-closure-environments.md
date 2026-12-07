@@ -186,8 +186,9 @@ What this asks of the design:
 - **RFC-0238.** Derivation over fields.
 - **RFC-0003.** `Send` for closures that start a fiber.
 - **Rust** gives each closure a type of its own with the captures as fields, decides the kind in type checking
-  and derives `Copy`, `Clone`, `Send` and `Sync` from the captures. Two different closures in a branch are an error,
-  except that closures without captures coerce to a function pointer. Option A of section 4 is more permissive.
+  and derives `Copy`, `Clone`, `Send` and `Sync` from the captures. Rust also uses an expected closure kind before it
+  checks the body. Two different closures in a branch are an error unless they are coerced (boxed, or without captures
+  and so a function pointer). Option A of section 4 is more permissive.
 - **RFC-0262.** A closure's capability, inferred from its body. Its section 4 states what it keeps open for this RFC.
 
 ## Alternatives considered
