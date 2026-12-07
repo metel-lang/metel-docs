@@ -26,8 +26,8 @@ fun main() {
 - `[&x]` captures `x` by **shared reference**; the body may only read it.
 - `[x]` captures `x` **by value** — a copy for a `Copy` binding, a **move** for a non-`Copy`
   one (the outer binding is consumed).
-- `[x.clone()]` captures an explicit independent copy of a `Clone` binding, leaving the
-  outer binding usable.
+- `[x = x.clone()]` captures the result of an ordinary call, here an independent copy of a `Clone` binding,
+  leaving the outer binding usable ([capture initializers](capture-semantics.md#spec.functions.closures.legality-33)).
 
 The list is [**required** whenever the closure references a free non-`Copy` local, or
 captures anything by `&` / `&var`](capture-semantics.md#spec.functions.closures.legality-6); it is omissible

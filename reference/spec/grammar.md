@@ -185,7 +185,7 @@ ClosureExpression     → CaptureList? "copy"? "once"? "var"? "|" Params? "|" ( 
 CaptureList           → "[" ( CaptureItem ( "," CaptureItem )* ","? )? "]"
 CaptureItem           → "&" "var" IDENTIFIER
                       | "&" IDENTIFIER
-                      | IDENTIFIER "." "clone" "(" ")"
+                      | IDENTIFIER "=" !"=" Expression
                       | IDENTIFIER
 StructLiteral         → TypePath "{" ( StructFieldInit ( "," StructFieldInit )* ","? )? "}"
 RecordLiteral         → ".{" ( RecordInitializer ( "," RecordInitializer )* ","? )? "}"

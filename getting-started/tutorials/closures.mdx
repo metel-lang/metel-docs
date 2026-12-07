@@ -32,13 +32,13 @@ binding, or one taken by reference, you list the capture explicitly:
 ```metel
 fun main() {
     let prefix := "> ";
-    let quote := [prefix.clone()] |line: String| -> String { prefix + line };
+    let quote := [prefix = prefix.clone()] |line: String| -> String { prefix + line };
     println(quote("hello"));   // > hello
 }
 ```
 
-`[x]` moves `x` in (or copies it if `Copy`); `[x.clone()]` takes an independent
-copy; `[&x]` / `[&var x]` capture a reference. The list is what makes "this closure
+`[x]` moves `x` in (or copies it if `Copy`); `[copy = x.clone()]` takes an independent
+copy under a new name; `[&x]` / `[&var x]` capture a reference. The list is what makes "this closure
 holds onto `prefix`" a thing you can see, not infer.
 
 ## The aggregator
