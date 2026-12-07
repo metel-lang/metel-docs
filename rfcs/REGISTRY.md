@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**280 RFCs total.** 93 draft, 10 under review, 0 accepted, 12 integrated (115 live), 104 implemented, 34 superseded, 27 refused (165 settled).
+**280 RFCs total.** 92 draft, 11 under review, 0 accepted, 12 integrated (115 live), 104 implemented, 34 superseded, 27 refused (165 settled).
 
 Open RFCs by bucket: 21 core, 40 extended, 23 addition, 19 undecided.
 
-## Draft (93)
+## Draft (92)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-04)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -104,7 +104,6 @@ Open RFCs by bucket: 21 core, 40 extended, 23 addition, 19 undecided.
 - **RFC-0270** — Joining Disjoint Rows (`0-draft` ; rfcs/0-draft/rfc-0270-joining-disjoint-rows.md ; bucket extended ; date 2026-12-03)
 - **RFC-0271** — Composition Methods and User-Defined Fallible Composition (`0-draft` ; rfcs/0-draft/rfc-0271-composition-methods-and-user-defined-fallible-composition.md ; bucket undecided ; date 2026-12-03)
 - **RFC-0272** — Types Computed at Comptime (`0-draft` ; rfcs/0-draft/rfc-0272-types-computed-at-comptime.md ; bucket core ; date 2026-12-04)
-- **RFC-0273** — Named Capture Initializers (`0-draft` ; rfcs/0-draft/rfc-0273-named-capture-initializers.md ; bucket addition ; date 2026-12-04)
 - **RFC-0274** — Existential Types (`0-draft` ; rfcs/0-draft/rfc-0274-existential-types.md ; bucket core ; date 2026-12-04)
 - **RFC-0276** — Packages and Identity (`0-draft` ; rfcs/0-draft/rfc-0276-packages-and-identity.md ; bucket core ; date 2026-12-04)
 - **RFC-0277** — Strings and String Literals (`0-draft` ; rfcs/0-draft/rfc-0277-strings-and-string-literals.md ; bucket extended ; date 2026-12-04)
@@ -113,7 +112,7 @@ Open RFCs by bucket: 21 core, 40 extended, 23 addition, 19 undecided.
 - **RFC-0280** — Calling Rust Through Generated Bindings (`0-draft` ; rfcs/0-draft/rfc-0280-calling-rust-through-generated-bindings.md ; bucket addition ; date 2026-12-04)
 - **RFC-0281** — Shared Values That Can Change (`0-draft` ; rfcs/0-draft/rfc-0281-shared-values-that-can-change.md ; bucket extended ; date 2026-12-04)
 
-## Under Review (10)
+## Under Review (11)
 
 - **RFC-0089** — Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0089-linear-types.md ; bucket core ; date 2026-07-09 ; updated 2026-11-30)
 - **RFC-0132** — Comptime Execution Model — comptime let, comptime fun, comptime if (`1-under-review` ; rfcs/1-under-review/rfc-0132-comptime-execution-model-comptime-let-comptime-fun-comptime-if.md ; bucket core ; date 2026-08-13 ; updated 2026-12-04)
@@ -123,6 +122,7 @@ Open RFCs by bucket: 21 core, 40 extended, 23 addition, 19 undecided.
 - **RFC-0210** — Enum Variant Types and Variant Rows (`1-under-review` ; rfcs/1-under-review/rfc-0210-enum-parameters-and-variant-rows.md ; bucket core ; date 2026-11-02 ; updated 2026-12-04)
 - **RFC-0241** — Metel-Core: A Formal Semantic Foundation for Metel (`1-under-review` ; rfcs/1-under-review/rfc-0241-metel-core-a-formal-semantic-foundation-for-metel.md ; bucket core ; date 2026-11-17 ; updated 2026-11-20)
 - **RFC-0247** — Variadic parameters (`1-under-review` ; rfcs/1-under-review/rfc-0247-variadic-parameters.md ; bucket addition ; date 2026-11-23 ; updated 2026-12-04)
+- **RFC-0273** — Named Capture Initializers (`1-under-review` ; rfcs/1-under-review/rfc-0273-named-capture-initializers.md ; bucket addition ; date 2026-12-04 ; updated 2026-12-07)
 - **RFC-0275** — Closure Environments (`1-under-review` ; rfcs/1-under-review/rfc-0275-closure-environments.md ; bucket core ; date 2026-12-04 ; updated 2026-12-07)
 - **RFC-0282** — Calls through Self and type parameters (`1-under-review` ; rfcs/1-under-review/rfc-0282-calls-through-self-and-type-parameters.md ; bucket addition ; date 2026-12-06 ; updated 2026-12-06)
 

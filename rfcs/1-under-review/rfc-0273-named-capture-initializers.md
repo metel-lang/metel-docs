@@ -1,0 +1,233 @@
+---
+id: rfc-0273
+title: "Named Capture Initializers"
+date: '2026-12-04'
+status: under-review
+bucket: addition
+updated: '2026-12-07'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2405'
+---
+
+> **Status — draft (2026-12-04).** Split from [RFC-0262](../3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md),
+> formerly its section 2. Not planned for a release.
+>
+> **Design completed (2026-12-07).** The scoping, typing, ownership and exit rules are stated (sections 1 and 2), the
+> `.clone()` form is settled (section 3), and the use that needs this RFC is written out (section 4). It is the
+> missing piece of RFC-0258: a `>->` chain whose operands are not names cannot be lowered without it (metel-core#2346).
+
+> **Status — under review (2026-12-07).** Needed by RFC-0258 (v0.17.0 Pipelines); design completed and reviewed
+
+## Summary
+
+Allow a capture to bind the result of an ordinary expression at creation time.
+`[snapshot = source.clone()]` is the general form of the special `[source.clone()]` capture.
+The same syntax can capture a projection or a computed value, or a value that has to be computed once when the
+closure is built.
+
+## Motivation
+
+1. **Capture lists make ownership choices visible, but one form is special.** `[x.clone()]` looks like an expression,
+   yet only that one call shape is legal. An initialized capture uses ordinary expression typing and shows the name
+   of the captured value.
+2. **A closure cannot hold a value it did not take from a binding.** A capture takes an existing local. To hold the
+   result of `make_parser()`, or one field of a record, a program has to bind it to a local first, and that is not
+   always possible at the point where the closure is written: the language has no block expression (metel-core#2398),
+   so a closure written inside an expression, or behind `&&`, `if` or `match`, has no place for a preceding `let`
+   that keeps the order of evaluation.
+3. **RFC-0258 needs it.** A `>->` chain evaluates its operands once, when the chain is built, and the closure it
+   means holds the results. RFC-0258 section 1 writes that closure with this RFC's notation. Without it the compiler
+   can lower only a chain whose operands are names (metel-core#2346).
+
+## 1. Syntax and scope
+
+A capture list item may also be `name = expression`:
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+let source := "log".to_string();
+let prefix_len := [snapshot = source.clone()] || { snapshot.len() };
+assert(prefix_len() == 3);
+assert(source == "log");                              // the clone ran at creation
+```
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+let request := .{ .title = "title".to_string(), .size = 5 };
+let size := [length = request.size] || { length };
+let consume_title := [title = request.title] || { title };  // once
+assert(size() == 5);
+assert(consume_title() == "title");
+```
+
+- **Grammar.** `capture_item` gains `ident "=" expr` (where `expr` is an expression without assignment). It is tried
+  before the bare `ident`. `=` is never part of a capture item today, so no program changes meaning, and `[a == b]`,
+  `[a = b == c]`, nested closures and capture lists inside an initializer, and `||` or `|>` in one, all parse as the
+  expression they are. An implementation classifies an item from its grammar node, not from the text: the existing
+  builder treats an item that ends in `.clone()` as the clone form, and `[a = b.clone()]` is an initializer.
+- **Order of effect.** The items take effect strictly in the order written, each of any form, and each updates the
+  enclosing flow before the next item starts. A bare `[n]` copies or moves `n` at its own position, so with
+  `var n := 0`, `[n, stamp = bump(&var n)]` holds `(0, 1)`, and `[left = pair.left, pair]` sees the residual of `pair` after
+  the partial move. The state reaching any exit from an initializer (`?`, `return`, `break`, `continue`, a panic) is
+  the state after the items already taken.
+- **When it runs.** Every initializer is evaluated once, when the closure literal is evaluated, before the closure
+  exists. A call of the closure never evaluates an initializer.
+- **Where it resolves.** All initializers are resolved first, in the enclosing scope at the closure literal: they see
+  the enclosing locals and parameters, and an outer binding of a name the list introduces. They do not see the
+  closure's own parameters, nor any name the list introduces, earlier, later or their own. Then the introduced names
+  are bound for the body, and then the closure's parameters, which shadow them as they shadow any capture today. With
+  outer `a = 7`, `[a = 1, b = a] |a: i64| { (a, b) }` returns `(argument, 7)`.
+- **Distinct names.** A name may appear once in a list, under any mix of forms (closures `legality-5`): `[x, x = 1]`
+  and `[x = 1, x = 2]` are errors, `T0026` with the other capture-list errors.
+- **The list stays exhaustive for the body.** A free local used in the *body* must be listed. A local used only to
+  compute an initializer needs no capture of its own of the closure being built, because it is used in the enclosing
+  scope. When that enclosing scope is itself a closure body, the use is the enclosing closure's own (section 2).
+
+## 2. Typing and ownership
+
+- **The type** of the capture is the type of the expression. No expected type reaches it, so an expression that needs
+  one, such as a bare generic function, needs an ascription. `[n = x as i64]` fixes a type the same way.
+- **It is an owned capture** like `[x]` of a binding of that type. Whether it is `Copy`, and whether the closure is
+  `once` or `var`, follow RFC-0262 and closures `legality-17`: a capture of type `T` with no `Copy` bound is not
+  `Copy`, and a body that consumes it makes the closure `once`.
+- **The initializer is ordinary enclosing code.** Moves, partial moves, borrows and temporaries are those of the
+  enclosing flow at the evaluation point. A place expression of a non-`Copy` type moves it, as an argument would:
+  `[title = request.title]` is a partial move of `request`, and `[length = request.size]` copies a `Copy` field. A
+  borrow that is not part of the value the capture holds ends with its own initializer, so
+  `[a = bump(&var n), b = bump(&var n)]` is two successive borrows.
+- **A reference result is a captured reference value.** `[r = &x]` captures the reference as `[r]` captures a local
+  that holds one. What it may refer to follows the rule that `[&x]` has: a reference whose referent is a capture of an
+  enclosing closure is `T0030` (closures `legality-11` and `-22`), whatever way it is written. An implementation that
+  checks the direct form only leaves `let r := &x; [r]` open; that gap exists today (metel-core#2404) and this RFC
+  adds the initializer to the cases it must cover. A reference held by a captured value keeps its place borrowed while
+  the closure lives, so a later item that moves or writes that place is an error, as it is in any retained borrow
+  (RFC-0122, a draft, owns the enforcement). How long a reference may live is also RFC-0122's business: the language
+  accepts a returned `[&x]` today, and this RFC adds no way to hold a reference that `[r]` does not give.
+  `[&x]` and `[&var x]` still give direct access to an enclosing binding and are not initializers. `[r = p]` with
+  `p: &var T` moves the reference.
+- **Exits belong to the enclosing context.** `?`, `return`, `break` and `continue` in an initializer exit the
+  enclosing function, closure or loop, and no closure is created. Every value the earlier items already hold, from
+  an initializer or a bare capture, is dropped, in the reverse of the order taken, so each must be `Discard`: an
+  initializer that can exit is an error when an earlier item holds a value that is not (RFC-0089, RFC-0194). The
+  closure's obligation to be called cannot protect a value of a closure that was never built.
+- **An initializer is a use in the closure that contains the literal.** For an enclosing closure, an initializer's
+  moves, writes, borrows, calls and exits count as uses in its body, for its captures and its capability, whether or
+  not the built closure is ever called: in `[s] || { [title = s.title] || { title.len() } }` the outer closure is
+  `once` and has to list `s`, and an initializer with `?` exits the outer closure while a `?` in the inner body exits
+  the inner one. The place of calls, error conversion and cleanup at abort is creation time.
+- **Effects** of computing a capture (RFC-0245) are effects of creating the closure, not of calling it.
+- **Generic code.** An initializer is checked in the definition like any expression; its type may mention type
+  parameters, and then the capture is non-`Copy` unless bounded (`legality-17`).
+- **Linear values** are captured under RFC-0194 like any owned capture.
+
+## 3. The `.clone()` form
+
+`[x.clone()]` stays as a spelling, and this RFC defines it as exactly `[x = x.clone()]`: the capture is the result of
+the expression `x.clone()`, owned by the closure, with the method lookup and the type that expression has anywhere
+else. `x` is untouched. An implementation can then treat the short form as the long one in every stage, which removes
+the special case. RFC-0050 already says the short form evaluates `ident.clone()` and requires `Clone`.
+
+That is **not** what the form does today, and the difference is observable. The spec says only that `[x.clone()]`
+"stores an independent copy" (closures `dynamics-5`), and the interpreter takes the binding's own type and makes a
+structural copy of its value. It never consults the `Clone` aspect or method lookup (metel-core#2403):
+
+- a type with its own `Clone` impl is copied field by field, and the impl does not run, so `[t.clone()]` and
+  `let c := t.clone(); [c]` capture different values;
+- a type with no `Clone` impl at all is accepted, where `[x = x.clone()]` is the ordinary missing-aspect error;
+- with `rr: &&T`, the capture holds a `&&T`, where `rr.clone()` is a `&T`, so `[rr.clone()] || { **rr }` is valid
+  today and not after.
+
+Defining the short form as the long one repairs all three and changes the meaning of an accepted program in exactly
+those cases. They are rare, and the second becomes a compile error with a clear message. The owner decided this on
+2026-12-07, in preference to keeping a separate primitive that disagrees with `x.clone()` written anywhere else.
+
+Deprecating the short form is a separate change, if it is wanted.
+
+## 4. What this is for: RFC-0258
+
+The lowering of `f1 >-> f2? >-> f3` is the closure
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+[a = f1, b = f2, c = f3] |p| { c(b(a(p))?) }
+```
+
+where `f1`, `f2` and `f3` are any expressions, so `reader >-> make_parser()` calls `make_parser` once, when the chain is
+built. The compiler writes this form in place with names no program can write. The operands are acquired in the
+order written, and the calls then follow the ordinary order of a call (the callee, then the argument).
+
+Not every operand becomes an initializer, because not every operand is a value that needs one:
+
+| Operand | Written as | Why |
+|---|---|---|
+| a module-level `fun` | its name, in the body | a function is resolved by name and is never a capture (closures `legality-7`); a generic one keeps the instantiation its use gives it |
+| a local | `[a]` | it is a value that already exists; it moves in, as any capture |
+| anything else | `[x = operand]` | evaluated once, when the chain is built; this includes a module-level `let` or `var`, whose value is read at that time |
+
+A `once` or `var` operand makes the chain `once` or `var`, and a linear one is covered by RFC-0194 and the rule in
+section 2 for an abort, as the rest of RFC-0258 section 3 says. A chain with a `?` stage can abort the chain's own
+call, which is a different exit from the one in a parenthesized operand `(make_step()?)`, which aborts the creator.
+
+The lowering of metel-core#2346 that exists before this RFC is implemented handles only operands that are names, and it
+differs from this one in two accepted cases, which this RFC corrects, as RFC-0258 section 1 already states them:
+`id >-> step >-> step` with a non-`Copy` local `step` compiles and calls one capture twice, where the chain moves its
+operand in, so the second use is `T0019`; and a module-level `var step` read at call time is read when the chain is built.
+
+It does not give the parameter count of a first operand that is a local, which the lowering needs before a type is
+known (metel-core#2401); that stays with RFC-0258.
+
+## 5. Compatibility
+
+The new item changes no program: `ident = expression` was never a capture item, so every program that uses it was a
+parse error. No code is new: errors use `T0003` (a name that is not visible), `T0026` (a repeated name), `T0030` (a
+reference into an enclosing environment) and the ordinary codes of the initializer's expression.
+
+Two things change the meaning of an accepted program, and both are corrections:
+
+- the `.clone()` form, section 3: a type whose `Clone` impl is not the structural copy now runs it, a type without
+  `Clone` is an error, and a capture of `&&T` holds the `&T` that `clone` returns;
+- the interim `>->` lowering, section 4: the same non-`Copy` local used as two operands, and a module-level `var` as an
+  operand. The release that ships the interim lowering is v0.17.0, so no released program is affected.
+
+## Relationship to other RFCs
+
+- [RFC-0050](../4-implemented/rfc-0050-closure-capture-lists.md) and
+  [RFC-0157](../4-implemented/rfc-0157-copy-and-clone-model-re-analysis.md) supply explicit
+  capture lists and capture ownership. This proposal generalizes the dedicated clone form.
+- RFC-0262 infers `once` and `var` from the captures and the body. A named capture is an owned capture like any other.
+- [RFC-0258](../3-integrated/rfc-0258-function-composition.md): section 4.
+- [RFC-0275](../1-under-review/rfc-0275-closure-environments.md): a named capture is a field of the closure's
+  environment, with the type of its expression; the name is not visible outside the closure.
+- [RFC-0164](rfc-0164-mutating-closures-with-a-propagating-are-call-once.md) owns an escaping `?`.
+  In a capture initializer, the exit belongs to the enclosing context.
+- [RFC-0194](../1-under-review/rfc-0194-linear-closures-and-captures.md) owns the obligation to call a linear closure.
+  A named capture that owns a linear result is subject to that rule just like a bare owned capture.
+- [RFC-0245](rfc-0245-effect-rows-and-marker-effects.md) owns effect tracking.
+  Effects of computing a capture belong to closure creation.
+- RFC-0122 (draft) owns how long a captured reference may live and the enforcement of a retained borrow.
+- RFC-0089 and RFC-0194: the abort rule of section 2 needs `Discard` of every value an abort drops.
+- [RFC-0197](rfc-0197-generic-closures.md): an initializer's type is monomorphic in the closure; a still-polymorphic
+  environment field is not allowed, so a generic operand is named, not captured (section 4).
+
+## Alternatives
+
+**Keep clone as dedicated syntax only.** The current shorthand is shorter for a same-name capture, and it is kept
+(section 3). It does not cover a field, a projection, or a computed value.
+
+**An ordinary temporary.** `let t := expr; [t] || { … }` is equivalent when the `let` can be introduced at the same
+evaluation point. It cannot when the closure is written inside an expression, behind a short-circuit, or in a chain,
+because the `let` would run before, or whether or not, the expression runs.
+
+**Evaluate the initializers before all the other items.** It would let a bare capture see a state no list order
+shows. Rejected for the order in section 1.
+
+**Remove `[x.clone()]` with a targeted diagnostic.** Costs a migration of every use for a spelling that is already
+the idiom, and gains nothing the long form does not. Left to a later decision.
+
+## Open questions
+
+None. The one that was open, whether `[x.clone()]` calls `Clone::clone`, is decided (language owner, 2026-12-07):
+it does, and the form is defined as `[x = x.clone()]` (section 3).
+
+## Decision
+
+**Outcome:** Pending review, with no open design question; the review of the whole design remains.
