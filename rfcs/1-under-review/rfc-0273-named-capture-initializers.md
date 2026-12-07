@@ -137,7 +137,8 @@ structural copy of its value. It never consults the `Clone` aspect or method loo
   today and not after.
 
 Defining the short form as the long one repairs all three and changes the meaning of an accepted program in exactly
-those cases. They are rare, and the second becomes a compile error with a clear message. See the open question.
+those cases. They are rare, and the second becomes a compile error with a clear message. The owner decided this on
+2026-12-07, in preference to keeping a separate primitive that disagrees with `x.clone()` written anywhere else.
 
 Deprecating the short form is a separate change, if it is wanted.
 
@@ -224,12 +225,9 @@ the idiom, and gains nothing the long form does not. Left to a later decision.
 
 ## Open questions
 
-1. **Does `[x.clone()]` call `Clone::clone`?** Today it is a native structural copy that ignores the aspect (section 3).
-   *Recommended:* yes. It is defined as `[x = x.clone()]`, which fixes the defects and lets every stage drop the special
-   case. The cost is a change of meaning for the rare programs above. *Alternative:* leave the short form as a
-   separate primitive "independent copy" that is not `Clone::clone`, and keep two mechanisms. That keeps every accepted
-   program but leaves a form that disagrees with `x.clone()` written anywhere else.
+None. The one that was open, whether `[x.clone()]` calls `Clone::clone`, is decided (language owner, 2026-12-07):
+it does, and the form is defined as `[x = x.clone()]` (section 3).
 
 ## Decision
 
-**Outcome:** Pending review.
+**Outcome:** Pending review, with no open design question; the review of the whole design remains.
