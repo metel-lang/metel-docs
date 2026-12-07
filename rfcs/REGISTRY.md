@@ -13,7 +13,7 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**280 RFCs total.** 93 draft, 10 under review, 1 accepted, 11 integrated (115 live), 104 implemented, 34 superseded, 27 refused (165 settled).
+**280 RFCs total.** 93 draft, 10 under review, 0 accepted, 12 integrated (115 live), 104 implemented, 34 superseded, 27 refused (165 settled).
 
 Open RFCs by bucket: 21 core, 40 extended, 23 addition, 19 undecided.
 
@@ -126,11 +126,11 @@ Open RFCs by bucket: 21 core, 40 extended, 23 addition, 19 undecided.
 - **RFC-0275** — Closure Environments (`1-under-review` ; rfcs/1-under-review/rfc-0275-closure-environments.md ; bucket core ; date 2026-12-04 ; updated 2026-12-07)
 - **RFC-0282** — Calls through Self and type parameters (`1-under-review` ; rfcs/1-under-review/rfc-0282-calls-through-self-and-type-parameters.md ; bucket addition ; date 2026-12-06 ; updated 2026-12-06)
 
-## Accepted (1)
+## Accepted (0)
 
-- **RFC-0258** — Function Composition (`2-accepted` ; rfcs/2-accepted/rfc-0258-function-composition.md ; date 2026-11-27 ; updated 2026-12-07)
+*(none)*
 
-## Integrated (11)
+## Integrated (12)
 
 - **RFC-0071** — Ownership and Move Semantics (`3-integrated` ; rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md ; date 2026-06-28 ; updated 2026-11-02 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/795)
 - **RFC-0137** — Nominal Types as Branded Rows (`3-integrated` ; rfcs/3-integrated/rfc-0137-nominal-types-as-branded-rows.md ; date 2026-08-24 ; updated 2026-08-27 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/949)
@@ -141,6 +141,7 @@ Open RFCs by bucket: 21 core, 40 extended, 23 addition, 19 undecided.
 - **RFC-0243** — Row Visibility Follows Field Visibility: Retiring the Named Record Kind (`3-integrated` ; rfcs/3-integrated/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md ; date 2026-11-19 ; updated 2026-11-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2138)
 - **RFC-0253** — Generic Targets in Residual Type Projections (`3-integrated` ; rfcs/3-integrated/rfc-0253-generic-targets-in-residual-type-projections.md ; date 2026-11-25 ; updated 2026-11-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2225)
 - **RFC-0254** — Universal Row Extraction and Retiring Record Parameters (`3-integrated` ; rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md ; date 2026-11-25 ; updated 2026-11-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2224)
+- **RFC-0258** — Function Composition (`3-integrated` ; rfcs/3-integrated/rfc-0258-function-composition.md ; date 2026-11-27 ; updated 2026-12-07 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2346)
 - **RFC-0259** — Aspect-qualified calls (`3-integrated` ; rfcs/3-integrated/rfc-0259-aspect-qualified-calls.md ; date 2026-11-27 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2278)
 - **RFC-0262** — Inferred Closure Capabilities (`3-integrated` ; rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2389)
 
