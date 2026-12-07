@@ -207,17 +207,17 @@ Two things change the meaning of an accepted program, and both are corrections:
   capture lists and capture ownership. This proposal generalizes the dedicated clone form.
 - RFC-0262 infers `once` and `var` from the captures and the body. A named capture is an owned capture like any other.
 - [RFC-0258](../3-integrated/rfc-0258-function-composition.md): section 4.
-- [RFC-0275](../1-under-review/rfc-0275-closure-environments.md): a named capture is a field of the closure's
+- RFC-0275: a named capture is a field of the closure's
   environment, with the type of its expression; the name is not visible outside the closure.
-- [RFC-0164](rfc-0164-mutating-closures-with-a-propagating-are-call-once.md) owns an escaping `?`.
+- RFC-0164 owns an escaping `?`.
   In a capture initializer, the exit belongs to the enclosing context.
-- [RFC-0194](../1-under-review/rfc-0194-linear-closures-and-captures.md) owns the obligation to call a linear closure.
+- RFC-0194 owns the obligation to call a linear closure.
   A named capture that owns a linear result is subject to that rule just like a bare owned capture.
-- [RFC-0245](rfc-0245-effect-rows-and-marker-effects.md) owns effect tracking.
+- RFC-0245 owns effect tracking.
   Effects of computing a capture belong to closure creation.
 - RFC-0122 (draft) owns how long a captured reference may live and the enforcement of a retained borrow.
 - RFC-0089 and RFC-0194: the abort rule of section 2 needs `Discard` of every value an abort drops.
-- [RFC-0197](rfc-0197-generic-closures.md): an initializer's type is monomorphic in the closure; a still-polymorphic
+- RFC-0197: an initializer's type is monomorphic in the closure; a still-polymorphic
   environment field is not allowed, so a generic operand is named, not captured (section 4).
 
 ## Alternatives

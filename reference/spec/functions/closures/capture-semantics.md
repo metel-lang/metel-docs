@@ -375,7 +375,7 @@ fun main() {
 }
 ```
 
-> **Pending** RFC-0089 an initializer that can exit while an earlier item holds a value that is not `Discard` is not rejected, because no value is outside `Discard` until linear types are enforced (metel-core#2406).
+> **Pending** metel-core#2406 an initializer that can exit while an earlier item holds a value that is not `Discard` is not rejected, because no value is outside `Discard` until RFC-0089 is enforced.
 
 <details>
 <summary>Formal rules</summary>
