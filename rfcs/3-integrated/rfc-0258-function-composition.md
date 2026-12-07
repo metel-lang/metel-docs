@@ -12,7 +12,7 @@ coverage:
   "3": { spec: "spec.expressions.composition.legality-5" }
   "4": { spec: "spec.expressions.composition.legality-2" }
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2346'
-impl_status: not-started
+impl_status: in-progress
 ---
 
 > **Status — under review (2026-12-02).** Scheduled for v0.17.0 design settlement.
