@@ -181,8 +181,8 @@ operator itself does not exist.
   `T0001`, as are mixed `Option` and `Result` stages, and errors with no `From` are `T0007`.
 - **Function values.** A default is not applied through a value (`T0004` for the missing argument), a keyword argument
   is `T0041`, and a function type that leaves a defaulted parameter out does not accept the function (`T0001`).
-- **Lowering.** A block expression does not parse. A named function in a capture list is rejected with an internal
-  error (`I0003`) where it should be a diagnostic; this is a defect in the closure, not in the RFC.
+- **Lowering.** A block expression does not parse. A named function in a capture list is `T0026` (metel-core#2397,
+  fixed): a function is resolved by name and is never a capture item.
 
 ## Interactions
 
