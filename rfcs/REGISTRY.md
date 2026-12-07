@@ -123,7 +123,7 @@ Open RFCs by bucket: 21 core, 40 extended, 24 addition, 19 undecided.
 - **RFC-0210** — Enum Variant Types and Variant Rows (`1-under-review` ; rfcs/1-under-review/rfc-0210-enum-parameters-and-variant-rows.md ; bucket core ; date 2026-11-02 ; updated 2026-12-04)
 - **RFC-0241** — Metel-Core: A Formal Semantic Foundation for Metel (`1-under-review` ; rfcs/1-under-review/rfc-0241-metel-core-a-formal-semantic-foundation-for-metel.md ; bucket core ; date 2026-11-17 ; updated 2026-11-20)
 - **RFC-0247** — Variadic parameters (`1-under-review` ; rfcs/1-under-review/rfc-0247-variadic-parameters.md ; bucket addition ; date 2026-11-23 ; updated 2026-12-04)
-- **RFC-0258** — Function Composition (`1-under-review` ; rfcs/1-under-review/rfc-0258-function-composition.md ; bucket addition ; date 2026-11-27 ; updated 2026-12-04)
+- **RFC-0258** — Function Composition (`1-under-review` ; rfcs/1-under-review/rfc-0258-function-composition.md ; bucket addition ; date 2026-11-27 ; updated 2026-12-07)
 - **RFC-0275** — Closure Environments (`1-under-review` ; rfcs/1-under-review/rfc-0275-closure-environments.md ; bucket core ; date 2026-12-04 ; updated 2026-12-07)
 - **RFC-0282** — Calls through Self and type parameters (`1-under-review` ; rfcs/1-under-review/rfc-0282-calls-through-self-and-type-parameters.md ; bucket addition ; date 2026-12-06 ; updated 2026-12-06)
 

@@ -3,7 +3,7 @@ id: rfc-0258
 title: "Function Composition"
 date: '2026-11-27'
 status: under-review
-updated: '2026-12-04'
+updated: '2026-12-07'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2269'
 bucket: addition
 ---
@@ -15,6 +15,11 @@ bucket: addition
 > user-defined `Try` types and tuple spreading moved to RFC-0271.
 >
 > **Planned with its implementation (2026-12-04)**, in the Pipelines stage (metel-core#2346).
+>
+> **Design completed (2026-12-07).** The lowering is stated without a block expression, which the language does not
+> have (section 1). Arity, defaults, moved operands, diagnostics, the grammar rule and the bounded-callable case are
+> specified (sections 1, 3 and 4). Every dependency has landed: RFC-0262 and the defects it needed (metel-core#2293,
+> #2389, #2394). What was checked is re-run on the current develop.
 
 ## Summary
 
@@ -37,30 +42,39 @@ A closure already expresses both. The operator gives the ordered calls a short s
 
 ## 1. A chain is one closure
 
-An unparenthesized chain of `>->` is one expression, whatever its length:
+An unparenthesized chain of `>->` is one expression, whatever its length. It means one closure literal whose captures
+are fresh names initialized by the operands, left to right:
 
 <!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
 ```metel
 f1 >-> f2? >-> f3
 
-// means
-{
-    let a := f1;
-    let b := f2;
-    let c := f3;
-    [a, b, c] |p| { c(b(a(p))?) }
-}
+// means, with the named capture initializers of RFC-0273 as notation
+[a = f1, b = f2, c = f3] |p| { c(b(a(p))?) }
 ```
 
-- The operands are evaluated once each, left to right, when the chain is evaluated. The hidden bindings are not
-  nameable. A hidden binding is mutable where calling it needs that.
-- The closure captures them by value under the ordinary capture rules.
-- Its parameters are those of the first operand, as many as it takes, and are passed on unchanged. The first
-  operand's parameter list must be known from its type where the chain is checked; otherwise the result is `T0002`.
+The notation is not surface syntax today. It is written this way because the two obvious spellings do not work: the
+language has no block expression, so a chain cannot be `{ let a := f1; ...; closure }`, and a named function is not a
+local, so it cannot appear in a capture list (`[f]` for a `fun f` is rejected). The compiler lowers a chain to the same
+form in place, with names no program can write. RFC-0273 would let a program write it.
+
+- The operands are evaluated once each, left to right, when the chain is evaluated, before the closure exists. In
+  `reader >-> make_parser()` the call to `make_parser` happens when the chain is built, not when it is applied.
+- The closure takes the operand values by value under the ordinary capture rules, so a non-`Copy` operand, such as a
+  closure that holds a `String`, is moved into the chain and using it afterwards is `T0019`. A named function value is
+  `Copy`. A hidden capture is mutable where calling it needs that.
+- Its parameters are all the parameters of the first operand's function type, passed on unchanged. A function value
+  takes every parameter positionally: a default (RFC-0248) is not applied through a value, and a keyword argument is
+  `T0041`, so a chain over `fun greet(name: String, punct: String := "!")` takes two. For an operand whose type is a
+  type parameter, the arity is that of its callable bound (RFC-0161). It must be known where the chain is checked;
+  otherwise the result is `T0002`.
 - Every later operand takes one parameter, the result of the stage before it. A tuple result is not spread into
-  several parameters (RFC-0271).
-- Inference, ownership, borrowing, effects, the result type and every diagnostic about the calls are those of that
-  closure. An expected type supplies parameter and result types as it would for a written closure.
+  several parameters (RFC-0271), and a stage that returns `()` does not feed a stage with no parameters: both are
+  `T0004`, as they are in the closure.
+- Inference, ownership, borrowing, effects and the result type are those of that closure, and so is every diagnostic
+  about the calls, except where it points: it is reported at the operand of the stage concerned, which the message
+  names by position (`stage 2 of the chain`), not at a closure the program does not contain. An expected type supplies
+  parameter and result types as it would for a written closure.
 
 The compiler reads one thing from the first operand's type: how many parameters it has.
 
@@ -69,8 +83,9 @@ Grouping does not change a chain without `?`. With `?` it does, because a parent
 ## 2. Fallible stages
 
 A trailing `?` on an unparenthesized operand applies to the result of that stage's call, not to the operand. This is the
-reading RFC-0204 gives a `?` on a pipeline stage. To obtain a function from a fallible expression, parenthesize it:
-`(load_step()?) >-> f3`.
+reading RFC-0204 gives a `?` on a pipeline stage. Only the last `?` of an operand is the stage's: in `load()?? >-> f`
+the first belongs to the operand, as it does anywhere. To obtain a function from a fallible expression, parenthesize
+it: `(load_step()?) >-> f3`.
 
 - `?` returns from the chain's closure, under the rules of `spec.functions.error-propagation`. Errors convert through
   `From`. The stages after a failure are not called.
@@ -88,7 +103,10 @@ consumes it, and calling a captured `var` function mutates it. No qualifier rule
 result is `Copy` follows the closure rules.
 
 An operand is any value that can be called with the arguments of its stage. Today that is a function value, including a
-named function. User types that implement a callable aspect follow with RFC-0161 Phase A (metel-core#2136), where a type
+named function, and a value whose type is a type parameter with a callable bound (`F: CallOnce<(), i64>`). In a
+generic function the chain's own type cannot be written, so returning one needs a written function type, and the
+capability flow of RFC-0262 applies to it: a chain over a `CallOnce` operand is `once` and cannot be returned as a
+reusable function. User types that implement a callable aspect follow with RFC-0161 Phase A (metel-core#2136), where a type
 with more than one signature is ambiguous in a call (`T0013`). Linear operands follow the closure rules of RFC-0089 and
 RFC-0194; a linear stage that a failed `?` would skip is an error there, not here.
 
@@ -100,9 +118,21 @@ The result is a function value: calls on it are positional, and it is not generi
 
 ## 4. Grammar
 
-`>->` is a new operator. It associates to the left, binds looser than arithmetic and tighter than comparison, and so
-needs parentheses to be applied in a pipeline: `x |> (f >-> g)()`. A closure literal used as an operand is
-parenthesized.
+`>->` is a new operator and one token: the longest match is taken, so `a>->b` composes. It associates to the left and
+sits between the range and the additive levels, so it binds looser than arithmetic and casts and tighter than `..`,
+comparison, `&&`, `||` and `|>`:
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```pest
+range_expr   = { compose_expr ~ (range_op ~ compose_expr)? }
+compose_expr = { add_expr ~ (">->" ~ add_expr)* }
+```
+
+No program changes meaning: `>->` adjacent is not a token today, and `x > ->y` was never valid.
+
+A stage `?` is the ordinary postfix `?` at the end of an operand, read by the chain (section 2); it needs no rule of its
+own. A chain is applied in a pipeline by parenthesizing it: `x |> (f >-> g)()`. A closure literal operand needs no
+parentheses, because its body is braced: `|s: String| { s.trim() } >-> parse`.
 
 ### Spelling
 
@@ -127,21 +157,32 @@ same marker that pipelines use.
 
 ## Depends on
 
-| RFC | For | Needed |
+| RFC | For | State |
 |---|---|---|
-| RFC-0262 (integrated, #2259) | `once` and `var` inferred from the closure | before this can be implemented as written |
-| RFC-0161 Phase A (integrated, #2136) | user-defined callables as operands | adds operands when it lands |
-| RFC-0089, RFC-0194 | linear operands | adds operands when they land |
+| RFC-0262 (integrated) | `once` and `var` inferred from the closure | Implemented (metel-core#2389, #2394). A chain over a `once` operand is `once`, one over a `var` operand is `var`, and a generic or unresolved capture is judged the same way. |
+| RFC-0161 Phase A (integrated, #2136) | user-defined callables as operands | Adds operands when it lands |
+| RFC-0089, RFC-0194 | linear operands | Adds operands when they land |
+| RFC-0273 (draft) | writing the lowering in a program | Not needed |
 
-metel-core#2293 is a defect that hand-written closures have today: calling a captured `once` or `var` function does not
-require the qualifier. The inferred capability of a chain is only right once that is fixed.
+metel-core#2293, a defect that hand-written closures had (calling a captured `once` or `var` function did not require
+the qualifier), is fixed.
 
 ## What was checked
 
-Hand-written closures of the forms above were run on develop `946a89731`; the operator itself does not exist. Closures
-over one, two and zero parameters worked, as did a `var` closure keeping its state and a qualified `once` closure that
-could not be called twice. A chain with a `?` in the middle worked for both outcomes of `Result`. A plain last stage was
-rejected (`T0001`), as were mixed `Option` and `Result` stages (`T0001`) and errors with no `From` (`T0007`).
+The closure each form lowers to was run on develop after metel-core#2396, with the operands bound to locals first. The
+operator itself does not exist.
+
+- **Arity.** Closures over zero, one and two parameters and a reference parameter work, as does a generic first operand
+  (`id`). A later stage that takes two parameters, or none, after one that returns a value or `()` is `T0004`.
+- **Capabilities.** A chain over a `once` operand is `once`: calling it twice is `T0019`. A chain over a `var` operand
+  keeps its state across calls. A non-`Copy` operand is moved into the chain and using it afterwards is `T0019`.
+- **Fallible stages.** A chain with a `?` in the middle works for both outcomes of `Option` and `Result`, with errors
+  converted through `From`. A `?` on the last stage of a nested `Option` is accepted. A plain last stage after a `?` is
+  `T0001`, as are mixed `Option` and `Result` stages, and errors with no `From` are `T0007`.
+- **Function values.** A default is not applied through a value (`T0004` for the missing argument), a keyword argument
+  is `T0041`, and a function type that leaves a defaulted parameter out does not accept the function (`T0001`).
+- **Lowering.** A block expression does not parse. A named function in a capture list is rejected with an internal
+  error (`I0003`) where it should be a diagnostic; this is a defect in the closure, not in the RFC.
 
 ## Interactions
 
@@ -149,6 +190,9 @@ rejected (`T0001`), as were mixed `Option` and `Result` stages (`T0001`) and err
 - **RFC-0205** (under review): a hole section can be an operand, as in `(pad(_, ..)) >-> send`.
 - **RFC-0164** (draft): if a mutating closure with `?` becomes call-once, a chain changes with hand-written closures.
 - **RFC-0247** (under review): section 3 states the rule for a variadic operand.
+- **RFC-0265** (draft): if a function value ever applies a default, the first operand's arity in section 1 changes with it.
+- **RFC-0273** (draft): its capture initializer is the notation of section 1 and the surface form of the lowering.
+- **RFC-0282** (under review): a call through a type parameter is the bounded operand of section 3.
 - **RFC-0271** (draft): the `then` method must mean the same closure.
 
 ## Alternatives considered
