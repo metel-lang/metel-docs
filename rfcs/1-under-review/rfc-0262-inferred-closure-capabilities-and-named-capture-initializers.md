@@ -13,7 +13,8 @@ bucket: addition
 > **Design under revision (2026-12-06).** A review against the checker found errors, now corrected: a write to a
 > by-value capture is allowed where the expected type supplies `var`; the type checker's ownership scan and the move
 > checker disagree, so the compatibility claim is narrower; widening already goes through `Option` and nested callable
-> types; and error precedence follows legality-19. Seven design questions are open (see "Open questions").
+> types; and error precedence follows legality-19. The two keywords are read as one ordered capability, not two independent axes (section 1), which settles the question
+> about the callable-object contract. Six design questions are open (see "Open questions").
 
 > **Scope (2026-12-04).** Named capture initializers, formerly section 2, moved to
 > [RFC-0273](../0-draft/rfc-0273-named-capture-initializers.md). Only the inference is planned for the Function types
@@ -22,14 +23,14 @@ bucket: addition
 
 ## Summary
 
-Infer a closure literal's call multiplicity and mutation from its captures and body.
+Infer a closure literal's callable capability, one of *reusable*, `var` or `once`, from its captures and body.
 At a typed boundary, check the literal's inferred capabilities against the written callable
 contract. Keep public callable types explicit. A reusable, read-only callable continues to
 use the bare function-type spelling.
 
 ## Motivation
 
-A closure literal without an expected type defaults to *many* and *reading*.
+A closure literal without an expected type defaults to *reusable*.
 The checker already determines whether the closure moves a non-`Copy` capture out or
 requires exclusive access to a capture. Today it can make that determination and still
 reject a literal for omitting `once` or `var`. A fixed expected type can currently supply
@@ -38,25 +39,38 @@ them written. The body provides the same ownership evidence in either position.
 
 ## 1. Infer the capabilities of a literal
 
-After resolving the types, captures and operations of a literal, classify the two axes
-independently.
+A closure's callable capability is one of three, ordered by what a call needs from the closure:
+
+| Capability | A call takes | Callable aspect |
+|---|---|---|
+| *reusable*, the bare spelling | `&self` | `Call` |
+| `var` | `&var self` | `CallMut` |
+| `once` | `self` | `CallOnce` |
+
+A more capable closure, the one lower in the table, fits a slot that asks for less of it: a reusable closure fills a
+`var` or a `once` slot, and a `var` closure fills a `once` slot. This is the chain of RFC-0161 and RFC-0232, which is
+the chain of the three receiver kinds the language already has. `once var` is another spelling of `once`: a call that
+consumes the closure can mutate it, so it asks for no more. `copy` is independent of the capability (RFC-0219).
+
+After resolving the types, captures and operations of a literal, take the strongest evidence in the body:
 
 | Evidence in the closure | Inferred capability |
 |---|---|
 | A call can consume a non-`Copy` capture under the existing ownership rules | `once` |
 | The body calls a captured callable whose type is `once` | `once` |
-| The captures and body permit repeated calls | *many* |
-| The literal captures a binding as `[&var x]`, whatever the body does through it | `var` |
-| The body calls a captured callable whose type is `var` | `var` |
-| The capture mutation rules permit shared calls | *reading* |
+| The literal captures a binding as `[&var x]`, whatever the body does through it | at least `var` |
+| The body calls a captured callable whose type is `var` | at least `var` |
+| None of the above | *reusable* |
+
+A literal with several kinds of evidence takes the strongest: one that consumes a capture and captures `[&var x]` is
+`once`. A `[&var x]` capture needs `var` or `once` (callable-types legality-4); closures legality-25, which asks for
+`var` written, is amended to match.
 
 A call of a captured callable held by value takes that callable's own capabilities: a closure that calls a captured
 `once` function is `once`, because the call consumes the capture, and one that calls a captured `var` function is
 `var`. A callable held only by reference does not give the literal a capability: calling a `once` one through a
 reference is an error today (`T0019`) and stays one, since a reference never grants the consumption. This is how a
 literal that only composes other callables, as the lowering of `>->` does (RFC-0258), gets its capabilities. Whether a captured callable's type is known when the literal is classified is open question 3.
-
-A body that consumes one capture and calls a captured `var` callable can infer `once var`.
 
 **A write to a by-value capture is not evidence.** A literal that assigns to a capture taken by value, takes `&var` of
 it, or calls a `&var self` method on it still needs `var`, as today (`T0028`): written on the literal, or supplied by
@@ -78,19 +92,19 @@ allows copying its captured value. A later instantiation does not upgrade the pu
 capability of the generic definition.
 
 `copy` and linear obligations continue to follow their own rules. A literal can be
-`many` and move-only. For example, a closure that owns a `String` and only reads it can
+*reusable* and move-only. For example, a closure that owns a `String` and only reads it can
 be called repeatedly, even though its environment cannot be copied.
 
 ### Expected types and written contracts
 
 Parameter and result types can still come from the expected callable type. Once those types
 and body operations are resolved, classify the literal and then compare its inferred
-capabilities with the expected ones, per axis:
+capability with the expected one:
 
 - **The expected type fixes the qualifiers** (a written callable type at a `let` ascription, a parameter, a field, a
-  return, a typed block tail). The literal is created at the expected capabilities when its inferred ones fit them: a
-  `many` literal fills a `once` slot and a reading literal fills a `var` slot. A consuming literal cannot fill a `many`
-  slot, even if the receiving function happens to call it only once. This is the widening relation of
+  return, a typed block tail). The literal is created at the expected capability when its inferred one fits it: a
+  reusable literal fills a `var` or a `once` slot and a `var` literal fills a `once` slot. A consuming literal cannot
+  fill a reusable or a `var` slot, even if the receiving function happens to call it only once. This is the widening relation of
   [RFC-0152](../4-implemented/rfc-0152-function-type-multiplicity-widening.md) and RFC-0232, applied when the literal
   is created. It is separate from converting an existing value, which already goes through a covariant aggregate
   (`Option<fun(): i64>` to `Option<once fun(): i64>`) and through a nested callable signature by variance; closures
@@ -110,13 +124,13 @@ a parameter does not determine the API contract it intends to promise.
 Private definitions and local expressions can use ordinary type inference where it already
 determines a type. An API must still state its public callable types under the existing
 public signature rules. A written type states the capability it exposes, including when
-the bare type spells *many* and *reading*. A local literal in the body of a public
-function still infers its own capabilities. This RFC adds no `many` keyword.
+the bare type spells *reusable*. A local literal in the body of a public
+function still infers its own capabilities. This RFC adds no keyword for *reusable*.
 
 ### Explicit qualifiers on a literal
 
-A `once` or `var` written on a literal states a floor. The literal's type has at least that capability on that axis,
-and its inferred capability can only raise it. A qualifier the body does not need is allowed, and the literal has the
+A `once` or `var` written on a literal states a floor. The literal's capability is at least that one, and its
+inferred capability can only raise it. `once var` is `once`. A qualifier the body does not need is allowed, and the literal has the
 written type. A qualifier weaker than the body needs is not possible to write: the body decides, and a literal that
 consumes a capture but is written without `once` is `once` where nothing expects otherwise, and an error where the
 expected type is reusable. Everything after the literal is created is the type's: it widens by the rules above and
@@ -124,14 +138,15 @@ never narrows.
 
 For an explicitly `once` literal whose body only reads, and an explicitly `var` literal whose body does not write:
 
-| | Through its binding | In a `once` / `var` slot | In a reusable / reading slot |
-|---|---|---|---|
-| `[n] once \|\| { n }` (`n: i64`) | `once fun(): i64` | accepted | rejected: the literal is `once` |
-| `[&var c] var \|\| { c }` | `var fun(): i64` | accepted | rejected: the literal is `var` |
+| | Through its binding | In a `once` slot | In a `var` slot | In a reusable slot |
+|---|---|---|---|---|
+| `[n] once \|\| { n }` | `once fun(): i64` | accepted | rejected: the literal is `once` | rejected |
+| `[&var c] var \|\| { c }` | `var fun(): i64` | accepted | accepted | rejected: the literal is `var` |
 
-Both rows are the checker's behavior today. A qualifier states how the literal may be used, as a written type does
+The checker accepts these today, except that it keeps `once var` as a type of its own that does not fill a `once` slot
+(`cannot unify once var fun(): i64 with once fun(): i64`); this RFC makes the two the same type. A qualifier states how the literal may be used, as a written type does
 (`let a: once fun(): i64 := …`), for example to keep a callback's contract narrow or to give the arms of a conditional
-one type. `[&var x]` continues to force `var`.
+one type. `[&var x]` continues to force at least `var`.
 
 ### Worked examples
 
@@ -152,11 +167,11 @@ fun main() {
     assert(take_once(take) == "hello");
 
     let text := "abc".to_string();
-    let read := [&text] || { text.len() };            // many, reading
+    let read := [&text] || { text.len() };            // reusable
     assert(read_twice(read) == 6);
 
     var count := 0;
-    let tick := [&var count] || { count += 1; count }; // many, var: `[&var count]` says so
+    let tick := [&var count] || { count += 1; count }; // var: `[&var count]` says so
     assert(tick() == 1);
     assert(tick() == 2);
 }
@@ -180,8 +195,9 @@ today, and the advice to "write `once`" or "write `var`" goes where nothing expe
 supplies it.
 
 When more than one thing is wrong, one error is reported, for the first failing stage in the order of closures
-legality-19: an illegal capture, then `use_multiplicity`, then `once`, then `var`. Closures legality-19 also says the
-axes are "reported against both"; that wording is amended to say the first failing stage. A literal written `once` in a
+legality-19: an illegal capture, then `use_multiplicity`, then the capability against the slot, which is one
+comparison on the chain. Closures legality-19 lists the `once` and `var` stages and says the two are "reported against
+both"; that wording is replaced by the one capability check. A literal written `once` in a
 reusable slot has no offending capture to name, so its error names the written qualifier.
 
 A literal bound without a written type and used later at a typed position has no expected type where it is written, so
@@ -206,9 +222,13 @@ reports (`T0027`). Whether to count such programs is open question 1.
   literal is `var` when it captures `[&var x]` or calls a captured `var` callable, and a write to a by-value capture
   still needs `var` written", with the expected-type check as the error; legality-18 covers the expected type that does not fix a qualifier;
   `call-multiplicity.md` no longer says the qualifier is "written when the body" needs it.
+- **Types.** `once var` is normalized to `once` where a function type is built, so the two are one type and a `var`
+  closure, written or inferred, fills a `once` slot, as it does today. Closures legality-20 ("a `Copy` closure is
+  necessarily many") is amended to RFC-0161's rule: `Copy` is independent of the capability, and a `Copy` closure that is
+  only `once` is called on a copy.
 - **Fixtures.** The negative fixtures for an unqualified consuming literal, or one with `[&var x]`, with no expected
   type become positive. Those for a write to a by-value capture stay negative (`T0028`), and so do the ones with a
-  reusable or reading expected type, with the new message.
+  reusable or `var` expected type, with the new message.
 - **Implementation.** The literal's type takes the capability the classification finds; which classification
   that is, and how it reaches the type while types are inferred, is open question 1. `>->` (#2346) lowers to a literal and takes its
   `once` and `var` from the captured stages, as the table in section 1 gives.
@@ -219,8 +239,8 @@ reports (`T0027`). Whether to count such programs is open question 1.
   [RFC-0157](../4-implemented/rfc-0157-copy-and-clone-model-re-analysis.md) supply explicit
   capture lists and capture ownership. A bare capture still copies a `Copy` value and moves other owned values.
 - [RFC-0134](../4-implemented/rfc-0134-closure-call-capability.md) and
-  [RFC-0153](../4-implemented/rfc-0153-closure-mutation-axis.md) supply the two call axes.
-  This proposal changes when they must be written on literals. Existing
+  [RFC-0153](../4-implemented/rfc-0153-closure-mutation-axis.md) supply the two keywords.
+  This proposal reads them as one ordered capability and changes when they must be written on literals. Existing
   [first-order widening](../4-implemented/rfc-0152-function-type-multiplicity-widening.md)
   still applies. RFC-0232 owns widening inside higher-order types.
 - [RFC-0161](rfc-0161-callable-object-contract-dyn-callable.md) and
@@ -264,7 +284,8 @@ choices explicitly. Capability inference follows after those choices.
 ## Open questions
 
 The explicit-qualifier question is settled (a written qualifier states a floor, with the alternative under
-Alternatives), and so is the write to a by-value capture (not evidence). A review against the checker raised these.
+Alternatives), and so is the write to a by-value capture (not evidence), and the shape of the capability: one ordered
+chain of three, not two independent axes. A review against the checker raised these.
 
 1. **Which analysis classifies a literal.** Types are inferred before the move checker runs, but only the move
    checker agrees with ownership in the cases above (`r?`, a `Clone` capture, a reborrowed `&var` argument,
@@ -289,11 +310,11 @@ Alternatives), and so is the write to a by-value capture (not evidence). A revie
    move checker does with `f()`. The rule has to say that an outer written expectation flows into the arms, that an
    untyped conditional computes a common type and widens each arm to it, for `if` and `match`, and that the solved join
    reaches construction. Section 3 should test arm permutations.
-5. **Two axes against the callable-object contract.** `let f: once fun(): i64 := [&var n] || { n };` infers `var`, so
-   a reading `once` slot rejects it; RFC-0232 rule 4 and callable-types legality-4 say `var` or `once` suffices for
-   `[&var]`, and both `once` and `once var` map to `dyn CallOnce`. Does mutation stay a separate requirement once the
-   call consumes the receiver? The floor example `[n] once || { n }` has a related conflict: its `i64` capture is
-   `Copy`, and closures legality-20 says a `Copy` closure is necessarily *many*.
+5. **Does mutation of shared state need a marker?** With one ordered capability, `once` and `once var` no longer
+   differ, and `var` on a reusable closure means that a call needs exclusive access. What is left of "this closure
+   mutates state others can see" is the `!Sync` fact of RFC-0153's residuals (`[&var n] once || { n += 1 }` writes a
+   binding outside the closure). It would be a marker like `copy`, independent of the chain, if it is kept; or it
+   is dropped, and the `Sync` rule is stated in terms of `[&var]` captures. The choice does not affect inference.
 6. **Partial moves and generic captures.** In `[p] |b: bool| { if (b) { take(p.name); } }` a legal move of a
    non-`Copy` field on either arm is enough for `once`; a read of a `Copy` field is not; a move through a reference or
    out of a `Drop` type stays illegal with `once`. For `[n, x] || { let k := n; x }` with `n: i64` and `x: T`, the
@@ -307,4 +328,4 @@ Alternatives), and so is the write to a by-value capture (not evidence). A revie
 
 ## Decision
 
-**Outcome:** Pending review, with seven open questions.
+**Outcome:** Pending review, with six open questions.
