@@ -467,7 +467,7 @@ out of a type with a destructor is an error. A move of a value whose type is a t
 `Copy` bound is in force at the definition, and a later instantiation does not change it. A bare `&var` argument is a
 reborrow: it is not a move, and it is a write use of what the capture refers to.
 
-> **Pending** metel-core#2389 the scan that classifies the uses of a capture is still syntactic and separate from the move check, which judges the same uses again on typed trees.
+> **Pending** metel-core#2389 the checker still reads the uses of a capture syntactically to infer `once` and `var`, apart from the move check. The move check judges them on typed trees and reports `T0027` and `T0028` when it runs; without it the checker reports what its own scan found.
 
 <!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
 
