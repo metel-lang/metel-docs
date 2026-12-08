@@ -110,9 +110,10 @@ affine-by-default model rather than replacing it: affine already means "at most 
 duplication"; `Linear` narrows that to "at least once too," ruling out silent drop.
 Linearity is checked statically, no runtime overhead.
 
-> Every linear value ends exactly once, through an ending its type's author defines. On every normal path the
-> program ends it explicitly with one of the type's own operations (checked statically). When a panic leaves its
-> frame, it ends with the type's failure ending.
+> In safe code, every linear value ends exactly once, through an ending its type's author defines, unless the
+> process ends or the computation never finishes first. On every normal path the program ends it explicitly with one
+> of the type's own operations (checked statically). When a panic leaves its frame, it ends with the type's failure
+> ending.
 
 Partial consumption of a struct
 with mixed multiplicities (some `Linear` fields, some not) is not supported (section 3); this RFC is the
@@ -527,9 +528,10 @@ shorthand, such as a deferred consuming action or a propagation operator with a 
 
 ### 2.5 One ending per value (decided 2026-12-08)
 
-Every linear value ends exactly once, through an ending its type's author defines. On every normal path the
-program ends it explicitly with one of the type's own operations (checked statically). When a panic leaves its
-frame, it ends with the type's failure ending.
+In safe code, every linear value ends exactly once, through an ending its type's author defines, unless the
+process ends or the computation never finishes first. On every normal path the program ends it explicitly with one
+of the type's own operations (checked statically). When a panic leaves its frame, it ends with the type's failure
+ending.
 
 The rules that give this, which apply to every type, not only to linear ones:
 
@@ -574,10 +576,17 @@ linear struct Receipt { id: i64, amount: i64 }   // no Drop: a panic ends it sil
 - **Raw memory** (RFC-0026, when it exists). Fields that are raw pointers end nothing, so a type that owns values through
   raw memory writes `Drop`, which ends them, as in Rust. One impl covers linear and non-linear elements. Unsafe code that
   stores a linear value in raw memory takes over its obligation: linearity is guaranteed for safe code.
+- **Owners must carry their contents' class (decided 2026-12-08).** An owner that may end a `T` on a normal path,
+  share it, or never end it requires `T: Discard`, or is itself not `Discard` when `T` is not. This covers shared
+  ownership (RFC-0074: an `Rc<Tx>` would duplicate one obligation, end it implicitly at the last owner, or leak it in
+  a cycle), owned static storage (RFC-0145: never ended at exit), channels and native storage. Field composition gives
+  it for ordinary types; a native or std owner states it, as `List` does with `Discard(List<T>) = Discard(T)`
+  (section 2.2). The RFCs that introduce such owners inherit this rule.
 - **What this guarantees.** On a panic path a linear value still ends exactly once, through an ending its author
   defined. What it loses there is explicitness (the runtime inserts the ending) and the caller's choice among endings.
   Strict linearity, with no implicit ending at all, holds only where nothing can unwind: under abort, or later in code
-  that cannot panic.
+  that cannot panic. The guarantee does not hold when the process ends first (an abort, a native boundary), when a
+  computation diverges (`loop {}`) with the value live, or in unsafe code that takes over an obligation.
 
 ---
 

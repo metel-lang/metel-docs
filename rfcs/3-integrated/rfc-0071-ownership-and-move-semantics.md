@@ -352,15 +352,28 @@ are unreachable before the bulk free, preventing use-after-free at the drop site
   evaluated of a value being constructed (a struct or enum literal, a tuple, an array, a derived `clone`), are live.
   At a panic they end first, in reverse evaluation order, then the frame's bindings. In `f(make_a(), make_b())` a panic
   in `make_b` ends the result of `make_a`; in `S(a = x(), b = boom())` it ends the value of `x()`.
+- **A move happens where the operand is evaluated.** In `f(a, make_b())` and `S(a = a, b = boom())`, `a` moves into
+  its argument slot or field when that operand is evaluated: it becomes a completed temporary, and the binding `a` no
+  longer owns it. A panic in `make_b` or `boom` ends it once, as a temporary.
 - **Each value ends at most once.** A value is marked ended before its `drop` runs.
+- **The fields end even if `drop` panics.** A value's implicit ending is its `drop` and then its fields. If `drop`
+  panics, at a scope exit or during unwinding, the value's fields still end, as part of the unwinding that the panic
+  starts or continues. A linear field therefore ends exactly once even when its owner's `drop` fails.
 - A panic is a non-resumable effect (RFC-0014, metel-core#2122). When it can be handled, the handler receives control
   after the frames it abandons have been unwound in the same way. A panic that nothing handles is the default handler at
   the top, so both cases run the same destructors.
 - **A panic while unwinding does not abort (decided 2026-12-08).** A panic raised by a `drop` during
-  unwinding unwinds that call's own frames, which ends what the call had taken apart, and the outer unwinding then
+  unwinding unwinds that call's own frames, then the value's fields end (above), and the outer unwinding then
   continues with the next value. The handler, or the default handler, receives the original panic, with the later
   panics attached and printed (`panic while unwinding (in <Tx as Drop>::drop): …`). So no type can make another code's panic
   fatal, and a handler always receives control.
+- **Unwinding releases what the frames held.** The in-call flag of a mutating closure call (RFC-0153) and, once
+  borrows are checked, the loans of the frames it leaves are released, so a handler that recovers sees no false
+  reentrancy or borrow conflict.
+- **Abandoning a continuation is explicit.** A one-shot continuation is a linear value (RFC-0194), so a handler that
+  does not resume it must end it with an explicit operation (RFC-0140's design, for example `discontinue(k)`); that
+  operation unwinds the continuation's frames as above. Not resuming it without that operation is the ordinary error
+  for an unconsumed linear value.
 - **A native frame.** A panic never crosses a native boundary (RFC-0014): a panic that reaches a native frame, as in a
   Metel callback called from native code, ends the process there, after the Metel frames below it have been unwound.
 - Ending the process without a scope exit (an explicit abort, a native boundary, the operating system) is not a path

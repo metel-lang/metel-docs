@@ -35,7 +35,9 @@ field is visible, exactly where the value could be constructed.
   opened only on `self`, in a method that takes `self` by value and is declared in the module that defines `T`, either
   in an `extend T { … }` block or in an impl of an aspect for `T` (`extend<U> Parcel<U>: Dismantle`). These methods
   are the type's **terminal operations**. There is no keyword: a terminal operation is a `self` method that opens its
-  receiver.
+  receiver. Whether a type is guarded is decided by its declaration: a type with any `Drop` impl, conditional ones
+  included, is guarded for every instance. "Not public" means not visible everywhere the type is; Metel has only `pub`
+  and private today, and a later intermediate visibility keeps that meaning.
 - **Opening suppresses the type's own `drop`.** Bound fields move; fields skipped with `..` or `_` end with their own
   implicit endings when the pattern commits, on a normal path, so they must be `Discard`. Nested fields keep their
   own `drop`.
@@ -85,6 +87,11 @@ The rules below apply to a protected type.
 - **Enums are transparent.** An owning `match` on a declared linear enum moves its payload out anywhere:
   `match (step) { Step::Done { tx } => tx.commit(), … }`. If enum payloads can later be made non-public (RFC-0210),
   such an enum is protected by the same rule.
+- **Open late.** Opening suppresses the type's own `drop`, which is also its failure ending. A panic after the
+  opening ends the fields with their own endings, but not with the type's: in `commit`, `let Tx { conn } := self;`
+  followed by a `conn.commit_now()` that panics runs `Conn`'s `drop` and not `Tx`'s rollback. A terminal operation
+  does its fallible work through `&var self` and opens last. A lint flags a call that may panic after the opening
+  (metel-core#2413).
 - **Generic code** sees at most a type's interface row (RFC-0243, RFC-0255), so it never ends a `T` by a pattern. It
   ends one through `Dismantle` or a method.
 - **A linear field stays protected.** In `let Session { tx, log } := self;`, `tx` is a live `Tx`, ended through

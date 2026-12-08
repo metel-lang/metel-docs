@@ -169,6 +169,8 @@ let done := [reply] linear |v: i64| { reply.send(v); };
 ```
 
 - A syntax for a closure's own failure ending is not adopted. The capture covers the need.
+- An erased linear callable (RFC-0232) carries its ending in its runtime representation, as a destructor pointer, so
+  unwinding can end its captures without knowing its concrete type.
 - A closure that is not `linear` is `Discard`, and unwinding drops its captures.
 
 ### Passing a linear closure: which parameters accept it
