@@ -14,9 +14,10 @@ bucket: extended
 
 > **Status — under review (2026-12-08).** Settle designated terminal operations and Dismantle; Abandon (RFC-0089 section 2.5) is now one of the author's endings.
 
-> **Decision (2026-12-08, language owner).** Section 1: ending a value is a representation-row operation (RFC-0243),
-> legal where the value could be constructed. A declared linear type with a non-public field is ended only by its own
-> `self` methods in the defining module, aspect impls for the type included. No designation keyword.
+> **Decision (2026-12-08, language owner).** Section 1: opening a value is a representation-row operation (RFC-0243),
+> legal where the value could be constructed. A guarded type (its own `Drop`, or linear with a non-public field) is
+> opened only by its own `self` methods in the defining module, aspect impls for the type included, and opening it
+> suppresses its `drop`. No designation keyword and no `dismantle` marker: RFC-0261 is merged here.
 
 ## Summary
 
@@ -30,15 +31,26 @@ operations that end an explicitly linear nominal value for the type author. An o
 value moves all of its fields out, so it needs the type's representation row (RFC-0243): it is legal only where every
 field is visible, exactly where the value could be constructed.
 
-- A **transparent** type, whose interface row is its representation row (every field public, as for every enum, whose
-  payloads are public rows), is built and ended anywhere. Its linear fields keep their own obligations.
-- A declared linear type with a field that is not public is ended only on `self`, in a method that takes `self` by
-  value and is declared in the module that defines `T`, either in an `extend T { … }` block or in an impl of an
-  aspect for `T` (`extend T: Abandon`, `extend<U> Parcel<U>: Dismantle`). These methods are the type's **terminal
-  operations**. There is no keyword: a terminal operation is a `self` method that ends its receiver.
+- A **guarded** type is one with its own `Drop` impl, or a declared linear type with a field that is not public. It is
+  opened only on `self`, in a method that takes `self` by value and is declared in the module that defines `T`, either
+  in an `extend T { … }` block or in an impl of an aspect for `T` (`extend<U> Parcel<U>: Dismantle`). These methods
+  are the type's **terminal operations**. There is no keyword: a terminal operation is a `self` method that opens its
+  receiver.
+- **Opening suppresses the type's own `drop`.** Bound fields move; fields skipped with `..` or `_` end with their own
+  implicit endings when the pattern commits, on a normal path, so they must be `Discard`. Nested fields keep their
+  own `drop`.
+- Every other type, including a **transparent** linear type whose interface row is its representation row (every
+  field public, as for every enum, whose payloads are public rows), is opened anywhere its representation is visible.
+  Its linear fields keep their own obligations.
 
-Protecting the ending of a value that anyone can construct would protect nothing, so the two go together. A type
-protects its protocol by keeping a field non-public, which also keeps clients from minting it.
+Protecting the ending of a value that anyone can construct would protect nothing, so for linear types the two go
+together, and a type protects its protocol by keeping a field non-public. A `Drop` type is guarded even when
+transparent, because opening it skips its author's cleanup.
+
+This section also covers RFC-0261 (merged 2026-12-08): a wrapper such as `OwnedFd` hands out its descriptor through
+`pub fun into_raw_fd(self) -> i64 { let OwnedFd { fd } := self; fd }`, with no `dismantle` marker. The pattern on
+`self` in the type's own method is the visible suppression point. A `Drop` type is never partially moved or used in a
+record spread outside its terminal operations.
 
 ```metel
 // module shop
@@ -136,9 +148,8 @@ of what happened.
 
 ## 3. Interactions
 
-- RFC-0089 section 2.5 (decided 2026-12-08) adds the panic-path ending `abandon`. A written `Abandon` impl is a
-  terminal operation under section 1, and the provided one is chosen by declaring the type `linear`. Programs cannot
-  call it, so it does not end a value on a normal path.
+- RFC-0089 section 2.5 (decided 2026-12-08): every type has one implicit ending, and a linear type's `Drop` is its
+  failure ending, run only by unwinding. It is not a terminal operation and cannot open a value on a normal path.
 - RFC-0089 owns the generic class, transfer and `Discard` rules. This proposal amends its
   owning-pattern rule for explicitly linear nominal declarations.
 - RFC-0089 section 3 rules out partial consumption of a linear aggregate.
@@ -146,8 +157,8 @@ of what happened.
   a pattern. A conversion that preserves its obligation must account for that obligation.
 - RFC-0255 and RFC-0256 preserve ownership restrictions during row extraction, assembly
   and argument expansion. Those operations gain no terminal authority here.
-- RFC-0261 owns suppression of an outer destructor. A checked terminal contract conveys
-  no such permission by itself. RFC-0147 and RFC-0146 section 7 own proposed residual destructor dispatch.
+- RFC-0261 is merged into section 1 (2026-12-08). A checked terminal contract conveys no permission to open a
+  value by itself. RFC-0147 and RFC-0146 section 7 own proposed residual destructor dispatch.
 
 ## Alternatives considered
 

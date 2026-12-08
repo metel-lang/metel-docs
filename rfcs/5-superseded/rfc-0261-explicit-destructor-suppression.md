@@ -2,8 +2,8 @@
 id: rfc-0261
 title: "Explicit Destructor Suppression"
 date: '2026-11-30'
-status: draft
-updated: '2026-12-04'
+status: superseded
+updated: '2026-12-08'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2242'
 bucket: core
 ---
@@ -11,6 +11,8 @@ bucket: core
 > **Status — under review (2026-11-30).** Reopen D13 for review as a standalone destructor-suppression RFC.
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — superseded (2026-12-08).** Merged into RFC-0260 section 1 (2026-12-08): a type with its own Drop is opened only by its own self methods, with no dismantle marker.
 
 ## Summary
 

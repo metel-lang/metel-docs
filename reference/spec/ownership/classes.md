@@ -23,9 +23,9 @@ least as restrictive as every field.
 [A `copy` type needs every field `Copy`](copy.md#spec.ownership.copy.legality-1); a type with no keyword is affine and may hold no
 linear field; a `linear` type may hold anything. A mismatch is an error at the field, and the fix-it adds the missing keyword.
 
-[`Drop` is compatible with
-the affine class only](drop.md#spec.ownership.copy-and-drop-are-mutually-exclusive.legality-1): not with copy, because a representation copy cannot run per-owner cleanup, and not with
-linear, because a linear value is never implicitly discarded.
+[`Drop` is not compatible with the copy
+class](drop.md#spec.ownership.copy-and-drop-are-mutually-exclusive.legality-1), because a representation copy cannot run per-owner cleanup. On a linear type it
+is allowed and runs only when a panic unwinds the value (Planned for the `linear` release).
 
 The class keywords `copy` and `linear` before `struct` and `enum` state the class in one word; affine is the default and has
 no keyword. A closure that captures a linear value is declared `linear` as well. `linear` is reserved: the keyword and the
@@ -109,7 +109,7 @@ A linear type may have a written `Clone`. A derived `Clone` requires every field
 
 ##### Legality Rule {#spec.ownership.ownership-classes.legality-6}
 
-A partial move out of a nominal aggregate is legal only when the aggregate is known `Discard` in the current context. Otherwise it is consumed only by total destructuring or by passing it to a function that consumes it. A field of such a value cannot be moved out on its own, a destructuring pattern consumes its scrutinee, so a field skipped with `..` or `_` must be `Discard`, and assigning to a linear field is an error. Reading a `Copy` field and borrowing a field are allowed. A type with a `Drop` impl is dismantled only by a marked dismantling method (an inherent method in its defining module whose receiver is an owned `self` carrying the dismantling marker), by total destructuring that suppresses only the outer destructor, and is otherwise never destructured, partially moved or used in a record spread, even in its own module. An anonymous record or tuple that holds a linear value is not nominal, and narrows when a field moves out.
+A partial move out of a nominal aggregate is legal only when the aggregate is known `Discard` in the current context. Otherwise it is consumed only by total destructuring or by passing it to a function that consumes it. A field of such a value cannot be moved out on its own, a destructuring pattern consumes its scrutinee, so a field skipped with `..` or `_` must be `Discard`, and assigning to a linear field is an error. Reading a `Copy` field and borrowing a field are allowed. A type with a `Drop` impl is opened only on `self` in one of its own by-value methods in its defining module, by total destructuring that suppresses only the outer destructor, and is otherwise never destructured, partially moved or used in a record spread, even in its own module. An anonymous record or tuple that holds a linear value is not nominal, and narrows when a field moves out.
 
 <!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 -->
 

@@ -146,86 +146,30 @@ linear closure on a normal path is to call it.
 
 ### A linear closure on a panic path (decided 2026-12-08)
 
-Unwinding (RFC-0071 section 5) ends a live linear closure with its provided `abandon` (RFC-0089 section 2.5): its owned
-captures end in capture-list order, each with its own drop or `abandon`, and by-reference captures end nothing. The
-closure is **not called**. "Called exactly once" is a check on normal paths, like every linear obligation.
+Unwinding (RFC-0071 section 5) ends a live linear closure with its implicit ending (RFC-0089 section 2.5): its owned
+captures end in capture-list order, each with its own ending, and by-reference captures end nothing. The closure is
+**not called**. "Called exactly once" is a check on normal paths, like every linear obligation.
 
 - Unwinding has no arguments to pass, and a must-call callback usually reports a result (commit, reply, resume),
   which would be wrong for a failed run.
-- A closure has no declaration, so it has no written `abandon`. A closure that needs an action on a panic path
-  captures a value whose `abandon` performs it:
+- A closure has no `Drop` of its own. A closure that needs an action on a panic path captures a value whose `Drop`
+  performs it:
 
 ```metel
 linear struct Reply { chan: Chan }
-extend Reply: Abandon {
-    fun abandon(self) { self.chan.send_error("aborted"); }
+extend Reply {
+    pub fun send(self, v: i64) { let Reply { chan } := self; chan.send(v); }
+}
+extend Reply: Drop {
+    fun drop(&var self) { self.chan.send_error("aborted"); }
 }
 
 let done := [reply] linear |v: i64| { reply.send(v); };
-// called: sends v.  Unwound: reply.abandon() sends the error.
+// called: sends v.  Unwound: reply's drop sends the error.
 ```
 
-- A syntax for a closure's own `abandon` is not adopted. The capture covers the need.
+- A syntax for a closure's own failure ending is not adopted. The capture covers the need.
 - A closure that is not `linear` is `Discard`, and unwinding drops its captures.
-
-### Passing a linear closure: which parameters accept it
-
-A parameter's written function type says how the callee may use the closure (RFC-0134 §3):
-`many` by default, `once` when written. The callee's freedom determines what it may be given:
-
-| the parameter expects | accepts a reusable closure (`many`) | accepts a `var` closure | accepts an affine `once` closure | accepts a linear closure |
-|---|---|---|---|---|
-| reusable (`many`, the default) | yes | no | no | no |
-| `var` (the callee may call it repeatedly and it may mutate) | yes | yes | no | no |
-| `once` (affine: the callee may drop it) | yes | yes | yes | **no** |
-| `linear` (the callee consumes it exactly once) | yes | yes | yes | yes |
-
-`-> linear fun(): ()` names a **linear callable type**. A binding of a linear type needs no qualifier, so the caller may
-write a plain `let`; RFC-0220's rule that a linear result is bound with `linear let` concerns the `-> linear T`
-return *qualifier* on a type that is not itself linear.
-
-**Strengthening and invocation.** Passing a reusable or `once` closure into a `linear` slot strengthens it at the
-boundary, and an invocation through a `linear` function type consumes the slot even when the supplied callable was
-reusable. Occurrences of `linear` in nested function types match exactly, as `copy` does (RFC-0219 rule 4).
-
-A linear closure is not accepted where the callee may drop it, because the callee could discard the
-obligation. A `many` or affine `once` closure is accepted where the callee must call it: it is
-simply called once. This is the useful direction of RFC-0049 OQ-3 (a plain closure can go where a
-once-callable one is required); the converse, passing a linear closure as a plain one, is unsound.
-
-The written spelling of "must-call" is `linear` (decided 2026-11-06); a reusable or `once` closure may be passed where
-`linear` is expected, since the callee simply calls it once.
-
-### Worked examples
-
-A one-shot cleanup registered by a function and run by its caller:
-
-```metel
-fun with_guard(g: Guard) -> linear fun(): () {   // a linear callable type: a plain `let done := with_guard(..)` is legal (see below)
-    [g] linear || { release(g); }                // linear closure returned: caller must call it
-}
-
-fun main() {
-    let done := with_guard(acquire());
-    // ... work ...
-    done();                                      // consumed exactly once
-}
-```
-
-Rejected, each with a message naming the closure and the linear capture:
-
-```metel
-fun never_called(t: Token) { let f := [t] linear || { close(t); }; }         // never called
-fun called_twice(t: Token) { let f := [t] linear || { close(t); }; f(); f(); } // used after move
-fun not_consumed(t: Token) { let f := [t] linear || { }; f(); }              // body does not consume `t`
-fun undeclared(t: Token)   { let f := [t] || { close(t); }; f(); }           // captures linear `t`: write `linear`
-fun cloned(t: Token)       { let f := [t.clone()] linear || { close(t); }; } // f is never called, and the original `t` is never consumed (the clone also needs `Token: Clone`)
-
-fun run_maybe(f: once fun(): ()) { }                                          // affine `once`: the callee may drop it
-fun passes(t: Token)       { let f := [t] linear || { close(t); }; run_maybe(f); } // rejected: would let the obligation vanish
-```
-
----
 
 ## 2. Interactions
 

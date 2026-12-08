@@ -12,7 +12,7 @@ An affine file descriptor wrapper normally closes its descriptor in `Drop`. An
 gives an inherent method in the defining module a `dismantle self` receiver.
 Committing a total owning pattern ends the wrapper, suppresses its outer
 destructor, moves the bound fields, and drops the skipped fields. A whole-value
-move carries ordinary destructor behavior to the new owner. [RFC 261](../../rfcs/0-draft/rfc-0261-explicit-destructor-suppression.md)
+move carries ordinary destructor behavior to the new owner. [RFC 261](../../rfcs/5-superseded/rfc-0261-explicit-destructor-suppression.md)
 
 ## Prior art
 

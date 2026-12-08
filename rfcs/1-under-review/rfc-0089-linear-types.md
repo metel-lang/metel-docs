@@ -8,9 +8,11 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 bucket: core
 ---
 
-> **Amendment (2026-12-08, language owner, metel-core#1835).** A panic unwinds, and a linear value met by unwinding ends
-> with its `abandon`. Every linear type has one: `Linear` brings in `Abandon` as a `default` super-aspect (RFC-0213),
-> provided field-wise unless the defining module writes it. Section 2.5.
+> **Amendment (2026-12-08, language owner, metel-core#1835): one ending per value.** Every type has exactly one
+> implicit ending, its `drop` if it has one and then its fields' endings. `Discard` says where that ending may run on a
+> normal path; a `linear` type is one that is not `Discard`, so its implicit ending runs only when a panic unwinds it.
+> `Drop` is therefore allowed on linear and generic types, and is a linear type's failure ending. Section 2.5;
+> architecture/reports/ownership-kernel-one-ending-per-value.md.
 
 > **Status — under review (2026-11-30). RFC-0260 owns the proposed restriction on terminal operations and the checked `Dismantle` aspect. RFC-0261 owns review of the destructor-suppression rule (D13).
 
@@ -98,7 +100,13 @@ Adds an opt-in `Linear` aspect: a value whose type is `Linear` must be consumed 
 once — not silently dropped, not used twice. This sits on top of RFC-0071's existing
 affine-by-default model rather than replacing it: affine already means "at most once, no
 duplication"; `Linear` narrows that to "at least once too," ruling out silent drop.
-Linearity is checked statically, no runtime overhead. Partial consumption of a struct
+Linearity is checked statically, no runtime overhead.
+
+> Every linear value ends exactly once, through an ending its type's author defines. On every normal path the
+> program ends it explicitly with one of the type's own operations (checked statically). When a panic leaves its
+> frame, it ends with the type's failure ending.
+
+Partial consumption of a struct
 with mixed multiplicities (some `Linear` fields, some not) is not supported (section 3); this RFC is the
 lattice, the aspect and the class keywords (`copy`, `linear`) that the Copy and Clone settlement
 (RFC-0206) depends on.
@@ -153,12 +161,10 @@ parameters the class is never inferred (a generic instance and a structural type
 `affine`, `affine` more than `ω`): a `copy` type needs every field `Copy`; an undeclared (affine) type may hold no
 linear field; a `linear` type may hold anything, including no linear field at all (a capability token wrapping an
 `i64`). A mismatch is an error at the field, and the fix-it adds the missing keyword (`declare it \`linear struct\``).
-This is the earlier "most restrictive field wins" rule turned from a computation into a check. `Drop` is compatible with
-`affine` only: not with `ω`, because a representation copy cannot perform the per-owner cleanup bookkeeping
-a destructor needs, and not with `1`, because a linear value is never implicitly discarded (section 2).
-RFC-0071 §4's `Copy`/`Drop` exclusion is the first of these two facts, and the lattice states them
-together; the exclusion rests on those operational reasons, not on the ordering alone (weakening says
-that discarding is permitted, not that discarding cannot run cleanup).
+This is the earlier "most restrictive field wins" rule turned from a computation into a check. `Drop` is not
+compatible with `ω`, because a representation copy cannot perform the per-owner cleanup bookkeeping a destructor
+needs (RFC-0071 §4). It is compatible with affine and with `1` (amended 2026-12-08): `Drop` customizes a type's implicit
+ending and does not permit it. On a linear type the ending can run only when a panic unwinds the value (section 2.5).
 
 ---
 
@@ -194,7 +200,9 @@ context, so the leftover can be dropped (as today, where every type is `Discard`
 declared or computed, or possibly linear because it holds a parameter-dependent field of an unbounded `T`, and it is
 consumed whole: by **total destructuring**, or by passing it to a function that consumes it. There are no residuals of
 such an aggregate, which removes the question of whether a type was linear for its field or by fiat, and the rule does
-not depend on how the class was determined.
+not depend on how the class was determined. (Amended 2026-12-08.) A partial move leaves a residual that later ends by
+its remaining fields' endings, so it is formed only where that ending may run on a normal path (`Discard`) and skips no
+`drop`: the type has no `Drop` of its own, or a narrowed drop receiver (RFC-0147) whose row is still present.
 - Reading a `Copy` field and borrowing a field (`&r.t`, `&var r.t`) change no ownership state and stay legal.
 - **A destructuring pattern consumes its scrutinee** (decided 2026-11-07). Bound fields move; a field skipped by `..` or
   `_` is inaccessible afterwards and, where the aggregate is not known `Discard`, must itself be `Discard`. A pattern
@@ -230,15 +238,13 @@ another instance is valid (for example opening another handle). A **derived** `C
 already has a valid `Clone` (derived or written) derives normally. Forbidding `Clone` on linear types would stop a user
 from duplicating a resource deliberately.
 
-**Mutually exclusive with `Copy`** (`ω` and `1` can't coexist in the same field) **and
-with `Drop`.** `Drop`'s triggers — implicit scope-end, the generic `drop(x)` free
-function — have no legitimate firing point for a value that can never legally reach
-scope-end unconsumed, and `drop`'s signature should require `T: Discard` (section 2.2; an earlier
-draft excluded `Linear` with a negative bound, `T: !Linear`), specifically to avoid a documented
-hazard (RFC-0049): a generic `drop` that discharges a linearity obligation without
-running real cleanup ("`drop(f)` appears to work but leaves captured values dangling").
-A linear type's teardown logic lives in an ordinary, author-named consuming method
-instead, called directly.
+**Mutually exclusive with `Copy`** (`ω` and `1` can't coexist in the same field). **Not exclusive with `Drop`**
+(amended 2026-12-08). `Drop`'s normal triggers (implicit scope end, the generic `drop(x)` free function) need
+`Discard`, which a linear type lacks, so they never fire for it; the free function is `drop<T: Discard>` (section
+2.2), which avoids a documented hazard (RFC-0049): a generic `drop` that discharges a linearity obligation without
+running real cleanup ("`drop(f)` appears to work but leaves captured values dangling"). A linear type's normal
+teardown lives in its own consuming methods, called directly; its `Drop`, if written, is its failure ending and
+runs only when a panic unwinds it (section 2.5).
 
 ### 2.1 Surface syntax: aspect, keyword, or a mix
 
@@ -291,7 +297,8 @@ is a limited amendment to RFC-0173 D2.
 **The capability.** The capability is named `Discard`. It says a value may be dropped, running any applicable destructor. It is positive, so generic code never needs the absence
 reasoning that RFC-0213 section 3 keeps out of v0.16.0.
 1. For a concrete type, `Discard` holds exactly when the type's class (declared, or computed for a generic
-   instantiation or a structural type) is not linear. `Drop` types are `Discard`: their drop runs. `T: Copy` entails
+   instantiation or a structural type) is not linear. `Drop` does not decide it: a linear type with `Drop` is not
+   `Discard` (amended 2026-12-08). `T: Copy` entails
    `T: Discard`. **No user writes or negates a `Discard` impl.**
 2. For a type parameter, `Discard` holds only if its effective bounds entail it.
 3. The generic `drop` is `drop<T: Discard>`, replacing the `T: !Linear` of section 2.
@@ -313,12 +320,11 @@ reasoning that RFC-0213 section 3 keeps out of v0.16.0.
   linear arguments: instantiating it with one is an error naming the parameter. Naming such a type requires its bound at
   every use, by the ordinary well-formedness rule. A derived impl that requires `Discard`, or a field of a type whose
   parameter is `Discard`-bounded, is an error that suggests `T: Discard`.
-- **`Drop` impls.** A `Drop` impl must prove its target `Discard` under the impl's bounds: an unconditional
-  `extend<T> Foo<T>: Drop` is rejected when `Discard` of the target cannot be proved (`View<T> .{ .value: &T }` owns
-  no `T`, so its unconditional impl is legal), and a conditional `extend<T: Discard> Foo<T>: Drop` is the way to give a generic
-  type a destructor without closing it to linear arguments. A conditional impl adds no bound to the type declaration.
-  `Foo<Tx>` then exists, is linear and has no destructor. This is the same exclusion check as for `Copy` and `Drop` at
-  an instantiation (RFC-0213). RFC-0261 specifies how a marked method takes apart a type with a `Drop` impl.
+- **`Drop` impls** (amended 2026-12-08). A `Drop` impl needs no `Discard` bound: `extend<T> Foo<T>: Drop` gives every
+  instance one implicit ending. For `Foo<i64>` it runs at every implicit drop; `Foo<Tx>` is linear, so it runs only
+  when a panic unwinds the value. The earlier rule (a `Drop` impl proves its target `Discard`, and a conditional
+  `extend<T: Discard> Foo<T>: Drop` leaves `Foo<Tx>` without a destructor) is withdrawn. Only `Copy` excludes `Drop`.
+  RFC-0260 section 1 specifies how a type's own methods take apart a type with a `Drop` impl.
 - **Methods.** In a generic impl the bound attaches to the method (`where T: Discard`), so `Option<Tx>` exists and
   `unwrap_or` is available only when `T: Discard`.
 - **Conformance.** An impl method's requirements must be entailed by the impl's bounds, as for any aspect (an impl
@@ -416,9 +422,9 @@ v0.16.0 must do so that nothing is foreclosed:
    redesigned, the compiler applies a **named native rule**, `Discard(List<T>) = Discard(T)`, so `List<Tx>` is linear.
    Its exit is an owning-storage kind distinct from the `[T]` view (metel-core#1826). The rest of the derivation needs a
    std change at `linear` time:
-   - The destructor becomes conditional, `extend<T: Discard> List<T>: Drop`, so `List<Tx>` has **no implicit
-     destructor**. `push` and `pop` are unchanged (they move). `clear` and any other dropping method write
-     `where T: Discard`.
+   - The destructor stays unconditional (amended 2026-12-08). `List<Tx>` is not `Discard`, so it runs only when a
+     panic unwinds the list, ending each element with its own ending. `push` and `pop` are unchanged (they move).
+     `clear` and any other dropping method write `where T: Discard`.
    - **The ender is a native consuming method:** `native fun consume_each(self, f: |T|)`. It takes ownership of the
      list, calls `f` once per element (each linear element is moved into `f`), and frees the backing storage. The
      native's contract, trusted like the other std natives (`copy_value`, RFC-0206 section 2), is that it consumes every
@@ -452,8 +458,8 @@ function*: a public body change could silently stop accepting linear arguments, 
 groups would need a separate contract rule. The proposal limits inference to eligible private functions and
 requires explicit contracts for public functions and recursive groups. (d) *Check drop sites at each instantiation*
 (C++-template style): no bounds to write, but a body change
-breaks callers and it contradicts RFC-0173. (e) *Let a generic drop of a linear value run a type-supplied cleanup*:
-the value is then affine with a destructor, not linear.
+breaks callers and it contradicts RFC-0173. (e) *Let a generic drop of a linear value run a type-supplied cleanup on a normal path*:
+the value is then affine with a destructor, not linear. (A panic path is different: section 2.5.)
 
 **Related work.** No rule makes a series of field moves consume a struct (section 3).
 Consuming patterns and their cleanup are tracked in metel-core#1843. The first linear release's
@@ -473,8 +479,8 @@ the obligation to the destination. The check uses the ownership state on the pat
   `?` has the same scope-exit check as an explicit return from the enclosing function or closure. This applies
   to both the `Err` branch for `Result` and the `None` branch for `Option`. The success branch continues with
   the unwrapped payload and the remaining ownership state after evaluating the operand.
-- A panic is not a normal edge and needs no `Discard`. It unwinds, and unwinding ends a linear value with its
-  `abandon` (section 2.5). Ending the process without a scope exit (an abort) is not a path, and a linear value left
+- A panic is not a normal edge and needs no `Discard`. It unwinds, and unwinding ends every live value with its
+  implicit ending, a linear one included (section 2.5). Ending the process without a scope exit (an abort) is not a path, and a linear value left
   there is not an error.
 - RFC-0140 section 9 owns the proposed check for effect sites. A handler can abandon the captured continuation
   while the program keeps running, so that proposal must account for obligations captured by the continuation.
@@ -511,62 +517,59 @@ The first release with linear types uses explicit handling for paths that must d
 shorthand, such as a deferred consuming action or a propagation operator with a named cleanup, is a follow-up design.
 
 
-### 2.5 Panic paths: `Abandon` (decided 2026-12-08)
+### 2.5 One ending per value (decided 2026-12-08)
 
-A linear value has two kinds of ending. On a normal path it reaches one of its type's terminal operations (RFC-0260 section 1), checked
-statically by section 2.3. On a panic path, unwinding (RFC-0071 section 5) ends it with `abandon`, which the author can
-also choose.
+Every linear value ends exactly once, through an ending its type's author defines. On every normal path the
+program ends it explicitly with one of the type's own operations (checked statically). When a panic leaves its
+frame, it ends with the type's failure ending.
+
+The rules that give this, which apply to every type, not only to linear ones:
+
+1. **Every value ends exactly once**, by being opened (an owning pattern that takes it apart, RFC-0260 section 1) or by
+   its implicit ending. Moving it into a call, a field or a return transfers it and does not end it.
+2. **Every type has one implicit ending:** its `drop`, if it has one, then the implicit endings of its fields (of a
+   closure's owned captures, of a tuple's or record's components, of an enum's payload).
+3. **`Discard` decides where the implicit ending may run on a normal path** (section 2.3). A linear type is not
+   `Discard`, so on a normal path its values must be opened or transferred.
+4. **When a panic leaves a frame, every live value ends implicitly** (RFC-0071 section 5), whatever its capabilities.
+
+So a linear type's failure ending is its implicit ending: the `Drop` its author writes, or, with none, its fields'
+endings.
 
 ```metel
-aspect Abandon { fun abandon(self); }
-declared aspect Linear: default Abandon;
-
-linear struct Receipt { id: i64 }            // provided: the fields end
 linear struct Tx { conn: Conn }
-extend Tx: Abandon {                         // written: replaces the provided one
-    fun abandon(self) { let _ := self.rollback(); }
+extend Tx {
+    pub fun commit(self) -> Result<(), DbError> { let Tx { conn } := self; conn.commit_now() }
+    pub fun rollback(self) -> Result<(), DbError> { let Tx { conn } := self; conn.rollback_now() }
 }
+extend Tx: Drop {                         // the failure ending: runs only when a panic ends a live Tx
+    fun drop(&var self) { let _ := self.conn.rollback_in_place(); }
+}                                         // then `conn` ends with its own ending
+
+linear struct Parcel<T> { contents: T }
+extend<T> Parcel<T>: Drop {               // no `Discard` bound
+    fun drop(&var self) { log("parcel lost"); }
+}                                         // then `contents` ends with its own ending, linear or not
+
+linear struct Receipt { id: i64, amount: i64 }   // no Drop: a panic ends it silently
 ```
 
-- **Every linear type has one.** `Linear` names `Abandon` as a `default` super-aspect (RFC-0213 amendment of 2026-12-08).
-  When the defining module writes no impl, the compiler provides one that ends the fields in declaration order: a
-  `Discard` field is dropped and a linear field ends with its own `abandon`. An enum ends the payload of its variant.
-- **Writing it.** `extend T: Abandon` replaces the provided impl. It is legal only in the module that defines `T`,
-  and only for the declaration's full generic form (`extend<U> Parcel<U>: Abandon`, never `Parcel<i64>` alone), so the
-  type has exactly one impl. It may be written for any type that can be linear, declared `linear` or computed (a
-  container generic over a possibly-linear `T`). An instance that is `Discard` is dropped at a panic as at a scope
-  exit, and the written `abandon` applies only to linear instances. It is one of the type's terminal operations
-  (RFC-0260 section 1), and its body must end `self` on every return.
-- **Every type has an `abandon`.** For a `Discard` type it is the drop. A tuple, an anonymous record and a generic
-  instance end their components. A `linear` closure ends its owned captures (RFC-0194). So unwinding can end any value,
-  and `Abandon` is never needed as a bound.
-- **Programs cannot call it, except inside an `abandon` body.** Elsewhere `x.abandon()` and a qualified call are
-  errors, so `abandon` is not a way around the terminal operations. Inside an `abandon` body, a value it holds may be
-  ended with its own `abandon`, explicitly (decided 2026-12-08):
-
-  ```metel
-  extend<U> Parcel<U>: Abandon {
-      fun abandon(self) {
-          log("parcel lost");
-          let Parcel { contents } := self;
-          contents.abandon();                  // U may be linear: end it the way its own type chose
-      }
-  }
-  ```
-- **It is not `Drop`, and not `Discard`.** A linear type stays excluded from `Drop`, and a type with an `Abandon` impl
-  still cannot be dropped on a normal path.
-- **Choosing.** The provided `abandon` lets a value end silently on a failed run. A type whose failure needs an action,
-  such as a rollback or a refund, writes its own. The diagnostics and the documentation of `linear` say so.
-- **`abandon` is the failure ending, and it completes (decided 2026-12-08).** A handled panic ends the linear values
-  of the abandoned frames with their `abandon`, so code that panics on purpose under a handler ends a value the way its
-  author chose for failures. That is what linearity guarantees on a panic path: the author's failure ending, not a
-  terminal operation. An `abandon` or `drop` body must not abort the process: one type would otherwise make every
-  panic that meets it unrecoverable. A lint flags `abort` and calls that may panic in these bodies. A panic inside one
-  does not abort either (RFC-0071 section 5).
-- **Raw memory** (RFC-0026, when it exists). The provided `abandon` ends fields, and a raw pointer field ends nothing,
-  so a type that owns possibly-linear values through raw memory writes its own `abandon`, which ends them explicitly.
-  A lint flags such a type without one. Unsafe code that stores a linear value in raw memory takes over its obligation:
-  linearity is guaranteed for safe code.
+- **Choosing.** A type without `Drop` ends silently on a panic. A type whose failure needs an action, such as a
+  rollback or a refund, writes `Drop`. The diagnostics and the documentation of `linear` say so, and a lint can flag a
+  linear value with no `Drop` live across a call that may panic (metel-core#2413).
+- **`drop` takes `&var self`.** It cannot call a consuming operation of the type; the type shares the work through a
+  `&var` helper, as `Tx` does with `rollback_in_place`.
+- **The failure ending completes.** A handled panic (RFC-0014) ends the values of the abandoned frames the same way, so
+  code that panics on purpose under a handler ends a value through its author's failure ending. A `drop` body must not
+  abort the process: one type would otherwise make every panic that meets it unrecoverable. A panic inside one does not
+  abort either (RFC-0071 section 5).
+- **Raw memory** (RFC-0026, when it exists). Fields that are raw pointers end nothing, so a type that owns values through
+  raw memory writes `Drop`, which ends them, as in Rust. One impl covers linear and non-linear elements. Unsafe code that
+  stores a linear value in raw memory takes over its obligation: linearity is guaranteed for safe code.
+- **What this guarantees.** On a panic path a linear value still ends exactly once, through an ending its author
+  defined. What it loses there is explicitness (the runtime inserts the ending) and the caller's choice among endings.
+  Strict linearity, with no implicit ending at all, holds only where nothing can unwind: under abort, or later in code
+  that cannot panic.
 
 ---
 
@@ -614,8 +617,9 @@ with two declarations, and it is the better choice when the two parts have indep
 12. **Skipped-field cleanup** (section 2). Skipped fields drop when the owning pattern commits.
 13. **Aspect-object erasure** (section 2.2). Coercion to an owned object requires `Discard`. Borrowed
     coercion preserves the owner's obligation.
-14. **A linear value on a panic path** (section 2.5, decided 2026-12-08). A panic unwinds, and a linear value
-    ends with `abandon`, provided field-wise unless the defining module writes it. Programs cannot call it.
+14. **One ending per value** (section 2.5, decided 2026-12-08). Every type has one implicit ending; `Discard`
+    decides where it may run on a normal path; a panic runs it for every live value. A linear type's `Drop` is its
+    failure ending.
 
 ---
 

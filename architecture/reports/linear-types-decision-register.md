@@ -165,6 +165,12 @@ qualifier polymorphism a generic function cannot take a linear binding.
 
 ## Part 2. Decision register
 
+> **Amendment (2026-12-08, metel-core#1835).** One ending per value (RFC-0089 section 2.5,
+> ownership-kernel-one-ending-per-value.md): every type has one implicit ending and `Discard` decides where it runs on a
+> normal path. D5's "a `Drop` type is `Discard`" no longer holds: `Discard` follows the class alone. D13 is superseded:
+> a `Drop` impl needs no `Discard` bound (on a linear instance it runs only at a panic), and a type with `Drop` is
+> opened by its own `self` methods with no `dismantle` marker (RFC-0260 section 1, which absorbed RFC-0261).
+
 Reversibility: **cheap** means a text and checker change with no user-visible break (Metel has no users now),
 **moderate** means it changes syntax or many RFCs, **hard** means it changes what the language is.
 

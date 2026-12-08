@@ -157,7 +157,7 @@ A residual of a type whose declaration grants nothing satisfies nothing for mark
 
 A residual is a value of the same brand, so the brand's `Drop` rule is unchanged: a destructor is dispatched by the row-bounded
 rule of [Drop dispatch against a narrowed residual](drop-dispatch.md) and is outside this section.
-The total destructuring of a marked dismantling method suppresses the destructor and is separate from that dispatch.
+The total destructuring of `self` in one of the type's own by-value methods suppresses the destructor and is separate from that dispatch.
 
 <!-- rfc.py:last_reviewed e2c4f1a81fc5ecffc0944d5212b96f75ac81eb40 -->
 
