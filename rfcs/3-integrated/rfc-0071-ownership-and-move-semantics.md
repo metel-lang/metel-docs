@@ -336,20 +336,19 @@ are unreachable before the bulk free, preventing use-after-free at the drop site
 
 **Where drops do not run: a panic (decided 2026-12-08, metel-core#1835).**
 
-- A panic drops nothing at the point where it occurs. The computation is not left, so no scope ends there.
 - A panic that nothing handles prints its message and ends the process at once with a non-zero status. No destructor of a value that
   is still live runs, and nothing is unwound: no `Drop` body, and no flush or release a destructor would have done. A program that
   needs cleanup at a failure uses `Result` and `?` (RFC-0182), where scopes end normally.
 - A linear value that is live when the process ends is not an error. Ending the process is not a path of the program (RFC-0089,
   which already records that a hard panic ends the process without a normal scope exit).
-- When a panic can be handled (RFC-0014, with effects), the handler decides what follows. A handler that resumes the computation drops
-  nothing, because the computation continues. A handler that abandons it drops the live values of the abandoned part, in reverse
-  declaration order within each frame, before the handler's result is used. A panic inside a destructor that runs for an abandonment
-  ends the process. A linear value live at an abandonment is RFC-0089's question, with metel-core#2122.
+- When a panic can be handled (RFC-0014, a non-resumable effect that arrives with effects), it abandons the computation up to the
+  handler, and the abandoned part's live values are dropped, innermost frame first and in reverse declaration order within each frame,
+  before the handler's body runs. A panic inside a destructor that runs for an abandonment ends the process. A linear value live at an
+  abandonment is RFC-0089's question, with metel-core#2122.
 
-*Why not unwind at the panic.* A handler may resume, and dropping the live values first would destroy what the resumed computation
-still uses. Ending the process at once also keeps a failing program from running arbitrary destructor code, and it is the assumption
-RFC-0206 section 2 already makes for derived clones.
+*Why the process ends at once.* It keeps a failing program from running arbitrary destructor code, and it is the assumption RFC-0206
+section 2 already makes for derived clones. Recovery belongs to a handler, and the drops of an abandonment happen there, as part of
+leaving the abandoned scopes.
 
 ---
 
