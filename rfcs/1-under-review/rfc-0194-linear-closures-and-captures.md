@@ -171,6 +171,65 @@ let done := [reply] linear |v: i64| { reply.send(v); };
 - A syntax for a closure's own failure ending is not adopted. The capture covers the need.
 - A closure that is not `linear` is `Discard`, and unwinding drops its captures.
 
+### Passing a linear closure: which parameters accept it
+
+A parameter's written function type says how the callee may use the closure (RFC-0134 §3):
+`many` by default, `once` when written. The callee's freedom determines what it may be given:
+
+| the parameter expects | accepts a reusable closure (`many`) | accepts a `var` closure | accepts an affine `once` closure | accepts a linear closure |
+|---|---|---|---|---|
+| reusable (`many`, the default) | yes | no | no | no |
+| `var` (the callee may call it repeatedly and it may mutate) | yes | yes | no | no |
+| `once` (affine: the callee may drop it) | yes | yes | yes | **no** |
+| `linear` (the callee consumes it exactly once) | yes | yes | yes | yes |
+
+`-> linear fun(): ()` names a **linear callable type**. A binding of a linear type needs no qualifier, so the caller may
+write a plain `let`; RFC-0220's rule that a linear result is bound with `linear let` concerns the `-> linear T`
+return *qualifier* on a type that is not itself linear.
+
+**Strengthening and invocation.** Passing a reusable or `once` closure into a `linear` slot strengthens it at the
+boundary, and an invocation through a `linear` function type consumes the slot even when the supplied callable was
+reusable. Occurrences of `linear` in nested function types match exactly, as `copy` does (RFC-0219 rule 4).
+
+A linear closure is not accepted where the callee may drop it, because the callee could discard the
+obligation. A `many` or affine `once` closure is accepted where the callee must call it: it is
+simply called once. This is the useful direction of RFC-0049 OQ-3 (a plain closure can go where a
+once-callable one is required); the converse, passing a linear closure as a plain one, is unsound.
+
+The written spelling of "must-call" is `linear` (decided 2026-11-06); a reusable or `once` closure may be passed where
+`linear` is expected, since the callee simply calls it once.
+
+### Worked examples
+
+A one-shot cleanup registered by a function and run by its caller:
+
+```metel
+fun with_guard(g: Guard) -> linear fun(): () {   // a linear callable type: a plain `let done := with_guard(..)` is legal (see below)
+    [g] linear || { release(g); }                // linear closure returned: caller must call it
+}
+
+fun main() {
+    let done := with_guard(acquire());
+    // ... work ...
+    done();                                      // consumed exactly once
+}
+```
+
+Rejected, each with a message naming the closure and the linear capture:
+
+```metel
+fun never_called(t: Token) { let f := [t] linear || { close(t); }; }         // never called
+fun called_twice(t: Token) { let f := [t] linear || { close(t); }; f(); f(); } // used after move
+fun not_consumed(t: Token) { let f := [t] linear || { }; f(); }              // body does not consume `t`
+fun undeclared(t: Token)   { let f := [t] || { close(t); }; f(); }           // captures linear `t`: write `linear`
+fun cloned(t: Token)       { let f := [t.clone()] linear || { close(t); }; } // f is never called, and the original `t` is never consumed (the clone also needs `Token: Clone`)
+
+fun run_maybe(f: once fun(): ()) { }                                          // affine `once`: the callee may drop it
+fun passes(t: Token)       { let f := [t] linear || { close(t); }; run_maybe(f); } // rejected: would let the obligation vanish
+```
+
+---
+
 ## 2. Interactions
 
 - **RFC-0089.** The declared class, its check against the fields, and the marker aspect are its (amendment
