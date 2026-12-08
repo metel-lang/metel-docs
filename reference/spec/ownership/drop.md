@@ -83,6 +83,8 @@ moved out is not dropped where it was declared — the new owner drops it.
 For a type with a `Drop` implementation, [`drop(self)` runs first, then its fields are dropped
 recursively](#spec.ownership.drop-order.dynamics-2).
 
+[A panic runs no destructor](#spec.ownership.drop-order.dynamics-3): it ends the process at once.
+
 <details>
 <summary>Formal rules</summary>
 
@@ -106,6 +108,16 @@ its fields.
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: Same root gap as drop-order.dynamics-1: destructor invocation is not implemented, so drop(self)-before-fields ordering cannot be observed._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Dynamic Semantics {#spec.ownership.drop-order.dynamics-3}
+
+A panic ends the process at once. No destructor of a value that is still live runs.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="A fixture needs a Drop body that can print, and destructor invocation is not implemented: non-empty Drop bodies are rejected until it is." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: A fixture needs a Drop body that can print, and destructor invocation is not implemented: non-empty Drop bodies are rejected until it is._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>

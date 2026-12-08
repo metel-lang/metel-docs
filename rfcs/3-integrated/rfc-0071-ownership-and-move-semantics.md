@@ -288,6 +288,19 @@ extend Handle: Drop { fun drop(&var self) { close_fd(self.fd); } }
 The negative bound `T: !Drop` (RFC-0066) is satisfied by any type with no `Drop` impl.
 All `Copy` types satisfy `T: !Drop` by this mutual exclusion rule — `Copy` implies `!Drop`.
 
+> **Decision (2026-12-08, metel-core#1782): the exclusion holds, and it does not depend on destructors running.**
+>
+> - A `Copy` value is duplicated at any use, and each duplicate is a value of its own that goes out of scope on its own. A
+>   destructor runs once per owner at the end of its scope, so a `Copy` type with `Drop` would release one resource once per
+>   duplicate. Eliding the copy at the last use removes one duplicate, not the others.
+> - It is part of what `Copy` means. RFC-0206 grants `Copy` only to a type whose fields are all `Copy` and that is neither `Drop` nor
+>   `Linear`, so a `Copy` type cannot be given a destructor without ceasing to be `Copy`.
+> - Inert `Drop` does not weaken it. The rule is about types, it is implemented, and the corpus fixtures that exercise it declare
+>   `Drop` with an empty body for that reason. When destructors run, it is what keeps the number of runs at one.
+> - Keeping it is the compatible choice: relaxing it later breaks no program, and tightening it later would.
+> - RFC-0162 (superseded) raised relaxing it if a soundness argument held. None is known, and RFC-0206, which delivered that RFC's
+>   direction, kept the exclusion.
+
 ---
 
 ## 5. Drop order
@@ -320,6 +333,23 @@ For structs that own an allocator (`struct Parser(@a: BumpAlloc)`, RFC-0068), th
 fields are dropped before the owned arena is freed. This ensures that any `@a T` pointers
 stored as fields
 are unreachable before the bulk free, preventing use-after-free at the drop site.
+
+**Where drops do not run: a panic (decided 2026-12-08, metel-core#1835).**
+
+- A panic drops nothing at the point where it occurs. The computation is not left, so no scope ends there.
+- A panic that nothing handles prints its message and ends the process at once with a non-zero status. No destructor of a value that
+  is still live runs, and nothing is unwound: no `Drop` body, and no flush or release a destructor would have done. A program that
+  needs cleanup at a failure uses `Result` and `?` (RFC-0182), where scopes end normally.
+- A linear value that is live when the process ends is not an error. Ending the process is not a path of the program (RFC-0089,
+  which already records that a hard panic ends the process without a normal scope exit).
+- When a panic can be handled (RFC-0014, with effects), the handler decides what follows. A handler that resumes the computation drops
+  nothing, because the computation continues. A handler that abandons it drops the live values of the abandoned part, in reverse
+  declaration order within each frame, before the handler's result is used. A panic inside a destructor that runs for an abandonment
+  ends the process. A linear value live at an abandonment is RFC-0089's question, with metel-core#2122.
+
+*Why not unwind at the panic.* A handler may resume, and dropping the live values first would destroy what the resumed computation
+still uses. Ending the process at once also keeps a failing program from running arbitrary destructor code, and it is the assumption
+RFC-0206 section 2 already makes for derived clones.
 
 ---
 
