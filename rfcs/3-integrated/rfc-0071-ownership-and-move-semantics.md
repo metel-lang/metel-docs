@@ -340,15 +340,33 @@ are unreachable before the bulk free, preventing use-after-free at the drop site
   innermost frame first and in reverse declaration order within each frame. A value with a `Drop` impl runs `drop`, then
   its fields are dropped. A linear value ends with its `abandon` (RFC-0089 section 2.5). After the outermost frame the
   process exits with a non-zero status.
+- **Temporaries and values under construction.** A temporary whose evaluation has completed, and the fields already
+  evaluated of a value being constructed (a struct or enum literal, a tuple, an array, a derived `clone`), are live.
+  At a panic they end first, in reverse evaluation order, then the frame's bindings. In `f(make_a(), make_b())` a panic
+  in `make_b` ends the result of `make_a`; in `S(a = x(), b = boom())` it ends the value of `x()`.
+- **Each value ends at most once.** A value is marked ended before its `drop` or `abandon` runs.
 - A panic is a non-resumable effect (RFC-0014, metel-core#2122). When it can be handled, the handler receives control
   after the frames it abandons have been unwound in the same way. A panic that nothing handles is the default handler at
   the top, so both cases run the same destructors.
-- A panic raised while unwinding, by a destructor or an `abandon`, ends the process at once, with no further cleanup.
-- Ending the process without a scope exit (an abort, the second panic above, the operating system) is not a path of the
-  program, and a linear value left at that point is not an error.
+- **A panic while unwinding does not abort (decided 2026-12-08).** A panic raised by a `drop` or `abandon` during
+  unwinding unwinds that call's own frames, which ends what the call had taken apart, and the outer unwinding then
+  continues with the next value. The handler, or the default handler, receives the original panic, with the later
+  panics attached and printed (`panic while unwinding (in Tx::abandon): …`). So no type can make another code's panic
+  fatal, and a handler always receives control.
+- **A native frame.** A panic never crosses a native boundary (RFC-0014): a panic that reaches a native frame, as in a
+  Metel callback called from native code, ends the process there, after the Metel frames below it have been unwound.
+- Ending the process without a scope exit (an explicit abort, a native boundary, the operating system) is not a path
+  of the program, and a linear value left at that point is not an error.
+- **Unsafe code** (RFC-0026, when it exists) must leave its memory valid at every point where a panic can occur,
+  including inside the `drop` and `abandon` calls it makes during unwinding. A container that drops its elements must
+  still release the rest when one of them panics. If a compiled backend cannot unwind while another unwinding is in
+  progress, its RFC must revisit this decision explicitly.
 
 *Why unwind.* Cleanup does not depend on whether a handler exists, which a library cannot know, and recovery later
-needs the same mechanism. A program that needs a specific action at a failure uses `Result` and `?` (RFC-0182), or a
+needs the same mechanism. *Why continue after a nested panic.* An abort would let any `drop` or `abandon` on the stack
+make every panic unrecoverable and skip all other cleanup, a non-local decision taken by a type the panicking code
+does not know. Rust and C++ abort largely because of how their unwinders work; Java and Python keep the first exception
+and attach the later ones. A program that needs a specific action at a failure uses `Result` and `?` (RFC-0182), or a
 type whose `abandon` or `drop` performs it.
 
 ---

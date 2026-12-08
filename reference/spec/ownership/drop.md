@@ -113,8 +113,10 @@ its fields.
 ##### Dynamic Semantics {#spec.ownership.drop-order.dynamics-3}
 
 A panic unwinds before the process exits: the values still live in each frame it leaves are dropped as at a scope
-exit, innermost frame first and in reverse declaration order within each frame. A panic raised by a destructor
-during unwinding ends the process at once, with no further destructor.
+exit, innermost frame first. Within a frame, completed temporaries and the evaluated fields of a value under
+construction are dropped first, in reverse evaluation order, then the bindings in reverse declaration order. A value
+is dropped at most once. A panic raised by a destructor during unwinding unwinds that destructor's own frames, and
+the unwinding then continues; the process reports the first panic, followed by the later ones.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="A fixture needs a Drop body that can print, and destructor invocation is not implemented: non-empty Drop bodies are rejected until it is." -->
 

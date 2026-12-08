@@ -14,8 +14,9 @@ bucket: extended
 
 > **Status — under review (2026-12-08).** Settle designated terminal operations and Dismantle; Abandon (RFC-0089 section 2.5) is now one of the author's endings.
 
-> **Decision (2026-12-08, language owner).** Section 1: the terminal operations of a linear type are its `self` methods
-> in the defining module, aspect impls for the type included. No designation keyword.
+> **Decision (2026-12-08, language owner).** Section 1: ending a value is a representation-row operation (RFC-0243),
+> legal where the value could be constructed. A declared linear type with a non-public field is ended only by its own
+> `self` methods in the defining module, aspect impls for the type included. No designation keyword.
 
 ## Summary
 
@@ -25,10 +26,19 @@ operations that end an explicitly linear nominal value for the type author. An o
 
 ## 1. Authority to end a value (decided 2026-12-08)
 
-An owning pattern that ends a value of an explicitly linear nominal type `T` is legal only on `self`, in a method that
-takes `self` by value and is declared in the module that defines `T`, either in an `extend T { … }` block or in an
-impl of an aspect for `T` (`extend T: Abandon`, `extend<U> Parcel<U>: Dismantle`). These methods are the type's
-**terminal operations**. There is no keyword: a terminal operation is a `self` method that ends its receiver.
+**Ending is a representation-row operation.** An owning pattern, a record spread or an owning conversion that ends a
+value moves all of its fields out, so it needs the type's representation row (RFC-0243): it is legal only where every
+field is visible, exactly where the value could be constructed.
+
+- A **transparent** type, whose interface row is its representation row (every field public, as for every enum, whose
+  payloads are public rows), is built and ended anywhere. Its linear fields keep their own obligations.
+- A declared linear type with a field that is not public is ended only on `self`, in a method that takes `self` by
+  value and is declared in the module that defines `T`, either in an `extend T { … }` block or in an impl of an
+  aspect for `T` (`extend T: Abandon`, `extend<U> Parcel<U>: Dismantle`). These methods are the type's **terminal
+  operations**. There is no keyword: a terminal operation is a `self` method that ends its receiver.
+
+Protecting the ending of a value that anyone can construct would protect nothing, so the two go together. A type
+protects its protocol by keeping a field non-public, which also keeps clients from minting it.
 
 ```metel
 // module shop
@@ -50,16 +60,21 @@ fun settle(r: Receipt) -> i64 {                // same module, but not a method 
 }
 ```
 
+The rules below apply to a protected type.
+
 - **Only the receiver.** Inside a terminal operation, other values of `T` are ended by calling their methods, as `merge`
   does with `other`. Otherwise any method taking `self` could end every `T` it is given.
 - **The pattern is in the method body.** A closure defined in the body does not gain the authority.
 - **Aspect impls for the type** qualify in the defining module. A blanket impl (`extend<U: X> U: Y`) does not, because
   it is not an impl for `T`.
 - **Everything else follows ordinary ownership.** Reading a public `Copy` field, borrowing, storing, passing and
-  returning the intact value need no authority, and visibility of the fields does not grant it: with
-  `pub id`, a client reads `receipt.id` but cannot write `let Receipt { id, amount } := receipt`.
-- **A declared linear enum** is matched by reference outside its terminal operations. An owning `match` that moves a
-  payload out ends the enum and needs the authority.
+  returning the intact value need no authority. A client reads `receipt.id` but cannot write
+  `let Receipt { id, amount } := receipt`, which also needs the private `amount`.
+- **Enums are transparent.** An owning `match` on a declared linear enum moves its payload out anywhere:
+  `match (step) { Step::Done { tx } => tx.commit(), … }`. If enum payloads can later be made non-public (RFC-0210),
+  such an enum is protected by the same rule.
+- **Generic code** sees at most a type's interface row (RFC-0243, RFC-0255), so it never ends a `T` by a pattern. It
+  ends one through `Dismantle` or a method.
 - **A linear field stays protected.** In `let Session { tx, log } := self;`, `tx` is a live `Tx`, ended through
   `Tx`'s own methods, even when both types share a module.
 - **Structural and generic types are not covered.** `Pair<Receipt>` and tuples are destructured freely, and their

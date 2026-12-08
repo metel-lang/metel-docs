@@ -211,15 +211,17 @@ not depend on how the class was determined.
   For example, after `let Wrapper { value, .. } := wrapper`, the skipped fields' destructors have run before
   a subsequent `use_value(value)`. Bind a field explicitly to retain its ownership for later use or cleanup.
 - Assigning to a linear field would drop its old value, so it is an error; replace by destructuring and rebuilding.
-- Record spread (`.{ ..r, .n = 5 }`) consumes `r` totally and is legal when the replaced fields are `Discard`.
-- A fiat `linear record` (no linear field) is allowed: destructuring it is an explicit consumption, so it cannot be
-  dropped, but with public fields it does not protect a protocol against outside code; a `linear struct` with private
-  fields can.
+- Record spread (`.{ ..r, .n = 5 }`) consumes `r` totally and is legal when the replaced fields are `Discard`. For a
+  declared linear type it ends `r`, so it needs the authority of RFC-0260 section 1.
+- Ending a value is an operation on its representation row (RFC-0243), like constructing it. A declared linear type
+  whose fields are all public can be built and ended anywhere, so it does not protect a protocol; one with a field
+  that is not public is ended only by its own `self` methods in its defining module (RFC-0260 section 1).
 - This extends the existing enum rule (matching a variant and moving its payload consumes the enum wholly).
 **Structural types are the exception.** An anonymous record or a tuple has no declaration: its class is computed from
 its components (as `Copy` is for a tuple), so a field move narrows it and the leftover's class is recomputed, with the
-obligation travelling with the moved value. Destructuring any aggregate and rebuilding an anonymous record or tuple from
-the pieces is available as an escape hatch (subject to RFC-0261 for types with a `Drop` impl).
+obligation travelling with the moved value. Destructuring an aggregate where it may be ended (RFC-0260 section 1) and
+rebuilding an anonymous record or tuple from the pieces is available as an escape hatch (subject to RFC-0261 for types
+with a `Drop` impl).
 
 **`Clone` is not contraction (decided 2026-11-05).** `Clone` is explicit creation of another value, not the
 implicit duplication that linearity forbids, so a linear type may have a **written** `Clone`: the author asserts that
@@ -529,18 +531,42 @@ extend Tx: Abandon {                         // written: replaces the provided o
 - **Every linear type has one.** `Linear` names `Abandon` as a `default` super-aspect (RFC-0213 amendment of 2026-12-08).
   When the defining module writes no impl, the compiler provides one that ends the fields in declaration order: a
   `Discard` field is dropped and a linear field ends with its own `abandon`. An enum ends the payload of its variant.
-- **Writing it.** `extend T: Abandon` replaces the provided impl. It is legal only in the module that defines `T`, and
-  the type then has exactly one impl. It is one of the type's terminal operations (RFC-0260 section 1), and its body
-  must end `self` on every return.
+- **Writing it.** `extend T: Abandon` replaces the provided impl. It is legal only in the module that defines `T`,
+  and only for the declaration's full generic form (`extend<U> Parcel<U>: Abandon`, never `Parcel<i64>` alone), so the
+  type has exactly one impl. It may be written for any type that can be linear, declared `linear` or computed (a
+  container generic over a possibly-linear `T`). An instance that is `Discard` is dropped at a panic as at a scope
+  exit, and the written `abandon` applies only to linear instances. It is one of the type's terminal operations
+  (RFC-0260 section 1), and its body must end `self` on every return.
 - **Every type has an `abandon`.** For a `Discard` type it is the drop. A tuple, an anonymous record and a generic
   instance end their components. A `linear` closure ends its owned captures (RFC-0194). So unwinding can end any value,
   and `Abandon` is never needed as a bound.
-- **Programs cannot call it.** `x.abandon()` and a qualified call are errors. Only unwinding calls it, so a provided
-  `abandon` is not a way around the terminal operations.
+- **Programs cannot call it, except inside an `abandon` body.** Elsewhere `x.abandon()` and a qualified call are
+  errors, so `abandon` is not a way around the terminal operations. Inside an `abandon` body, a value it holds may be
+  ended with its own `abandon`, explicitly (decided 2026-12-08):
+
+  ```metel
+  extend<U> Parcel<U>: Abandon {
+      fun abandon(self) {
+          log("parcel lost");
+          let Parcel { contents } := self;
+          contents.abandon();                  // U may be linear: end it the way its own type chose
+      }
+  }
+  ```
 - **It is not `Drop`, and not `Discard`.** A linear type stays excluded from `Drop`, and a type with an `Abandon` impl
   still cannot be dropped on a normal path.
 - **Choosing.** The provided `abandon` lets a value end silently on a failed run. A type whose failure needs an action,
   such as a rollback or a refund, writes its own. The diagnostics and the documentation of `linear` say so.
+- **`abandon` is the failure ending, and it completes (decided 2026-12-08).** A handled panic ends the linear values
+  of the abandoned frames with their `abandon`, so code that panics on purpose under a handler ends a value the way its
+  author chose for failures. That is what linearity guarantees on a panic path: the author's failure ending, not a
+  terminal operation. An `abandon` or `drop` body must not abort the process: one type would otherwise make every
+  panic that meets it unrecoverable. A lint flags `abort` and calls that may panic in these bodies. A panic inside one
+  does not abort either (RFC-0071 section 5).
+- **Raw memory** (RFC-0026, when it exists). The provided `abandon` ends fields, and a raw pointer field ends nothing,
+  so a type that owns possibly-linear values through raw memory writes its own `abandon`, which ends them explicitly.
+  A lint flags such a type without one. Unsafe code that stores a linear value in raw memory takes over its obligation:
+  linearity is guaranteed for safe code.
 
 ---
 
