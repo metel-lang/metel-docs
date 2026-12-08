@@ -511,7 +511,7 @@ shorthand, such as a deferred consuming action or a propagation operator with a 
 
 ### 2.5 Panic paths: `Abandon` (decided 2026-12-08)
 
-A linear value has two kinds of ending. On a normal path it reaches an operation its author designated (RFC-0260), checked
+A linear value has two kinds of ending. On a normal path it reaches one of its type's terminal operations (RFC-0260 section 1), checked
 statically by section 2.3. On a panic path, unwinding (RFC-0071 section 5) ends it with `abandon`, which the author can
 also choose.
 
@@ -530,13 +530,13 @@ extend Tx: Abandon {                         // written: replaces the provided o
   When the defining module writes no impl, the compiler provides one that ends the fields in declaration order: a
   `Discard` field is dropped and a linear field ends with its own `abandon`. An enum ends the payload of its variant.
 - **Writing it.** `extend T: Abandon` replaces the provided impl. It is legal only in the module that defines `T`, and
-  the type then has exactly one impl. It counts as one of the endings RFC-0260 reserves for the author, and its body
+  the type then has exactly one impl. It is one of the type's terminal operations (RFC-0260 section 1), and its body
   must end `self` on every return.
 - **Every type has an `abandon`.** For a `Discard` type it is the drop. A tuple, an anonymous record and a generic
   instance end their components. A `linear` closure ends its owned captures (RFC-0194). So unwinding can end any value,
   and `Abandon` is never needed as a bound.
 - **Programs cannot call it.** `x.abandon()` and a qualified call are errors. Only unwinding calls it, so a provided
-  `abandon` is not a way around the designated operations.
+  `abandon` is not a way around the terminal operations.
 - **It is not `Drop`, and not `Discard`.** A linear type stays excluded from `Drop`, and a type with an `Abandon` impl
   still cannot be dropped on a normal path.
 - **Choosing.** The provided `abandon` lets a value end silently on a failed run. A type whose failure needs an action,

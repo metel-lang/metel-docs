@@ -14,31 +14,67 @@ bucket: extended
 
 > **Status — under review (2026-12-08).** Settle designated terminal operations and Dismantle; Abandon (RFC-0089 section 2.5) is now one of the author's endings.
 
+> **Decision (2026-12-08, language owner).** Section 1: the terminal operations of a linear type are its `self` methods
+> in the defining module, aspect impls for the type included. No designation keyword.
+
 ## Summary
 
 RFC-0089 gives a linear value an obligation that follows ownership. This proposal reserves
 operations that end an explicitly linear nominal value for the type author. An optional
 `Dismantle` aspect gives generic callers a checked guarantee and names what they receive.
 
-## 1. Authority to end a value
+## 1. Authority to end a value (decided 2026-12-08)
 
-Only an operation designated in the defining module may end an explicitly linear nominal
-value by an owning pattern. The restriction applies inside that module too. Reading a
-public Copy field, borrowing a field, storing the intact value and returning it follow
-ordinary ownership rules. An ordinary `Pair<T>` remains destructurable when its linearity
-comes from its contents. Swapping `Pair<Receipt>` preserves both live receipts.
+An owning pattern that ends a value of an explicitly linear nominal type `T` is legal only on `self`, in a method that
+takes `self` by value and is declared in the module that defines `T`, either in an `extend T { … }` block or in an
+impl of an aspect for `T` (`extend T: Abandon`, `extend<U> Parcel<U>: Dismantle`). These methods are the type's
+**terminal operations**. There is no keyword: a terminal operation is a `self` method that ends its receiver.
 
-For `linear struct Receipt { pub id: i64 }`, a client can read `receipt.id`. An owning
-`let Receipt { id } := receipt` requires designation. The author can expose `redeem`
-and `cancel` as distinct operations. A retryable operation can open the receiver on success
-and return the original receiver on failure.
+```metel
+// module shop
+pub linear struct Receipt { pub id: i64, amount: i64 }
+
+extend Receipt {
+    pub fun redeem(self) -> i64 { let Receipt { id, amount } := self; amount }    // terminal
+    fun into_amount(self) -> i64 { let Receipt { id, amount } := self; amount }    // private, terminal
+    pub fun merge(self, other: Receipt) -> Receipt {
+        let a := self.into_amount();
+        let b := other.into_amount();          // `other` ends through its own method
+        Receipt(id = new_id(), amount = a + b)
+    }
+}
+
+fun settle(r: Receipt) -> i64 {                // same module, but not a method of Receipt
+    let Receipt { id, amount } := r;           // error: a `Receipt` is ended only by its own `self` methods
+    amount
+}
+```
+
+- **Only the receiver.** Inside a terminal operation, other values of `T` are ended by calling their methods, as `merge`
+  does with `other`. Otherwise any method taking `self` could end every `T` it is given.
+- **The pattern is in the method body.** A closure defined in the body does not gain the authority.
+- **Aspect impls for the type** qualify in the defining module. A blanket impl (`extend<U: X> U: Y`) does not, because
+  it is not an impl for `T`.
+- **Everything else follows ordinary ownership.** Reading a public `Copy` field, borrowing, storing, passing and
+  returning the intact value need no authority, and visibility of the fields does not grant it: with
+  `pub id`, a client reads `receipt.id` but cannot write `let Receipt { id, amount } := receipt`.
+- **A declared linear enum** is matched by reference outside its terminal operations. An owning `match` that moves a
+  payload out ends the enum and needs the authority.
+- **A linear field stays protected.** In `let Session { tx, log } := self;`, `tx` is a live `Tx`, ended through
+  `Tx`'s own methods, even when both types share a module.
+- **Structural and generic types are not covered.** `Pair<Receipt>` and tuples are destructured freely, and their
+  linear components keep their own obligations. Construction is governed by field visibility, as before.
+
+The author can expose `redeem` and `cancel` as distinct operations. A retryable operation can open the receiver on
+success and return the original receiver on failure. RFC-0261's `dismantle self` has the same shape (an inherent method
+of the defining module with an owned receiver) and stays a separate marker, because it suppresses a destructor.
 
 [Prior art and worked cases](https://github.com/metel-lang/metel-docs/blob/main/architecture/reports/linear-terminal-operations-prior-art.md)
 
 ## 2. Checked generic decomposition
 
 On every normal return from `Dismantle::dismantle`, the original outer receiver has ended.
-Moving it through a local preserves its identity. An authorized total owning pattern on
+Moving it through a local preserves its identity. A total owning pattern on
 the receiver can establish the guarantee. Delegation can establish it through a checked
 contract. Enqueuing the intact receiver and returning unit fails the check. A named
 operation's authority to open a value on a path is separate from a checked guarantee
@@ -85,8 +121,8 @@ of what happened.
 
 ## 3. Interactions
 
-- RFC-0089 section 2.5 (decided 2026-12-08) adds the panic-path ending `abandon`. A written `Abandon` impl is one of
-  the endings reserved to the author, and the provided one is chosen by declaring the type `linear`. Programs cannot
+- RFC-0089 section 2.5 (decided 2026-12-08) adds the panic-path ending `abandon`. A written `Abandon` impl is a
+  terminal operation under section 1, and the provided one is chosen by declaring the type `linear`. Programs cannot
   call it, so it does not end a value on a normal path.
 - RFC-0089 owns the generic class, transfer and `Discard` rules. This proposal amends its
   owning-pattern rule for explicitly linear nominal declarations.
@@ -100,19 +136,21 @@ of what happened.
 
 ## Alternatives considered
 
+- **Designated operations** (the earlier text): a marker on each method allowed to end the value. It needs syntax and a
+  rule for aspect impls, and protects nothing the `self`-method rule leaves open.
+- **Module-wide authority**: any function in the defining module may end the value. It needs nothing written, but a
+  helper can bypass the type's API, and the endings are not discoverable from the type.
 - A public `Linear requires Dismantle` relationship gives every generic caller with
   `T: Linear` access to the canonical operation. A transaction must then offer a default
   outcome, expose its parts, or publish a phase transition such as the settlement continuation.
-- Module-wide authority lets any helper in the defining module open the value. This protects
-  clients from bypassing the protocol and puts internal review of terminal paths on the author.
 - One required private opening operation per declared type gives a single checked implementation
-  point. Giving outside generic code access would require separate public conformance. Individual
-  designation can instead support several bodies, including retryable endpoints.
+  point. Giving outside generic code access would require separate public conformance. Several
+  terminal operations support several bodies, including retryable endpoints.
 
 ## Open questions
 
-1. How does a type designate individual operations, and should a checked aspect impl
-   receive authority directly in the defining module?
+1. *Resolved 2026-12-08 (section 1):* no designation; a `self` method of the type in the defining module, an
+   aspect impl for the type included.
 2. Should `Dismantle` remain opt-in and independent of `Linear`? The working design permits
    several named endings without requiring a canonical public one.
 3. How should checked contracts compose through helper calls and express a retry result
