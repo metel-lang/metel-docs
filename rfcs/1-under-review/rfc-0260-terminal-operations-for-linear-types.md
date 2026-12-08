@@ -2,7 +2,7 @@
 id: rfc-0260
 title: "Terminal Operations for Linear Types"
 date: '2026-11-30'
-status: draft
+status: under-review
 updated: '2026-12-08'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2241'
 bucket: extended
@@ -11,6 +11,8 @@ bucket: extended
 > **Status — under review (2026-11-30).** Review author-designated terminal operations and the checked Dismantle capability.
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — under review (2026-12-08).** Settle designated terminal operations and Dismantle; Abandon (RFC-0089 section 2.5) is now one of the author's endings.
 
 ## Summary
 
