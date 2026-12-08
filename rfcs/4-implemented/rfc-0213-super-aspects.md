@@ -3,7 +3,7 @@ id: rfc-0213
 title: "Super-Aspects"
 date: '2026-11-04'
 status: implemented
-updated: '2026-11-13'
+updated: '2026-12-08'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1796'
 coverage:
   "1": { spec: "spec.declarations.aspects.super-aspects.legality-1" }
@@ -31,7 +31,15 @@ impl_status: implemented
 
 > **Implementation note (2026-11-10).** Implemented before this integration step (see RFC-0206's note). Section 2 is amended (language owner, 2026-11-10): the `deriving` super of an `implicit` aspect is provided by the compiler, so an explicit `extend T: A;` of such an aspect needs no written impl of that super (`Copy: deriving Clone`). Everything else follows the text; the error codes are T0044 (invalid list) and T0015 (exclusion or negative super).
 
-> **Status — implemented (2026-11-13).** Implemented in the compiler in the v0.16.0 stage Declarations and derivation.
+> **Amendment (2026-12-08, language owner, metel-core#1835): a third kind of entry, `default`.** `aspect A: default B`
+> means that a type with `A` and no written `B` gets a `B` provided by the compiler, however `A` was granted. A written
+> `extend T: B` replaces the provided impl instead of overlapping it (no `T0015`), and is legal only in the module that
+> defines `T`. Unlike `deriving`, the sub-aspect states no law over `B`'s methods: the edge says that `B` must exist and
+> has a default. `deriving` and its `T0015` are unchanged. Std only, like `deriving`. Its one use is
+> `declared aspect Linear: default Abandon` (RFC-0089 section 2.5), which takes effect with linear types. Removing a
+> `default` entry is a breaking change to the aspect; adding one where the aspect had no entry for `B` is not.
+
+> **Status — implemented (2026-11-13). Implemented in the compiler in the v0.16.0 stage Declarations and derivation.
 
 ## Summary
 

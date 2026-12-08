@@ -3,7 +3,7 @@ id: rfc-0260
 title: "Terminal Operations for Linear Types"
 date: '2026-11-30'
 status: draft
-updated: '2026-12-04'
+updated: '2026-12-08'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2241'
 bucket: extended
 ---
@@ -83,6 +83,9 @@ of what happened.
 
 ## 3. Interactions
 
+- RFC-0089 section 2.5 (decided 2026-12-08) adds the panic-path ending `abandon`. A written `Abandon` impl is one of
+  the endings reserved to the author, and the provided one is chosen by declaring the type `linear`. Programs cannot
+  call it, so it does not end a value on a normal path.
 - RFC-0089 owns the generic class, transfer and `Discard` rules. This proposal amends its
   owning-pattern rule for explicitly linear nominal declarations.
 - RFC-0089 section 3 rules out partial consumption of a linear aggregate.

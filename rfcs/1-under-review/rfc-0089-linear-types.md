@@ -3,12 +3,16 @@ id: rfc-0089
 title: "Linear Types"
 date: '2026-07-09'
 status: under-review
-updated: '2026-11-30'
+updated: '2026-12-08'
 tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 bucket: core
 ---
 
-> **Status — under review (2026-11-30).** RFC-0260 owns the proposed restriction on terminal operations and the checked `Dismantle` aspect. RFC-0261 owns review of the destructor-suppression rule (D13).
+> **Amendment (2026-12-08, language owner, metel-core#1835).** A panic unwinds, and a linear value met by unwinding ends
+> with its `abandon`. Every linear type has one: `Linear` brings in `Abandon` as a `default` super-aspect (RFC-0213),
+> provided field-wise unless the defining module writes it. Section 2.5.
+
+> **Status — under review (2026-11-30). RFC-0260 owns the proposed restriction on terminal operations and the checked `Dismantle` aspect. RFC-0261 owns review of the destructor-suppression rule (D13).
 
 > **Previously accepted baseline (2026-11-07).** The rules below specify the linear ownership baseline.
 > Accepted (inert in v0.16.0, because every type is `Discard` there): the class keywords (`copy`, `linear` reserved),
@@ -467,8 +471,9 @@ the obligation to the destination. The check uses the ownership state on the pat
   `?` has the same scope-exit check as an explicit return from the enclosing function or closure. This applies
   to both the `Err` branch for `Result` and the `None` branch for `Option`. The success branch continues with
   the unwrapped payload and the remaining ownership state after evaluating the operand.
-- A hard panic terminates the process without a normal scope exit (RFC-0153 section 1a,
-  `spec.runtime.panics.dynamics-1`).
+- A panic is not a normal edge and needs no `Discard`. It unwinds, and unwinding ends a linear value with its
+  `abandon` (section 2.5). Ending the process without a scope exit (an abort) is not a path, and a linear value left
+  there is not an error.
 - RFC-0140 section 9 owns the proposed check for effect sites. A handler can abandon the captured continuation
   while the program keeps running, so that proposal must account for obligations captured by the continuation.
 
@@ -503,6 +508,39 @@ transaction as well.
 The first release with linear types uses explicit handling for paths that must discharge an obligation. Scope-exit
 shorthand, such as a deferred consuming action or a propagation operator with a named cleanup, is a follow-up design.
 
+
+### 2.5 Panic paths: `Abandon` (decided 2026-12-08)
+
+A linear value has two kinds of ending. On a normal path it reaches an operation its author designated (RFC-0260), checked
+statically by section 2.3. On a panic path, unwinding (RFC-0071 section 5) ends it with `abandon`, which the author can
+also choose.
+
+```metel
+aspect Abandon { fun abandon(self); }
+declared aspect Linear: default Abandon;
+
+linear struct Receipt { id: i64 }            // provided: the fields end
+linear struct Tx { conn: Conn }
+extend Tx: Abandon {                         // written: replaces the provided one
+    fun abandon(self) { let _ = self.rollback(); }
+}
+```
+
+- **Every linear type has one.** `Linear` names `Abandon` as a `default` super-aspect (RFC-0213 amendment of 2026-12-08).
+  When the defining module writes no impl, the compiler provides one that ends the fields in declaration order: a
+  `Discard` field is dropped and a linear field ends with its own `abandon`. An enum ends the payload of its variant.
+- **Writing it.** `extend T: Abandon` replaces the provided impl. It is legal only in the module that defines `T`, and
+  the type then has exactly one impl. It counts as one of the endings RFC-0260 reserves for the author, and its body
+  must end `self` on every return.
+- **Every type has an `abandon`.** For a `Discard` type it is the drop. A tuple, an anonymous record and a generic
+  instance end their components. A `linear` closure ends its owned captures (RFC-0194). So unwinding can end any value,
+  and `Abandon` is never needed as a bound.
+- **Programs cannot call it.** `x.abandon()` and a qualified call are errors. Only unwinding calls it, so a provided
+  `abandon` is not a way around the designated operations.
+- **It is not `Drop`, and not `Discard`.** A linear type stays excluded from `Drop`, and a type with an `Abandon` impl
+  still cannot be dropped on a normal path.
+- **Choosing.** The provided `abandon` lets a value end silently on a failed run. A type whose failure needs an action,
+  such as a rollback or a refund, writes its own. The diagnostics and the documentation of `linear` say so.
 
 ---
 
@@ -550,6 +588,8 @@ with two declarations, and it is the better choice when the two parts have indep
 12. **Skipped-field cleanup** (section 2). Skipped fields drop when the owning pattern commits.
 13. **Aspect-object erasure** (section 2.2). Coercion to an owned object requires `Discard`. Borrowed
     coercion preserves the owner's obligation.
+14. **A linear value on a panic path** (section 2.5, decided 2026-12-08). A panic unwinds, and a linear value
+    ends with `abandon`, provided field-wise unless the defining module writes it. Programs cannot call it.
 
 ---
 

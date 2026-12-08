@@ -83,7 +83,7 @@ moved out is not dropped where it was declared — the new owner drops it.
 For a type with a `Drop` implementation, [`drop(self)` runs first, then its fields are dropped
 recursively](#spec.ownership.drop-order.dynamics-2).
 
-[A panic runs no destructor](#spec.ownership.drop-order.dynamics-3): it ends the process at once.
+[A panic unwinds](#spec.ownership.drop-order.dynamics-3): the live values of every frame it leaves are dropped, then the process exits.
 
 <details>
 <summary>Formal rules</summary>
@@ -112,7 +112,9 @@ its fields.
 
 ##### Dynamic Semantics {#spec.ownership.drop-order.dynamics-3}
 
-A panic ends the process at once. No destructor of a value that is still live runs.
+A panic unwinds before the process exits: the values still live in each frame it leaves are dropped as at a scope
+exit, innermost frame first and in reverse declaration order within each frame. A panic raised by a destructor
+during unwinding ends the process at once, with no further destructor.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="A fixture needs a Drop body that can print, and destructor invocation is not implemented: non-empty Drop bodies are rejected until it is." -->
 

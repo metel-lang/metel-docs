@@ -3,7 +3,7 @@ id: rfc-0194
 title: "Linear Closures and Captures"
 date: '2026-10-29'
 status: under-review
-updated: '2026-10-29'
+updated: '2026-12-08'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1670'
 bucket: core
 ---
@@ -141,9 +141,32 @@ A closure that captures a linear value must be declared `linear`, so every closu
 A closure type is not `Drop` (function types satisfy no aspects today, #739), and this RFC does not
 make it so. RFC-0049's proposal to synthesize a `Drop` for `linear fun` closures is not adopted: it
 would let a linear closure be discarded and have its captured values cleaned up implicitly, which
-removes the obligation this RFC adds, and destructors do not run yet (#261). The way to abandon a
-linear closure is to call it. If real code needs a cheaper abandonment, that is a separate decision
-and belongs to the cleanup design, not to the closure model.
+removes the obligation this RFC adds, and destructors do not run yet (#261). The way to end a
+linear closure on a normal path is to call it.
+
+### A linear closure on a panic path (decided 2026-12-08)
+
+Unwinding (RFC-0071 section 5) ends a live linear closure with its provided `abandon` (RFC-0089 section 2.5): its owned
+captures end in capture-list order, each with its own drop or `abandon`, and by-reference captures end nothing. The
+closure is **not called**. "Called exactly once" is a check on normal paths, like every linear obligation.
+
+- Unwinding has no arguments to pass, and a must-call callback usually reports a result (commit, reply, resume),
+  which would be wrong for a failed run.
+- A closure has no declaration, so it has no written `abandon`. A closure that needs an action on a panic path
+  captures a value whose `abandon` performs it:
+
+```metel
+linear struct Reply { chan: Chan }
+extend Reply: Abandon {
+    fun abandon(self) { self.chan.send_error("aborted"); }
+}
+
+let done := [reply] linear |v: i64| { reply.send(v); };
+// called: sends v.  Unwound: reply.abandon() sends the error.
+```
+
+- A syntax for a closure's own `abandon` is not adopted. The capture covers the need.
+- A closure that is not `linear` is `Discard`, and unwinding drops its captures.
 
 ### Passing a linear closure: which parameters accept it
 

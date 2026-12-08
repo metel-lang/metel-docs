@@ -1272,8 +1272,9 @@ consumed by the call.
 ##### Dynamic Semantics {#spec.functions.closures.dynamics-13}
 
 An early exit from a `mutating` call is a `?`-propagated `Err` or `None`, or an early `return`, not a
-`panic` — a panic is uncatchable and leaves no observable post-exit state
-([runtime.md](../../runtime.md#spec.runtime.panics.dynamics-1)). On such an exit from a `var`
+`panic` — a panic is uncatchable: it unwinds and ends the process
+([runtime.md](../../runtime.md#spec.runtime.panics.dynamics-1),
+[drop order](../../ownership/drop.md#spec.ownership.drop-order.dynamics-3)), so no call observes the closure afterwards. On such an exit from a `var`
 (non-`once`) call, mutations already made stay in the environment, the exclusive borrow
 and the in-call flag release as the frame returns, and the closure remains an ordinary,
 callable value; there is no rollback, and the next call runs the body from the top over

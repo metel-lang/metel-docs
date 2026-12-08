@@ -334,21 +334,22 @@ fields are dropped before the owned arena is freed. This ensures that any `@a T`
 stored as fields
 are unreachable before the bulk free, preventing use-after-free at the drop site.
 
-**Where drops do not run: a panic (decided 2026-12-08, metel-core#1835).**
+**Drops at a panic (decided 2026-12-08, metel-core#1835): a panic unwinds, whether or not it is handled.**
 
-- A panic that nothing handles prints its message and ends the process at once with a non-zero status. No destructor of a value that
-  is still live runs, and nothing is unwound: no `Drop` body, and no flush or release a destructor would have done. A program that
-  needs cleanup at a failure uses `Result` and `?` (RFC-0182), where scopes end normally.
-- A linear value that is live when the process ends is not an error. Ending the process is not a path of the program (RFC-0089,
-  which already records that a hard panic ends the process without a normal scope exit).
-- When a panic can be handled (RFC-0014, a non-resumable effect that arrives with effects), it abandons the computation up to the
-  handler, and the abandoned part's live values are dropped, innermost frame first and in reverse declaration order within each frame,
-  before the handler's body runs. A panic inside a destructor that runs for an abandonment ends the process. A linear value live at an
-  abandonment is RFC-0089's question, with metel-core#2122.
+- A panic prints its message, then unwinds: every value still live in the frames it leaves is ended as at a scope exit,
+  innermost frame first and in reverse declaration order within each frame. A value with a `Drop` impl runs `drop`, then
+  its fields are dropped. A linear value ends with its `abandon` (RFC-0089 section 2.5). After the outermost frame the
+  process exits with a non-zero status.
+- A panic is a non-resumable effect (RFC-0014, metel-core#2122). When it can be handled, the handler receives control
+  after the frames it abandons have been unwound in the same way. A panic that nothing handles is the default handler at
+  the top, so both cases run the same destructors.
+- A panic raised while unwinding, by a destructor or an `abandon`, ends the process at once, with no further cleanup.
+- Ending the process without a scope exit (an abort, the second panic above, the operating system) is not a path of the
+  program, and a linear value left at that point is not an error.
 
-*Why the process ends at once.* It keeps a failing program from running arbitrary destructor code, and it is the assumption RFC-0206
-section 2 already makes for derived clones. Recovery belongs to a handler, and the drops of an abandonment happen there, as part of
-leaving the abandoned scopes.
+*Why unwind.* Cleanup does not depend on whether a handler exists, which a library cannot know, and recovery later
+needs the same mechanism. A program that needs a specific action at a failure uses `Result` and `?` (RFC-0182), or a
+type whose `abandon` or `drop` performs it.
 
 ---
 
