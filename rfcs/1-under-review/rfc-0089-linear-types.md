@@ -8,6 +8,14 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 bucket: core
 ---
 
+> **Amendment (2026-12-08, language owner, metel-core#2414): `Drop` is renamed `Deinit`.** The aspect is spelled
+> `Deinit` and its method `deinit(&var self)`; the explicit early ending `drop(x)` is spelled `discard(x)`, matching the
+> `Discard` capability. A type's ending code runs at every ending of a value, including when a panic ends a linear
+> value that is never dropped on a normal path (RFC-0089 section 2.5), so the old name read as a contradiction.
+> "Drop" stays the verb in prose (drop order, drop flags). The text keeps the old spelling until the rename lands
+> in the compiler at the start of the Drop and partial moves stage, when the spec and the current RFCs are respelled
+> together.
+
 > **Amendment (2026-12-08, language owner, metel-core#1835): one ending per value.** Every type has exactly one
 > implicit ending, its `drop` if it has one and then its fields' endings. `Discard` says where that ending may run on a
 > normal path; a `linear` type is one that is not `Discard`, so its implicit ending runs only when a panic unwinds it.

@@ -3,7 +3,7 @@ id: rfc-0071
 title: "Ownership and Move Semantics"
 date: '2026-06-28'
 status: integrated
-updated: '2026-11-02'
+updated: '2026-12-08'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/795'
 impl_status: in-progress
 coverage:
@@ -20,6 +20,14 @@ coverage:
   "9b": { kind: untestable, reason: "This is an internal architectural requirement for a reusable future borrow-checking place abstraction, not language behavior." }
   "9c": { kind: untestable, reason: "This section is implementation-tracking process content only." }
 ---
+
+> **Amendment (2026-12-08, language owner, metel-core#2414): `Drop` is renamed `Deinit`.** The aspect is spelled
+> `Deinit` and its method `deinit(&var self)`; the explicit early ending `drop(x)` is spelled `discard(x)`, matching the
+> `Discard` capability. A type's ending code runs at every ending of a value, including when a panic ends a linear
+> value that is never dropped on a normal path (RFC-0089 section 2.5), so the old name read as a contradiction.
+> "Drop" stays the verb in prose (drop order, drop flags). The text keeps the old spelling until the rename lands
+> in the compiler at the start of the Drop and partial moves stage, when the spec and the current RFCs are respelled
+> together.
 
 > **Status — accepted.** Establishes the foundational ownership model for Metel
 > values. Required by RFC-0063 (Allocator Handles) and all downstream allocator RFCs, which

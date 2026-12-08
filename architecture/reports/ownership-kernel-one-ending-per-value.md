@@ -11,6 +11,9 @@ relates: rfc-0071, rfc-0089, rfc-0194, rfc-0206, rfc-0213, rfc-0243, rfc-0260, r
 > openings), in metel-docs#874: RFC-0089 section 2.5, RFC-0260 section 1 (which absorbed RFC-0261), RFC-0071 section 5.
 > R3 and R4 are not adopted yet; R4 is tracked as the lint metel-core#2413. Section 1 below describes the design before
 > adoption.
+>
+> **Naming (2026-12-08):** `Drop` becomes `Deinit` (`deinit(&var self)`) and `drop(x)` becomes `discard(x)`
+> (metel-core#2414). This report keeps the old spelling.
 
 This report reads the design as it stands after metel-docs#874 (2026-12-08) and asks whether fewer, more general rules
 give the same guarantees. It proposed a kernel of five rules. Adopting it would remove the `Abandon` aspect, the
