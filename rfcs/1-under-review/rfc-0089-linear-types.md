@@ -522,7 +522,7 @@ declared aspect Linear: default Abandon;
 linear struct Receipt { id: i64 }            // provided: the fields end
 linear struct Tx { conn: Conn }
 extend Tx: Abandon {                         // written: replaces the provided one
-    fun abandon(self) { let _ = self.rollback(); }
+    fun abandon(self) { let _ := self.rollback(); }
 }
 ```
 
