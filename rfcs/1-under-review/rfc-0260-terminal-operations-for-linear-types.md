@@ -51,8 +51,8 @@ transparent, because opening it skips its author's cleanup.
 
 This section also covers RFC-0261 (merged 2026-12-08): a wrapper such as `OwnedFd` hands out its descriptor through
 `pub fun into_raw_fd(self) -> i64 { let OwnedFd { fd } := self; fd }`, with no `dismantle` marker. The pattern on
-`self` in the type's own method is the visible suppression point. A `Drop` type is never partially moved or used in a
-record spread outside its terminal operations.
+`self` in the type's own method is the visible suppression point. Outside its terminal operations, a `Drop` type is partially moved only as RFC-0147's narrowed
+receivers allow (rejected until that stage lands), and is never used in a record spread.
 
 ```metel
 // module shop
@@ -100,8 +100,7 @@ The rules below apply to a protected type.
   linear components keep their own obligations. Construction is governed by field visibility, as before.
 
 The author can expose `redeem` and `cancel` as distinct operations. A retryable operation can open the receiver on
-success and return the original receiver on failure. RFC-0261's `dismantle self` has the same shape (an inherent method
-of the defining module with an owned receiver) and stays a separate marker, because it suppresses a destructor.
+success and return the original receiver on failure.
 
 [Prior art and worked cases](https://github.com/metel-lang/metel-docs/blob/main/architecture/reports/linear-terminal-operations-prior-art.md)
 

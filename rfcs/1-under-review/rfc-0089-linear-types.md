@@ -576,12 +576,15 @@ linear struct Receipt { id: i64, amount: i64 }   // no Drop: a panic ends it sil
 - **Raw memory** (RFC-0026, when it exists). Fields that are raw pointers end nothing, so a type that owns values through
   raw memory writes `Drop`, which ends them, as in Rust. One impl covers linear and non-linear elements. Unsafe code that
   stores a linear value in raw memory takes over its obligation: linearity is guaranteed for safe code.
-- **Owners must carry their contents' class (decided 2026-12-08).** An owner that may end a `T` on a normal path,
-  share it, or never end it requires `T: Discard`, or is itself not `Discard` when `T` is not. This covers shared
-  ownership (RFC-0074: an `Rc<Tx>` would duplicate one obligation, end it implicitly at the last owner, or leak it in
-  a cycle), owned static storage (RFC-0145: never ended at exit), channels and native storage. Field composition gives
-  it for ordinary types; a native or std owner states it, as `List` does with `Discard(List<T>) = Discard(T)`
-  (section 2.2). The RFCs that introduce such owners inherit this rule.
+- **Owners must respect their contents' class (decided 2026-12-08).**
+  - An owner that **shares** a `T` or **never ends** it requires `T: Discard`. Shared ownership (RFC-0074): an
+    `Rc<Tx>` would split one obligation among its clones, end it implicitly at the last one, or leak it in a cycle,
+    and making `Rc<Tx>` itself linear does not help, because each clone would be a linear value of its own while one
+    `Tx` sits behind them. Owned static storage (RFC-0145) is never ended at exit.
+  - An owner that **ends** its contents (a container, a channel, native storage) either requires `T: Discard` or is
+    itself not `Discard` when `T` is not, so its own obligation carries theirs. Field composition gives this for
+    ordinary types; a native or std owner states it, as `List` does with `Discard(List<T>) = Discard(T)` (section 2.2).
+  - The RFCs that introduce such owners inherit this rule.
 - **What this guarantees.** On a panic path a linear value still ends exactly once, through an ending its author
   defined. What it loses there is explicitness (the runtime inserts the ending) and the caller's choice among endings.
   Strict linearity, with no implicit ending at all, holds only where nothing can unwind: under abort, or later in code
