@@ -3,7 +3,7 @@ id: rfc-0206
 title: "Copy and Clone: A Sealed Implicit Copy and an Explicit Clone"
 date: '2026-11-02'
 status: implemented
-updated: '2026-12-08'
+updated: '2026-11-16'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1785'
 coverage:
   "1": { spec: "spec.ownership.clone.legality-1" }
@@ -248,10 +248,9 @@ holes of the Motivation cannot recur.
 non-`Copy` type is a per-field call to each field's `clone`, in declaration order for structs, named records and
 enum payload fields, in increasing index order for sequences, left to right for tuples, in lexicographic label
 order for anonymous records and in capture-list order for closures. If a field's `clone` panics, a panic ends the
-process (runtime.md, `spec.runtime.panics.dynamics-1`; panics are not catchable, RFC-0153). *Amended 2026-12-08
-(metel-core#1835):* the panic unwinds first, and the fields already cloned are live values of the derived `clone`, ended
-in reverse clone order (RFC-0283 section 1). No partially built value is observable. A linear field already cloned ends
-with its implicit ending (RFC-0089 section 2.5). If recoverable failure is ever introduced (a `try_clone` returning `Result`), the cleanup of
+process (runtime.md, `spec.runtime.panics.dynamics-1`; panics are not catchable, RFC-0153): no cleanup runs, and no partially
+built value or drop order is observable. This is safe for a linear field, because a linear value never needs discharging when
+the program ends. If recoverable failure is ever introduced (a `try_clone` returning `Result`), the cleanup of
 already-cloned fields must be specified then, and a linear intermediate needs an explicit rule. The order is observable only when an inner
 `clone` is written, and it is defined so that it is stable (the interpreter's record clone iterates a `HashMap`
 today and gives no defined order; metel-core#1817).

@@ -86,6 +86,10 @@ as a contradiction once a linear value's destructor became its failure ending.
   value twice or not at all.
 - **A panic's payload is `Discard`** (RFC-0089 section 2.5): a handler never receives an obligation from an unwound
   frame.
+- **A derived `clone` that panics.** If a field's `clone` panics inside a derived `clone` (RFC-0206 section 2), the
+  fields already cloned are live values of that `clone` call: they end in reverse clone order as the panic unwinds,
+  and no partially built value is observable. A linear field already cloned ends with its implicit ending (RFC-0089
+  section 2.5). This replaces RFC-0206's "a panic ends the process: no cleanup runs".
 - **Unsafe code** (RFC-0026, when it exists) must leave its memory valid at every point where a panic can occur,
   including inside the `drop` calls it makes during unwinding. A container that drops its elements must
   still release the rest when one of them panics. If a compiled backend cannot unwind while another unwinding is in
@@ -187,6 +191,11 @@ When this RFC is integrated:
 - The specification changes listed in RFC-0089 section 2.5 ("Specification changes on integration") for
   `ownership/drop.md` and the closure pages are made, with fixture coverage blocked on metel-core#261 until
   destructors run.
+- RFC-0206 (implemented) section 2: the sentence on a panicking field `clone` takes the rule of section 1 above
+  ("A derived `clone` that panics"); fixture coverage is blocked on metel-core#261 with the rest of unwinding.
+- RFC-0137 (integrated) section 5: with metel-core#2414 the narrowed destructor receivers become by-value,
+  `fun deinit(self: Self.{ .fd })` and `fun deinit<row R>(self: Self.R) where R: { fd, .. }` (section 3 above;
+  RFC-0147, RFC-0148).
 
 ---
 ## Decision
