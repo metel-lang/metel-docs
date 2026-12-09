@@ -224,6 +224,10 @@ extend Session: Deinit {
   operations visible at the error site.
 - **Open late.** Opening suppresses the type's `deinit`, which is its failure ending, so a terminal operation does its
   fallible work through `&var self` and opens last. A lint flags a call that may panic after the opening.
+- **Open option: openings bind lazily** (RFC-0260 section 1, not decided). Inside a terminal operation, a field bound
+  by opening `self` would move out of `self` only at its first by-value use, so `deinit` keeps covering the value
+  until then, through the existing residual and narrowed-dispatch rules. It would replace "open late" and its lint
+  with a guarantee.
 - **Not adopted:** `Linear` as a plain alias for `!Discard` (R3), and a blessed abort for linear values.
 - **Lints** (metel-core#2413): a linear value with no `Deinit` live across a call that may panic (R4, needs `NoPanic`),
   a panic after opening, and `abort` or `exit` in a `deinit`.

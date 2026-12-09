@@ -3,7 +3,7 @@ id: rfc-0260
 title: "Terminal Operations for Linear Types"
 date: '2026-11-30'
 status: under-review
-updated: '2026-12-08'
+updated: '2026-12-09'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2241'
 bucket: extended
 ---
@@ -92,6 +92,33 @@ The rules below apply to a protected type.
   followed by a `conn.commit_now()` that panics runs `Conn`'s `drop` and not `Tx`'s rollback. A terminal operation
   does its fallible work through `&var self` and opens last. A lint flags a call that may panic after the opening
   (metel-core#2413).
+- **Open option: openings bind lazily (proposed 2026-12-09, not decided).** The rule above relies on the author.
+  Instead, inside a terminal operation, `let Tx { conn } := self` would not move `conn` out of `self` yet: it binds
+  `conn` as a path into `self`, and the move happens at `conn`'s first by-value use. Until then `self` is whole, so a
+  panic ends it with its own `drop` by the ordinary rule. After the move it is a residual, and narrowed dispatch
+  (RFC-0137 section 5, RFC-0147) with the residual rule (RFC-0089 section 2.5) decides what runs.
+
+  ```metel
+  extend Tx {
+      pub fun commit(self) -> Result<(), DbError> {
+          let Tx { conn } := self;    // binds lazily: `self` is still whole
+          conn.validate();            // panics: Tx's drop (the rollback) runs on the whole Tx
+          conn.commit_now()           // `conn` moves here: from now on Conn's own ending covers it
+      }
+  }
+  ```
+
+  - The failure ending then stays in force exactly while its inputs are in the frame, with no annotation and no
+    dependence on `NoPanic`; "open late" and its lint become unnecessary.
+  - A borrow or a mutation of a bound field does not move it; a nested opening of a field counts as its move. On a
+    normal return the opening suppresses `drop` as today, and fields still bound end by the ordinary rules.
+  - It reuses drop flags, residuals and narrowed dispatch, so it adds a rule rather than a mechanism. The cost is that
+    pattern bindings in a terminal operation behave differently from elsewhere, which is invisible on normal paths.
+  - Alternatives considered: reassembling the value at a panic (the same behaviour, with a new runtime step); a
+    failure clause per operation (`} on unwind { conn => … }`), which could later be added as an optional override; a
+    static rule that, once `NoPanic` exists, rejects a call that may panic after the opening unless it is covered
+    (heavy annotation); requiring terminal operations of `Drop` types to be `!Panic` (too strong); aborting (rejected
+    on 2026-12-08: no type may make other code's panic fatal).
 - **Generic code** sees at most a type's interface row (RFC-0243, RFC-0255), so it never ends a `T` by a pattern. It
   ends one through `Dismantle` or a method.
 - **A linear field stays protected.** In `let Session { tx, log } := self;`, `tx` is a live `Tx`, ended through
