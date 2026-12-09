@@ -80,7 +80,7 @@ Open RFCs by bucket: 21 core, 40 extended, 22 addition, 19 undecided.
 - **RFC-0216** — Constructing Rows and Residuals from Per-Field Results (`0-draft` ; rfcs/0-draft/rfc-0216-constructing-rows-and-residuals-from-per-field-results.md ; bucket extended ; date 2026-11-05 ; updated 2026-11-07)
 - **RFC-0220** — Binding-Level Linear Qualifiers (`0-draft` ; rfcs/0-draft/rfc-0220-binding-level-linear-qualifiers.md ; bucket addition ; date 2026-11-06 ; updated 2026-12-04)
 - **RFC-0222** — Builder Aspect (`0-draft` ; rfcs/0-draft/rfc-0222-builder-aspect.md ; bucket undecided ; date 2026-11-07)
-- **RFC-0229** — Single-Field Projection Shorthand (`0-draft` ; rfcs/0-draft/rfc-0229-single-field-projection-shorthand.md ; bucket undecided ; date 2026-11-14)
+- **RFC-0229** — Single-Field Projection Shorthand (`0-draft` ; rfcs/0-draft/rfc-0229-single-field-projection-shorthand.md ; bucket undecided ; date 2026-11-14 ; updated 2026-12-09)
 - **RFC-0230** — Negative Label Entry Without the Dot (`0-draft` ; rfcs/0-draft/rfc-0230-negative-label-entry-without-the-dot.md ; bucket undecided ; date 2026-11-14)
 - **RFC-0233** — Field Sub-Patterns in Struct and Variant Patterns (`0-draft` ; rfcs/0-draft/rfc-0233-field-sub-patterns-in-struct-and-variant-patterns.md ; bucket addition ; date 2026-11-16)
 - **RFC-0236** — Inline Implementations in a Declaration (`0-draft` ; rfcs/0-draft/rfc-0236-inline-implementations-in-a-declaration.md ; bucket undecided ; date 2026-11-16)
