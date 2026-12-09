@@ -3,7 +3,7 @@ id: rfc-0194
 title: "Linear Closures and Captures"
 date: '2026-10-29'
 status: under-review
-updated: '2026-12-08'
+updated: '2026-12-09'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1670'
 bucket: core
 ---
@@ -161,7 +161,7 @@ extend Reply {
     pub fun send(self, v: i64) { let Reply { chan } := self; chan.send(v); }
 }
 extend Reply: Drop {
-    fun drop(&var self) { self.chan.send_error("aborted"); }
+    fun drop(self) { self.chan.send_error("aborted"); }        // by value (RFC-0089 section 2.5)
 }
 
 let done := [reply] linear |v: i64| { reply.send(v); };

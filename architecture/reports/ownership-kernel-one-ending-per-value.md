@@ -12,9 +12,9 @@ relates: rfc-0003, rfc-0014, rfc-0071, rfc-0089, rfc-0140, rfc-0147, rfc-0194, r
 > survey of prior research, all in metel-docs#874. Written into RFC-0071 section 5, RFC-0089 section 2.5 and RFC-0260
 > section 1 (which absorbed RFC-0261), with amendments to RFC-0140, RFC-0014 and RFC-0003.
 >
-> **Spelling.** This report uses the decided names: the aspect `Deinit` with `fun deinit(&var self)`, and `discard(x)`
-> for the explicit early ending. The RFC and spec texts keep `Drop`, `drop(&var self)` and `drop(x)` until the rename
-> lands (metel-core#2414). "Drop" remains the ordinary verb in prose, and Rust's `Drop` keeps its name.
+> **Spelling.** This report uses the decided names and receiver: the aspect `Deinit` with `fun deinit(self)`, taking
+> the value by value (decided 2026-12-09), and `discard(x)` for the explicit early ending. The interpreter, the spec
+> and the implemented RFCs keep `Drop`, `drop(&var self)` and `drop(x)` until the rename lands (metel-core#2414). "Drop" remains the ordinary verb in prose, and Rust's `Drop` keeps its name.
 
 Metel's ownership story had grown a rule for each case: linear types had no implicit ending, so panics needed a second
 per-type ending; `Deinit` was read as "may be dropped", so it excluded linearity; two mechanisms decided who may take a
@@ -72,13 +72,13 @@ extend Tx {
     pub fun rollback(self) -> Result<(), DbError> { let Tx { conn } := self; conn.rollback_now() }
 }
 extend Tx: Deinit {                     // the failure ending: runs only if a panic ends a live Tx (K3, K4)
-    fun deinit(&var self) { let _ := self.conn.rollback_in_place(); }
-}                                       // then conn ends with its own ending (K2)
+    fun deinit(self) { let Tx { conn } := self; let _ := conn.rollback_now(); }
+}                                       // deinit owns the value, so it ends conn by its normal ending
 
 linear struct Parcel<T> { contents: T }
 extend<T> Parcel<T>: Deinit {           // no Discard bound
-    fun deinit(&var self) { log("parcel lost"); }
-}                                       // contents then ends by its own ending, linear or not
+    fun deinit(self) { log("parcel lost"); }
+}                                       // contents, not taken, then ends by its own ending, linear or not
 
 linear struct Receipt { id: i64, amount: i64 }   // no Deinit: a panic ends it silently
 ```
@@ -176,7 +176,7 @@ obligation cannot be removed while panics unwind, so the language makes it local
 ```metel
 pub linear struct OnUnwind<S, F> { state: S, repair: F }
 extend<S, F: fun(&var S)> OnUnwind<S, F>: Deinit {
-    fun deinit(&var self) { (self.repair)(&var self.state); }
+    fun deinit(self) { (self.repair)(&var self.state); }   // then state and repair end
 }
 extend<S: Discard, F: Discard> OnUnwind<S, F> {
     pub fun disarm(self) { let OnUnwind { state, repair } := self; }
@@ -201,11 +201,14 @@ unsafe {
 
 ## 8. Costs and open points
 
-- **Open: `deinit` takes `self` by value** (recommended to land with #2414, not yet decided). Today `deinit` takes
-  `&var self`, so it cannot call a consuming operation and a type shares its failure work through `&var` helpers
-  (`rollback_in_place`). By value, as in Mojo, `deinit` may open `self` and end a linear field by its normal ending,
-  the fields-end-on-panic rule becomes ordinary unwinding, and RFC-0147's narrowed receivers become by-value residuals.
-  Inside `deinit`, `self` may only be opened or borrowed, never moved whole. Cost: the signature departs from Rust's.
+- **`deinit` takes `self` by value** (decided 2026-12-09, lands with #2414). As in Mojo, `deinit` owns the value: it
+  may open `self` and end a linear field by its normal ending, so no `&var` helper (`rollback_in_place`) is needed;
+  the fields it does not take end after the body; a panic in it ends the fields by ordinary unwinding; RFC-0147's
+  narrowed receivers become by-value residuals (`self: Self.{ .fd }`). The receiver is a mutable binding; `self` is
+  only opened or borrowed, never moved whole; `deinit` is not callable by name, so object safety needs no exception.
+  This reverses the 2026-08-27 revision to `&var self` (metel-docs#50), whose reasons were a missing rationale, the
+  object-safety exception and "a destructor never needs ownership"; a failure ending that ends linear fields does.
+  Cost: the signature departs from Rust's.
 
 ```metel
 extend Session: Deinit {

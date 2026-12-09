@@ -9,7 +9,8 @@ bucket: core
 ---
 
 > **Amendment (2026-12-08, language owner, metel-core#2414): `Drop` is renamed `Deinit`.** The aspect is spelled
-> `Deinit` and its method `deinit(&var self)`; the explicit early ending `drop(x)` is spelled `discard(x)`, matching the
+> `Deinit` and its method `deinit(self)` (by value, decided 2026-12-09, RFC-0089 section 2.5); the explicit early ending
+> `drop(x)` is spelled `discard(x)`, matching the
 > `Discard` capability. A type's ending code runs at every ending of a value, including when a panic ends a linear
 > value that is never dropped on a normal path (RFC-0089 section 2.5), so the old name read as a contradiction.
 > "Drop" stays the verb in prose (drop order, drop flags). The text keeps the old spelling until the rename lands
@@ -553,13 +554,13 @@ extend Tx {
     pub fun rollback(self) -> Result<(), DbError> { let Tx { conn } := self; conn.rollback_now() }
 }
 extend Tx: Drop {                         // the failure ending: runs only when a panic ends a live Tx
-    fun drop(&var self) { let _ := self.conn.rollback_in_place(); }
-}                                         // then `conn` ends with its own ending
+    fun drop(self) { let Tx { conn } := self; let _ := conn.rollback_now(); }
+}                                         // `drop` owns the value, so it ends `conn` by its normal ending
 
 linear struct Parcel<T> { contents: T }
 extend<T> Parcel<T>: Drop {               // no `Discard` bound
-    fun drop(&var self) { log("parcel lost"); }
-}                                         // then `contents` ends with its own ending, linear or not
+    fun drop(self) { log("parcel lost"); }
+}                                         // `contents`, not taken, then ends with its own ending, linear or not
 
 linear struct Receipt { id: i64, amount: i64 }   // no Drop: a panic ends it silently
 ```
@@ -571,8 +572,8 @@ linear struct Receipt { id: i64, amount: i64 }   // no Drop: a panic ends it sil
 - **Choosing.** A type without `Drop` ends silently on a panic. A type whose failure needs an action, such as a
   rollback or a refund, writes `Drop`. The diagnostics and the documentation of `linear` say so, and a lint can flag a
   linear value with no `Drop` live across a call that may panic (metel-core#2413).
-- **`drop` takes `&var self`.** It cannot call a consuming operation of the type; the type shares the work through a
-  `&var` helper, as `Tx` does with `rollback_in_place`.
+- **`drop` takes `self` by value** (decided 2026-12-09, below). It may open the value and end its fields through their
+  normal endings, as `Tx` does with `conn.rollback_now()`; no `&var` helper is needed.
 - **The failure ending completes.** A handled panic (RFC-0014) ends the values of the abandoned frames the same way, so
   code that panics on purpose under a handler ends a value through its author's failure ending. A `drop` body must not
   abort the process: one type would otherwise make every panic that meets it unrecoverable. A panic inside one does not
@@ -653,10 +654,12 @@ handle transfer(t) { Choose::choose() => k.clone().resume(true) + k.resume(false
 - **A panic's payload is `Discard`.** It owns no linear value, so a handler never receives an obligation from frames
   that unwinding has already ended.
 
-#### Open: `deinit` takes `self` by value (proposed 2026-12-09, after Mojo)
+#### `deinit` takes `self` by value (decided 2026-12-09, language owner, after Mojo)
 
-Today `deinit` takes `&var self`, so it cannot move a field out and a type shares its failure work through `&var`
-helpers (`rollback_in_place`). The proposal, recommended for adoption with the rename (metel-core#2414):
+`deinit` owns the value it ends. With `&var self` it could not move a field out, so a type shared its failure work
+through `&var` helpers (`rollback_in_place`) and a linear field could only end through its own failure ending. The
+change lands with the rename (metel-core#2414): the interpreter, the spec and the implemented RFCs keep
+`drop(&var self)` until then.
 
 ```metel
 extend Session: Deinit {
@@ -667,16 +670,30 @@ extend Session: Deinit {
 }
 ```
 
-- Inside `deinit`, the value's own `deinit` is suppressed; the fields it does not take end with their implicit
-  endings, linear ones included, because `deinit` runs only where an implicit ending is allowed. A generic
-  `Parcel<T>` keeps working.
-- Inside `deinit`, `self` may only be opened or borrowed, never moved whole: storing or returning it would let the
-  value escape its own ending (Mojo's `deinit self` has the same restriction; Rust avoids it with `&mut self`).
-- The rule that a value's fields end even when its `deinit` panics (RFC-0071 section 5) becomes ordinary unwinding,
-  because the fields belong to `deinit`'s frame.
-- A narrowed receiver (RFC-0147) becomes `self: Self.{ .fd }`, a by-value residual.
-- Cost: the signature no longer matches Rust's `&mut self`, and every `drop` impl changes, which the rename sweep
-  does anyway.
+- **The receiver is a mutable binding.** The body may borrow `self` and its fields mutably, as a `&var self` body
+  could.
+- **Its own `deinit` is suppressed.** The fields it does not take end after the body, with their implicit endings and
+  in the field order of section 3 of RFC-0071, linear ones included, because `deinit` runs only where an implicit
+  ending is allowed. A generic `Parcel<T>` keeps working. A field it takes is an ordinary value: a linear one must be
+  ended in the body.
+- **`self` is only opened or borrowed, never moved whole.** Passing it by value (to a consuming method of its own type
+  included), returning it, storing it or capturing it by value would let the value escape its own ending. Mojo's
+  `deinit self` has the same restriction; Rust avoids it with `&mut self`.
+- **`deinit` is not callable by name** (as Rust's E0040 forbids calling `Drop::drop`). The runtime calls it at the
+  value's implicit ending; `discard(x)` is the explicit early ending of a `Discard` value.
+- **Object safety needs no exception.** Because it is never called as a method, `deinit` is not part of a `dyn`
+  object's callable interface; the vtable's ending slot (the spec's dyn-aspect sections 2 and 5) runs it, as it does
+  today.
+- **Panics.** The fields not yet taken and the values moved out of them belong to `deinit`'s frame, so a panic in
+  `deinit` ends them by ordinary unwinding, which is the rule that a value's fields end even when its `deinit`
+  panics (RFC-0071 section 5).
+- **A narrowed receiver** (RFC-0147) is written `self: Self.{ .fd }`, a by-value residual.
+- **This reverses the 2026-08-27 revision** (metel-docs#50), which changed `fun drop(self)` to `fun drop(&var self)`
+  because no rationale for the by-value receiver had been recorded, because the by-value receiver needed an
+  object-safety exception, and because a destructor "never needs ownership". The rationale is now recorded above,
+  the exception is avoided because `deinit` is not callable by name, and a failure ending that ends linear fields
+  does need ownership.
+- **Cost.** The signature departs from Rust's, and every `drop` impl changes, which the rename sweep does anyway.
 
 ---
 

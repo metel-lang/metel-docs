@@ -116,7 +116,7 @@ because the rest might be linear too. So:
 
 ```metel
 struct Logged<T> { value: T }
-extend<T> Logged<T>: Drop { fun drop(&var self) { log("gone"); } }
+extend<T> Logged<T>: Drop { fun drop(self) { log("gone"); } }   // by value since 2026-12-09
 
 extend<T> Logged<T> {
     fun into_inner(self) -> T {

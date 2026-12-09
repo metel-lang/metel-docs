@@ -3,10 +3,16 @@ id: rfc-0147
 title: "Projection-Receiver Destructors"
 date: '2026-08-28'
 status: under-review
-updated: '2026-08-28'
+updated: '2026-12-09'
 tracking: 'https://github.com/metel-lang/metel-core/issues/887'
 bucket: core
 ---
+
+
+> **Amendment (2026-12-09, metel-docs#874): the receiver is by value.** `drop` (renamed `deinit`, metel-core#2414) takes
+> `self` by value (RFC-0089 section 2.5), so a narrowed receiver is written `fun deinit(self: Self.{ .fd })`: a
+> by-value residual holding the required fields. The required-field rule, the residual check and the dispatch below
+> are unchanged. The text keeps `&var self` until the rename lands.
 
 > **New RFC, opened 2026-08-28 out of a design discussion on the "Drop dispatch against a
 > narrowed residual" spec section (`reference/spec/ownership/index.md`, from RFC-0137) and

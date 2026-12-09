@@ -303,6 +303,8 @@ that gate.
 > **Amended 2026-08-28.** The required field set is no longer *inferred from the
 > destructor body*. It is **declared on the `drop` method's receiver type** — a narrowed
 > receiver states exactly which fields teardown requires, in one of two forms:
+> *(2026-12-09: the destructor takes `self` by value, so this form becomes `fun deinit(self: Self.{ .fd })` with the
+> rename, metel-core#2414; RFC-0089 section 2.5, RFC-0147.)*
 > `fun drop(&var self: Self.{ .fd })` (fixed field projection, via an RFC-0109 named view;
 > **RFC-0147**) or `fun drop<row R>(&var self: Self.R) where R: { fd, .. }` (lower-bounded
 > row parameter, via RFC-0146; **RFC-0148**). A plain `fun drop(&var self)` requires the

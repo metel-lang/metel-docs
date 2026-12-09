@@ -22,7 +22,8 @@ coverage:
 ---
 
 > **Amendment (2026-12-08, language owner, metel-core#2414): `Drop` is renamed `Deinit`.** The aspect is spelled
-> `Deinit` and its method `deinit(&var self)`; the explicit early ending `drop(x)` is spelled `discard(x)`, matching the
+> `Deinit` and its method `deinit(self)` (by value, decided 2026-12-09, RFC-0089 section 2.5); the explicit early ending
+> `drop(x)` is spelled `discard(x)`, matching the
 > `Discard` capability. A type's ending code runs at every ending of a value, including when a panic ends a linear
 > value that is never dropped on a normal path (RFC-0089 section 2.5), so the old name read as a contradiction.
 > "Drop" stays the verb in prose (drop order, drop flags). The text keeps the old spelling until the rename lands
@@ -127,6 +128,12 @@ coverage:
 > value.** §3's declaration and worked example updated from `fun drop(self)` to
 > `fun drop(&var self)`. No behavior change for a shipped program — destructor
 > invocation itself is still unimplemented (#261).
+
+> **Revised again 2026-12-09 (metel-docs#874): `deinit` takes `self` by value.** The
+> destructor owns the value it ends, may open it, and is not callable by name; the
+> reasons and the reversal of the revision above are in RFC-0089 section 2.5. It lands
+> with the rename (metel-core#2414); the examples in this RFC keep `drop(&var self)`
+> until then.
 
 ## Summary
 
@@ -358,12 +365,14 @@ are unreachable before the bulk free, preventing use-after-free at the drop site
 - **Each value ends at most once.** A value is marked ended before its `drop` runs.
 - **The fields end even if `drop` panics.** A value's implicit ending is its `drop` and then its fields. If `drop`
   panics, at a scope exit or during unwinding, the value's fields still end, as part of the unwinding that the panic
-  starts or continues. A linear field therefore ends exactly once even when its owner's `drop` fails.
+  starts or continues. A linear field therefore ends exactly once even when its owner's `drop` fails. With `drop`
+  taking `self` by value (RFC-0089 section 2.5) this is ordinary unwinding of `drop`'s frame, which owns the fields.
 - A panic is a non-resumable effect (RFC-0014, metel-core#2122). When it can be handled, the handler receives control
   after the frames it abandons have been unwound in the same way. A panic that nothing handles is the default handler at
   the top, so both cases run the same destructors.
 - **A panic while unwinding does not abort (decided 2026-12-08).** A panic raised by a `drop` during
-  unwinding unwinds that call's own frames, then the value's fields end (above), and the outer unwinding then
+  unwinding unwinds that call's own frames, which own the value's remaining fields, so they end (above), and the
+  outer unwinding then
   continues with the next value. The handler, or the default handler, receives the original panic, with the later
   panics attached and printed (`panic while unwinding (in <Tx as Drop>::drop): …`). So no type can make another code's panic
   fatal, and a handler always receives control.
@@ -405,7 +414,7 @@ are unreachable before the bulk free, preventing use-after-free at the drop site
     ```metel
     pub linear struct OnUnwind<S, F> { state: S, repair: F }
     extend<S, F: fun(&var S)> OnUnwind<S, F>: Deinit {
-        fun deinit(&var self) { (self.repair)(&var self.state); }
+        fun deinit(self) { (self.repair)(&var self.state); }   // then `state` and `repair` end
     }
     extend<S: Discard, F: Discard> OnUnwind<S, F> {
         pub fun disarm(self) { let OnUnwind { state, repair } := self; }
