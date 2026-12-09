@@ -6,7 +6,7 @@ sidebar_position: 10
 
 Reassigning a moved-out field [already restores the containing value's whole-value
 status today](index.md#spec.ownership.partial-moves.legality-3), for every struct regardless of
-`Drop` — this is existing, unconditional `--move-check` behavior, not itself part of
+`Deinit` — this is existing, unconditional `--move-check` behavior, not itself part of
 narrowing.
 
 `Handle.{ .fd }` becomes `Handle` again once `name` is reassigned. This formalizes the

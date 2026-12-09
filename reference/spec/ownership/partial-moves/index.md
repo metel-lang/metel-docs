@@ -25,7 +25,7 @@ fun main() {
 Tracking is at **field granularity**. A destructuring pattern consumes its scrutinee instead (legality-4); only an explicit field move
 leaves a partially moved value.
 
-**A type implementing `Drop` may not be partially moved** — its destructor requires the whole
+**A type implementing `Deinit` may not be partially moved** — its destructor requires the whole
 value.
 
 Reassigning a moved-out field restores that field's own accessibility, and — once every
@@ -40,7 +40,7 @@ reassigned too.
 
 ##### Legality Rule {#spec.ownership.partial-moves.legality-1}
 
-After a field of a non-`Drop` struct is moved, the remaining fields may be accessed but the
+After a field of a non-`Deinit` struct is moved, the remaining fields may be accessed but the
 containing value may not be used at its original whole type. A whole-value use at
 its narrowed residual type, including an empty residual, is legal.
 
@@ -57,7 +57,7 @@ its narrowed residual type, including an empty residual, is legal.
 
 ##### Legality Rule {#spec.ownership.partial-moves.legality-2}
 
-A field of a `Drop` type may not be moved out, except by the total destructuring of a marked dismantling method (see [Ownership classes](../classes.md#spec.ownership.ownership-classes.legality-6)).
+A field of a `Deinit` type may not be moved out, except by the total destructuring of a marked dismantling method (see [Ownership classes](../classes.md#spec.ownership.ownership-classes.legality-6)).
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -88,7 +88,7 @@ some of several moved-out fields is not enough.
 
 ##### Legality Rule {#spec.ownership.partial-moves.legality-4}
 
-An owning destructuring pattern consumes its scrutinee; matching through a reference consumes nothing. Destructuring a struct, tuple or enum payload moves the bound fields. A field skipped by `..` or `_` is inaccessible afterwards, and where the aggregate is not known `Discard` each skipped field must itself be `Discard`. A pattern never leaves the scrutinee partially moved: a partial move comes only from an explicit field move. The `Drop`-type rule of [legality-2](#spec.ownership.partial-moves.legality-2) applies. A whole-value `_` consumes nothing, ownership moves to the selected arm only, and a pattern on an already narrowed value is rejected.
+An owning destructuring pattern consumes its scrutinee; matching through a reference consumes nothing. Destructuring a struct, tuple or enum payload moves the bound fields. A field skipped by `..` or `_` is inaccessible afterwards, and where the aggregate is not known `Discard` each skipped field must itself be `Discard`. A pattern never leaves the scrutinee partially moved: a partial move comes only from an explicit field move. The `Deinit`-type rule of [legality-2](#spec.ownership.partial-moves.legality-2) applies. A whole-value `_` consumes nothing, ownership moves to the selected arm only, and a pattern on an already narrowed value is rejected.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -105,7 +105,7 @@ An owning destructuring pattern consumes its scrutinee; matching through a refer
 
 </details>
 
-A `Drop` type may still be partially *borrowed*; only moving out is restricted.
+A `Deinit` type may still be partially *borrowed*; only moving out is restricted.
 
 > **Gap** GAP-OWNERSHIP-003: legality-2's ban is enforced unconditionally; see [Drop dispatch against a narrowed residual](drop-dispatch.md).
 

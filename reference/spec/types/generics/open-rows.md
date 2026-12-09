@@ -554,7 +554,7 @@ An owned value spread moves the fields it reaches. When it reaches every field n
 the source is consumed and its brand forgotten, which is the one way to convert a nominal value to
 an anonymous record, written at the site (`take_row(.{ ..person })`; passing `person` itself is
 an error). An owned spread that would leave a field behind, a private field outside the type's
-module, is rejected with `T0009`. An owned source must have no `Drop` impl (`T0012`): its destructor
+module, is rejected with `T0009`. An owned source must have no `Deinit` impl (`T0012`): its destructor
 needs the whole value.
 
 <!-- rfc.py:last_reviewed 9436d92d3c2062018ce709b2dfcd5e8321986413 -->

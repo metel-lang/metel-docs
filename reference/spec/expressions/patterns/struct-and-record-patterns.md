@@ -82,7 +82,7 @@ rest keeps the brand ([legality-4](#spec.expressions.record-rest-patterns.legali
 
 [The named fields must be entailed present](#spec.expressions.record-rest-patterns.legality-1); the row facts must also determine
 the remainder type. A presence-only bound without a decomposition is insufficient. Removing
-all fields from a closed row produces `.{}`. `Drop` types and borrowed scrutinees are not
+all fields from a closed row produces `.{}`. `Deinit` types and borrowed scrutinees are not
 accepted by this form.
 
 Every named field is bound by the pattern and follows the
@@ -198,6 +198,6 @@ A record pattern accepts a struct, or a residual of one, as its scrutinee where 
 the struct is accessible; outside the struct's module a private field makes the pattern an error
 (`T0009`). The rest binding of such a pattern, `..rest`, is a residual of the struct's type with
 the fields the pattern does not name: it keeps the brand, takes only the aspects a residual has,
-and is not an anonymous record. A struct with a `Drop` impl is not accepted.
+and is not an anonymous record. A struct with a `Deinit` impl is not accepted.
 
 <!-- rfc.py:last_reviewed c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca -->

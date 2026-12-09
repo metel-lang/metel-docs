@@ -127,7 +127,7 @@ owner:
   aspect local to the current module may be implemented for a record: for one concrete
   row, or for every row of a given shape ([Implementing an aspect for a
   record](../generics/implementing-an-aspect-for-a-record.md)).
-- **No custom `Drop`.** `Drop` is a standard-library aspect and never local to ordinary
+- **No custom `Deinit`.** `Deinit` is a standard-library aspect and never local to ordinary
   user code, so teardown logic belongs to nominal types only.
 
 Arrays are the other structural target: `extend<T> [T]: MyAspect { … }` is supported, per
