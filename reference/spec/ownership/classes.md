@@ -6,6 +6,8 @@ sidebar_position: 2
 
 > **Pending** metel-core#1831 the ownership classes beyond `Copy` and the affine default are accepted by the language but not yet by the checker.
 
+> **Pending** metel-core#2414 the interpreter still spells the aspect `Drop` and declares its method `fun drop(&var self)`.
+
 > **Settled in design, inert until the `linear` release.** The computed class of generic instances, unconditional `linear`, conditional `copy` and `T: Discard` on a type parameter ([legality-7](#spec.ownership.ownership-classes.legality-7)), the Discard-based partial-move rule ([legality-6](#spec.ownership.ownership-classes.legality-6)) and consuming patterns ([partial-moves.legality-4](partial-moves/index.md#spec.ownership.partial-moves.legality-4)) are decided; every type is `Discard` before it.
 
 Every type has one of four ownership classes, ordered by how much a value of the type may do:
@@ -23,7 +25,7 @@ least as restrictive as every field.
 [A `copy` type needs every field `Copy`](copy.md#spec.ownership.copy.legality-1); a type with no keyword is affine and may hold no
 linear field; a `linear` type may hold anything. A mismatch is an error at the field, and the fix-it adds the missing keyword.
 
-[`Drop` is compatible with
+[`Deinit` is compatible with
 the affine class only](drop.md#spec.ownership.copy-and-drop-are-mutually-exclusive.legality-1): not with copy, because a representation copy cannot run per-owner cleanup, and not with
 linear, because a linear value is never implicitly discarded.
 
@@ -109,7 +111,7 @@ A linear type may have a written `Clone`. A derived `Clone` requires every field
 
 ##### Legality Rule {#spec.ownership.ownership-classes.legality-6}
 
-A partial move out of a nominal aggregate is legal only when the aggregate is known `Discard` in the current context. Otherwise it is consumed only by total destructuring or by passing it to a function that consumes it. A field of such a value cannot be moved out on its own, a destructuring pattern consumes its scrutinee, so a field skipped with `..` or `_` must be `Discard`, and assigning to a linear field is an error. Reading a `Copy` field and borrowing a field are allowed. A type with a `Drop` impl is dismantled only by a marked dismantling method (an inherent method in its defining module whose receiver is an owned `self` carrying the dismantling marker), by total destructuring that suppresses only the outer destructor, and is otherwise never destructured, partially moved or used in a record spread, even in its own module. An anonymous record or tuple that holds a linear value is not nominal, and narrows when a field moves out.
+A partial move out of a nominal aggregate is legal only when the aggregate is known `Discard` in the current context. Otherwise it is consumed only by total destructuring or by passing it to a function that consumes it. A field of such a value cannot be moved out on its own, a destructuring pattern consumes its scrutinee, so a field skipped with `..` or `_` must be `Discard`, and assigning to a linear field is an error. Reading a `Copy` field and borrowing a field are allowed. A type with a `Deinit` impl is dismantled only by a marked dismantling method (an inherent method in its defining module whose receiver is an owned `self` carrying the dismantling marker), by total destructuring that suppresses only the outer destructor, or inside its own `deinit`, whose receiver may be taken apart, and is otherwise never destructured, partially moved or used in a record spread, even in its own module. An anonymous record or tuple that holds a linear value is not nominal, and narrows when a field moves out.
 
 <!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 -->
 
@@ -121,7 +123,7 @@ A partial move out of a nominal aggregate is legal only when the aggregate is kn
 
 ##### Legality Rule {#spec.ownership.ownership-classes.legality-7}
 
-A generic type's class is computed per instantiation from its owned fields. `linear` on a generic type is unconditional, and a field whose type mentions no type parameter and is linear forces `linear` on the declaration. A type parameter written `T: Discard` forbids linear arguments, and naming such a type requires the bound. A `Drop` impl must prove its target `Discard` under the impl's bounds: an unconditional `Drop` impl on a possibly-linear target is an error, and a conditional impl adds no bound to the type.
+A generic type's class is computed per instantiation from its owned fields. `linear` on a generic type is unconditional, and a field whose type mentions no type parameter and is linear forces `linear` on the declaration. A type parameter written `T: Discard` forbids linear arguments, and naming such a type requires the bound. A `Deinit` impl must prove its target `Discard` under the impl's bounds: an unconditional `Deinit` impl on a possibly-linear target is an error, and a conditional impl adds no bound to the type.
 
 <!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 -->
 

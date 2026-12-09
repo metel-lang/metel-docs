@@ -4,11 +4,13 @@ sidebar_position: 5
 
 # Drop
 
-## `Drop`
+## `Deinit`
 
 > **Limitation** LIMIT-EVALUATION-005
 
-[`Drop` gives a type destructor logic](#spec.ownership.drop.legality-1) that runs when a value goes out of scope:
+> **Pending** metel-core#2414 the interpreter still spells the aspect `Drop`, its method `fun drop(&var self)` and the explicit ending `drop(x)`, and the examples on this page use that spelling.
+
+[`Deinit` gives a type destructor logic](#spec.ownership.drop.legality-1) that runs when a value goes out of scope:
 
 ```metel
 struct Handle { fd: i64 }
@@ -18,15 +20,19 @@ extend Handle: Drop {
 }
 ```
 
-`Drop` is opt in. A type without a `Drop` implementation is reclaimed by recursively dropping
+`Deinit` is opt in. A type without a `Deinit` implementation is reclaimed by recursively dropping
 its fields.
+
+[`deinit` takes `self` by value](#spec.ownership.drop.legality-2): it owns the value it ends, may borrow
+`self`, move fields out of it or take it apart, and the fields it does not take end after its body.
+[It is never called by name](#spec.ownership.drop.legality-3): a value's ending calls it.
 
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.ownership.drop.legality-1}
 
-An `extend Type: Drop` declaration gives its type `Drop` status even when its `drop` body is
+An `extend Type: Deinit` declaration gives its type `Deinit` status even when its `deinit` body is
 empty; that status participates in ownership restrictions.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
@@ -42,7 +48,33 @@ empty; that status participates in ownership restrictions.
 
 </details>
 
-## `Copy` and `Drop` are mutually exclusive
+##### Legality Rule {#spec.ownership.drop.legality-2}
+
+The method of `Deinit` is declared `fun deinit(self)`, taking its receiver by value as a mutable binding. In its body,
+`self` and its fields may be borrowed, a field may be moved out, and `self` may be taken apart by a total destructuring
+pattern, which needs every field to be visible. `self` may not be moved whole: it is not passed by value, returned,
+stored or captured by value. The type's own `deinit` does not run again for that value, and the fields the body
+has not moved out end after the body.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2414" reason="The interpreter still declares the destructor as drop(&var self); the by-value deinit receiver lands with the rename." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0284](../../../rfcs/3-integrated/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2414: The interpreter still declares the destructor as drop(&var self); the by-value deinit receiver lands with the rename._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.drop.legality-3}
+
+`deinit` is not callable. A method call `x.deinit()`, the aspect-qualified call `Deinit::deinit(x)` and the use of
+`Deinit::deinit` as a function value are errors. A method named `deinit` that is not the method of `Deinit` is an
+ordinary method.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2414" reason="The aspect is still spelled Drop in the interpreter; the ban on calling deinit lands with the rename." -->
+
+## `Copy` and `Deinit` are mutually exclusive
 
 [A type may not implement both](#spec.ownership.copy-and-drop-are-mutually-exclusive.legality-1). A `Copy` value may be duplicated freely, so there is no single
 point at which a destructor should run.
@@ -52,7 +84,7 @@ point at which a destructor should run.
 
 ##### Legality Rule {#spec.ownership.copy-and-drop-are-mutually-exclusive.legality-1}
 
-No concrete type instantiation may implement both `Copy` and `Drop`; overlapping conditional
+No concrete type instantiation may implement both `Copy` and `Deinit`; overlapping conditional
 implementations are rejected only when an instantiation would receive both aspects.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
@@ -80,8 +112,8 @@ implementations are rejected only when an instantiation would receive both aspec
 Within a scope, values are [dropped in **reverse declaration order**](#spec.ownership.drop-order.dynamics-1). A value that has been
 moved out is not dropped where it was declared — the new owner drops it.
 
-For a type with a `Drop` implementation, [`drop(self)` runs first, then its fields are dropped
-recursively](#spec.ownership.drop-order.dynamics-2).
+For a type with a `Deinit` implementation, [`deinit(self)` runs first, then the fields it did not
+take are dropped recursively](#spec.ownership.drop-order.dynamics-2).
 
 <details>
 <summary>Formal rules</summary>
@@ -99,8 +131,8 @@ moved to another owner is dropped by that owner instead.
 
 ##### Dynamic Semantics {#spec.ownership.drop-order.dynamics-2}
 
-Dropping a value with a `Drop` implementation invokes `drop(self)` before recursively dropping
-its fields.
+Dropping a value with a `Deinit` implementation invokes `deinit(self)` before recursively dropping
+the fields that its body did not move out.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="Same root gap as drop-order.dynamics-1: destructor invocation is not implemented, so drop(self)-before-fields ordering cannot be observed." -->
 
@@ -110,21 +142,24 @@ its fields.
 
 </details>
 
-## Explicit drop
+## Explicit discard
 
 > **Limitation** LIMIT-EVALUATION-005
 
-[`drop(x)` consumes `x`, runs its destructor if it has one, and marks the binding moved](#spec.ownership.explicit-drop.dynamics-1). Using
+[`discard(x)` consumes `x`, runs its destructor if it has one, and marks the binding moved](#spec.ownership.explicit-drop.dynamics-1). Using
 `x` afterwards is [an error, exactly as after any other move](#spec.ownership.explicit-drop.legality-1).
+`discard` is an ordinary standard-library function, `fun discard<T: Discard>(value: T)`, available without an import;
+a program's own function of that name is found first, as for any standard-library name.
 
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.ownership.explicit-drop.legality-1}
 
-After `drop(x)` consumes a non-`Copy` binding, that binding may not be used again.
+`discard` requires its argument's type to be `Discard`. After `discard(x)` consumes a non-`Copy` binding, that
+binding may not be used again.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="Explicit drop(x) is not implemented -- drop is not a built-in name today (verified directly: it produces a T0003 undefined-name error), so this use-after-drop rejection cannot be observed. It also depends on move tracking." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="Explicit discard(x) is not implemented -- the standard library does not define discard yet (drop, its old spelling, was never a built-in: it produces a T0003 undefined-name error), so this use-after-discard rejection cannot be observed. It also depends on move tracking." -->
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: Explicit drop(x) is not implemented -- drop is not a built-in name today (verified directly: it produces a T0003 undefined-name error), so this use-after-drop rejection cannot be observed. It also depends on move tracking._</span>
@@ -132,9 +167,10 @@ After `drop(x)` consumes a non-`Copy` binding, that binding may not be used agai
 
 ##### Dynamic Semantics {#spec.ownership.explicit-drop.dynamics-1}
 
-`drop(x)` consumes `x` and invokes its destructor when its type implements `Drop`.
+`discard(x)` moves `x` into the call, and the value ends when `discard` returns, invoking its destructor when its
+type implements `Deinit`.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="Same root gap as explicit-drop.legality-1: drop is not a built-in yet, so this dynamic-semantics claim cannot be exercised." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="Same root gap as explicit-drop.legality-1: discard is not defined yet, so this dynamic-semantics claim cannot be exercised." -->
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: Same root gap as explicit-drop.legality-1: drop is not a built-in yet, so this dynamic-semantics claim cannot be exercised._</span>

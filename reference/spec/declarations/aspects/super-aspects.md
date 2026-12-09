@@ -17,13 +17,13 @@ The relation is nominal and [transitive](#spec.declarations.aspects.super-aspect
 not subtyping; no coercion exists from `Ord` to `Eq`. An `extend T: Ord` requires a coherent
 [`Eq` impl for the same type](#spec.declarations.aspects.super-aspects.legality-3), written or derived.
 
-[A super-aspect entry may name aspect arguments](#spec.declarations.aspects.super-aspects.legality-7). A super-aspect entry may be negative. `aspect Copy requires derived Clone, !Drop` declares that no type may
-be granted both `Copy` and `Drop`:
+[A super-aspect entry may name aspect arguments](#spec.declarations.aspects.super-aspects.legality-7). A super-aspect entry may be negative. `aspect Copy requires derived Clone, !Deinit` declares that no type may
+be granted both `Copy` and `Deinit`:
 
 <!-- doc-example: skip reason="accepted design, not yet implemented" -->
 ```metel
 copy struct H { fd: i64 }
-extend H: Drop { fun drop(&var self) { } }    // error: Copy excludes Drop
+extend H: Deinit { fun deinit(self) { } }     // error: Copy excludes Deinit
 ```
 
 An [exclusion](#spec.declarations.aspects.super-aspects.legality-4) is checked when the second of the two

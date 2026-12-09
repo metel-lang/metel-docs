@@ -45,7 +45,7 @@ The three-way split between `[T]`, `[T; N]`, and `List<T>` below reflects the cu
 
 ##### Legality Rule {#spec.types.arrays.legality-1}
 
-`[T]` is an unconditionally-`Copy`, non-owning borrowed view. It has no `Drop`; using a
+`[T]` is an unconditionally-`Copy`, non-owning borrowed view. It has no `Deinit`; using a
 view does not move the underlying elements out of the view.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->

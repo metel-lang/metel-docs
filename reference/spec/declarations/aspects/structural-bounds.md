@@ -60,9 +60,9 @@ A tuple is a row ([Tuples](../../types/tuples.md#spec.types.tuples.legality-4)),
 
 A closure value keeps its own copyability until it flows into a slot with a written function type, where it becomes move-only ([First-Class Functions](../../functions/first-class-functions.md)), and [there is no working `Clone`](#spec.declarations.structural-aspect-bounds.legality-9): `.clone()` on a `fun(A): B` receiver fails to typecheck (`T0003`) regardless of annotation.
 
-[`Display`, `Eq`, `Ord`, `Hash`, `Send`, `Sync`, and `Drop` do not apply to function types either — there is no canonical string form, function equality is undecidable in general, and there is no state to drop.](#spec.declarations.structural-aspect-bounds.legality-10)
+[`Display`, `Eq`, `Ord`, `Hash`, `Send`, `Sync`, and `Deinit` do not apply to function types either — there is no canonical string form, function equality is undecidable in general, and there is no state to drop.](#spec.declarations.structural-aspect-bounds.legality-10)
 
-**Array auto-impl propagation.** `[T]: Send`, `[T]: Sync`, and `[T]: Drop` are not
+**Array auto-impl propagation.** `[T]: Send`, `[T]: Sync`, and `[T]: Deinit` are not
 provided in this language version.
 
 <details>
@@ -229,7 +229,7 @@ Function values are copyable for move checking, but do not satisfy aspect bounds
 
 ##### Legality Rule {#spec.declarations.structural-aspect-bounds.legality-10}
 
-Function types do not implement `Display`, `Eq`, `Ord`, `Hash`, `Send`, `Sync`, or `Drop`.
+Function types do not implement `Display`, `Eq`, `Ord`, `Hash`, `Send`, `Sync`, or `Deinit`.
 
 <!-- rfc.py:last_reviewed dbaadc2b79588e63a5bc20714720147d1f563956 -->
 

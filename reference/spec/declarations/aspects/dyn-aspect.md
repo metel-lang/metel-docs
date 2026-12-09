@@ -94,9 +94,11 @@ fun main() -> i64 { 0 }
 fun rejected(x: dyn Clone) -> i64 { 0 }
 ```
 
-`std::core::Drop` needs no exception to rule 1: its one method is declared
-`fun drop(&var self);`, an ordinary `&var Self` receiver — `dyn
-Drop` is object-safe the same way `dyn Shape` above is.
+`std::core::Deinit`'s one method is declared `fun deinit(self);`, a by-value receiver, but
+[it is never called](../../ownership/drop.md#spec.ownership.drop.legality-3): an object offers it to no
+caller, so rule 1 does not apply to it. `dyn Deinit` is object-safe, and the object's ending runs `deinit`.
+
+> **Pending** metel-core#2414 the interpreter still spells the aspect `Drop` and declares its method `fun drop(&var self)`.
 
 <details>
 <summary>Formal rules</summary>
@@ -105,7 +107,8 @@ Drop` is object-safe the same way `dyn Shape` above is.
 
 A method's first parameter must be `self: &Self` or `self: &var Self` to be
 object-safe; a by-move receiver, no receiver at all, or `Self` in any other
-signature position, is not. [The one exception is the consuming method of a callable object](../../functions/callable-types.md#spec.functions.callable-types.legality-9).
+signature position, is not. [The consuming method of a callable object is an exception](../../functions/callable-types.md#spec.functions.callable-types.legality-9),
+and so is the method of `Deinit`, which [is never called by name](../../ownership/drop.md#spec.ownership.drop.legality-3).
 
 > **Gap** GAP-DECLARATIONS-008
 

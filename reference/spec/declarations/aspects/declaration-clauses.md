@@ -433,7 +433,7 @@ pub struct V<T> derives Clone(..), Copy(..) { r: &T }      // accepted: the comp
 
 ##### Legality Rule {#spec.declarations.aspects.declaration-clauses.legality-14}
 
-The flow set describes a whole nominal type. A residual type `N<A..>.{ .f }` is `Copy` by the structural rule over its visible field types, whatever the flow set of `N` is. A `Copy` declaration with a field whose copy-ness depends on an associated type (`value: T::Item`) is an error, and so is one that depends on a parameter of row or record kind. A type that derives `Copy` has no negative grant of `Copy` and no `Drop` impl, conditional or not.
+The flow set describes a whole nominal type. A residual type `N<A..>.{ .f }` is `Copy` by the structural rule over its visible field types, whatever the flow set of `N` is. A `Copy` declaration with a field whose copy-ness depends on an associated type (`value: T::Item`) is an error, and so is one that depends on a parameter of row or record kind. A type that derives `Copy` has no negative grant of `Copy` and no `Deinit` impl, conditional or not.
 
 <!-- doc-example: expect-fail reason="the declaration is the error the rule shows: a field of associated type is rejected at its type" -->
 ```metel

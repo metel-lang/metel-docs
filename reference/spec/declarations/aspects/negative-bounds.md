@@ -5,9 +5,11 @@ sidebar_position: 19
 # Negative Bounds
 
 `T: !Aspect` is the complement of `T: Aspect`: it asserts that `T` does **not**
-implement the named aspect. `!` binds tightly to the aspect name — `T: !Drop + Clone`
-reads as `T: (!Drop) + Clone` — and positive and negative bounds may mix freely, inline
+implement the named aspect. `!` binds tightly to the aspect name — `T: !Deinit + Clone`
+reads as `T: (!Deinit) + Clone` — and positive and negative bounds may mix freely, inline
 or in a `where` clause, on the same terms as ordinary bounds above.
+
+> **Pending** metel-core#2414 the interpreter still spells the aspect `Drop`, its method `fun drop(&var self)` and the explicit ending `drop(x)`, and the examples on this page use that spelling.
 
 ```metel
 fun move_out<T: !Drop>(value: T) -> T { ... }
@@ -16,15 +18,15 @@ fun move_out<T: !Drop>(value: T) -> T { ... }
 **Satisfaction.** For a concrete type, `T: !Aspect` is satisfied exactly when no
 implementation of `Aspect` for `T` is reachable — the same lookup used for a positive
 bound, inverted. In a generic context, absence of a bound does not imply satisfaction:
-a function requiring `T: !Drop` must declare it, since the type parameter could still be
-instantiated with a `Drop`-implementing type otherwise.
+a function requiring `T: !Deinit` must declare it, since the type parameter could still be
+instantiated with a `Deinit`-implementing type otherwise.
 
-**`Copy` implies `!Drop`.** Since `Copy` and `Drop` are mutually exclusive (see
+**`Copy` implies `!Deinit`.** Since `Copy` and `Deinit` are mutually exclusive (see
 [Ownership](../../ownership/drop.md#spec.ownership.copy-and-drop-are-mutually-exclusive.legality-1)), any type satisfying `T: Copy` automatically
-satisfies `T: !Drop`, derived without an explicit declaration.
+satisfies `T: !Deinit`, derived without an explicit declaration.
 
-**Compound types.** `T: !Drop` is a claim about `T` itself, not its fields — a struct
-with `Drop`-implementing fields but no `impl Drop` of its own satisfies `!Drop`; its
+**Compound types.** `T: !Deinit` is a claim about `T` itself, not its fields — a struct
+with `Deinit`-implementing fields but no `Deinit` impl of its own satisfies `!Deinit`; its
 fields still drop normally through the ordinary per-field chain.
 
 > Negative bounds do not by themselves let a type opt out of an aspect an existing
@@ -107,8 +109,8 @@ and its eventual instantiation satisfies it.
 
 ##### Legality Rule {#spec.declarations.aspects.negative-bounds.legality-5}
 
-Every type satisfying `Copy` also satisfies `!Drop`; no type may satisfy both `Copy` and
-`Drop`.
+Every type satisfying `Copy` also satisfies `!Deinit`; no type may satisfy both `Copy` and
+`Deinit`.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -123,8 +125,8 @@ Every type satisfying `Copy` also satisfies `!Drop`; no type may satisfy both `C
 
 ##### Legality Rule {#spec.declarations.aspects.negative-bounds.legality-6}
 
-`T: !Drop` concerns `T`'s own `Drop` implementation, not whether any of its fields
-implement `Drop`.
+`T: !Deinit` concerns `T`'s own `Deinit` implementation, not whether any of its fields
+implement `Deinit`.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
