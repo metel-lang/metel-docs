@@ -20,7 +20,7 @@ its value by value.
 These rules amend RFC-0071 (Ownership and Move Semantics, integrated) sections 3, 4 and 5. They were decided by the
 language owner on 2026-12-08 and 2026-12-09 in metel-docs#874 and are held here, rather than in the integrated RFC, so
 that they reach the specification only through review (`rfcs/PROCESS.md`). They go together with RFC-0089 section 2.5
-(one ending per value), which relies on them, and RFC-0260 section 1.
+(one ending per value), which relies on them, RFC-0260 section 1 and RFC-0261 (destructor suppression).
 
 ---
 

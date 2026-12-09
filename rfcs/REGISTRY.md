@@ -13,9 +13,9 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**281 RFCs total.** 90 draft, 12 under review, 0 accepted, 13 integrated (115 live), 104 implemented, 35 superseded, 27 refused (166 settled).
+**281 RFCs total.** 90 draft, 13 under review, 0 accepted, 13 integrated (116 live), 104 implemented, 34 superseded, 27 refused (165 settled).
 
-Open RFCs by bucket: 21 core, 40 extended, 22 addition, 19 undecided.
+Open RFCs by bucket: 22 core, 40 extended, 22 addition, 19 undecided.
 
 ## Draft (90)
 
@@ -110,7 +110,7 @@ Open RFCs by bucket: 21 core, 40 extended, 22 addition, 19 undecided.
 - **RFC-0280** — Calling Rust Through Generated Bindings (`0-draft` ; rfcs/0-draft/rfc-0280-calling-rust-through-generated-bindings.md ; bucket addition ; date 2026-12-04)
 - **RFC-0281** — Shared Values That Can Change (`0-draft` ; rfcs/0-draft/rfc-0281-shared-values-that-can-change.md ; bucket extended ; date 2026-12-04)
 
-## Under Review (12)
+## Under Review (13)
 
 - **RFC-0089** — Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0089-linear-types.md ; bucket core ; date 2026-07-09 ; updated 2026-12-08)
 - **RFC-0132** — Comptime Execution Model — comptime let, comptime fun, comptime if (`1-under-review` ; rfcs/1-under-review/rfc-0132-comptime-execution-model-comptime-let-comptime-fun-comptime-if.md ; bucket core ; date 2026-08-13 ; updated 2026-12-04)
@@ -121,6 +121,7 @@ Open RFCs by bucket: 21 core, 40 extended, 22 addition, 19 undecided.
 - **RFC-0241** — Metel-Core: A Formal Semantic Foundation for Metel (`1-under-review` ; rfcs/1-under-review/rfc-0241-metel-core-a-formal-semantic-foundation-for-metel.md ; bucket core ; date 2026-11-17 ; updated 2026-11-20)
 - **RFC-0247** — Variadic parameters (`1-under-review` ; rfcs/1-under-review/rfc-0247-variadic-parameters.md ; bucket addition ; date 2026-11-23 ; updated 2026-12-07)
 - **RFC-0260** — Terminal Operations for Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0260-terminal-operations-for-linear-types.md ; bucket extended ; date 2026-11-30 ; updated 2026-12-09)
+- **RFC-0261** — Explicit Destructor Suppression (`1-under-review` ; rfcs/1-under-review/rfc-0261-explicit-destructor-suppression.md ; bucket core ; date 2026-11-30 ; updated 2026-12-09)
 - **RFC-0275** — Closure Environments (`1-under-review` ; rfcs/1-under-review/rfc-0275-closure-environments.md ; bucket core ; date 2026-12-04 ; updated 2026-12-07)
 - **RFC-0282** — Calls through Self and type parameters (`1-under-review` ; rfcs/1-under-review/rfc-0282-calls-through-self-and-type-parameters.md ; bucket addition ; date 2026-12-06 ; updated 2026-12-06)
 - **RFC-0283** — Panic Unwinding and Destructor Semantics (`1-under-review` ; rfcs/1-under-review/rfc-0283-panic-unwinding-and-destructor-semantics.md ; bucket core ; date 2026-12-09 ; updated 2026-12-09)
@@ -252,7 +253,7 @@ Open RFCs by bucket: 21 core, 40 extended, 22 addition, 19 undecided.
 - **RFC-0244** — Unconditional derivation and the conditional marker (`4-implemented` ; rfcs/4-implemented/rfc-0244-unconditional-derivation-and-the-conditional-marker.md ; date 2026-11-22 ; updated 2026-11-23 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/2153)
 - **RFC-0248** — Default parameter values and the rest marker (`4-implemented` ; rfcs/4-implemented/rfc-0248-default-parameter-values-and-the-rest-marker.md ; date 2026-11-24 ; updated 2026-12-06 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/2352)
 
-## Superseded (35)
+## Superseded (34)
 
 - **RFC-0001** — Pointer Syntax and Semantics (`5-superseded` ; rfcs/5-superseded/rfc-0001-pointer-syntax.md ; date 2026-05-19)
 - **RFC-0002** — Aspect Bound Syntax (`5-superseded` ; rfcs/5-superseded/rfc-0002-aspect-bound-syntax.md ; date 2026-05-19)
@@ -287,7 +288,6 @@ Open RFCs by bucket: 21 core, 40 extended, 22 addition, 19 undecided.
 - **RFC-0226** — Explicit and inferred nominal construction (`5-superseded` ; rfcs/5-superseded/rfc-0226-constructors-in-the-value-namespace.md ; date 2026-11-11 ; updated 2026-11-11)
 - **RFC-0251** — Opaque Views for Private State (`5-superseded` ; rfcs/5-superseded/rfc-0251-opaque-views-for-private-state.md ; date 2026-11-25 ; updated 2026-12-04)
 - **RFC-0257** — Whole-Row Construction Arguments (`5-superseded` ; rfcs/5-superseded/rfc-0257-whole-row-construction-arguments.md ; date 2026-11-27 ; updated 2026-12-04)
-- **RFC-0261** — Explicit Destructor Suppression (`5-superseded` ; rfcs/5-superseded/rfc-0261-explicit-destructor-suppression.md ; date 2026-11-30 ; updated 2026-12-08)
 - **RFC-0264** — Named Closure Environments (`5-superseded` ; rfcs/5-superseded/rfc-0264-named-closure-environments.md ; date 2026-12-02 ; updated 2026-12-04)
 
 ## Refused (27)

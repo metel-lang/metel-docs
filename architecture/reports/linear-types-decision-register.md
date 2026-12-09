@@ -111,7 +111,7 @@ because the rest might be linear too. So:
   out leaves a smaller structural type whose class is recomputed.
 - A pattern **consumes** the value it destructures. It does not leave a half-moved remainder behind.
 - A type with a destructor (`Drop`) is opened only on `self` in one of its own by-value methods in its defining module,
-  and doing so skips the outer destructor at the point of destructuring (RFC-0260 section 1; amended 2026-12-08, with no
+  and doing so skips the outer destructor at the point of destructuring (RFC-0261 section 1; amended 2026-12-08, with no
   `dismantle` marker):
 
 ```metel
@@ -171,7 +171,7 @@ qualifier polymorphism a generic function cannot take a linear binding.
 > ownership-kernel-one-ending-per-value.md): every type has one implicit ending and `Discard` decides where it runs on a
 > normal path. D5's "a `Drop` type is `Discard`" no longer holds: `Discard` follows the class alone. D13 is superseded:
 > a `Drop` impl needs no `Discard` bound (on a linear instance it runs only at a panic), and a type with `Drop` is
-> opened by its own `self` methods with no `dismantle` marker (RFC-0260 section 1, which absorbed RFC-0261).
+> opened by its own `self` methods with no `dismantle` marker (RFC-0261 section 1; RFC-0260 section 1 for linear types).
 
 Reversibility: **cheap** means a text and checker change with no user-visible break (Metel has no users now),
 **moderate** means it changes syntax or many RFCs, **hard** means it changes what the language is.
@@ -280,7 +280,7 @@ In order of how much I would want more time on:
 
 1. **D7, computed generic classes (now accepted).** It is the only decision that touches every generic type, and it is the hardest
    to reverse once std is written. The comparison report puts the two models side by side.
-2. **D13, `Drop` dismantling (`dismantle self`)** (superseded 2026-12-08 by RFC-0260 section 1 and RFC-0089 section 2.5;
+2. **D13, `Drop` dismantling (`dismantle self`)** (superseded 2026-12-08 by RFC-0261's no-marker rule and RFC-0089 section 2.5;
    kept for the record). The most speculative: no prior art handles
    `Drop` plus conditional capability this way, and it needed three review rounds to reach a coherent form; the explicit
    marker replaced the vaguer "own methods" boundary.

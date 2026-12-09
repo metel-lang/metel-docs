@@ -17,7 +17,8 @@ bucket: extended
 > **Decision (2026-12-08, language owner).** Section 1: opening a value is a representation-row operation (RFC-0243),
 > legal where the value could be constructed. A guarded type (its own `Drop`, or linear with a non-public field) is
 > opened only by its own `self` methods in the defining module, aspect impls for the type included, and opening it
-> suppresses its `drop`. No designation keyword and no `dismantle` marker: RFC-0261 is merged here.
+> suppresses its `drop`. No designation keyword and no `dismantle` marker. *(2026-12-09: the destructor half of this
+> rule, for types with their own `Drop`, is RFC-0261, restored as the RFC for destructor suppression.)*
 
 ## Summary
 
@@ -49,10 +50,9 @@ Protecting the ending of a value that anyone can construct would protect nothing
 together, and a type protects its protocol by keeping a field non-public. A `Drop` type is guarded even when
 transparent, because opening it skips its author's cleanup.
 
-This section also covers RFC-0261 (merged 2026-12-08): a wrapper such as `OwnedFd` hands out its descriptor through
-`pub fun into_raw_fd(self) -> i64 { let OwnedFd { fd } := self; fd }`, with no `dismantle` marker. The pattern on
-`self` in the type's own method is the visible suppression point. Outside its terminal operations, a `Drop` type is partially moved only as RFC-0147's narrowed
-receivers allow (rejected until that stage lands), and is never used in a record spread.
+For a type with its own `Drop` impl, the same rule and what opening suppresses are specified by RFC-0261 (destructor
+suppression), with its examples (`OwnedFd::into_raw_fd`, `Logged<T>::into_inner`), the methods that may not
+suppress, conditional destructors, and partial moves. This section covers linear types.
 
 ```metel
 // module shop
@@ -87,38 +87,8 @@ The rules below apply to a protected type.
 - **Enums are transparent.** An owning `match` on a declared linear enum moves its payload out anywhere:
   `match (step) { Step::Done { tx } => tx.commit(), … }`. If enum payloads can later be made non-public (RFC-0210),
   such an enum is protected by the same rule.
-- **Open late.** Opening suppresses the type's own `drop`, which is also its failure ending. A panic after the
-  opening ends the fields with their own endings, but not with the type's: in `commit`, `let Tx { conn } := self;`
-  followed by a `conn.commit_now()` that panics runs `Conn`'s `drop` and not `Tx`'s rollback. A terminal operation
-  does its fallible work through `&var self` and opens last. A lint flags a call that may panic after the opening
-  (metel-core#2413).
-- **Open option: openings bind lazily (proposed 2026-12-09, not decided).** The rule above relies on the author.
-  Instead, inside a terminal operation, `let Tx { conn } := self` would not move `conn` out of `self` yet: it binds
-  `conn` as a path into `self`, and the move happens at `conn`'s first by-value use. Until then `self` is whole, so a
-  panic ends it with its own `drop` by the ordinary rule. After the move it is a residual, and narrowed dispatch
-  (RFC-0137 section 5, RFC-0147) with the residual rule (RFC-0089 section 2.5) decides what runs.
-
-  ```metel
-  extend Tx {
-      pub fun commit(self) -> Result<(), DbError> {
-          let Tx { conn } := self;    // binds lazily: `self` is still whole
-          conn.validate();            // panics: Tx's drop (the rollback) runs on the whole Tx
-          conn.commit_now()           // `conn` moves here: from now on Conn's own ending covers it
-      }
-  }
-  ```
-
-  - The failure ending then stays in force exactly while its inputs are in the frame, with no annotation and no
-    dependence on `NoPanic`; "open late" and its lint become unnecessary.
-  - A borrow or a mutation of a bound field does not move it; a nested opening of a field counts as its move. On a
-    normal return the opening suppresses `drop` as today, and fields still bound end by the ordinary rules.
-  - It reuses drop flags, residuals and narrowed dispatch, so it adds a rule rather than a mechanism. The cost is that
-    pattern bindings in a terminal operation behave differently from elsewhere, which is invisible on normal paths.
-  - Alternatives considered: reassembling the value at a panic (the same behaviour, with a new runtime step); a
-    failure clause per operation (`} on unwind { conn => … }`), which could later be added as an optional override; a
-    static rule that, once `NoPanic` exists, rejects a call that may panic after the opening unless it is covered
-    (heavy annotation); requiring terminal operations of `Drop` types to be `!Panic` (too strong); aborting (rejected
-    on 2026-12-08: no type may make other code's panic fatal).
+- **Panics after an opening.** Opening suppresses the type's own `drop`, which for a linear type is its failure
+  ending. The current rule (open late) and the open option of binding openings lazily are in RFC-0261 section 1.4.
 - **Generic code** sees at most a type's interface row (RFC-0243, RFC-0255), so it never ends a `T` by a pattern. It
   ends one through `Dismantle` or a method.
 - **A linear field stays protected.** In `let Session { tx, log } := self;`, `tx` is a live `Tx`, ended through
@@ -190,8 +160,8 @@ of what happened.
   a pattern. A conversion that preserves its obligation must account for that obligation.
 - RFC-0255 and RFC-0256 preserve ownership restrictions during row extraction, assembly
   and argument expansion. Those operations gain no terminal authority here.
-- RFC-0261 is merged into section 1 (2026-12-08). A checked terminal contract conveys no permission to open a
-  value by itself. RFC-0147 and RFC-0146 section 7 own proposed residual destructor dispatch.
+- RFC-0261 specifies destructor suppression, the same rule for types with their own `Drop`. A checked terminal
+  contract conveys no permission to open a value by itself. RFC-0147 and RFC-0146 section 7 own proposed residual destructor dispatch.
 
 ## Alternatives considered
 

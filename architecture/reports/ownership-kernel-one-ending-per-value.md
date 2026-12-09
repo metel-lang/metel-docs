@@ -10,7 +10,7 @@ relates: rfc-0003, rfc-0014, rfc-0071, rfc-0089, rfc-0140, rfc-0147, rfc-0194, r
 
 > **Status.** Adopted 2026-12-08 by the language owner and refined on 2026-12-09 through four adversarial reviews and a
 > survey of prior research, all in metel-docs#874. Written into RFC-0283 (panic unwinding, amending RFC-0071), RFC-0089 section 2.5 and RFC-0260
-> section 1 (which absorbed RFC-0261), with amendments to RFC-0140, RFC-0014 and RFC-0003.
+> section 1, RFC-0261 (destructor suppression), with amendments to RFC-0140, RFC-0014 and RFC-0003.
 >
 > **Spelling.** This report uses the decided names and receiver: the aspect `Deinit` with `fun deinit(self)`, taking
 > the value by value (decided 2026-12-09), and `discard(x)` for the explicit early ending. The interpreter, the spec
@@ -57,7 +57,7 @@ Opening suppresses the type's own `deinit`; bound fields move, skipped fields en
 Two refinements were adopted with the kernel:
 
 - **R1. No `dismantle` marker.** The pattern on `self` in the type's own method is the visible suppression point;
-  RFC-0261 is merged into RFC-0260 section 1 and superseded.
+  RFC-0261 (destructor suppression) states the rule for `Deinit` types, RFC-0260 section 1 for linear ones.
 - **R2. Partial moves are deferred openings.** A residual forms only where its ending may run on a normal edge
   (`Discard`) and it skips no `deinit`: the type has no own `Deinit`, or a narrowed receiver (RFC-0147) whose row is
   still present.
@@ -93,7 +93,7 @@ linear struct Receipt { id: i64, amount: i64 }   // no Deinit: a panic ends it s
 | D13: `Deinit` impls prove `T: Discard`; `Logged<Tx>` had no destructor | gone: `extend<T> Logged<T>: Deinit` for every `T`; for `Logged<Tx>` it runs only at a panic |
 | `abandon` callable only inside `abandon` | gone: after `deinit` the fields end by their own endings |
 | a raw-memory container wrote a conditional `Deinit` and an `Abandon` | one `Deinit` for every `T`, as in Rust |
-| RFC-0260 section 1 and RFC-0261 (`dismantle self`) | one rule, K5, with no marker |
+| RFC-0260 section 1 and RFC-0261 (`dismantle self`) | one rule, K5, with no marker (RFC-0261 for `Deinit` types, RFC-0260 for linear ones) |
 | D11 and the stage rule on partial moves out of `Deinit` types | one rule, R2 |
 | D5: a `Deinit` type is `Discard` | a type is `Discard` by its class, whether or not it has `Deinit` |
 
@@ -224,7 +224,7 @@ extend Session: Deinit {
   operations visible at the error site.
 - **Open late.** Opening suppresses the type's `deinit`, which is its failure ending, so a terminal operation does its
   fallible work through `&var self` and opens last. A lint flags a call that may panic after the opening.
-- **Open option: openings bind lazily** (RFC-0260 section 1, not decided). Inside a terminal operation, a field bound
+- **Open option: openings bind lazily** (RFC-0261 section 1.4, not decided). Inside a terminal operation, a field bound
   by opening `self` would move out of `self` only at its first by-value use, so `deinit` keeps covering the value
   until then, through the existing residual and narrowed-dispatch rules. It would replace "open late" and its lint
   with a guarantee.

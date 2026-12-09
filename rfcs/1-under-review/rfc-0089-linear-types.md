@@ -334,7 +334,7 @@ reasoning that RFC-0213 section 3 keeps out of v0.16.0.
   instance one implicit ending. For `Foo<i64>` it runs at every implicit drop; `Foo<Tx>` is linear, so it runs only
   when a panic unwinds the value. The earlier rule (a `Drop` impl proves its target `Discard`, and a conditional
   `extend<T: Discard> Foo<T>: Drop` leaves `Foo<Tx>` without a destructor) is withdrawn. Only `Copy` excludes `Drop`.
-  RFC-0260 section 1 specifies how a type's own methods take apart a type with a `Drop` impl.
+  RFC-0261 specifies how a type's own methods take apart a type with a `Drop` impl.
 - **Methods.** In a generic impl the bound attaches to the method (`where T: Discard`), so `Option<Tx>` exists and
   `unwrap_or` is available only when `T: Discard`.
 - **Conformance.** An impl method's requirements must be entailed by the impl's bounds, as for any aspect (an impl
@@ -708,7 +708,7 @@ unwinding) are integrated (`rfcs/PROCESS.md`, `3-integrated`). The changes then 
   Fixture coverage is blocked on metel-core#261 until destructors run.
 - `reference/spec/ownership/classes.md`: `Drop` (`Deinit`) is excluded only from the copy class; on a linear type it
   runs only when a panic ends the value; a guarded type is opened only on `self` in its own by-value methods in its
-  defining module, with no dismantling marker (RFC-0260 section 1).
+  defining module, with no dismantling marker (RFC-0261 section 1, RFC-0260 section 1).
 - `reference/spec/ownership/partial-moves/index.md` and `residuals.md`: replace "a marked dismantling method" with the
   type's own by-value methods.
 - `reference/spec/functions/closures/capture-semantics.md` (the `var` closure exit rule) and `call-multiplicity.md`:

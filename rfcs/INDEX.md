@@ -1123,8 +1123,9 @@ implementation).
 - **RFC-0260** *(under review again 2026-12-08, #2241)* — Terminal operations for explicitly linear nominal types and the
   optional checked `Dismantle` aspect. Split from RFC-0089.
   [Terminal operations prior art](https://github.com/metel-lang/metel-docs/blob/main/architecture/reports/linear-terminal-operations-prior-art.md).
-- **RFC-0261** *(superseded 2026-12-08 by RFC-0260 section 1, #2242)* — Explicit destructor suppression
-  through the marked inherent receiver; merged into RFC-0260 with no marker.
+- **RFC-0261** *(under review again 2026-12-09, #2242)* — Explicit destructor suppression: a type with its own
+  `Drop` is opened only on `self` in its own by-value methods in its defining module, which suppresses its `drop`; no
+  `dismantle` marker (decided 2026-12-08). Briefly marked superseded by RFC-0260 on 2026-12-08, then restored.
 - **RFC-0283** *(under review 2026-12-09, #2415)* — Panic unwinding and destructor semantics: a panic unwinds
   whether or not it is handled, nested panics continue, `Copy` and `Deinit` stay exclusive, and `Drop` becomes
   `Deinit` with a by-value receiver. Holds the amendments to RFC-0071 decided in metel-docs#874.
