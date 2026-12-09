@@ -86,12 +86,14 @@ The rules apply to the methods of super-aspects transitively, as today. Nothing 
   by-value receiver: the move checker treats it as a move of `obj`, conditional and partial cases included. The hidden
   value is passed to the implementation, which owns it as it would in a static call. The object is not ended
   separately: its value now belongs to the callee.
-- **Through a reference.** `r.m(..)` with `r: &dyn A` or `r: &var dyn A` is an error that names the method and says that
-  it needs an owned object. The aspect's other methods remain callable through the reference, and erasing a borrowed
-  value is legal for every object-safe aspect.
+- **Through a reference.** `r.m(..)` with `r: &dyn A` or `r: &var dyn A` moves the object out of a reference, which is
+  an error by the existing rule: T0019, as for a by-value call through `&T` on a type the program can name, and reported
+  by the same check. The object case needs no rule or error of its own. The aspect's other methods remain callable
+  through the reference, and erasing a borrowed value is legal for every object-safe aspect.
 - **Aspect-qualified calls.** `A::m(obj)` follows the method call: legal with an owned `obj`, an error with a reference.
-- **A `Copy` object.** Only callable objects may add `+ Copy` today. A consuming call on a `Copy` object consumes a copy,
-  as `call_once` on one does now.
+- **A `Copy` object.** A by-value call on a `Copy` value copies it, through an object as in a static call, and needs no
+  explicit copy. Only callable objects may add `+ Copy` today, and `call_once` on one already behaves so; the rule holds
+  unchanged if `+ Copy` is later allowed on other objects.
 
 ---
 
@@ -156,8 +158,8 @@ fun finish(s: dyn Session) -> Result<(), IoError> { s.close() }   // the only wa
 - `declarations/aspects/dyn-aspect.md`:
   - The receiver rule in the object-safety list and `legality-2` are restated by section 1. The sentence naming the two
     exceptions is removed, and so is the claim that erasure discards what a move needs.
-  - A new legality rule states section 2: a by-value method is callable only on an owned object, the call moves it,
-    and a call through a reference is an error.
+  - A new legality rule states section 2: a by-value method is callable on an owned object and the call moves it. A
+    call through a reference links to the rule against moving out of a reference (T0019).
   - The paragraph on `dyn Deinit` loses "rule 1 does not apply to it" and says that `dyn Deinit` is object-safe by the
     receiver rule and that ending an object runs `deinit`.
 - `functions/callable-types.md`: `legality-9` becomes a consequence of the receiver rule. It keeps the statement that
@@ -174,7 +176,8 @@ fun finish(s: dyn Session) -> Result<(), IoError> { s.close() }   // the only wa
 
 - The receiver check in `check_object_safe` accepts `self`. The special path for callable aspects in
   `callable_object_type` keeps only what is particular to them (`+ Copy`, the written argument row).
-- Method resolution on an object rejects a by-value method through a reference.
+- A by-value call through a reference to an object is rejected by the existing move-out-of-reference check (T0019);
+  method resolution itself does not change.
 - The interpreter already moves the hidden value into `call_once`'s implementation; the same dispatch serves every
   by-value method.
 - A compiled backend moves an unsized value into the callee through a shim that takes the object's pointer and moves the
@@ -185,7 +188,8 @@ fun finish(s: dyn Session) -> Result<(), IoError> { s.close() }   // the only wa
 ## Compatibility
 
 No program accepted today changes meaning. Aspects with a by-value method become usable as objects, where they were
-T0025. The new error, a by-value call through a reference, can only arise in programs that were rejected today. `std`
+T0025. A by-value call through a reference to such an object is T0019, and can only occur in a program that was
+rejected today. `std`
 has no aspect with a by-value method besides `call_once`'s and `deinit`'s.
 
 ---
@@ -196,8 +200,8 @@ has no aspect with a by-value method besides `call_once`'s and `deinit`'s.
 - **RFC-0232** (integrated). Its consuming call is a case of section 2.
 - **RFC-0284** (integrated, metel-docs#877). Its `deinit` exception is removed; its receiver and call rules are
   unchanged.
-- **RFC-0268** (set aside 2026-12-03). This RFC carries its rule forward. If this RFC is accepted, RFC-0268 is
-  superseded by it.
+- **RFC-0268** (set aside 2026-12-03). This RFC carries its rule forward, and RFC-0268 is marked superseded by it when
+  this RFC is accepted.
 - **RFC-0274** (draft). Its section 4 calls a by-value method on the value that opening by value gives. For `dyn`,
   that is section 2 of this RFC, so this RFC is the case of RFC-0274 that `dyn` needs now. It does not settle RFC-0274's
   open questions, storage included: an owned object owns its value whatever its representation.
@@ -242,11 +246,15 @@ has no aspect with a by-value method besides `call_once`'s and `deinit`'s.
 
 ## Open questions
 
-1. The error for a by-value call through a reference: a new code, or the existing error for a method that needs
-   ownership?
-2. Should a `Copy` object's consuming call be allowed once `+ Copy` is generalised, or should it require an explicit
-   copy?
-3. Should RFC-0268 be marked superseded when this RFC is accepted, or now?
+None. The questions raised in review are answered below.
+
+## Review (2026-12-09)
+
+1. **The error for a by-value call through a reference.** It is moving out of a reference: T0019, the error a static
+   call gives, from the same check (section 2). No error code is added.
+2. **A consuming call on a `Copy` object.** It copies, as a by-value call on any `Copy` value does, with no explicit
+   copy (section 2).
+3. **RFC-0268.** Marked superseded by this RFC when this RFC is accepted, not before.
 
 ---
 
