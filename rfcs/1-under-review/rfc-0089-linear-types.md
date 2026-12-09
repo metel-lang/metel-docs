@@ -3,12 +3,22 @@ id: rfc-0089
 title: "Linear Types"
 date: '2026-07-09'
 status: under-review
-updated: '2026-11-30'
+updated: '2026-12-08'
 tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 bucket: core
 ---
 
-> **Status — under review (2026-11-30).** RFC-0260 owns the proposed restriction on terminal operations and the checked `Dismantle` aspect. RFC-0261 owns review of the destructor-suppression rule (D13).
+> **Amendment (2026-12-08, language owner): `Drop` is renamed `Deinit`** and `drop(x)` `discard(x)`, and `deinit`
+> takes `self` by value (2026-12-09): RFC-0284 (metel-core#2414). This text keeps the old spelling until the rename
+> lands.
+
+> **Amendment (2026-12-08, language owner, metel-core#1835): one ending per value.** Every type has exactly one
+> implicit ending, its `drop` if it has one and then its fields' endings. `Discard` says where that ending may run on a
+> normal path; a `linear` type is one that is not `Discard`, so its implicit ending runs only when a panic unwinds it.
+> `Drop` is therefore allowed on linear and generic types, and is a linear type's failure ending. Section 2.5;
+> architecture/reports/ownership-kernel-one-ending-per-value.md.
+
+> **Status — under review (2026-11-30). RFC-0260 owns the proposed restriction on terminal operations and the checked `Dismantle` aspect. RFC-0261 owns review of the destructor-suppression rule (D13).
 
 > **Previously accepted baseline (2026-11-07).** The rules below specify the linear ownership baseline.
 > Accepted (inert in v0.16.0, because every type is `Discard` there): the class keywords (`copy`, `linear` reserved),
@@ -94,7 +104,14 @@ Adds an opt-in `Linear` aspect: a value whose type is `Linear` must be consumed 
 once — not silently dropped, not used twice. This sits on top of RFC-0071's existing
 affine-by-default model rather than replacing it: affine already means "at most once, no
 duplication"; `Linear` narrows that to "at least once too," ruling out silent drop.
-Linearity is checked statically, no runtime overhead. Partial consumption of a struct
+Linearity is checked statically, no runtime overhead.
+
+> In safe code, every linear value ends exactly once, through an ending its type's author defines, unless the
+> process ends or the computation never finishes first. On every normal path the program ends it explicitly with one
+> of the type's own operations (checked statically). When a panic leaves its frame, it ends with the type's failure
+> ending.
+
+Partial consumption of a struct
 with mixed multiplicities (some `Linear` fields, some not) is not supported (section 3); this RFC is the
 lattice, the aspect and the class keywords (`copy`, `linear`) that the Copy and Clone settlement
 (RFC-0206) depends on.
@@ -149,12 +166,10 @@ parameters the class is never inferred (a generic instance and a structural type
 `affine`, `affine` more than `ω`): a `copy` type needs every field `Copy`; an undeclared (affine) type may hold no
 linear field; a `linear` type may hold anything, including no linear field at all (a capability token wrapping an
 `i64`). A mismatch is an error at the field, and the fix-it adds the missing keyword (`declare it \`linear struct\``).
-This is the earlier "most restrictive field wins" rule turned from a computation into a check. `Drop` is compatible with
-`affine` only: not with `ω`, because a representation copy cannot perform the per-owner cleanup bookkeeping
-a destructor needs, and not with `1`, because a linear value is never implicitly discarded (section 2).
-RFC-0071 §4's `Copy`/`Drop` exclusion is the first of these two facts, and the lattice states them
-together; the exclusion rests on those operational reasons, not on the ordering alone (weakening says
-that discarding is permitted, not that discarding cannot run cleanup).
+This is the earlier "most restrictive field wins" rule turned from a computation into a check. `Drop` is not
+compatible with `ω`, because a representation copy cannot perform the per-owner cleanup bookkeeping a destructor
+needs (RFC-0071 §4). It is compatible with affine and with `1` (amended 2026-12-08): `Drop` customizes a type's implicit
+ending and does not permit it. On a linear type the ending can run only when a panic unwinds the value (section 2.5).
 
 ---
 
@@ -190,7 +205,9 @@ context, so the leftover can be dropped (as today, where every type is `Discard`
 declared or computed, or possibly linear because it holds a parameter-dependent field of an unbounded `T`, and it is
 consumed whole: by **total destructuring**, or by passing it to a function that consumes it. There are no residuals of
 such an aggregate, which removes the question of whether a type was linear for its field or by fiat, and the rule does
-not depend on how the class was determined.
+not depend on how the class was determined. (Amended 2026-12-08.) A partial move leaves a residual that later ends by
+its remaining fields' endings, so it is formed only where that ending may run on a normal path (`Discard`) and skips no
+`drop`: the type has no `Drop` of its own, or a narrowed drop receiver (RFC-0147) whose row is still present.
 - Reading a `Copy` field and borrowing a field (`&r.t`, `&var r.t`) change no ownership state and stay legal.
 - **A destructuring pattern consumes its scrutinee** (decided 2026-11-07). Bound fields move; a field skipped by `..` or
   `_` is inaccessible afterwards and, where the aggregate is not known `Discard`, must itself be `Discard`. A pattern
@@ -207,15 +224,17 @@ not depend on how the class was determined.
   For example, after `let Wrapper { value, .. } := wrapper`, the skipped fields' destructors have run before
   a subsequent `use_value(value)`. Bind a field explicitly to retain its ownership for later use or cleanup.
 - Assigning to a linear field would drop its old value, so it is an error; replace by destructuring and rebuilding.
-- Record spread (`.{ ..r, .n = 5 }`) consumes `r` totally and is legal when the replaced fields are `Discard`.
-- A fiat `linear record` (no linear field) is allowed: destructuring it is an explicit consumption, so it cannot be
-  dropped, but with public fields it does not protect a protocol against outside code; a `linear struct` with private
-  fields can.
+- Record spread (`.{ ..r, .n = 5 }`) consumes `r` totally and is legal when the replaced fields are `Discard`. For a
+  declared linear type it ends `r`, so it needs the authority of RFC-0260 section 1.
+- Ending a value is an operation on its representation row (RFC-0243), like constructing it. A declared linear type
+  whose fields are all public can be built and ended anywhere, so it does not protect a protocol; one with a field
+  that is not public is ended only by its own `self` methods in its defining module (RFC-0260 section 1).
 - This extends the existing enum rule (matching a variant and moving its payload consumes the enum wholly).
 **Structural types are the exception.** An anonymous record or a tuple has no declaration: its class is computed from
 its components (as `Copy` is for a tuple), so a field move narrows it and the leftover's class is recomputed, with the
-obligation travelling with the moved value. Destructuring any aggregate and rebuilding an anonymous record or tuple from
-the pieces is available as an escape hatch (subject to RFC-0261 for types with a `Drop` impl).
+obligation travelling with the moved value. Destructuring an aggregate where it may be ended (RFC-0260 section 1) and
+rebuilding an anonymous record or tuple from the pieces is available as an escape hatch (subject to RFC-0261 for types
+with a `Drop` impl).
 
 **`Clone` is not contraction (decided 2026-11-05).** `Clone` is explicit creation of another value, not the
 implicit duplication that linearity forbids, so a linear type may have a **written** `Clone`: the author asserts that
@@ -224,15 +243,13 @@ another instance is valid (for example opening another handle). A **derived** `C
 already has a valid `Clone` (derived or written) derives normally. Forbidding `Clone` on linear types would stop a user
 from duplicating a resource deliberately.
 
-**Mutually exclusive with `Copy`** (`ω` and `1` can't coexist in the same field) **and
-with `Drop`.** `Drop`'s triggers — implicit scope-end, the generic `drop(x)` free
-function — have no legitimate firing point for a value that can never legally reach
-scope-end unconsumed, and `drop`'s signature should require `T: Discard` (section 2.2; an earlier
-draft excluded `Linear` with a negative bound, `T: !Linear`), specifically to avoid a documented
-hazard (RFC-0049): a generic `drop` that discharges a linearity obligation without
-running real cleanup ("`drop(f)` appears to work but leaves captured values dangling").
-A linear type's teardown logic lives in an ordinary, author-named consuming method
-instead, called directly.
+**Mutually exclusive with `Copy`** (`ω` and `1` can't coexist in the same field). **Not exclusive with `Drop`**
+(amended 2026-12-08). `Drop`'s normal triggers (implicit scope end, the generic `drop(x)` free function) need
+`Discard`, which a linear type lacks, so they never fire for it; the free function is `drop<T: Discard>` (section
+2.2), which avoids a documented hazard (RFC-0049): a generic `drop` that discharges a linearity obligation without
+running real cleanup ("`drop(f)` appears to work but leaves captured values dangling"). A linear type's normal
+teardown lives in its own consuming methods, called directly; its `Drop`, if written, is its failure ending and
+runs only when a panic unwinds it (section 2.5).
 
 ### 2.1 Surface syntax: aspect, keyword, or a mix
 
@@ -285,7 +302,8 @@ is a limited amendment to RFC-0173 D2.
 **The capability.** The capability is named `Discard`. It says a value may be dropped, running any applicable destructor. It is positive, so generic code never needs the absence
 reasoning that RFC-0213 section 3 keeps out of v0.16.0.
 1. For a concrete type, `Discard` holds exactly when the type's class (declared, or computed for a generic
-   instantiation or a structural type) is not linear. `Drop` types are `Discard`: their drop runs. `T: Copy` entails
+   instantiation or a structural type) is not linear. `Drop` does not decide it: a linear type with `Drop` is not
+   `Discard` (amended 2026-12-08). `T: Copy` entails
    `T: Discard`. **No user writes or negates a `Discard` impl.**
 2. For a type parameter, `Discard` holds only if its effective bounds entail it.
 3. The generic `drop` is `drop<T: Discard>`, replacing the `T: !Linear` of section 2.
@@ -307,12 +325,11 @@ reasoning that RFC-0213 section 3 keeps out of v0.16.0.
   linear arguments: instantiating it with one is an error naming the parameter. Naming such a type requires its bound at
   every use, by the ordinary well-formedness rule. A derived impl that requires `Discard`, or a field of a type whose
   parameter is `Discard`-bounded, is an error that suggests `T: Discard`.
-- **`Drop` impls.** A `Drop` impl must prove its target `Discard` under the impl's bounds: an unconditional
-  `extend<T> Foo<T>: Drop` is rejected when `Discard` of the target cannot be proved (`View<T> .{ .value: &T }` owns
-  no `T`, so its unconditional impl is legal), and a conditional `extend<T: Discard> Foo<T>: Drop` is the way to give a generic
-  type a destructor without closing it to linear arguments. A conditional impl adds no bound to the type declaration.
-  `Foo<Tx>` then exists, is linear and has no destructor. This is the same exclusion check as for `Copy` and `Drop` at
-  an instantiation (RFC-0213). RFC-0261 specifies how a marked method takes apart a type with a `Drop` impl.
+- **`Drop` impls** (amended 2026-12-08). A `Drop` impl needs no `Discard` bound: `extend<T> Foo<T>: Drop` gives every
+  instance one implicit ending. For `Foo<i64>` it runs at every implicit drop; `Foo<Tx>` is linear, so it runs only
+  when a panic unwinds the value. The earlier rule (a `Drop` impl proves its target `Discard`, and a conditional
+  `extend<T: Discard> Foo<T>: Drop` leaves `Foo<Tx>` without a destructor) is withdrawn. Only `Copy` excludes `Drop`.
+  RFC-0261 specifies how a type's own methods take apart a type with a `Drop` impl.
 - **Methods.** In a generic impl the bound attaches to the method (`where T: Discard`), so `Option<Tx>` exists and
   `unwrap_or` is available only when `T: Discard`.
 - **Conformance.** An impl method's requirements must be entailed by the impl's bounds, as for any aspect (an impl
@@ -410,9 +427,9 @@ v0.16.0 must do so that nothing is foreclosed:
    redesigned, the compiler applies a **named native rule**, `Discard(List<T>) = Discard(T)`, so `List<Tx>` is linear.
    Its exit is an owning-storage kind distinct from the `[T]` view (metel-core#1826). The rest of the derivation needs a
    std change at `linear` time:
-   - The destructor becomes conditional, `extend<T: Discard> List<T>: Drop`, so `List<Tx>` has **no implicit
-     destructor**. `push` and `pop` are unchanged (they move). `clear` and any other dropping method write
-     `where T: Discard`.
+   - The destructor stays unconditional (amended 2026-12-08). `List<Tx>` is not `Discard`, so it runs only when a
+     panic unwinds the list, ending each element with its own ending. `push` and `pop` are unchanged (they move).
+     `clear` and any other dropping method write `where T: Discard`.
    - **The ender is a native consuming method:** `native fun consume_each(self, f: |T|)`. It takes ownership of the
      list, calls `f` once per element (each linear element is moved into `f`), and frees the backing storage. The
      native's contract, trusted like the other std natives (`copy_value`, RFC-0206 section 2), is that it consumes every
@@ -446,8 +463,8 @@ function*: a public body change could silently stop accepting linear arguments, 
 groups would need a separate contract rule. The proposal limits inference to eligible private functions and
 requires explicit contracts for public functions and recursive groups. (d) *Check drop sites at each instantiation*
 (C++-template style): no bounds to write, but a body change
-breaks callers and it contradicts RFC-0173. (e) *Let a generic drop of a linear value run a type-supplied cleanup*:
-the value is then affine with a destructor, not linear.
+breaks callers and it contradicts RFC-0173. (e) *Let a generic drop of a linear value run a type-supplied cleanup on a normal path*:
+the value is then affine with a destructor, not linear. (A panic path is different: section 2.5.)
 
 **Related work.** No rule makes a series of field moves consume a struct (section 3).
 Consuming patterns and their cleanup are tracked in metel-core#1843. The first linear release's
@@ -467,8 +484,9 @@ the obligation to the destination. The check uses the ownership state on the pat
   `?` has the same scope-exit check as an explicit return from the enclosing function or closure. This applies
   to both the `Err` branch for `Result` and the `None` branch for `Option`. The success branch continues with
   the unwrapped payload and the remaining ownership state after evaluating the operand.
-- A hard panic terminates the process without a normal scope exit (RFC-0153 section 1a,
-  `spec.runtime.panics.dynamics-1`).
+- A panic is not a normal edge and needs no `Discard`. It unwinds, and unwinding ends every live value with its
+  implicit ending, a linear one included (section 2.5). Ending the process without a scope exit (an abort) is not a path, and a linear value left
+  there is not an error.
 - RFC-0140 section 9 owns the proposed check for effect sites. A handler can abandon the captured continuation
   while the program keeps running, so that proposal must account for obligations captured by the continuation.
 
@@ -503,6 +521,160 @@ transaction as well.
 The first release with linear types uses explicit handling for paths that must discharge an obligation. Scope-exit
 shorthand, such as a deferred consuming action or a propagation operator with a named cleanup, is a follow-up design.
 
+
+### 2.5 One ending per value (decided 2026-12-08)
+
+In safe code, every linear value ends exactly once, through an ending its type's author defines, unless the
+process ends or the computation never finishes first. On every normal path the program ends it explicitly with one
+of the type's own operations (checked statically). When a panic leaves its frame, it ends with the type's failure
+ending.
+
+The rules that give this, which apply to every type, not only to linear ones:
+
+1. **Every value ends exactly once**, by being opened (an owning pattern that takes it apart, RFC-0260 section 1) or by
+   its implicit ending. Moving it into a call, a field or a return transfers it and does not end it.
+2. **Every type has one implicit ending:** its `drop`, if it has one, then the implicit endings of its fields (of a
+   closure's owned captures, of a tuple's or record's components, of an enum's payload).
+3. **`Discard` decides where the implicit ending may run on a normal path** (section 2.3). A linear type is not
+   `Discard`, so on a normal path its values must be opened or transferred.
+4. **When a panic leaves a frame, every live value ends implicitly** (RFC-0283 section 1), whatever its capabilities.
+
+So a linear type's failure ending is its implicit ending: the `Drop` its author writes, or, with none, its fields'
+endings.
+
+```metel
+linear struct Tx { conn: Conn }
+extend Tx {
+    pub fun commit(self) -> Result<(), DbError> { let Tx { conn } := self; conn.commit_now() }
+    pub fun rollback(self) -> Result<(), DbError> { let Tx { conn } := self; conn.rollback_now() }
+}
+extend Tx: Drop {                         // the failure ending: runs only when a panic ends a live Tx
+    fun drop(self) { let Tx { conn } := self; let _ := conn.rollback_now(); }
+}                                         // `drop` owns the value, so it ends `conn` by its normal ending
+
+linear struct Parcel<T> { contents: T }
+extend<T> Parcel<T>: Drop {               // no `Discard` bound
+    fun drop(self) { log("parcel lost"); }
+}                                         // `contents`, not taken, then ends with its own ending, linear or not
+
+linear struct Receipt { id: i64, amount: i64 }   // no Drop: a panic ends it silently
+```
+
+- **Diagnostics name the endings.** A type's terminal operations are found from the syntax, so the error for a
+  linear value still live lists them ("end `tx` with `commit` or `rollback`") with no annotation (after Mojo's
+  `not Deinitable else "…"` message). It lists only those visible at the error site, so a private helper such as
+  `into_amount` is not suggested to a client.
+- **Choosing.** A type without `Drop` ends silently on a panic. A type whose failure needs an action, such as a
+  rollback or a refund, writes `Drop`. The diagnostics and the documentation of `linear` say so, and a lint can flag a
+  linear value with no `Drop` live across a call that may panic (metel-core#2413).
+- **`drop` takes `self` by value** (decided 2026-12-09, RFC-0284 section 2). It may open the value and end its fields through their
+  normal endings, as `Tx` does with `conn.rollback_now()`; no `&var` helper is needed.
+- **The failure ending completes.** A handled panic (RFC-0014) ends the values of the abandoned frames the same way, so
+  code that panics on purpose under a handler ends a value through its author's failure ending. A `drop` body must not
+  abort the process: one type would otherwise make every panic that meets it unrecoverable. A panic inside one does not
+  abort either (RFC-0283 section 1).
+- **Raw memory** (RFC-0026, when it exists). Fields that are raw pointers end nothing, so a type that owns values through
+  raw memory writes `Drop`, which ends them, as in Rust. One impl covers linear and non-linear elements. Unsafe code that
+  stores a linear value in raw memory takes over its obligation: linearity is guaranteed for safe code.
+- **Owners must respect their contents' class (decided 2026-12-08).**
+  - An owner that **shares** a `T` or **never ends** it requires `T: Discard`. Shared ownership (RFC-0074): an
+    `Rc<Tx>` would split one obligation among its clones, end it implicitly at the last one, or leak it in a cycle,
+    and making `Rc<Tx>` itself linear does not help, because each clone would be a linear value of its own while one
+    `Tx` sits behind them. Owned static storage (RFC-0145) is never ended at exit.
+  - An owner that **ends** its contents (a container, a channel, native storage) either requires `T: Discard` or is
+    itself not `Discard` when `T` is not, so its own obligation carries theirs. Field composition gives this for
+    ordinary types; a native or std owner states it, as `List` does with `Discard(List<T>) = Discard(T)` (section 2.2).
+  - The RFCs that introduce such owners inherit this rule.
+- **What this guarantees.** On a panic path a linear value still ends exactly once, through an ending its author
+  defined. What it loses there is explicitness (the runtime inserts the ending) and the caller's choice among endings.
+  Strict linearity, with no implicit ending at all, holds only where nothing can unwind: under abort, or later in code
+  that cannot panic. The guarantee does not hold when the process ends first (an abort, a native boundary), when a
+  computation diverges (`loop {}`) with the value live, or in unsafe code that takes over an obligation.
+  Because safe code cannot leak a linear value, a linear guard can rely on being ended: a scoped-thread guard that is
+  joined by its ending can soundly lend borrowed data to threads that the scope joins (a detached fiber's panic ends
+  the process, RFC-0003, so its values follow the process-end exception) (the "scoped task trilemma" that made Rust's leaks
+  safe does not arise). The soundness argument, when it is written, can follow Congard, Munch-Maccagnoni and Douence
+  (2025): unwinding ends the context in reverse, and the invariant is that every live value's ending runs exactly once
+  on every path.
+
+#### Control flow and effects (decided 2026-12-09, from "Soundly Handling Linearity", POPL 2024)
+
+A continuation captures every value live between the perform site and the handler, so how often it runs decides
+how often their endings run. Typing the values linearly is not enough; control flow must be linear too.
+
+- **A continuation's class is computed from what it captures (amended 2026-12-09).** Its exact captures cannot be
+  part of its type: the stack between a perform site and its handler is known only at run time, through erased
+  callables and recursion of any depth, and a handler is checked once for every perform site beneath it. Its
+  capabilities can, as generic code sees a closure only through its class. Each function's effect row records, for
+  each operation it may perform, the class of the values it keeps live across that operation, combined over every
+  such site and over what it calls, as a generic type's class is computed from its fields. The handled computation's
+  type gives the continuation `k` that class. **Live values include references, receivers and the in-call state of
+  closure calls in progress.** A `&var` reference and a call in progress are not `Clone`, so a continuation that holds
+  one cannot be resumed twice (two resumptions would each hold the unique reference, or each release the flag).
+- **The handler is checked like any other code.** `k.clone()` needs `k: Clone`, so resuming more than once is legal
+  exactly where everything live across the operation is `Clone` and nothing is linear. A continuation that captured
+  a linear value is linear: the handler resumes it once or abandons it with an explicit operation, which unwinds its
+  frames and ends what they hold through their implicit endings (rule 4).
+
+```metel
+fun search() -> i64 / Choose {                 // nothing live across `choose`: k is Copy
+    if (Choose::choose()) { 1 } else { 2 }
+}
+fun transfer(tx: Tx) -> i64 / Choose {         // `tx` live across `choose`: k is linear
+    let pick := Choose::choose();
+    tx.commit().yolo();
+    if (pick) { 1 } else { 2 }
+}
+handle search() { Choose::choose() => k.clone().resume(true) + k.resume(false) }      // ok
+handle transfer(t) { Choose::choose() => k.clone().resume(true) + k.resume(false) }   // error: k is linear
+```
+
+- **Public signatures state the summary; private functions infer it** (as D19 does for `Discard`). The default for a
+  public function is the safe one: its continuations may hold linear values. An effect-row variable carries a
+  capability bound, and a higher-order function combines what it holds live with that bound. The class is part of
+  the public function's interface: a change that keeps a linear value live across an operation in a private helper
+  changes it, which is a breaking change unless the public signature states the class. In a generic function the
+  class depends on its parameters (a `T` live across an operation) and is computed per instance, as a generic type's
+  is.
+- **A panic while abandoning a continuation.** Abandoning unwinds the continuation's frames from inside the handler.
+  It ends every captured frame, continuing past a panic in an ending, and then raises the first such panic in the
+  handler with the later ones attached: the nested-panic rule, with the handler as the frame that receives it.
+- **An operation may state a contract** that its handlers may resume more than once; performing it then requires
+  that nothing linear or non-`Clone` be live. This is optional: the soundness rule is the computed class.
+- **Cost.** Cloning a continuation copies its frames, which needs per-frame clone code generated beside the code that
+  ends them; it is needed only where `k.clone()` is used. The qualified-types system of the POPL 2024 paper (Qeff)
+  reaches the same flexibility with constraints on each operation's linearity.
+- **A handler clause runs once per operation performed**, so it is a reusable closure: it may borrow a linear value
+  it captures, but not consume it.
+- **A panic's payload is `Discard`.** It owns no linear value, so a handler never receives an obligation from frames
+  that unwinding has already ended.
+
+#### `deinit` takes `self` by value (decided 2026-12-09)
+
+`deinit` owns the value it ends, so it may open the value and end a linear field through its normal ending, as
+`Tx`'s failure ending does with `conn.rollback_now()`. The receiver rules, and the reversal of the 2026-08-27
+`&var self` revision, are in RFC-0284 section 2.
+
+#### Specification changes on integration (recorded 2026-12-09)
+
+metel-docs#874 changes no spec text: the spec changes when this RFC, RFC-0260 and RFC-0283 (panic
+unwinding) are integrated (`rfcs/PROCESS.md`, `3-integrated`). The changes then are:
+
+- `reference/spec/ownership/drop.md`: a dynamic-semantics rule for unwinding (frames innermost first; temporaries
+  and values under construction first, in reverse evaluation order; bindings in reverse declaration order; move
+  points of arguments and field initializers; an assignment evaluates its right-hand side before ending the old
+  value and stores the new value even if that ending panics; each value ends at most once; fields end when a
+  destructor panics; nested panics continue and are reported with the first), linked from the drop-order summary.
+  Fixture coverage is blocked on metel-core#261 until destructors run.
+- `reference/spec/ownership/classes.md`: `Drop` (`Deinit`) is excluded only from the copy class; on a linear type it
+  runs only when a panic ends the value; a guarded type is opened only on `self` in its own by-value methods in its
+  defining module, with no dismantling marker (RFC-0261 section 1, RFC-0260 section 1).
+- `reference/spec/ownership/partial-moves/index.md` and `residuals.md`: replace "a marked dismantling method" with the
+  type's own by-value methods.
+- `reference/spec/functions/closures/capture-semantics.md` (the `var` closure exit rule) and `call-multiplicity.md`:
+  a panic unwinds before the process ends, so no call observes the closure afterwards.
+- The `Deinit`/`discard` spelling and `deinit(self)` by value across the spec are RFC-0284's (section 4), with
+  metel-core#2414.
 
 ---
 
@@ -550,6 +722,9 @@ with two declarations, and it is the better choice when the two parts have indep
 12. **Skipped-field cleanup** (section 2). Skipped fields drop when the owning pattern commits.
 13. **Aspect-object erasure** (section 2.2). Coercion to an owned object requires `Discard`. Borrowed
     coercion preserves the owner's obligation.
+14. **One ending per value** (section 2.5, decided 2026-12-08). Every type has one implicit ending; `Discard`
+    decides where it may run on a normal path; a panic runs it for every live value. A linear type's `Drop` is its
+    failure ending.
 
 ---
 

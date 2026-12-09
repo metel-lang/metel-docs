@@ -305,6 +305,7 @@ fun run<T: Finish>(x: T) { x.finish() }           // x is moved into the call: r
 // Until the std List is redesigned, a named native rule says Discard(List<T>) = Discard(T) (#1826), because `inner: [T]`
 // is a copyable view. fun abandon(xs: List<Tx>) { } is rejected.
 // List<T> destructor becomes conditional: extend<T: Discard> List<T>: Drop  (a std change at `linear` time)
+// (Superseded 2026-12-08: the destructor stays unconditional and runs for List<Tx> only when a panic ends it, RFC-0089 section 2.5.)
 fun end_all(xs: List<Tx>) { xs.consume_each(|t| commit(t)); }
 // consume_each(self, f: |T|) is a native that owns the list, moves each element into f, frees the storage.
 // Emptying a list with `pop` does NOT consume it: the value is still a List<Tx> and must still be ended.

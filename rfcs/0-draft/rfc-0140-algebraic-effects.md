@@ -3,7 +3,7 @@ id: rfc-0140
 title: "Algebraic Effects"
 date: '2026-08-25'
 status: draft
-updated: '2026-12-04'
+updated: '2026-12-09'
 tracking: 'https://github.com/metel-lang/metel-core/issues/834'
 bucket: core
 ---
@@ -115,6 +115,9 @@ The "rest of the computation" after an effect-performance site is captured as
   pointers) is not `Clone`. A continuation over only `Copy`/`Clone` data could support
   `k.clone().resume(v)` explicitly; whether the language should add syntax for this is
   deliberately out of scope here (see Out of Scope).
+  *(Amended 2026-12-09: whether a continuation is `Clone` is computed from the values live across
+  the operation and carried in the effect row, as a closure's class is computed from its captures
+  (RFC-0089 section 2.5). `k.clone().resume(v)` is legal exactly where that class is `Clone`.)*
 
 ### 3. Sendability is exact, not approximated, from existing allocator tags
 
@@ -174,6 +177,12 @@ effect IO ^ clean { ... }
 
 ### 5. Abort without resuming: `Drop` already handles it
 
+> **Amended 2026-12-09 (metel-docs#874).** A continuation that may resume at most once is a linear value (RFC-0194,
+> RFC-0089 section 2.5): a handler that does not resume it abandons it with an explicit operation, which unwinds its
+> frames and ends what they hold through their implicit endings, linear values included through their failure endings.
+> Letting it go out of scope silently is the ordinary unconsumed-linear-value error. The mechanism below (the
+> continuation's ending ends its captured frames) is unchanged.
+
 A handler need not call `resume` — it may abort, returning a value without ever resuming
 the suspended computation. The continuation then goes out of scope unconsumed. Since
 `@Heap Continuation<V, R>` is an ordinary affine value, `Drop::drop` runs on it exactly as
@@ -228,6 +237,13 @@ mechanism carries that guarantee (a `Linear` `spawn` handle vs. a standalone
 effects analysis here relies only on the guarantee existing, not on its packaging.
 
 ### 9. Linear capability tokens at effect boundaries
+
+> **Amended 2026-12-09 (metel-docs#874).** The "one genuinely new requirement" below is superseded. A linear value may
+> stay live across an operation whose continuation resumes at most once: if the handler abandons it, unwinding ends the
+> value through its failure ending (RFC-0089 section 2.5). The new check is narrower and follows "Soundly Handling
+> Linearity" (Tang, Hillerström, Lindley, Morris, POPL 2024): a continuation's class is computed from the values
+> live across the operation, recorded in each function's effect row, so a continuation that captured a linear value
+> is linear and one that captured only `Clone` values is `Clone` (RFC-0089 section 2.5, "Control flow and effects").
 
 *(Depends on `linear-types.md`, itself not yet an RFC — see Out of Scope. This section is
 the part of that interaction genuinely specific to effects.)*
@@ -417,9 +433,8 @@ Revisit them against the allocator design before accepting this RFC.
 
 ## Out of Scope
 
-- **Multi-shot continuation syntax** (§2) — `k.clone().resume(v)` is expressible today for
-  `Clone`-eligible continuations with no new construct; dedicated sugar, if wanted, is a
-  separate, smaller follow-on proposal.
+- **Multi-shot continuation syntax** (§2) — `k.clone().resume(v)` is legal where the continuation's
+  computed class is `Clone` (§2 amendment); dedicated sugar, if wanted, is a separate follow-on.
 - **The `Linear` type system itself** — `linear-types.md` is not yet an RFC; this RFC
   depends on it for §9 without attempting to specify it.
 - **The `JoinHandle`/`JoinToken` structured-concurrency boundary mechanism** (§8) — an open

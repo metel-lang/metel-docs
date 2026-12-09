@@ -7,7 +7,7 @@ relates: rfc-0089, rfc-0260
 
 # Who may end a linear value?
 
-Consider a receipt with one public integer field. Publishing its ID lets a caller log or compare it. Should that same caller be able to unpack the receipt, discard the integer and walk away? RFC 89 previously allowed this. The proposal under review would require an author-designated operation to end an explicitly linear nominal value, even when every field is public and discardable. [RFC 260](../../rfcs/0-draft/rfc-0260-terminal-operations-for-linear-types.md)
+Consider a receipt with one public integer field. Publishing its ID lets a caller log or compare it. Should that same caller be able to unpack the receipt, discard the integer and walk away? RFC 89 previously allowed this. The proposal under review would require an author-designated operation to end an explicitly linear nominal value, even when every field is public and discardable. [RFC 260](../../rfcs/1-under-review/rfc-0260-terminal-operations-for-linear-types.md)
 
 ## Prior art
 

@@ -1120,11 +1120,17 @@ implementation).
   rule for `Linear`) is explicitly flagged as RFC-0089's to close, not this RFC's.
 - **RFC-0089** *(under review, reopened 2026-11-30; #953)* — Linear types, the ownership classes,
   and generic `Discard` requirements. Sections 3 to 5 moved to RFC-0215.
-- **RFC-0260** *(draft again 2026-12-04, was under review, #2241)* — Terminal operations for explicitly linear nominal types and the
+- **RFC-0260** *(under review again 2026-12-08, #2241)* — Terminal operations for explicitly linear nominal types and the
   optional checked `Dismantle` aspect. Split from RFC-0089.
   [Terminal operations prior art](https://github.com/metel-lang/metel-docs/blob/main/architecture/reports/linear-terminal-operations-prior-art.md).
-- **RFC-0261** *(draft again 2026-12-04, was under review, #2242)* — Explicit destructor suppression
-  through the marked inherent receiver.
+- **RFC-0261** *(under review again 2026-12-09, #2242)* — Explicit destructor suppression: a type with its own
+  `Drop` is opened only on `self` in its own by-value methods in its defining module, which suppresses its `drop`; no
+  `dismantle` marker (decided 2026-12-08). Briefly marked superseded by RFC-0260 on 2026-12-08, then restored.
+- **RFC-0283** *(under review 2026-12-09, #2415)* — Panic unwinding and destructor semantics: a panic unwinds
+  whether or not it is handled, nested panics continue, and `Copy` and `Deinit` stay exclusive (the rename is
+  RFC-0284). Holds the amendments to RFC-0071 decided in metel-docs#874.
+- **RFC-0284** *(under review 2026-12-09, #2416)* — `Deinit`: `Drop` is renamed `Deinit` and `drop(x)` `discard(x)`,
+  and `deinit` takes `self` by value (reversing metel-docs#50). Implementation and sweep: metel-core#2414.
 - **RFC-0091** *(superseded 2026-12-04 by RFC-0147, RFC-0137, RFC-0150 and RFC-0175)* —
   Linear Records — per-field multiplicity via **Option C: automatic downgrade** — a
   mixed-multiplicity struct's binding type changes at the point of partial consumption
