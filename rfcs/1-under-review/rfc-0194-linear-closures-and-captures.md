@@ -146,7 +146,7 @@ linear closure on a normal path is to call it.
 
 ### A linear closure on a panic path (decided 2026-12-08)
 
-Unwinding (RFC-0071 section 5) ends a live linear closure with its implicit ending (RFC-0089 section 2.5): its owned
+Unwinding (RFC-0283 section 1) ends a live linear closure with its implicit ending (RFC-0089 section 2.5): its owned
 captures end in capture-list order, each with its own ending, and by-reference captures end nothing. The closure is
 **not called**. "Called exactly once" is a check on normal paths, like every linear obligation.
 

@@ -9,7 +9,7 @@ relates: rfc-0003, rfc-0014, rfc-0071, rfc-0089, rfc-0140, rfc-0147, rfc-0194, r
 # One ending per value: the ownership kernel for linearity, Deinit and panic
 
 > **Status.** Adopted 2026-12-08 by the language owner and refined on 2026-12-09 through four adversarial reviews and a
-> survey of prior research, all in metel-docs#874. Written into RFC-0071 section 5, RFC-0089 section 2.5 and RFC-0260
+> survey of prior research, all in metel-docs#874. Written into RFC-0283 (panic unwinding, amending RFC-0071), RFC-0089 section 2.5 and RFC-0260
 > section 1 (which absorbed RFC-0261), with amendments to RFC-0140, RFC-0014 and RFC-0003.
 >
 > **Spelling.** This report uses the decided names and receiver: the aspect `Deinit` with `fun deinit(self)`, taking
@@ -97,7 +97,7 @@ linear struct Receipt { id: i64, amount: i64 }   // no Deinit: a panic ends it s
 | D11 and the stage rule on partial moves out of `Deinit` types | one rule, R2 |
 | D5: a `Deinit` type is `Discard` | a type is `Discard` by its class, whether or not it has `Deinit` |
 
-## 4. Panic and unwinding (RFC-0071 section 5)
+## 4. Panic and unwinding (RFC-0283)
 
 A panic is a non-resumable effect, and it unwinds whether or not it is handled.
 
@@ -165,7 +165,7 @@ handle transfer(t) { Choose::choose() => k.clone().resume(true) + k.resume(false
   computed per instance in generic code. Effect-row variables carry a capability bound.
 - A handler clause runs once per operation performed, so it may borrow a captured linear value but not consume it.
 
-## 7. Unsafe code under unwinding (RFC-0071 section 5)
+## 7. Unsafe code under unwinding (RFC-0283 section 1)
 
 Unsafe code must keep memory valid at every point where a panic can occur, including inside the endings it calls. The
 obligation cannot be removed while panics unwind, so the language makes it local, checked and testable:

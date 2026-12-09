@@ -162,7 +162,7 @@ this question.
 
 **Panic isolation:** Because fibers have handles, a fiber's panic does not terminate the program. The panic is captured as an error value in the handle's result. `f.join()` returns `Result<T, Panic>` rather than `T`. A detached fiber that panics has no handle — its panic terminates the program (Go model), since there is no owner to report to. This gives a clean semantic distinction: owned fibers are isolated; detached fibers are program-terminating on panic.
 *(Consistent with metel-docs#874, 2026-12-09: capturing a joined fiber's panic is a handler, so the fiber's frames
-unwind first and the `Panic` value's payload is `Discard` (RFC-0071 section 5, RFC-0089 section 2.5). A detached
+unwind first and the `Panic` value's payload is `Discard` (RFC-0283 section 1, RFC-0089 section 2.5). A detached
 fiber's panic ends the process, so its live values follow the process-end exception, and a scope that lends borrowed
 data must join, not detach.)*
 

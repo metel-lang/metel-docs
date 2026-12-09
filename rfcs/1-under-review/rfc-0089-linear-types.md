@@ -542,7 +542,7 @@ The rules that give this, which apply to every type, not only to linear ones:
    closure's owned captures, of a tuple's or record's components, of an enum's payload).
 3. **`Discard` decides where the implicit ending may run on a normal path** (section 2.3). A linear type is not
    `Discard`, so on a normal path its values must be opened or transferred.
-4. **When a panic leaves a frame, every live value ends implicitly** (RFC-0071 section 5), whatever its capabilities.
+4. **When a panic leaves a frame, every live value ends implicitly** (RFC-0283 section 1), whatever its capabilities.
 
 So a linear type's failure ending is its implicit ending: the `Drop` its author writes, or, with none, its fields'
 endings.
@@ -577,7 +577,7 @@ linear struct Receipt { id: i64, amount: i64 }   // no Drop: a panic ends it sil
 - **The failure ending completes.** A handled panic (RFC-0014) ends the values of the abandoned frames the same way, so
   code that panics on purpose under a handler ends a value through its author's failure ending. A `drop` body must not
   abort the process: one type would otherwise make every panic that meets it unrecoverable. A panic inside one does not
-  abort either (RFC-0071 section 5).
+  abort either (RFC-0283 section 1).
 - **Raw memory** (RFC-0026, when it exists). Fields that are raw pointers end nothing, so a type that owns values through
   raw memory writes `Drop`, which ends them, as in Rust. One impl covers linear and non-linear elements. Unsafe code that
   stores a linear value in raw memory takes over its obligation: linearity is guaranteed for safe code.
@@ -686,7 +686,7 @@ extend Session: Deinit {
   today.
 - **Panics.** The fields not yet taken and the values moved out of them belong to `deinit`'s frame, so a panic in
   `deinit` ends them by ordinary unwinding, which is the rule that a value's fields end even when its `deinit`
-  panics (RFC-0071 section 5).
+  panics (RFC-0283 section 1).
 - **A narrowed receiver** (RFC-0147) is written `self: Self.{ .fd }`, a by-value residual.
 - **This reverses the 2026-08-27 revision** (metel-docs#50), which changed `fun drop(self)` to `fun drop(&var self)`
   because no rationale for the by-value receiver had been recorded, because the by-value receiver needed an
@@ -697,8 +697,8 @@ extend Session: Deinit {
 
 #### Specification changes on integration (recorded 2026-12-09)
 
-metel-docs#874 changes no spec text: the spec changes when this RFC, RFC-0260 and the panic rules of RFC-0071
-section 5 are integrated (`rfcs/PROCESS.md`, `3-integrated`). The changes then are:
+metel-docs#874 changes no spec text: the spec changes when this RFC, RFC-0260 and RFC-0283 (panic
+unwinding) are integrated (`rfcs/PROCESS.md`, `3-integrated`). The changes then are:
 
 - `reference/spec/ownership/drop.md`: a dynamic-semantics rule for unwinding (frames innermost first; temporaries
   and values under construction first, in reverse evaluation order; bindings in reverse declaration order; move
