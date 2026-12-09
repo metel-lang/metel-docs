@@ -199,3 +199,13 @@ A second reading of the research, and what it changed in metel-docs#874:
 - **Borretti, "Linear Types and Exceptions"; Tweag, "On linear types and exceptions".** Linear types with throw/catch
   need either affine types with destructors or a split between bugs and recoverable errors. Metel splits errors
   (`Result` against panic) and gives linear types a failure ending, so it keeps both.
+
+Amended the same day after discussion:
+
+- **Continuation classes, not per-operation declarations.** A continuation's exact captures cannot be in its type,
+  but its class can: each function's effect row records the class of the values it keeps live across each
+  operation, and the handled computation's type gives `k` that class. `k.clone()` is legal where it is `Clone`. This
+  replaces the per-operation resumption declaration, which remains only as an optional contract.
+- **Unsafe code under unwinding** (RFC-0071 section 5): a linear `OnUnwind` guard as the idiom, `!Panic` bounds on
+  callbacks once #2163 lands, panic injection in the interpreter's test mode, poisoning for shared state, and
+  `abort_on_unwind` blocks only inside `unsafe`.

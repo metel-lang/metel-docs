@@ -388,6 +388,34 @@ are unreachable before the bulk free, preventing use-after-free at the drop site
   including inside the `drop` calls it makes during unwinding. A container that drops its elements must
   still release the rest when one of them panics. If a compiled backend cannot unwind while another unwinding is in
   progress, its RFC must revisit this decision explicitly.
+- **Making that obligation checkable (decided 2026-12-09).** It cannot be removed while panics unwind, so the language
+  makes it local, checked and testable:
+  - **A linear guard is the idiom.** Std provides `OnUnwind`, a linear type whose `Deinit` runs a repair and whose
+    `disarm` ends it on the normal path. Unlike a Rust scope guard, it cannot be forgotten or left armed: the checker
+    requires `disarm` on every normal path, and unwinding runs the repair on every panic path.
+
+    ```metel
+    pub linear struct OnUnwind<F> { repair: F }
+    extend<F: fun()> OnUnwind<F>: Deinit { fun deinit(&var self) { (self.repair)(); } }
+    extend<F: Discard> OnUnwind<F> { pub fun disarm(self) { let OnUnwind { repair } := self; } }
+
+    unsafe {
+        let guard := OnUnwind(repair = [ptr, done] || { set_len(ptr, done) });
+        for (i in 0..n) { f(read(ptr, i)); }       // f panics: the guard restores the length
+        guard.disarm();                            // required on every normal path
+    }
+    ```
+  - **`!Panic` bounds.** Once `NoPanic` exists (metel-core#2163), unsafe generic code can require a callback that cannot
+    panic (`less: fun(&T, &T) -> bool / !Panic`) instead of guarding it. Each API chooses: guard, or reject in the
+    type.
+  - **Panic injection.** The interpreter's test mode can force a panic at each panic point in turn and check
+    invariants (a value ended twice or never, an invalid length). Metel knows every panic point, so it can enumerate
+    them.
+  - **Poisoning.** Std's locks and other shared-state types mark their data poisoned when a panic leaves while it is
+    held, so later users see the failure instead of torn state.
+  - **`abort_on_unwind { … }`, only inside `unsafe`.** A block whose state cannot be repaired ends the process if a
+    panic leaves it. This is not the abort rejected for linear types: that made every panic meeting a *type* fatal;
+    this is one block of unsafe code, chosen by its author, visible in review and lintable.
 
 *Why unwind.* Cleanup does not depend on whether a handler exists, which a library cannot know, and recovery later
 needs the same mechanism. *Why continue after a nested panic.* An abort would let any `drop` on the stack

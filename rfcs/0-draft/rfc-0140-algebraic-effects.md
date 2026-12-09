@@ -115,9 +115,9 @@ The "rest of the computation" after an effect-performance site is captured as
   pointers) is not `Clone`. A continuation over only `Copy`/`Clone` data could support
   `k.clone().resume(v)` explicitly; whether the language should add syntax for this is
   deliberately out of scope here (see Out of Scope).
-  *(Amended 2026-12-09: the continuation's type does not say what it captured, so `Clone` on it
-  cannot be checked from the type. Cloning is withdrawn; an operation that may resume more than
-  once declares it, and §9's amended check keeps linear values from being live across it.)*
+  *(Amended 2026-12-09: whether a continuation is `Clone` is computed from the values live across
+  the operation and carried in the effect row, as a closure's class is computed from its captures
+  (RFC-0089 section 2.5). `k.clone().resume(v)` is legal exactly where that class is `Clone`.)*
 
 ### 3. Sendability is exact, not approximated, from existing allocator tags
 
@@ -241,9 +241,9 @@ effects analysis here relies only on the guarantee existing, not on its packagin
 > **Amended 2026-12-09 (metel-docs#874).** The "one genuinely new requirement" below is superseded. A linear value may
 > stay live across an operation whose continuation resumes at most once: if the handler abandons it, unwinding ends the
 > value through its failure ending (RFC-0089 section 2.5). The new check is narrower and follows "Soundly Handling
-> Linearity" (Tang, Hillerström, Lindley, Morris, POPL 2024): each operation declares whether its continuation may
-> resume more than once, and no linear or non-`Clone` value may be live across a call that may perform such an
-> operation. The handler checks the operation's declaration, not its effect row.
+> Linearity" (Tang, Hillerström, Lindley, Morris, POPL 2024): a continuation's class is computed from the values
+> live across the operation, recorded in each function's effect row, so a continuation that captured a linear value
+> is linear and one that captured only `Clone` values is `Clone` (RFC-0089 section 2.5, "Control flow and effects").
 
 *(Depends on `linear-types.md`, itself not yet an RFC — see Out of Scope. This section is
 the part of that interaction genuinely specific to effects.)*
@@ -433,8 +433,8 @@ Revisit them against the allocator design before accepting this RFC.
 
 ## Out of Scope
 
-- **Multi-shot continuation syntax** (§2) — withdrawn 2026-12-09: multi-resume is a property the
-  operation declares (§9 amendment), not a `clone()` of the continuation.
+- **Multi-shot continuation syntax** (§2) — `k.clone().resume(v)` is legal where the continuation's
+  computed class is `Clone` (§2 amendment); dedicated sugar, if wanted, is a separate follow-on.
 - **The `Linear` type system itself** — `linear-types.md` is not yet an RFC; this RFC
   depends on it for §9 without attempting to specify it.
 - **The `JoinHandle`/`JoinToken` structured-concurrency boundary mechanism** (§8) — an open

@@ -604,15 +604,39 @@ linear struct Receipt { id: i64, amount: i64 }   // no Drop: a panic ends it sil
 A continuation captures every value live between the perform site and the handler, so how often it runs decides
 how often their endings run. Typing the values linearly is not enough; control flow must be linear too.
 
-- **Each effect operation declares how often its continuation may resume:** at most once (the default) or more than
-  once. A once-only continuation is a linear value: the handler resumes it or abandons it with an explicit operation,
-  which unwinds its frames and ends what they hold through their implicit endings (rule 4).
-- **No linear value is live across a multi-resume operation.** A function that may perform an operation whose
-  continuation may resume more than once, directly or through what it calls (its effect row says so), cannot keep a
-  linear value, or one that is not `Clone`, live across that call. Resuming twice would end it twice.
-- **The handler checks the operation's declaration**, not its effect row, so subsumption cannot turn a once-only
-  operation into one that a handler resumes twice. An effect-row variable that may stand for a once-only operation is
-  instantiated only with such operations where linear values are live.
+- **A continuation's class is computed from what it captures (amended 2026-12-09).** Its exact captures cannot be
+  part of its type: the stack between a perform site and its handler is known only at run time, through erased
+  callables and recursion of any depth, and a handler is checked once for every perform site beneath it. Its
+  capabilities can, as generic code sees a closure only through its class. Each function's effect row records, for
+  each operation it may perform, the class of the values it keeps live across that operation, combined over every
+  such site and over what it calls, as a generic type's class is computed from its fields. The handled computation's
+  type gives the continuation `k` that class.
+- **The handler is checked like any other code.** `k.clone()` needs `k: Clone`, so resuming more than once is legal
+  exactly where everything live across the operation is `Clone` and nothing is linear. A continuation that captured
+  a linear value is linear: the handler resumes it once or abandons it with an explicit operation, which unwinds its
+  frames and ends what they hold through their implicit endings (rule 4).
+
+```metel
+fun search() -> i64 / Choose {                 // nothing live across `choose`: k is Copy
+    if (Choose::choose()) { 1 } else { 2 }
+}
+fun transfer(tx: Tx) -> i64 / Choose {         // `tx` live across `choose`: k is linear
+    let pick := Choose::choose();
+    tx.commit().yolo();
+    if (pick) { 1 } else { 2 }
+}
+handle search() { Choose::choose() => k.clone().resume(true) + k.resume(false) }      // ok
+handle transfer(t) { Choose::choose() => k.clone().resume(true) + k.resume(false) }   // error: k is linear
+```
+
+- **Public signatures state the summary; private functions infer it** (as D19 does for `Discard`). The default for a
+  public function is the safe one: its continuations may hold linear values. An effect-row variable carries a
+  capability bound, and a higher-order function combines what it holds live with that bound.
+- **An operation may state a contract** that its handlers may resume more than once; performing it then requires
+  that nothing linear or non-`Clone` be live. This is optional: the soundness rule is the computed class.
+- **Cost.** Cloning a continuation copies its frames, which needs per-frame clone code generated beside the code that
+  ends them; it is needed only where `k.clone()` is used. The qualified-types system of the POPL 2024 paper (Qeff)
+  reaches the same flexibility with constraints on each operation's linearity.
 - **A handler clause runs once per operation performed**, so it is a reusable closure: it may borrow a linear value
   it captures, but not consume it.
 - **A panic's payload is `Discard`.** It owns no linear value, so a handler never receives an obligation from frames
