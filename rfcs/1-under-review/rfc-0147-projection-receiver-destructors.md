@@ -10,7 +10,7 @@ bucket: core
 
 
 > **Amendment (2026-12-09, metel-docs#874): the receiver is by value.** `drop` (renamed `deinit`, metel-core#2414) takes
-> `self` by value (RFC-0089 section 2.5), so a narrowed receiver is written `fun deinit(self: Self.{ .fd })`: a
+> `self` by value (RFC-0284 sections 2 and 3), so a narrowed receiver is written `fun deinit(self: Self.{ .fd })`: a
 > by-value residual holding the required fields. The required-field rule, the residual check and the dispatch below
 > are unchanged. The text keeps `&var self` until the rename lands.
 

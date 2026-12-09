@@ -201,7 +201,7 @@ unsafe {
 
 ## 8. Costs and open points
 
-- **`deinit` takes `self` by value** (decided 2026-12-09, lands with #2414). As in Mojo, `deinit` owns the value: it
+- **`deinit` takes `self` by value** (decided 2026-12-09, RFC-0284, lands with #2414). As in Mojo, `deinit` owns the value: it
   may open `self` and end a linear field by its normal ending, so no `&var` helper (`rollback_in_place`) is needed;
   the fields it does not take end after the body; a panic in it ends the fields by ordinary unwinding; RFC-0147's
   narrowed receivers become by-value residuals (`self: Self.{ .fd }`). The receiver is a mutable binding; `self` is
@@ -268,6 +268,6 @@ Swift and Move are covered in explicit-destructor-suppression-prior-art.md and l
 ## 10. Tracking
 
 - metel-docs#874: the RFC and spec texts. metel-core#2412: the roadmap's Drop stage.
-- metel-core#2414: the rename to `Deinit` and `discard`, first task of the v0.17.0 Drop stage.
+- metel-core#2414: the rename to `Deinit` and `discard` (RFC-0284), first task of the v0.17.0 Drop stage.
 - metel-core#2413: lints. metel-core#2163: `NoPanic`. metel-core#2122: panic handlers and unwind safety.
 - metel-core#1782 and #1835: the two decisions this work settled; to close when #874 merges.

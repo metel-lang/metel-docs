@@ -161,7 +161,7 @@ extend Reply {
     pub fun send(self, v: i64) { let Reply { chan } := self; chan.send(v); }
 }
 extend Reply: Drop {
-    fun drop(self) { self.chan.send_error("aborted"); }        // by value (RFC-0089 section 2.5)
+    fun drop(self) { self.chan.send_error("aborted"); }        // by value (RFC-0284)
 }
 
 let done := [reply] linear |v: i64| { reply.send(v); };

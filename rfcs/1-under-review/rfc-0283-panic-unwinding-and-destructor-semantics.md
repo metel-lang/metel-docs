@@ -14,10 +14,9 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2415'
 
 A panic unwinds whether or not it is handled: every value still live in the frames it leaves ends through its implicit
 ending, nested panics continue rather than abort, and the process then exits with a non-zero status. `Copy` and
-`Drop` stay mutually exclusive. `Drop` is renamed `Deinit`, `drop(x)` becomes `discard(x)`, and the destructor takes
-its value by value.
+`Drop` stay mutually exclusive. The rename of `Drop` to `Deinit` and the by-value destructor are RFC-0284.
 
-These rules amend RFC-0071 (Ownership and Move Semantics, integrated) sections 3, 4 and 5. They were decided by the
+These rules amend RFC-0071 (Ownership and Move Semantics, integrated) sections 4 and 5. They were decided by the
 language owner on 2026-12-08 and 2026-12-09 in metel-docs#874 and are held here, rather than in the integrated RFC, so
 that they reach the specification only through review (`rfcs/PROCESS.md`). They go together with RFC-0089 section 2.5
 (one ending per value), which relies on them, RFC-0260 section 1 and RFC-0261 (destructor suppression).
@@ -29,8 +28,7 @@ that they reach the specification only through review (`rfcs/PROCESS.md`). They 
 RFC-0071 and the specification say that a panic ends the process and that destructors do not run (metel-core#1835).
 Linear types (RFC-0089) need a defined end for a live linear value when a panic leaves its frame, and recovery from
 panics (RFC-0014, metel-core#2122) needs cleanup that does not depend on whether a handler exists. The Copy/Drop
-exclusion (metel-core#1782) needed a decision that does not depend on destructors running, and the name `Drop` read
-as a contradiction once a linear value's destructor became its failure ending.
+exclusion (metel-core#1782) needed a decision that does not depend on destructors running.
 
 ---
 
@@ -53,7 +51,7 @@ as a contradiction once a linear value's destructor became its failure ending.
 - **The fields end even if `drop` panics.** A value's implicit ending is its `drop` and then its fields. If `drop`
   panics, at a scope exit or during unwinding, the value's fields still end, as part of the unwinding that the panic
   starts or continues. A linear field therefore ends exactly once even when its owner's `drop` fails. With `drop`
-  taking `self` by value (RFC-0089 section 2.5) this is ordinary unwinding of `drop`'s frame, which owns the fields.
+  taking `self` by value (RFC-0284 section 2) this is ordinary unwinding of `drop`'s frame, which owns the fields.
 - A panic is a non-resumable effect (RFC-0014, metel-core#2122). When it can be handled, the handler receives control
   after the frames it abandons have been unwound in the same way. A panic that nothing handles is the default handler at
   the top, so both cases run the same destructors.
@@ -161,41 +159,16 @@ type whose `drop` performs it.
 
 ---
 
-## 3. `Deinit`, `discard`, and a by-value receiver (amends RFC-0071 section 3)
-
-**Amendment (2026-12-08, language owner, metel-core#2414): `Drop` is renamed `Deinit`.** The aspect is spelled
-`Deinit` and its method `deinit(self)` (by value, decided 2026-12-09, RFC-0089 section 2.5); the explicit early ending
-`drop(x)` is spelled `discard(x)`, matching the
-`Discard` capability. A type's ending code runs at every ending of a value, including when a panic ends a linear
-value that is never dropped on a normal path (RFC-0089 section 2.5), so the old name read as a contradiction.
-"Drop" stays the verb in prose (drop order, drop flags). The text keeps the old spelling until the rename lands
-in the compiler at the start of the Drop and partial moves stage, when the spec and the current RFCs are respelled
-together.
-
-**Revised again 2026-12-09 (metel-docs#874): `deinit` takes `self` by value.** The
-destructor owns the value it ends, may open it, and is not callable by name; the
-reasons and the reversal of the revision above are in RFC-0089 section 2.5. It lands
-with the rename (metel-core#2414); the examples in this RFC keep `drop(&var self)`
-until then.
-
-The receiver rules are in RFC-0089 section 2.5 ("`deinit` takes `self` by value").
-
----
-
-## 4. Integration
+## 3. Integration
 
 When this RFC is integrated:
 
-- RFC-0071 section 5 gains section 1 above as a part on panics, section 4 gains the decision in section 2, and
-  section 3's declaration and examples take the `Deinit`/`deinit(self)` form with metel-core#2414.
+- RFC-0071 section 5 gains section 1 above as a part on panics, and section 4 gains the decision in section 2.
 - The specification changes listed in RFC-0089 section 2.5 ("Specification changes on integration") for
   `ownership/drop.md` and the closure pages are made, with fixture coverage blocked on metel-core#261 until
   destructors run.
 - RFC-0206 (implemented) section 2: the sentence on a panicking field `clone` takes the rule of section 1 above
   ("A derived `clone` that panics"); fixture coverage is blocked on metel-core#261 with the rest of unwinding.
-- RFC-0137 (integrated) section 5: with metel-core#2414 the narrowed destructor receivers become by-value,
-  `fun deinit(self: Self.{ .fd })` and `fun deinit<row R>(self: Self.R) where R: { fd, .. }` (section 3 above;
-  RFC-0147, RFC-0148).
 
 ---
 ## Decision

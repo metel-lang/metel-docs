@@ -75,7 +75,7 @@ fun close(f: OwnedFd) { }              // `f` ends here with its destructor: the
   module.
 - **Not a closure** defined in the method body: the pattern must be in the method body itself.
 - **Not `drop` itself.** Inside `drop`, the type's own destructor is already suppressed, so opening `self` there only
-  takes the fields (RFC-0089 section 2.5, `drop` takes `self` by value).
+  takes the fields (RFC-0284 section 2, `drop` takes `self` by value).
 
 ### 1.2 The intact value keeps its destructor
 
@@ -147,7 +147,7 @@ The opening suppresses the type's own `drop`, which for a linear type is also it
 
 ## 2. Interactions
 
-- **RFC-0071 and RFC-0283** own scope-exit destruction, field cleanup and unwinding; RFC-0283 section 3 gives `drop`
+- **RFC-0071 and RFC-0283** own scope-exit destruction, field cleanup and unwinding; RFC-0284 gives `drop`
   its by-value receiver and the `Deinit` name (metel-core#2414).
 - **RFC-0089** no longer requires a `Drop` target to be `Discard` (section 2.2, amended 2026-12-08); a linear type's
   `drop` is its failure ending (section 2.5).
