@@ -218,6 +218,18 @@ has no aspect with a by-value method besides `call_once`'s and `deinit`'s.
 - **RFC-0274** (draft). Its section 4 calls a by-value method on the value that opening by value gives. For `dyn`,
   that is section 2 of this RFC, so this RFC is the case of RFC-0274 that `dyn` needs now. It does not settle RFC-0274's
   open questions, storage included: an owned object owns its value whatever its representation.
+
+  **Existentials.** If `dyn A` becomes a short form of `exists<T: A> T` (a `Dynamic<A>`, RFC-0241 section 7.4), a call
+  on an object is an implicit opening: `obj.m()` is `open obj as <T> v { v.m() }`. The rules of this RFC are then the
+  rules of that opening, unchanged. The three receivers are the three ways to open: by value consumes the package, `&`
+  gives `&T` and `&var` gives `&var T`. A by-value call through `&dyn A` opens to `v: &T`, and `v.consume()` moves out of
+  a reference: T0019, from the same check, which is why no error of its own is given here. `Self` only as the receiver
+  is the rule that `T` does not leave an implicit opening; an explicit `open` may return it packed again. Ending an
+  object is not a call through evidence, as RFC-0274 section 4 says for any owning existential, and
+  `spec.ownership.drop.legality-3` still forbids `v.deinit()` on an opened value. Packing itself needs no object safety,
+  so at that switch object safety either stays a condition for writing `dyn A` or becomes a rule about which calls an
+  implicit opening allows, with T0025 moving to the call. That choice is RFC-0274's. These rules are per method, so they
+  fit either answer.
 - **RFC-0089 and RFC-0194** (under review). Linear objects and linear closures behind objects build on section 2
   (section 5).
 - **RFC-0071 and the move checker.** A consuming call is a move. Use-after-move errors are the move checker's, which is
