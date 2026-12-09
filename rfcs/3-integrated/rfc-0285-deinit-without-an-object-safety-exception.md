@@ -2,13 +2,26 @@
 id: rfc-0285
 title: "Deinit Without an Object-Safety Exception"
 date: '2026-12-09'
-status: under-review
+status: integrated
 bucket: core
+coverage:
+  "1": { spec: "spec.declarations.aspects.dyn-aspect.legality-2" }
+  "2": { spec: "spec.declarations.aspects.dyn-aspect.legality-7" }
+  "3": { spec: "spec.declarations.aspects.dyn-aspect.legality-3" }
+  "4": { spec: "spec.ownership.drop.legality-3" }
+  "5": { kind: untestable, reason: "States what this RFC leaves to RFC-0089: linear values behind owned objects are not part of it." }
+  "6": { kind: untestable, reason: "The integration plan: which spec text and RFCs change, not a rule of the language." }
 updated: '2026-12-09'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2417'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2418'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-09).** Substantiated proposal: the general by-value receiver rule; needed by the v0.17.0 Drop stage, whose object-safety text it changes
+
+> **Status — accepted (2026-12-09).** Design settled 2026-12-09: by-value receivers are object-safe, callable on an owned object, which they consume; a call through a reference is T0019; Copy objects copy; RFC-0268 superseded
+
+> **Status — integrated (2026-12-09).** Receiver rule and consuming call integrated; interpreter follows in metel-core#2418
 
 ## Summary
 
