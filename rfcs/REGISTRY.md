@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**282 RFCs total.** 90 draft, 14 under review, 0 accepted, 13 integrated (117 live), 104 implemented, 34 superseded, 27 refused (165 settled).
+**283 RFCs total.** 91 draft, 14 under review, 0 accepted, 13 integrated (118 live), 104 implemented, 34 superseded, 27 refused (165 settled).
 
-Open RFCs by bucket: 23 core, 40 extended, 22 addition, 19 undecided.
+Open RFCs by bucket: 24 core, 40 extended, 22 addition, 19 undecided.
 
-## Draft (90)
+## Draft (91)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-09)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -109,6 +109,7 @@ Open RFCs by bucket: 23 core, 40 extended, 22 addition, 19 undecided.
 - **RFC-0279** — Proofs About Run-Time Values (`0-draft` ; rfcs/0-draft/rfc-0279-proofs-about-run-time-values.md ; bucket extended ; date 2026-12-04)
 - **RFC-0280** — Calling Rust Through Generated Bindings (`0-draft` ; rfcs/0-draft/rfc-0280-calling-rust-through-generated-bindings.md ; bucket addition ; date 2026-12-04)
 - **RFC-0281** — Shared Values That Can Change (`0-draft` ; rfcs/0-draft/rfc-0281-shared-values-that-can-change.md ; bucket extended ; date 2026-12-04)
+- **RFC-0285** — Deinit Without an Object-Safety Exception (`0-draft` ; rfcs/0-draft/rfc-0285-deinit-without-an-object-safety-exception.md ; bucket core ; date 2026-12-09)
 
 ## Under Review (14)
 
