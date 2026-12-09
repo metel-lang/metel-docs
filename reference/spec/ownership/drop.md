@@ -38,7 +38,7 @@ empty; that status participates in ownership restrictions.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0284](../../../rfcs/3-integrated/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -81,6 +81,10 @@ point at which a destructor should run.
 
 <details>
 <summary>Formal rules</summary>
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2414: The aspect is still spelled Drop in the interpreter; the ban on calling deinit lands with the rename._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.ownership.copy-and-drop-are-mutually-exclusive.legality-1}
 
@@ -162,7 +166,7 @@ binding may not be used again.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="Explicit discard(x) is not implemented -- the standard library does not define discard yet (drop, its old spelling, was never a built-in: it produces a T0003 undefined-name error), so this use-after-discard rejection cannot be observed. It also depends on move tracking." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: Explicit drop(x) is not implemented -- drop is not a built-in name today (verified directly: it produces a T0003 undefined-name error), so this use-after-drop rejection cannot be observed. It also depends on move tracking._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: Explicit discard(x) is not implemented -- the standard library does not define discard yet (drop, its old spelling, was never a built-in: it produces a T0003 undefined-name error), so this use-after-discard rejection cannot be observed. It also depends on move tracking._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Dynamic Semantics {#spec.ownership.explicit-drop.dynamics-1}
@@ -173,7 +177,7 @@ type implements `Deinit`.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="Same root gap as explicit-drop.legality-1: discard is not defined yet, so this dynamic-semantics claim cannot be exercised." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: Same root gap as explicit-drop.legality-1: drop is not a built-in yet, so this dynamic-semantics claim cannot be exercised._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: Same root gap as explicit-drop.legality-1: discard is not defined yet, so this dynamic-semantics claim cannot be exercised._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>

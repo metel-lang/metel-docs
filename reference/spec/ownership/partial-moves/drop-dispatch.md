@@ -82,6 +82,10 @@ fields named by that declaration are the impl's required field set (legality-1).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#949" reason="Row-bounded Drop dispatch is not implemented; the narrowed drop-receiver forms additionally depend on their own not-yet-integrated syntax (named views for the fixed projection form, a row parameter for the other). Until then a drop receiver is always the whole value and the required set is always the whole row." -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0284](../../../../rfcs/3-integrated/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#949: Row-bounded Drop dispatch is not implemented; the narrowed drop-receiver forms additionally depend on their own not-yet-integrated syntax (named views for the fixed projection form, a row parameter for the other). Until then a drop receiver is always the whole value and the required set is always the whole row._</span>
 <!-- rfc.py:exemption:rendered:end -->
