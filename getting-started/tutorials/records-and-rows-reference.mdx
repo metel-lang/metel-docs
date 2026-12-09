@@ -444,7 +444,7 @@ does not widen. See [Move a slice, don't copy it](moving-not-copying) for both.
 | `T0015` | two row-conditional impls of one aspect overlap |
 | `T0032` | an anonymous row (`Builder<..>`) or a fixed-field open record used where it is not accepted |
 | `T0033` | a record spread through a reference needs every field `Copy`; clone it or spread an owned record |
-| `T0036` | a by-value open-row parameter over a `Drop` type would drop a narrowed residual (not implemented yet) |
+| `T0036` | a by-value open-row parameter over a `Deinit` type would drop a narrowed residual (not implemented yet) |
 | `T0034` | one method name defined twice where both definitions can apply to the same receiver |
 | `T0035` | a generic body used a method or field its declared bounds do not grant |
 | `T0003` | no such field (moved out, or not in the bound), or an undeclared row variable |

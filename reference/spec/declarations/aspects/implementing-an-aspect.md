@@ -218,13 +218,11 @@ fun print_sorted<T: Comparable + Printable>(list: SortedList<T>) {
 }
 ```
 
-> **Pending** metel-core#2414 the interpreter still spells the aspect `Drop`, its method `fun drop(&var self)` and the explicit ending `drop(x)`, and the examples on this page use that spelling.
-
 Negative bounds may appear in a conditional `extend` block's `where` clause on the same
 terms as positive ones:
 
 ```metel
-extend<T: !Drop> Container<T>: BulkDrop { ... }
+extend<T: !Deinit> Container<T>: BulkDrop { ... }
 ```
 
 <details>

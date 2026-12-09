@@ -97,10 +97,6 @@ fun rejected(x: dyn Clone) -> i64 { 0 }
 object-safe by rule 1. [It is never called](../../ownership/drop.md#spec.ownership.drop.legality-3), through
 an object or otherwise; ending an object hands its value to `deinit`.
 
-> **Pending** metel-core#2418 the interpreter still rejects a by-value receiver as not object-safe (T0025), except for `call_once`.
-
-> **Pending** metel-core#2414 the interpreter still spells the aspect `Drop` and declares its method `fun drop(&var self)`.
-
 <details>
 <summary>Formal rules</summary>
 
@@ -114,7 +110,7 @@ appears in no other position of its signature. A method with no receiver is not 
 <!-- rfc.py:last_reviewed e7d2c1d4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/3-integrated/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -142,7 +138,7 @@ methods.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/3-integrated/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -322,13 +318,25 @@ fun main() -> i64 {
 ```
 
 A method that takes `self` by value is [called on an owned object, and the call consumes it](#spec.declarations.aspects.dyn-aspect.legality-7).
-Through a reference it cannot be called, as a value is never moved out of a reference:
-
-<!-- doc-example: skip reason="Accepted design: the interpreter still rejects a by-value receiver on an aspect object (T0025)." -->
 ```metel
 aspect Consumer { fun consume(self) -> i64; }
 
+struct Token { n: i64 }
+
+extend Token: Consumer { fun consume(self) -> i64 { self.n } }
+
 fun finish(c: dyn Consumer) -> i64 { c.consume() }   // c is moved
+
+fun main() {
+    let c: dyn Consumer := Token(n = 3);
+    assert(finish(c) == 3);
+}
+```
+
+Through a reference it cannot be called, as a value is never moved out of a reference:
+
+<!-- doc-example: skip reason="Rejected by the move checker (T0019), which the example check does not run." -->
+```metel
 fun peek(c: &dyn Consumer) -> i64 { c.consume() }    // error: moves out of a reference
 ```
 
@@ -383,15 +391,11 @@ implementation receives the payload by value and owns it, and the object is not 
 [any such move](../../types/references.md#reading-a-value-out-of-a-reference) is. On a `Copy` object the call
 copies it, as a by-value call on any `Copy` value does.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2418" reason="Only call_once is callable by value through an object today; other by-value methods are rejected as not object-safe (T0025) before a call can be made." -->
+<!-- rfc.py:last_reviewed cd26dde4afabff1972e59f172bbf3e12b1d6c353 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0285](../../../../rfcs/3-integrated/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0285](../../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
 <!-- rfc.py:origins:end -->
-
-<!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2418: Only call_once is callable by value through an object today; other by-value methods are rejected as not object-safe (T0025) before a call can be made._</span>
-<!-- rfc.py:exemption:rendered:end -->
 
 </details>
 

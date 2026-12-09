@@ -37,7 +37,7 @@ parse → resolve names → normalise paths → coherence → type check ─┬�
 impl method and let-bound polymorphic closure, the abstract signature and typed body
 retained by definition-time checking
 ([retained bodies](#arch.move-check.requirement-4)); and the type registry, to decide
-`Copy` and `Drop` for concrete types. Everything else it needs is carried by those
+`Copy` and `Deinit` for concrete types. Everything else it needs is carried by those
 artifacts.
 
 **What it shares.** Two components are deliberately analysis-neutral so that no second
@@ -82,7 +82,7 @@ Each rule produces one violation kind; `check_graph` reports the first as `T0019
 |---|---|
 | Use after move | A place is read after it, or an enclosing place, was consumed. |
 | Partial move used as whole | The whole value is used after one of its fields or elements was consumed. |
-| Partial move of a `Drop` type | A field is moved out of a type whose destructor needs it intact. |
+| Partial move of a `Deinit` type | A field is moved out of a type whose destructor needs it intact. |
 | Array element move | A non-`Copy` element is moved out of an array by a dynamic index. |
 | Borrowed array element move | A non-`Copy` element is moved out of a `T[]` view. |
 | Moved `&var` without reborrow | A mutable reference was moved by a use that was not a reborrow, then used. |
@@ -105,14 +105,14 @@ Each rule produces one violation kind; `check_graph` reports the first as `T0019
   earlier iteration says so. The pass count is bounded (8); a cascade needing more would
   lose later findings, which is a precision limit and not a missed body.
 
-### Deciding `Copy` and `Drop`
+### Deciding `Copy` and `Deinit`
 
 For a concrete type the registry answers. For a generic value the answer comes from the
 definition's retained facts, never from a sample instantiation
 ([Copy from declared bounds](#arch.move-check.requirement-8)): an unbounded parameter is
 not `Copy`, a parameter declared `T: Copy` is, and an unknown row tail is preserved
 rather than treated as an empty record. A residual (a struct after a partial move) never
-carries `Drop`, because partially moving a `Drop` type is itself a violation.
+carries `Deinit`, because partially moving a `Deinit` type is itself a violation.
 
 ## Mode of operation
 

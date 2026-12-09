@@ -1130,9 +1130,9 @@ implementation).
 - **RFC-0283** *(under review 2026-12-09, #2415)* — Panic unwinding and destructor semantics: a panic unwinds
   whether or not it is handled, nested panics continue, and `Copy` and `Deinit` stay exclusive (the rename is
   RFC-0284). Holds the amendments to RFC-0071 decided in metel-docs#874.
-- **RFC-0284** *(integrated 2026-12-09, #2416; implementation #2414)* — `Deinit`: `Drop` is renamed `Deinit` and `drop(x)` `discard(x)`,
+- **RFC-0284** *(integrated 2026-12-09, #2416; rename and receiver implemented in metel-core#2420, `discard` with #261)* — `Deinit`: `Drop` is renamed `Deinit` and `drop(x)` `discard(x)`,
   and `deinit` takes `self` by value (reversing metel-docs#50). Implementation and sweep: metel-core#2414.
-- **RFC-0285** *(integrated 2026-12-09, #2417; implementation #2418)* — `Deinit` without an object-safety exception: a by-value method is object-safe,
+- **RFC-0285** *(implemented 2026-12-09, #2417; metel-core#2419)* — `Deinit` without an object-safety exception: a by-value method is object-safe,
   callable on an owned object, which it consumes. Removes the `call_once` and `deinit` exceptions; carries RFC-0268's rule.
 - **RFC-0091** *(superseded 2026-12-04 by RFC-0147, RFC-0137, RFC-0150 and RFC-0175)* —
   Linear Records — per-field multiplicity via **Option C: automatic downgrade** — a
