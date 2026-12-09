@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-07'
+generated_on: '2026-12-09'
 ---
 
 # RFC Registry
@@ -38,7 +38,7 @@ Open RFCs by bucket: 21 core, 40 extended, 22 addition, 19 undecided.
 - **RFC-0095** — Attributes and Metadata (`0-draft` ; rfcs/0-draft/rfc-0095-attributes-and-metadata.md ; bucket extended ; date 2026-07-09 ; updated 2026-12-04)
 - **RFC-0099** — Dot-Separated Module Paths (`0-draft` ; rfcs/0-draft/rfc-0099-dot-separated-module-paths.md ; bucket undecided ; date 2026-07-13 ; updated 2026-12-04)
 - **RFC-0101** — Grammar-Enforced Naming Case Conventions (`0-draft` ; rfcs/0-draft/rfc-0101-grammar-enforced-naming-case-conventions.md ; bucket undecided ; date 2026-07-14 ; updated 2026-07-17)
-- **RFC-0109** — Self-View Narrowing (`0-draft` ; rfcs/0-draft/rfc-0109-self-view-narrowing-and-reference-destructuring-patterns.md ; bucket core ; date 2026-07-18 ; updated 2026-12-04)
+- **RFC-0109** — Self-View Narrowing (`0-draft` ; rfcs/0-draft/rfc-0109-self-view-narrowing-and-reference-destructuring-patterns.md ; bucket core ; date 2026-07-18 ; updated 2026-12-09)
 - **RFC-0113** — Context Parameters (`0-draft` ; rfcs/0-draft/rfc-0113-context-parameters.md ; bucket extended ; date 2026-07-21 ; updated 2026-12-04)
 - **RFC-0114** — Constructor Aspect and Canonical Construction (`0-draft` ; rfcs/0-draft/rfc-0114-constructor-aspect-and-canonical-construction.md ; bucket undecided ; date 2026-07-23 ; updated 2026-11-27)
 - **RFC-0119** — Record Conversions (`0-draft` ; rfcs/0-draft/rfc-0119-record-conversions.md ; bucket addition ; date 2026-07-24 ; updated 2026-12-04)

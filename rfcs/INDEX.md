@@ -506,7 +506,8 @@ part of the same records/views substrate review):
   carrying `(brand, row)`), which stays a separate track so it doesn't gate this
   cluster's review.
 - **RFC-0109** *(draft again 2026-12-04, was under review 2026-08-27, opened 2026-07-18, reconciled against RFC-0137 2026-08-27)* —
-  Self-View Narrowing — closes the gap found comparing the records cluster against
+  Self-View Narrowing (section 2.1 proposed 2026-12-09: `&h` is accepted where `&Handle.{ .fd }` is expected, for every
+  parameter, and `&h.{ .f }` borrows in place) — closes the gap found comparing the records cluster against
   Rust's (unshipped) view-types proposal: a named **view** —
   `view TicketView for Ticketing { golden_tickets }` — is a **name for an RFC-0137
   residual type** (`Ticketing.{ .golden_tickets }`), not a separate mechanism that
