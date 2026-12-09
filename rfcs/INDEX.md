@@ -1132,6 +1132,8 @@ implementation).
   RFC-0284). Holds the amendments to RFC-0071 decided in metel-docs#874.
 - **RFC-0284** *(integrated 2026-12-09, #2416; implementation #2414)* — `Deinit`: `Drop` is renamed `Deinit` and `drop(x)` `discard(x)`,
   and `deinit` takes `self` by value (reversing metel-docs#50). Implementation and sweep: metel-core#2414.
+- **RFC-0285** *(integrated 2026-12-09, #2417; implementation #2418)* — `Deinit` without an object-safety exception: a by-value method is object-safe,
+  callable on an owned object, which it consumes. Removes the `call_once` and `deinit` exceptions; carries RFC-0268's rule.
 - **RFC-0091** *(superseded 2026-12-04 by RFC-0147, RFC-0137, RFC-0150 and RFC-0175)* —
   Linear Records — per-field multiplicity via **Option C: automatic downgrade** — a
   mixed-multiplicity struct's binding type changes at the point of partial consumption
@@ -1888,7 +1890,7 @@ generated file as the exact source of truth.
 - **RFC-0270** *(draft 2026-12-03)* — Joining disjoint rows. One row formed from two row parameters proved disjoint,
   and named as such by an equation. First intended use: default arguments through callables (RFC-0265).
 - **RFC-0267** *(draft 2026-12-03, set aside the same day)* — Aspect-supplied super-aspect implementations. An aspect supplies the implementation of a direct super-aspect, which is used wherever the stronger aspect holds; a written one serves only the remaining cases. A narrow exception to RFC-0060's ban on specialization.
-- **RFC-0268** *(draft 2026-12-03, set aside the same day)* — Consuming methods on owned aspect objects. A by-value `self` method no longer prevents object safety; it is callable on an owned object, which it consumes, and not through a reference. Amends RFC-0008's receiver rule.
+- **RFC-0268** *(superseded 2026-12-09 by RFC-0285; draft 2026-12-03, set aside the same day)* — Consuming methods on owned aspect objects. A by-value `self` method no longer prevents object safety; it is callable on an owned object, which it consumes, and not through a reference. Amends RFC-0008's receiver rule.
 - **RFC-0269** *(draft 2026-12-03)* — Determined aspect parameters. A standard-library aspect may mark parameters that the
   implementing type and the other arguments determine; the callable aspects would mark their result, so it can be
   inferred (GAP-FUNCTIONS-014). Rewritten from a version in which the type determined every parameter.

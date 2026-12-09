@@ -82,6 +82,10 @@ point at which a destructor should run.
 <details>
 <summary>Formal rules</summary>
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0285](../../../rfcs/3-integrated/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2414: The aspect is still spelled Drop in the interpreter; the ban on calling deinit lands with the rename._</span>
 <!-- rfc.py:exemption:rendered:end -->

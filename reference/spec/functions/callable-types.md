@@ -194,9 +194,9 @@ aspects too, and a call selects the method by the callee's type.
 
 ##### Legality Rule {#spec.functions.callable-types.legality-9}
 
-The by-value receiver of `call_once` does not prevent object safety, an exception for this method to
+The by-value receiver of `call_once` does not prevent object safety, by
 [the receiver rule of aspect objects](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-2).
-`call_once` is reachable only on an owned object, and a call through it consumes the object.
+`call_once` is [reachable only on an owned object, and a call through it consumes the object](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-7).
 
 <!-- rfc.py:last_reviewed 7ad46cf3f66e2f35bd6a0c3d1857a1ee1133f523 -->
 

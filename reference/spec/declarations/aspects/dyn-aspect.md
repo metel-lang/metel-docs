@@ -64,12 +64,11 @@ does not change that identity.
 An aspect is object-safe only if every one of its methods satisfies three
 rules:
 
-1. **Receiver rule.** [The method's first parameter must be `self: &Self` or
-   `self: &var Self`](#spec.declarations.aspects.dyn-aspect.legality-2). A bare by-move receiver (`self: Self`), or no receiver
-   at all (an associated function), is not object-safe — moving a value or
-   locating an instance both need information `dyn Aspect`'s erasure has
-   already discarded. `Self` appearing anywhere else in the signature — a
-   non-receiver parameter, the return type — is also not object-safe.
+1. **Receiver rule.** [The method's receiver must be `self`, `&self` or
+   `&var self`](#spec.declarations.aspects.dyn-aspect.legality-2). A method with no receiver (an associated function) is not
+   object-safe, because there is no instance to dispatch on. `Self` appearing anywhere else in the signature — a
+   non-receiver parameter, the return type — is also not object-safe. A method that takes `self` by value is
+   [callable only on an owned object, which the call consumes](#spec.declarations.aspects.dyn-aspect.legality-7).
 2. **No generic methods.** [A method with its own type parameters cannot be
    dispatched through a vtable](#spec.declarations.aspects.dyn-aspect.legality-3), because the vtable entry would need to be
    generated per instantiation. Such a method is excluded from the vtable —
@@ -94,9 +93,11 @@ fun main() -> i64 { 0 }
 fun rejected(x: dyn Clone) -> i64 { 0 }
 ```
 
-`std::core::Deinit`'s one method is declared `fun deinit(self);`, a by-value receiver, but
-[it is never called](../../ownership/drop.md#spec.ownership.drop.legality-3): an object offers it to no
-caller, so rule 1 does not apply to it. `dyn Deinit` is object-safe, and the object's ending runs `deinit`.
+`std::core::Deinit`'s one method is declared `fun deinit(self);`, a by-value receiver, so `dyn Deinit` is
+object-safe by rule 1. [It is never called](../../ownership/drop.md#spec.ownership.drop.legality-3), through
+an object or otherwise; ending an object hands its value to `deinit`.
+
+> **Pending** metel-core#2418 the interpreter still rejects a by-value receiver as not object-safe (T0025), except for `call_once`.
 
 > **Pending** metel-core#2414 the interpreter still spells the aspect `Drop` and declares its method `fun drop(&var self)`.
 
@@ -105,17 +106,15 @@ caller, so rule 1 does not apply to it. `dyn Deinit` is object-safe, and the obj
 
 ##### Legality Rule {#spec.declarations.aspects.dyn-aspect.legality-2}
 
-A method's first parameter must be `self: &Self` or `self: &var Self` to be
-object-safe; a by-move receiver, no receiver at all, or `Self` in any other
-signature position, is not. [The consuming method of a callable object is an exception](../../functions/callable-types.md#spec.functions.callable-types.legality-9),
-and so is the method of `Deinit`, which [is never called by name](../../ownership/drop.md#spec.ownership.drop.legality-3).
+A method is object-safe only if its receiver is `self: Self`, `self: &Self` or `self: &var Self`, and `Self`
+appears in no other position of its signature. A method with no receiver is not object-safe.
 
 > **Gap** GAP-DECLARATIONS-008
 
 <!-- rfc.py:last_reviewed e7d2c1d4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/3-integrated/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -143,7 +142,7 @@ methods.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/3-integrated/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -322,6 +321,17 @@ fun main() -> i64 {
 }
 ```
 
+A method that takes `self` by value is [called on an owned object, and the call consumes it](#spec.declarations.aspects.dyn-aspect.legality-7).
+Through a reference it cannot be called, as a value is never moved out of a reference:
+
+<!-- doc-example: skip reason="Accepted design: the interpreter still rejects a by-value receiver on an aspect object (T0025)." -->
+```metel
+aspect Consumer { fun consume(self) -> i64; }
+
+fun finish(c: dyn Consumer) -> i64 { c.consume() }   // c is moved
+fun peek(c: &dyn Consumer) -> i64 { c.consume() }    // error: moves out of a reference
+```
+
 <details>
 <summary>Formal rules</summary>
 
@@ -364,6 +374,24 @@ updates the payload while preserving the erased interface.
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InYwXzE2XzBfc3VwZXJfYXNwZWN0c19uZWdhdGl2ZV9pbXBsc19jb25kaXRpb25hbF9pbXBsc19hbmRfZHluX2FzcGVjdHMubXRsIiwic291cmNlIjoiLy8gdjAuMTYuMCBpbnRlZ3JhdGlvbjogc3VwZXItYXNwZWN0cyBhbmQgZGVjbGFyYXRpb24gY2xhdXNlcyB4IGJvZHlsZXNzIGFzcGVjdHMgYW5kIGV4dGVuZHMgeCBuZWdhdGl2ZSBpbXBscyBhbmQgYm91bmRzIHhcbi8vIGNvbmRpdGlvbmFsIGltcGxzIHggYm91bmRzIG9uIHN0cnVjdHMgYW5kIGZ1bmN0aW9ucyB4IGFzc29jaWF0ZWQgdHlwZXMgeCBkeW4gYXNwZWN0cy5cbmFzcGVjdCBNYXJrZXI7XG5hc3BlY3QgTmFtZWQgeyBmdW4gbmFtZSgmc2VsZikgLT4gU3RyaW5nOyB9XG5hc3BlY3QgR3JlZXRlciByZXF1aXJlcyBOYW1lZCB7IGZ1biBncmVldCgmc2VsZikgLT4gU3RyaW5nOyB9XG5hc3BlY3QgVGFnZ2VkIHsgZnVuIHRhZygmc2VsZikgLT4gU3RyaW5nOyB9XG5hc3BlY3QgU2hhcGUgeyB0eXBlIFVuaXQ7IGZ1biBhcmVhKCZzZWxmKSAtPiBpNjQ7IH1cblxuc3RydWN0IERvZyBkZXJpdmVzIENsb25lIHsgbjogaTY0IH1cbnN0cnVjdCBDYXQgeyBuOiBpNjQgfVxuc3RydWN0IEhvbGRlcjxUOiBOYW1lZD4geyBpbm5lcjogVCB9XG5cbmV4dGVuZCBEb2c6IE1hcmtlcjtcbmV4dGVuZCBDYXQ6ICFNYXJrZXI7XG5leHRlbmQgRG9nOiBOYW1lZCB7IGZ1biBuYW1lKCZzZWxmKSAtPiBTdHJpbmcgeyBcImRvZ1wiIH0gfVxuZXh0ZW5kIERvZzogR3JlZXRlciB7IGZ1biBncmVldCgmc2VsZikgLT4gU3RyaW5nIHsgXCJoaSAke3NlbGYubmFtZSgpfVwiIH0gfVxuZXh0ZW5kPFQ+IEhvbGRlcjxUPjogTmFtZWQgeyBmdW4gbmFtZSgmc2VsZikgLT4gU3RyaW5nIHsgc2VsZi5pbm5lci5uYW1lKCkgfSB9XG5leHRlbmQ8VDogTWFya2VyPiBIb2xkZXI8VD46IFRhZ2dlZCB7IGZ1biB0YWcoJnNlbGYpIC0+IFN0cmluZyB7IFwibWFya2VkICR7c2VsZi5pbm5lci5uYW1lKCl9XCIgfSB9XG5leHRlbmQgQ2F0OiBTaGFwZSB7XG4gICAgdHlwZSBVbml0IDo9IGk2NDtcbiAgICBmdW4gYXJlYSgmc2VsZikgLT4gaTY0IHsgc2VsZi5uICogMiB9XG59XG5cbmZ1biBvbmx5X21hcmtlZDxUOiBNYXJrZXI+KHQ6IFQpIC0+IGk2NCB7IDEgfVxuZnVuIG9ubHlfdW5tYXJrZWQ8VDogIU1hcmtlcj4odDogVCkgLT4gaTY0IHsgMiB9XG5mdW4gYm90aDxUOiBOYW1lZCArIE1hcmtlcj4odDogVCkgLT4gU3RyaW5nIHsgdC5uYW1lKCkgfVxuZnVuIGdyZWV0X3Rocm91Z2g8VDogR3JlZXRlcj4odDogVCkgLT4gU3RyaW5nIHsgXCIke3QuZ3JlZXQoKX0vJHt0Lm5hbWUoKX1cIiB9XG5cbmZ1biBtYWluKCkge1xuICAgIGxldCBkIDo9IERvZyhuID0gMSk7XG4gICAgbGV0IGMgOj0gQ2F0KG4gPSAyKTtcbiAgICBsZXQgZDIgOj0gZC5jbG9uZSgpO1xuICAgIGFzc2VydChvbmx5X21hcmtlZChkKSA9PSAxKTtcbiAgICBhc3NlcnQob25seV91bm1hcmtlZChDYXQobiA9IDcpKSA9PSAyKTtcbiAgICBhc3NlcnQoYm90aChkMikgPT0gXCJkb2dcIik7XG4gICAgYXNzZXJ0KGdyZWV0X3Rocm91Z2goRG9nKG4gPSAzKSkgPT0gXCJoaSBkb2cvZG9nXCIpO1xuICAgIGxldCBoIDo9IEhvbGRlcihpbm5lciA9IERvZyhuID0gNCkpO1xuICAgIGFzc2VydChoLm5hbWUoKSA9PSBcImRvZ1wiKTtcbiAgICBhc3NlcnQoaC50YWcoKSA9PSBcIm1hcmtlZCBkb2dcIik7XG4gICAgYXNzZXJ0KGMuYXJlYSgpID09IDQpO1xuICAgIGxldCBnOiBkeW4gR3JlZXRlciA6PSBEb2cobiA9IDUpO1xuICAgIGFzc2VydChnLmdyZWV0KCkgPT0gXCJoaSBkb2dcIik7XG59XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTYuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL2V2YWx1YXRvci9pbnRlZ3JhdGlvbi92MF8xNl8wX3N1cGVyX2FzcGVjdHNfbmVnYXRpdmVfaW1wbHNfY29uZGl0aW9uYWxfaW1wbHNfYW5kX2R5bl9hc3BlY3RzLm10bCIsIm5hbWUiOiJ2MF8xNl8wX3N1cGVyX2FzcGVjdHNfbmVnYXRpdmVfaW1wbHNfY29uZGl0aW9uYWxfaW1wbHNfYW5kX2R5bl9hc3BlY3RzLm10bCJ9"></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.declarations.aspects.dyn-aspect.legality-7}
+
+A method that takes `self` by value is callable on an owned `dyn Aspect` value, and the call moves that value: the
+implementation receives the payload by value and owns it, and the object is not ended separately. A call through
+`&dyn Aspect` or `&var dyn Aspect` moves out of a reference and is rejected as
+[any such move](../../types/references.md#reading-a-value-out-of-a-reference) is. On a `Copy` object the call
+copies it, as a by-value call on any `Copy` value does.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2418" reason="Only call_once is callable by value through an object today; other by-value methods are rejected as not object-safe (T0025) before a call can be made." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0285](../../../../rfcs/3-integrated/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2418: Only call_once is callable by value through an object today; other by-value methods are rejected as not object-safe (T0025) before a call can be made._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 </details>
 
