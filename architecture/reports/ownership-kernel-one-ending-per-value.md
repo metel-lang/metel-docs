@@ -171,3 +171,31 @@ silent) that is live across a call that may panic. It addresses the laundering c
 Adopt K1 to K5 before #874 merges, with R1 and R2. The kernel keeps every decision taken on 2026-12-08 about behaviour
 (unwinding, nested panics, who may end a value, laundering, raw memory) and removes the mechanism that was added only
 because linear types had no implicit ending. R3 and R4 can follow.
+
+## Further prior art (2026-12-09)
+
+A second reading of the research, and what it changed in metel-docs#874:
+
+- **Tang, Hillerström, Lindley, Morris, "Soundly Handling Linearity" (POPL 2024).** Links let a multi-shot handler
+  resume a continuation that captured a linear channel. Their fix, control-flow linearity, declares per operation how
+  often its continuation may resume. Adopted in RFC-0089 section 2.5 ("Control flow and effects"); RFC-0140's
+  `k.clone().resume(v)` is withdrawn, because a continuation's type does not say what it captured.
+- **Congard, Munch-Maccagnoni, Douence, "Linear Effects, Exceptions, and Resource Safety" (2025).** Gives each type a
+  default destruction action that runs when an exception unwinds, which is this kernel's rule 2; exception payloads
+  hold no resources. Their destructors cannot fail and they do not treat nested exceptions, which Metel does. Their
+  proof shape (unwinding ends the context in reverse; invariant on the resource list) is the template for RFC-0089's
+  soundness argument. A panic's payload is now `Discard`.
+- **Mojo** (`not Deinitable`, named endings taking `deinit self`). A named ending consumes the value whether it returns
+  or raises; the automatic `__deinit__` cannot raise, may move fields out, and the rest are destroyed. Recorded as an
+  open proposal: `deinit` takes `self` by value. The custom diagnostic message became the rule that the
+  live-linear-value error lists the type's terminal operations.
+- **Vale, Higher RAII.** Explicit, parameterised endings; for panics, one option is a private `drop` callable only by
+  unwinding, which is this model's failure ending.
+- **Matsakis, "Unwind considered harmful?"; Gankra, "The Pain Of Real Linear Types in Rust"; withoutboats, "Ownership"
+  and "Changing the rules of Rust".** Moving out of a `&mut` place leaves a hole a panic can expose: RFC-0071 section 5
+  now permits only atomic `replace` and `swap` in safe std. Leaks through `Rc` cycles and the scoped-task trilemma are
+  answered by the owner rule; `?Leak`-style bounds are avoided by computed classes. They favour aborting on a panic in
+  a destructor; Metel continues and ends the fields instead.
+- **Borretti, "Linear Types and Exceptions"; Tweag, "On linear types and exceptions".** Linear types with throw/catch
+  need either affine types with destructors or a split between bugs and recoverable errors. Metel splits errors
+  (`Result` against panic) and gives linear types a failure ending, so it keeps both.

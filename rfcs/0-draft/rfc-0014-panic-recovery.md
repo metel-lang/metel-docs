@@ -3,7 +3,7 @@ id: rfc-0014
 title: "Panic Recovery"
 date: '2026-05-21'
 status: draft
-updated: '2026-12-04'
+updated: '2026-12-09'
 tracking: metel-core#2122
 bucket: core
 ---
@@ -30,6 +30,10 @@ The spec ([Panics](../../reference/spec/runtime.md#panics)) defines panics as ha
 - **If yes — semantics**: a `catch` expression? A top-level handler? A fiber-level boundary (panics are contained to the fiber they occur in)?
 - **Interaction with `Result`**: does recovery produce a `Result<T, PanicError>` or use a different mechanism?
 - **Stack unwinding**: does the runtime unwind the stack on panic, or is recovery only possible at a well-defined boundary?
+- **Decided elsewhere (2026-12-08/09, metel-docs#874):** a panic always unwinds, handled or not (RFC-0071 section 5);
+  panic is a non-resumable effect; a handler receives control after the abandoned frames are unwound; nested panics
+  continue unwinding and are reported with the first; a panic's payload is `Discard`, so it carries no linear value
+  out of an unwound frame (RFC-0089 section 2.5).
 - **Relationship to concurrency**: RFC-0003 specifies that a fiber panic terminates the program. Does panic recovery change this?
 
 ---

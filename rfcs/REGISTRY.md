@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-08'
+generated_on: '2026-12-09'
 ---
 
 # RFC Registry
@@ -22,7 +22,7 @@ Open RFCs by bucket: 20 core, 40 extended, 22 addition, 19 undecided.
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-04)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
 - **RFC-0011** — Operator Overloading Aspects (`0-draft` ; rfcs/0-draft/rfc-0011-operator-overloading.md ; bucket extended ; date 2026-05-21 ; updated 2026-12-04)
-- **RFC-0014** — Panic Recovery (`0-draft` ; rfcs/0-draft/rfc-0014-panic-recovery.md ; bucket core ; date 2026-05-21 ; updated 2026-12-04)
+- **RFC-0014** — Panic Recovery (`0-draft` ; rfcs/0-draft/rfc-0014-panic-recovery.md ; bucket core ; date 2026-05-21 ; updated 2026-12-09)
 - **RFC-0017** — Language Edition System (`0-draft` ; rfcs/0-draft/rfc-0017-language-edition-system.md ; bucket undecided ; date 2026-05-22)
 - **RFC-0026** — Unsafe Blocks (`0-draft` ; rfcs/0-draft/rfc-0026-unsafe-blocks.md ; bucket extended ; date 2026-05-24)
 - **RFC-0027** — C FFI (`0-draft` ; rfcs/0-draft/rfc-0027-c-ffi.md ; bucket extended ; date 2026-05-24)
@@ -48,7 +48,7 @@ Open RFCs by bucket: 20 core, 40 extended, 22 addition, 19 undecided.
 - **RFC-0127** — Associated Functions on Generic Types (`0-draft` ; rfcs/0-draft/rfc-0127-associated-functions-on-generic-types.md ; bucket addition ; date 2026-08-01 ; updated 2026-12-04)
 - **RFC-0131** — Hoist let/var Bindings to the Top of Their Containing Block (`0-draft` ; rfcs/0-draft/rfc-0131-hoist-let-var-bindings-to-the-top-of-their-containing-block.md ; bucket undecided ; date 2026-08-09 ; updated 2026-12-04)
 - **RFC-0139** — Garbage-Collected Allocators and Allocator-Determined Pointer Types (`0-draft` ; rfcs/0-draft/rfc-0139-garbage-collected-allocators-and-allocator-determined-pointer-types.md ; bucket extended ; date 2026-08-24 ; updated 2026-12-04)
-- **RFC-0140** — Algebraic Effects (`0-draft` ; rfcs/0-draft/rfc-0140-algebraic-effects.md ; bucket core ; date 2026-08-25 ; updated 2026-12-04)
+- **RFC-0140** — Algebraic Effects (`0-draft` ; rfcs/0-draft/rfc-0140-algebraic-effects.md ; bucket core ; date 2026-08-25 ; updated 2026-12-09)
 - **RFC-0142** — Division by Zero and Checked Arithmetic Ergonomics (`0-draft` ; rfcs/0-draft/rfc-0142-division-by-zero-and-checked-arithmetic-ergonomics.md ; bucket undecided ; date 2026-08-25 ; updated 2026-12-04)
 - **RFC-0143** — Allocator Storage Resources and Custody-Aware Typed Allocation (`0-draft` ; rfcs/0-draft/rfc-0143-allocator-placement-storage-identity-and-allocator-selected-handles.md ; bucket extended ; date 2026-08-26 ; updated 2026-12-04)
 - **RFC-0144** — Reference-Destructuring Patterns (`0-draft` ; rfcs/0-draft/rfc-0144-reference-destructuring-patterns.md ; bucket extended ; date 2026-08-27 ; updated 2026-12-04)

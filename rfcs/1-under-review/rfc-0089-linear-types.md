@@ -564,6 +564,9 @@ extend<T> Parcel<T>: Drop {               // no `Discard` bound
 linear struct Receipt { id: i64, amount: i64 }   // no Drop: a panic ends it silently
 ```
 
+- **Diagnostics name the endings.** A type's terminal operations are found from the syntax, so the error for a
+  linear value still live lists them ("end `tx` with `commit` or `rollback`") with no annotation (after Mojo's
+  `not Deinitable else "…"` message).
 - **Choosing.** A type without `Drop` ends silently on a panic. A type whose failure needs an action, such as a
   rollback or a refund, writes `Drop`. The diagnostics and the documentation of `linear` say so, and a lint can flag a
   linear value with no `Drop` live across a call that may panic (metel-core#2413).
@@ -590,6 +593,53 @@ linear struct Receipt { id: i64, amount: i64 }   // no Drop: a panic ends it sil
   Strict linearity, with no implicit ending at all, holds only where nothing can unwind: under abort, or later in code
   that cannot panic. The guarantee does not hold when the process ends first (an abort, a native boundary), when a
   computation diverges (`loop {}`) with the value live, or in unsafe code that takes over an obligation.
+  Because safe code cannot leak a linear value, a linear guard can rely on being ended: a scoped-thread guard that is
+  joined by its ending can soundly lend borrowed data to threads (the "scoped task trilemma" that made Rust's leaks
+  safe does not arise). The soundness argument, when it is written, can follow Congard, Munch-Maccagnoni and Douence
+  (2025): unwinding ends the context in reverse, and the invariant is that every live value's ending runs exactly once
+  on every path.
+
+#### Control flow and effects (decided 2026-12-09, from "Soundly Handling Linearity", POPL 2024)
+
+A continuation captures every value live between the perform site and the handler, so how often it runs decides
+how often their endings run. Typing the values linearly is not enough; control flow must be linear too.
+
+- **Each effect operation declares how often its continuation may resume:** at most once (the default) or more than
+  once. A once-only continuation is a linear value: the handler resumes it or abandons it with an explicit operation,
+  which unwinds its frames and ends what they hold through their implicit endings (rule 4).
+- **No linear value is live across a multi-resume operation.** A function that may perform an operation whose
+  continuation may resume more than once, directly or through what it calls (its effect row says so), cannot keep a
+  linear value, or one that is not `Clone`, live across that call. Resuming twice would end it twice.
+- **The handler checks the operation's declaration**, not its effect row, so subsumption cannot turn a once-only
+  operation into one that a handler resumes twice. An effect-row variable that may stand for a once-only operation is
+  instantiated only with such operations where linear values are live.
+- **A handler clause runs once per operation performed**, so it is a reusable closure: it may borrow a linear value
+  it captures, but not consume it.
+- **A panic's payload is `Discard`.** It owns no linear value, so a handler never receives an obligation from frames
+  that unwinding has already ended.
+
+#### Open: `deinit` takes `self` by value (proposed 2026-12-09, after Mojo)
+
+Today `deinit` takes `&var self`, so it cannot move a field out and a type shares its failure work through `&var`
+helpers (`rollback_in_place`). The proposal, recommended for adoption with the rename (metel-core#2414):
+
+```metel
+extend Session: Deinit {
+    fun deinit(self) {
+        let Session { tx, log } := self;   // deinit is the type's own method, so it may open self
+        tx.rollback().yolo();              // a linear field ended by its normal ending
+    }                                      // `log` ends with its own implicit ending
+}
+```
+
+- Inside `deinit`, the value's own `deinit` is suppressed; the fields it does not take end with their implicit
+  endings, linear ones included, because `deinit` runs only where an implicit ending is allowed. A generic
+  `Parcel<T>` keeps working.
+- The rule that a value's fields end even when its `deinit` panics (RFC-0071 section 5) becomes ordinary unwinding,
+  because the fields belong to `deinit`'s frame.
+- A narrowed receiver (RFC-0147) becomes `self: Self.{ .fd }`, a by-value residual.
+- Cost: the signature no longer matches Rust's `&mut self`, and every `drop` impl changes, which the rename sweep
+  does anyway.
 
 ---
 

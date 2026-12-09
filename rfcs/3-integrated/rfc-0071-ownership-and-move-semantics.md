@@ -378,6 +378,12 @@ are unreachable before the bulk free, preventing use-after-free at the drop site
   Metel callback called from native code, ends the process there, after the Metel frames below it have been unwound.
 - Ending the process without a scope exit (an explicit abort, a native boundary, the operating system) is not a path
   of the program, and a linear value left at that point is not an error.
+- **No empty place across user code.** Safe std offers only atomic `replace` and `swap` on a `&var` place. A native
+  that leaves a place moved-out while it calls user code (an `update(&var x, f)`) must restore it before any panic
+  can leave, or end the process if one does, as Rust's `take_mut` does; otherwise unwinding would end the moved-out
+  value twice or not at all.
+- **A panic's payload is `Discard`** (RFC-0089 section 2.5): a handler never receives an obligation from an unwound
+  frame.
 - **Unsafe code** (RFC-0026, when it exists) must leave its memory valid at every point where a panic can occur,
   including inside the `drop` calls it makes during unwinding. A container that drops its elements must
   still release the rest when one of them panics. If a compiled backend cannot unwind while another unwinding is in
