@@ -1908,7 +1908,7 @@ generated file as the exact source of truth.
   brands (RFC-0076), beside the refinements of RFC-0202.
 - **RFC-0280** *(draft 2026-12-04, exploratory)* — Calling Rust through generated bindings. A tool over RFC-0027 and RFC-0026.
 - **RFC-0281** *(draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises.
-- **RFC-0285** *(draft 2026-12-09)* — `Deinit` without an object-safety exception: a by-value method is object-safe,
+- **RFC-0285** *(under review 2026-12-09, #2417)* — `Deinit` without an object-safety exception: a by-value method is object-safe,
   callable on an owned object, which it consumes. Removes the `call_once` and `deinit` exceptions; carries RFC-0268's rule.
 - **RFC-0282** *(under review 2026-12-06, #2358)* — Calls through Self and type parameters. `Self::f(..)` and `T::f(..)` reach a function without a receiver through the implementing type or a bounded type parameter. Default bodies are resolved per implementation; generic bodies receive hidden type evidence in the interpreter. Adjacent to RFC-0127 (generic targets) and RFC-0259 (receiver-qualified calls); supplies the calls RFC-0114, RFC-0119 and RFC-0190 assume.
   Needed by RFC-0145 and RFC-0199.

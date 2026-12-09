@@ -2,9 +2,13 @@
 id: rfc-0285
 title: "Deinit Without an Object-Safety Exception"
 date: '2026-12-09'
-status: draft
+status: under-review
 bucket: core
+updated: '2026-12-09'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2417'
 ---
+
+> **Status — under review (2026-12-09).** Substantiated proposal: the general by-value receiver rule; needed by the v0.17.0 Drop stage, whose object-safety text it changes
 
 ## Summary
 
