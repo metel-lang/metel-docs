@@ -3,7 +3,7 @@ id: rfc-0109
 title: "Self-View Narrowing"
 date: '2026-07-18'
 status: draft
-updated: '2026-12-04'
+updated: '2026-12-09'
 tracking: 'https://github.com/metel-lang/metel-core/issues/842'
 bucket: core
 ---
@@ -87,6 +87,11 @@ machinery rather than inherited.
 The ad hoc, one-off counterpart — splitting a reference into several disjoint
 sub-references without naming anything — is RFC-0144 (split from this RFC's
 original draft), not this document.
+
+Section 2.1 (proposed 2026-12-09) extends the call-site rule from `self` to every
+parameter: a borrow of a value is accepted where a borrow of one of its residuals is
+expected, because a borrow moves and discards nothing. It also settles the borrowed
+projection `&h.{ .f }` / `&var h.{ .f }` that the specification reserves.
 
 ---
 
@@ -198,6 +203,99 @@ its row. The original draft framed this as a soundness-relevant checking pass th
 RFC needed to specify (mirroring RFC-0091 §1's `uses(fd)` checking discipline); under
 the RFC-0137 reading it's not a new checking philosophy at all, just the field-access
 rule every residual type already has.
+
+## 2.1 Borrowed narrowing at any parameter (proposed 2026-12-09)
+
+Section 2 lets a method declare `self: &TicketView` and be called on a whole `&Ticketing`
+with no syntax at the call site. The same holds for every parameter, and for the explicit
+borrowed projection that the specification reserves.
+
+### Borrowed narrowing
+
+**Rule.** Where a reference to a residual is expected, `&N.{ R }` or `&var N.{ R }`, an
+argument whose type is a reference of the same mode (or a `&var` where `&` is expected) to
+the same brand and type arguments with a row that contains `R` is accepted. The callee sees
+a view of the caller's value restricted to `R`.
+
+```metel
+struct Handle { fd: i64, name: String, log: Log }
+
+fun describe(h: &Handle.{ .fd }) -> i64 { h.fd }
+fun rename(h: &var Handle.{ .name }, to: String) { h.name = to; }
+
+fun main() {
+    var h := Handle(fd = 3, name = "a", log = Log::new());
+    describe(&h);                 // a view of `h` restricted to `fd`; nothing moves
+    rename(&var h, "b");          // writes `h.name` in place
+    let l := &var h.log;
+    describe(&h);                 // fine: the view's loan covers `fd` only, disjoint from `l`
+    l.write("done");
+}
+```
+
+- **Nothing moves and nothing narrows.** The caller's value keeps its full type; the
+  view is a reference into it. The callee cannot reach the fields outside `R`, by the
+  ordinary field-access rule on the residual type (section 2).
+- **The loan covers `R` only.** A shared view borrows the fields in `R`, and a `&var`
+  view borrows them exclusively, so borrows of other fields may coexist with it (open
+  question 2, decided 2026-11-25). When the checker cannot establish the footprint, the
+  loan covers the whole value, which is never less safe.
+- **Where it applies.** Wherever the expected type is a reference to a residual and is
+  known before the argument is checked: call arguments (receivers included), an ascribed
+  `let`, a struct field initializer, a return. Against a type variable (`fun f<T>(x: &T)`)
+  nothing narrows: `&h` is `&Handle`. Overloading is gone (metel-core#2344), so the rule
+  never chooses between functions.
+- **Same brand only.** A view of a value of another brand, or of an anonymous record, is
+  not a residual of `N` and is rejected (T0001), as RFC-0137 section 4 rejects an unbranded
+  record today.
+- **No representation change.** A residual of `N` is `N`'s brand with a row, not a new
+  layout (RFC-0137 section 1), so the view is the same pointer.
+- **Destructors are unaffected.** A reference ends nothing, so no `drop` question arises:
+  the value's ending stays with its owner.
+
+**Why this is consistent with RFC-0137 section 4.** That section rules out implicit
+truncation by value: a call never discards a field on the caller's behalf, and the caller
+must narrow first. A borrow discards nothing, so the reason does not apply, and RFC-0137's
+rule for by-value residual parameters is unchanged: `describe_owned(h)` for a parameter of
+type `Handle.{ .fd }` still requires `h.{ .fd }` or a prior narrowing.
+
+### The borrowed projection `&h.{ .f }`
+
+Today `&h.{ .f }` parses as a borrow of the projection `h.{ .f }`, which moves the named
+non-`Copy` fields out, so for a non-`Copy` field it is rejected and the specification
+reserves "a borrowing form" (`spec.ownership.narrowing.dynamics-1`). For a `Copy` field
+it borrows a temporary copy.
+
+**Rule.** When the operand of a projection is a place (a binding, a field, a dereference),
+`&p.{ R }` and `&var p.{ R }` are a borrowed projection: a reference of type `&N.{ R }` or
+`&var N.{ R }` to the place itself, restricted to `R`. Nothing moves, for `Copy` and
+non-`Copy` fields alike. It is the explicit form of the rule above, needed where no
+residual type is expected:
+
+```metel
+let v := &h.{ .fd, .name };       // v: &Handle.{ .fd, .name }
+fun inspect<T>(x: &T) { }
+inspect(&h.{ .fd })               // T = Handle.{ .fd }; `inspect(&h)` would give T = Handle
+```
+
+- This matches field access: `&h.name` borrows the field in place, and `&h.{ .name }`
+  borrows the one-field residual in place.
+- A projection of a value that is not a place (`&make().{ .fd }`) keeps its current
+  meaning: the temporary is projected and borrowed.
+- **Compatibility.** For a `Copy` field, `&h.{ .fd }` now borrows `h` instead of a copy.
+  A shared borrow cannot tell the difference. `&var h.{ .fd }` now writes through to `h`
+  instead of to a temporary that is then lost; no fixture or example relies on the old
+  behaviour (checked 2026-12-09), and writing to a copy that nothing can read was a
+  mistake the old meaning allowed silently.
+
+### What this replaces
+
+It covers the "borrowed" half of the value-projection shorthand discussed for RFC-0229:
+the common reason to write `h.{ .fd }` at a call is to pass a function the part of `h` it
+reads, and that call is now `describe(&h)`. A by-value projection keeps its brace form,
+and RFC-0137 section 4 keeps by-value calls exact.
+
+---
 
 ## 3. Composition and disjointness
 
@@ -407,7 +505,16 @@ should also be composable per-field as Niko proposes, is open for this RFC.
   everything §1-§3 above used to derive independently: the `(brand, row)`
   representation, the eligibility gate, residual-typed parameters, and the subset
   lattice. This RFC now depends on RFC-0137 directly rather than on the superseded
-  RFC-0090/RFC-0091 vocabulary it originally cited for the same ideas.
+  RFC-0090/RFC-0091 vocabulary it originally cited for the same ideas. Section 2.1
+  amends RFC-0137 section 4 for references only: a borrow of a wider row of the same
+  brand is accepted where a borrow of a residual is expected; by-value parameters stay
+  exact.
+- **RFC-0229 (Single-Field Projection Shorthand, `draft`)** — `&Handle.fd` would be the
+  type-position shorthand of `&Handle.{ .fd }`. Section 2.1 removes most of the reason
+  for a value-position shorthand.
+- **Specification** — on integration, `spec.ownership.narrowing.dynamics-1`'s reserved
+  borrowing form becomes the borrowed projection of section 2.1, and the residual-parameter
+  rules gain borrowed narrowing.
 - **RFC-0120 (Named Records, `4-implemented`)** — a named view stays outside
   RFC-0120's tier system entirely (§1, §4) — it's a name for a plain struct's own
   residual, not an opt-in named-record declaration; the two mechanisms don't
@@ -495,6 +602,10 @@ should also be composable per-field as Niko proposes, is open for this RFC.
    nesting, and method calls automatically assemble the declared tuple from leaf borrows
    (language owner, 2026-11-25). Returned-origin tracking needs integration review.
    A bare `&Token` does not itself identify a field.
+8. **Borrowed narrowing (section 2.1, proposed 2026-12-09).** Is the expected-type rule
+   wanted beyond call arguments (ascribed `let`, field initializers, returns), or only at
+   calls? Should a `&var` view of a field set be accepted where a `&` view of a subset is
+   expected in one step, or only through an explicit reborrow?
 
 ---
 
