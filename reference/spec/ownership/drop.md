@@ -83,8 +83,6 @@ moved out is not dropped where it was declared — the new owner drops it.
 For a type with a `Drop` implementation, [`drop(self)` runs first, then its fields are dropped
 recursively](#spec.ownership.drop-order.dynamics-2).
 
-[A panic unwinds](#spec.ownership.drop-order.dynamics-3): the live values of every frame it leaves are dropped, then the process exits.
-
 <details>
 <summary>Formal rules</summary>
 
@@ -108,23 +106,6 @@ its fields.
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: Same root gap as drop-order.dynamics-1: destructor invocation is not implemented, so drop(self)-before-fields ordering cannot be observed._</span>
-<!-- rfc.py:exemption:rendered:end -->
-
-##### Dynamic Semantics {#spec.ownership.drop-order.dynamics-3}
-
-A panic unwinds before the process exits: the values still live in each frame it leaves are dropped as at a scope
-exit, innermost frame first. Within a frame, completed temporaries and the evaluated fields of a value under
-construction are dropped first, in reverse evaluation order, then the bindings in reverse declaration order. A value
-moved into an argument or a field initializer is moved when that operand is evaluated. An assignment evaluates its
-right-hand side before it drops the old value, and stores the new value even if that drop panics. A value is
-dropped at most once. If a destructor panics, the value's fields are still dropped. A panic raised by a destructor during unwinding
-unwinds that destructor's own frames, and the unwinding then continues; the process reports the first panic,
-followed by the later ones.
-
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="A fixture needs a Drop body that can print, and destructor invocation is not implemented: non-empty Drop bodies are rejected until it is." -->
-
-<!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: A fixture needs a Drop body that can print, and destructor invocation is not implemented: non-empty Drop bodies are rejected until it is._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>

@@ -39,4 +39,4 @@ shared-`&` callee. [Overlapping and reentrant `mutating` calls on the same closu
 are rejected](capture-semantics.md#spec.functions.closures.dynamics-9). If a `var` call exits early via `?` or
 `return`, [its partial mutations persist and the closure stays
 callable](capture-semantics.md#spec.functions.closures.dynamics-13); a `panic` is uncatchable and ends the
-process after unwinding, so no call observes the closure afterwards.
+process, so no post-exit state is observable.

@@ -351,6 +351,11 @@ are unreachable before the bulk free, preventing use-after-free at the drop site
 
 **Drops at a panic (decided 2026-12-08, metel-core#1835): a panic unwinds, whether or not it is handled.**
 
+> **Not yet in the specification.** The rules of this part and the 2026-12-08/09 amendments below are design
+> decisions recorded here for the integrated RFC's subject, but they reach `reference/spec/` only through review:
+> they are integrated together with RFC-0089, whose section "Specification changes on integration" lists the spec
+> text they change. Until then the spec states the current rules (a panic ends the process).
+
 - A panic prints its message, then unwinds: every value still live in the frames it leaves is ended as at a scope exit,
   innermost frame first and in reverse declaration order within each frame. Every value ends with its implicit
   ending: `drop` if its type has one, then its fields. A linear value is no exception; its `Drop`, if any, is its

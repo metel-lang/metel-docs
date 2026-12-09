@@ -57,7 +57,7 @@ its narrowed residual type, including an empty residual, is legal.
 
 ##### Legality Rule {#spec.ownership.partial-moves.legality-2}
 
-A field of a `Drop` type may not be moved out, except by the total destructuring of `self` in one of the type's own by-value methods in its defining module (see [Ownership classes](../classes.md#spec.ownership.ownership-classes.legality-6)).
+A field of a `Drop` type may not be moved out, except by the total destructuring of a marked dismantling method (see [Ownership classes](../classes.md#spec.ownership.ownership-classes.legality-6)).
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 

@@ -695,6 +695,28 @@ extend Session: Deinit {
   does need ownership.
 - **Cost.** The signature departs from Rust's, and every `drop` impl changes, which the rename sweep does anyway.
 
+#### Specification changes on integration (recorded 2026-12-09)
+
+metel-docs#874 changes no spec text: the spec changes when this RFC, RFC-0260 and the panic rules of RFC-0071
+section 5 are integrated (`rfcs/PROCESS.md`, `3-integrated`). The changes then are:
+
+- `reference/spec/ownership/drop.md`: a dynamic-semantics rule for unwinding (frames innermost first; temporaries
+  and values under construction first, in reverse evaluation order; bindings in reverse declaration order; move
+  points of arguments and field initializers; an assignment evaluates its right-hand side before ending the old
+  value and stores the new value even if that ending panics; each value ends at most once; fields end when a
+  destructor panics; nested panics continue and are reported with the first), linked from the drop-order summary.
+  Fixture coverage is blocked on metel-core#261 until destructors run.
+- `reference/spec/ownership/classes.md`: `Drop` (`Deinit`) is excluded only from the copy class; on a linear type it
+  runs only when a panic ends the value; a guarded type is opened only on `self` in its own by-value methods in its
+  defining module, with no dismantling marker (RFC-0260 section 1).
+- `reference/spec/ownership/partial-moves/index.md` and `residuals.md`: replace "a marked dismantling method" with the
+  type's own by-value methods.
+- `reference/spec/functions/closures/capture-semantics.md` (the `var` closure exit rule) and `call-multiplicity.md`:
+  a panic unwinds before the process ends, so no call observes the closure afterwards.
+- With metel-core#2414: the `Deinit`/`discard` spelling and `deinit(self)` by value across the spec
+  (`ownership/drop.md`, `ownership/partial-moves/drop-dispatch.md`, `declarations/aspects/dyn-aspect.md`,
+  `declarations/aspects/super-aspects.md`).
+
 ---
 
 ## 3. Partial consumption
