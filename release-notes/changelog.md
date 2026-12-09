@@ -10,6 +10,11 @@ title: "Metel Language Changelog"
 
 **Breaking changes:**
 
+- `Drop` is renamed `Deinit`, and its method is `fun deinit(self)`, taking the value by value (RFC-0284, metel-core#2414).
+  Write `extend File: Deinit { fun deinit(self) { } }` for `extend File: Drop { fun drop(&var self) { } }`, and
+  `T: !Deinit` for `T: !Drop`. `deinit` is never called by name: `x.deinit()` on a type that implements `Deinit` is
+  `T0050`. An aspect of a program's own named `Drop` or `Deinit` is an ordinary aspect. A non-empty `deinit` body is
+  still rejected until destructor invocation lands (metel-core#261).
 - Free functions are no longer overloaded (metel-core#2344). Two `fun`s of one name in one module or one block are a
   duplicate declaration (`T0037`), whatever their parameters; before, they formed an overload set and a call picked
   one by its argument types. The standard `assert(cond, msg)` is now `assert_msg(cond, msg)`; `assert(cond)` is
@@ -80,6 +85,9 @@ title: "Metel Language Changelog"
 
 **Features**
 
+- A method that takes `self` by value no longer keeps its aspect from being used as `dyn Aspect` (RFC-0285,
+  metel-core#2418). On an owned object the call consumes it; through `&dyn Aspect` or `&var dyn Aspect` it moves out of
+  a reference and is rejected (`T0019`). `dyn Deinit` is object-safe by this rule.
 - An aspect may declare a row binder, `aspect Op<..Args, Ret>` (metel-core#2136). In its methods `.{ Args }` is
   the record an implementation gives; an implementation writes that record, or a row binder of its own, and nothing
   else. Other spellings of the row in an aspect, and bounds on an aspect's row binder, are rejected.
@@ -107,6 +115,8 @@ title: "Metel Language Changelog"
 
 **Bug fixes:**
 
+- The move checker now sees through a `dyn Aspect` receiver (metel-core#2418): a by-value method called on an object moves it,
+  so a second use is `T0019`, and a call through a reference to an object is a move out of a reference.
 - A shared reference is no longer accepted where an exclusive one is required, which let a program write to an
   immutable `let` or fail at run time. A `&var T` is still usable as `&T`, and branches, match arms and array
   elements that mix the two now have the shared type. A function that takes `&T` is usable where one taking `&var T`

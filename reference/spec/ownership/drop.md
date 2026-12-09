@@ -8,15 +8,13 @@ sidebar_position: 5
 
 > **Limitation** LIMIT-EVALUATION-005
 
-> **Pending** metel-core#2414 the interpreter still spells the aspect `Drop`, its method `fun drop(&var self)` and the explicit ending `drop(x)`, and the examples on this page use that spelling.
-
 [`Deinit` gives a type destructor logic](#spec.ownership.drop.legality-1) that runs when a value goes out of scope:
 
 ```metel
 struct Handle { fd: i64 }
 
-extend Handle: Drop {
-    fun drop(&var self) { close_fd(self.fd); }
+extend Handle: Deinit {
+    fun deinit(self) { close_fd(self.fd); }
 }
 ```
 
@@ -56,14 +54,14 @@ pattern, which needs every field to be visible. `self` may not be moved whole: i
 stored or captured by value. The type's own `deinit` does not run again for that value, and the fields the body
 has not moved out end after the body.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2414" reason="The interpreter still declares the destructor as drop(&var self); the by-value deinit receiver lands with the rename." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="deinit is declared with a by-value receiver, but a non-empty deinit body is rejected until destructor invocation lands, so what a body may do with self cannot be observed." -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0284](../../../rfcs/3-integrated/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2414: The interpreter still declares the destructor as drop(&var self); the by-value deinit receiver lands with the rename._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: deinit is declared with a by-value receiver, but a non-empty deinit body is rejected until destructor invocation lands, so what a body may do with self cannot be observed._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.ownership.drop.legality-3}
@@ -72,7 +70,7 @@ has not moved out end after the body.
 `Deinit::deinit` as a function value are errors. A method named `deinit` that is not the method of `Deinit` is an
 ordinary method.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2414" reason="The aspect is still spelled Drop in the interpreter; the ban on calling deinit lands with the rename." -->
+<!-- rfc.py:last_reviewed e7ea96343397273eef5a33a5b83242121e4c0bae -->
 
 ## `Copy` and `Deinit` are mutually exclusive
 
@@ -83,12 +81,8 @@ point at which a destructor should run.
 <summary>Formal rules</summary>
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0285](../../../rfcs/3-integrated/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0285](../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
 <!-- rfc.py:origins:end -->
-
-<!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2414: The aspect is still spelled Drop in the interpreter; the ban on calling deinit lands with the rename._</span>
-<!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.ownership.copy-and-drop-are-mutually-exclusive.legality-1}
 
@@ -131,10 +125,10 @@ take are dropped recursively](#spec.ownership.drop-order.dynamics-2).
 When a scope ends, its still-owned values are dropped in reverse declaration order. A value
 moved to another owner is dropped by that owner instead.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="Destructor invocation and drop order are not implemented yet -- non-empty Drop bodies are intentionally rejected until they are. Verified directly: the interpreter has no drop-at-scope-end mechanism to observe order against." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="Destructor invocation and drop order are not implemented yet -- non-empty deinit bodies are intentionally rejected until they are. Verified directly: the interpreter has no drop-at-scope-end mechanism to observe order against." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: Destructor invocation and drop order are not implemented yet -- non-empty Drop bodies are intentionally rejected until they are. Verified directly: the interpreter has no drop-at-scope-end mechanism to observe order against._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#261: Destructor invocation and drop order are not implemented yet -- non-empty deinit bodies are intentionally rejected until they are. Verified directly: the interpreter has no drop-at-scope-end mechanism to observe order against._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Dynamic Semantics {#spec.ownership.drop-order.dynamics-2}

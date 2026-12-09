@@ -2,7 +2,7 @@
 id: rfc-0285
 title: "Deinit Without an Object-Safety Exception"
 date: '2026-12-09'
-status: integrated
+status: implemented
 bucket: core
 coverage:
   "1": { spec: "spec.declarations.aspects.dyn-aspect.legality-2" }
@@ -14,7 +14,7 @@ coverage:
 updated: '2026-12-09'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2417'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2418'
-impl_status: not-started
+impl_status: implemented
 ---
 
 > **Status — under review (2026-12-09).** Substantiated proposal: the general by-value receiver rule; needed by the v0.17.0 Drop stage, whose object-safety text it changes
@@ -22,6 +22,8 @@ impl_status: not-started
 > **Status — accepted (2026-12-09).** Design settled 2026-12-09: by-value receivers are object-safe, callable on an owned object, which they consume; a call through a reference is T0019; Copy objects copy; RFC-0268 superseded
 
 > **Status — integrated (2026-12-09).** Receiver rule and consuming call integrated; interpreter follows in metel-core#2418
+
+> **Status — implemented (2026-12-09).** Implemented in metel-core#2419 (metel-core#2418)
 
 ## Summary
 

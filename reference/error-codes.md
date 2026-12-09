@@ -188,12 +188,12 @@ referent)`. A reference is never converted to its referent implicitly.
 The same code also covers an `extend` block the language does not permit, which is a
 distinct situation sharing one code:
 
-- a target that cannot carry the impl at all — `extend { … }: Drop` on an anonymous record;
+- a target that cannot carry the impl at all — `extend { … }: Deinit` on an anonymous record;
 - a target with nowhere to register, so its methods could never be found — a tuple, an
   anonymous record, a `fun` type, or an array whose element is not one of the impl's own
   type parameters. Only `extend<T> [T]: Aspect` — the array's element spelled exactly as
   one of the impl's own generics — is implemented today;
-- a non-empty `drop` body (see [`Drop`](spec/ownership/drop.md)).
+- a non-empty `deinit` body (see [`Deinit`](spec/ownership/drop.md)).
 
 **Fix:** each message names the way forward — usually a named struct, or the generic form
 where one exists.
@@ -599,8 +599,8 @@ use site — the same check as an ordinary function bound, just reached through 
 implementation block's
 condition instead of a function's generic parameter.
 
-A type satisfying `T: Copy` automatically satisfies `T: !Drop` even
-though it implements `Drop` — this is a narrow, Copy/Drop-specific exception, not a
+A type satisfying `T: Copy` automatically satisfies `T: !Deinit` even
+though it implements `Deinit` — this is a narrow, Copy/Deinit-specific exception, not a
 general rule.
 
 A row bound (`T: .{ .x: f64, .. }`) is not satisfied when the argument type's public row lacks a
@@ -909,7 +909,7 @@ code, each with its own message:
 - a field used after it was moved out of a nominal struct or record, including a second
   projection of it;
 - a partially moved value used as a whole;
-- a partial move out of a type that implements `Drop`, which is never allowed;
+- a partial move out of a type that implements `Deinit`, which is never allowed;
 - a move out of an array element, which is banned outright;
 - a move of a non-`Copy` element out of a borrowed `[T]` view;
 - a `&var` binding moved by a use that is not a reborrow;
@@ -926,7 +926,7 @@ usually the *same* expression as the use, one iteration later, so naming only it
 would point back at the line you are already reading.
 
 **Fix:** depending on the rule — borrow instead of moving (`&x`), clone the value, move the
-whole value rather than a field of a `Drop` type, or index-and-copy rather than moving an
+whole value rather than a field of a `Deinit` type, or index-and-copy rather than moving an
 element out of an array.
 
 ---
@@ -1430,16 +1430,16 @@ parameter, is [T0001](#t0001--type-mismatch-or-an-impl-that-is-not-allowed).
 </details>
 <!-- rfc.py:fixtures:end -->
 
-### T0036 — Open-row use of a `Drop` brand
+### T0036 — Open-row use of a `Deinit` brand
 
-A by-value open-row parameter over a nominal type that has a `Drop` impl
+A by-value open-row parameter over a nominal type that has a `Deinit` impl
 (`fun f<..R>(h: Handle.{ .fd, R })` given a `Handle`) would drop a narrowed
 `Handle.{ .fd }` in the callee. [Drop dispatch against a narrowed residual is not
 implemented, so the call is rejected](spec/types/generics/open-rows.md#spec.types.generics.open-rows.legality-3). A plain record
-that only contains a `Drop` value is not affected.
+that only contains a `Deinit` value is not affected.
 
 An owned spread that converts a nominal value to its anonymous row, `.{ ..s }`, is also rejected
-when the type implements `Drop`: transferring its fields would bypass its destructor
+when the type implements `Deinit`: transferring its fields would bypass its destructor
 ([Open rows](spec/types/generics/open-rows.md#spec.types.generics.open-rows.legality-7)).
 
 **Fix:** take the value by reference, or give the parameter the whole type.
@@ -1686,6 +1686,17 @@ implementation of an aspect method, whose defaults come from the aspect declarat
 ([Default Parameter Values](spec/functions/calls.md#spec.functions.default-parameter-values.legality-1)).
 
 **Fix:** remove the default. For an aspect method, declare it on the aspect's method instead.
+
+### T0050 — `deinit` called by name
+
+A type's destructor runs when a value of the type ends, and is never called by name
+([`deinit` is not callable](spec/ownership/drop.md#spec.ownership.drop.legality-3)). A method call
+`x.deinit()` is rejected when `x`'s type implements `std::core::Deinit`: a type with that impl, a
+`dyn Deinit` object, or a type parameter bounded by `Deinit`. A program's own aspect named `Deinit`
+shadows the standard one, and its `deinit` is an ordinary method.
+
+**Fix:** move the cleanup into an ordinary method the caller invokes. To end a value early, call
+`discard(value)` once the standard library defines it.
 
 ### R0001 — No `main` function defined
 

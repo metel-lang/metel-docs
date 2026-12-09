@@ -24,7 +24,7 @@ named types, which RFC-0206 lists as a "named, time-boxed exception".
 
 No accepted program is affected: the rule gives residuals the `Copy` the declaration grants. The gap is expressiveness. The `Copy`
 rule for residuals cannot be moved to std, and an author cannot give an aspect of their own a structural meaning on a residual, so
-for every aspect other than `Copy` and `Drop` a projection satisfies nothing (`T0012`, "template not yet available").
+for every aspect other than `Copy` and `Deinit` a projection satisfies nothing (`T0012`, "template not yet available").
 
 ## Affects
 

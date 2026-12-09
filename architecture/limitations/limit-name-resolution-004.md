@@ -17,13 +17,13 @@ review: null
 `From`). The list is the `Builtin` enum, declared once by a macro (variant, `std::core` name,
 kind); the `SYM_TYPE_*` and `SYM_ASPECT_*` constants are aliases of its variants. There are no
 numbers to keep apart any more (ADR-0065). Every other `std::core`
-declaration, for example `Copy` and `Drop`, is interned by the name resolver
+declaration, for example `Copy` and `Deinit`, is interned by the name resolver
 like user code. `intern_all_symbols` sorts every declaration by `(module path,
 name)` before interning (metel-core#1129), so an id does not depend on the
 order modules were loaded; but it is the declaration's rank in that sorted list,
 so it shifts whenever a program adds or removes a declaration. Code that needs
 these std items looks them up by `(module, name)` (`coherence.rs` does this for
-`Copy` and `Drop`).
+`Copy` and `Deinit`).
 
 ## Impact
 
@@ -58,7 +58,7 @@ Resolved by metel-core#1542, #1546 (PR #1548) and #1559.
   stdlib alone: the module's position in the embedded table and the declaration's rank among that
   module's own sorted `(namespace, name)` keys. It no longer shifts when a program adds or removes a
   declaration, and it is the same in every program and whichever std modules are loaded. User declarations
-  stay `Declared`. Code that needs `Copy` or `Drop` still looks them up by `(module, namespace, name)`,
+  stay `Declared`. Code that needs `Copy` or `Deinit` still looks them up by `(module, namespace, name)`,
   which is now stable.
 
 What stays by design: the `Builtin` list is written by hand in Rust. Fifteen of its entries are intrinsic

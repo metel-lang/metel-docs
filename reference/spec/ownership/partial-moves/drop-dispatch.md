@@ -6,8 +6,6 @@ sidebar_position: 9
 
 > **Gap** GAP-OWNERSHIP-003
 
-> **Pending** metel-core#2414 the interpreter still spells the aspect `Drop` and declares its method `fun drop(&var self)`.
-
 The ban of [Ownership classes legality-6](../classes.md#spec.ownership.ownership-classes.legality-6) governs types whose `deinit` receiver is the whole row. The row-bounded permission below covers a type whose receiver names a narrower row, and is not superseded by it.
 
 [A struct implementing `Deinit` whose destructor needs a field that has since been narrowed

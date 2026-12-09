@@ -14,7 +14,7 @@ coverage:
 updated: '2026-12-09'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2416'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2414'
-impl_status: not-started
+impl_status: in-progress
 ---
 
 > **Status — under review (2026-12-09).** Holds the Drop to Deinit rename and the by-value deinit receiver decided in metel-docs#874, so they reach the spec through review

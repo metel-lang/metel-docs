@@ -9,10 +9,8 @@ implement the named aspect. `!` binds tightly to the aspect name — `T: !Deinit
 reads as `T: (!Deinit) + Clone` — and positive and negative bounds may mix freely, inline
 or in a `where` clause, on the same terms as ordinary bounds above.
 
-> **Pending** metel-core#2414 the interpreter still spells the aspect `Drop`, its method `fun drop(&var self)` and the explicit ending `drop(x)`, and the examples on this page use that spelling.
-
 ```metel
-fun move_out<T: !Drop>(value: T) -> T { ... }
+fun move_out<T: !Deinit>(value: T) -> T { ... }
 ```
 
 **Satisfaction.** For a concrete type, `T: !Aspect` is satisfied exactly when no
