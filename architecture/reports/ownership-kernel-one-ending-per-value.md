@@ -1,95 +1,69 @@
 ---
-title: "One ending per value: a smaller kernel for ownership, linearity, Drop and panic"
+title: "One ending per value: the ownership kernel for linearity, Deinit and panic"
 date: '2026-12-08'
+updated: '2026-12-09'
 status: report
-relates: rfc-0071, rfc-0089, rfc-0194, rfc-0206, rfc-0213, rfc-0243, rfc-0260, rfc-0261
+relates: rfc-0003, rfc-0014, rfc-0071, rfc-0089, rfc-0140, rfc-0147, rfc-0194, rfc-0206, rfc-0213, rfc-0243, rfc-0260, rfc-0261
 ---
 
-# One ending per value: a smaller kernel for ownership, linearity, Drop and panic
+# One ending per value: the ownership kernel for linearity, Deinit and panic
 
-> **Adopted (2026-12-08, language owner):** K1 to K5 with R1 (no `dismantle` marker) and R2 (partial moves as deferred
-> openings), in metel-docs#874: RFC-0089 section 2.5, RFC-0260 section 1 (which absorbed RFC-0261), RFC-0071 section 5.
-> R3 and R4 are not adopted yet; R4 is tracked as the lint metel-core#2413. Section 1 below describes the design before
-> adoption.
+> **Status.** Adopted 2026-12-08 by the language owner and refined on 2026-12-09 through four adversarial reviews and a
+> survey of prior research, all in metel-docs#874. Written into RFC-0071 section 5, RFC-0089 section 2.5 and RFC-0260
+> section 1 (which absorbed RFC-0261), with amendments to RFC-0140, RFC-0014 and RFC-0003.
 >
-> **Naming (2026-12-08):** `Drop` becomes `Deinit` (`deinit(&var self)`) and `drop(x)` becomes `discard(x)`
-> (metel-core#2414). This report keeps the old spelling.
+> **Spelling.** This report uses the decided names: the aspect `Deinit` with `fun deinit(&var self)`, and `discard(x)`
+> for the explicit early ending. The RFC and spec texts keep `Drop`, `drop(&var self)` and `drop(x)` until the rename
+> lands (metel-core#2414). "Drop" remains the ordinary verb in prose, and Rust's `Drop` keeps its name.
 
-This report reads the design as it stands after metel-docs#874 (2026-12-08) and asks whether fewer, more general rules
-give the same guarantees. It proposed a kernel of five rules. Adopting it would remove the `Abandon` aspect, the
-`default` super-aspect entry of RFC-0213, the `Linear`/`Drop` exclusion, the conditional-`Drop` workaround of D13 and the
-special call rule for `abandon`, and would merge RFC-0260 section 1 with RFC-0261.
+Metel's ownership story had grown a rule for each case: linear types had no implicit ending, so panics needed a second
+per-type ending; `Deinit` was read as "may be dropped", so it excluded linearity; two mechanisms decided who may take a
+value apart. This report replaces them with five rules that apply to every type, and records what was decided on top
+of them.
 
-## 1. The design today, counted
+## 1. The guarantee
 
-After #874 the ownership story uses these separate rules:
+> In safe code, every linear value ends exactly once, through an ending its type's author defines, unless the process
+> ends or the computation never finishes first. On every normal path the program ends it explicitly with one of the
+> type's own operations (checked statically). When a panic leaves its frame, it ends with the type's failure ending.
 
-1. Classes: `copy`, affine, `linear`; `Discard` computed; `Copy` implies `Discard`; a `Drop` type is `Discard`.
-2. `Copy` excludes `Drop` (#1782).
-3. `Linear` excludes `Drop` (RFC-0089 section 2).
-4. A `Drop` impl must prove its target `Discard`, so a generic wrapper writes `extend<T: Discard> Logged<T>: Drop` and
-   `Logged<Tx>` has no destructor (D13).
-5. Implicit drops on normal edges need `Discard` (RFC-0089 section 2.3).
-6. A panic unwinds and ends every live value (RFC-0071 section 5).
-7. Linear values end at a panic with `abandon`, a second per-type ending (RFC-0089 section 2.5).
-8. `Linear: default Abandon`, a third kind of super-aspect entry (RFC-0213 amendment).
-9. A written `Abandon` covers the full generic form, applies only to linear instances, and `drop` wins for `Discard`
-   instances.
-10. `abandon` is callable only inside an `abandon` body, so a custom one can end its fields the default way.
-11. A type owning linear values through raw memory writes both a conditional `Drop` and an `Abandon`.
-12. Ending by a pattern is a representation-row operation; an opaque linear type is ended only by its own `self`
-    methods (RFC-0260 section 1).
-13. A `Drop` type is dismantled only by a `dismantle self` method of its defining module, which suppresses its `drop`
-    (RFC-0261).
+What a panic costs is explicitness (the runtime inserts the ending) and the caller's choice among endings, not the
+ending itself. Strict linearity, with no implicit ending at all, holds only where nothing can unwind: under abort, or in
+code that cannot panic.
 
-Rules 7 to 11 exist because a linear value has no implicit ending, so a second one was added for panics. Rules 3 and 4
-exist because `Drop` was read as "may be dropped". Rules 12 and 13 are two answers to one question: who may take a
-value apart without running its ending.
-
-## 2. The proposed kernel
+## 2. The kernel
 
 **K1. Every value ends exactly once.** It ends by being *opened* (an owning pattern that takes it apart) or by its
 *implicit ending*. Moving it into a call, a field or a return transfers it; it does not end it. Copying creates a new
 value with its own ending (trivial for `Copy`).
 
-**K2. Every type has exactly one implicit ending:** its `Drop::drop`, if it has one, then the implicit endings of its
-fields (of the captures of a closure, of the components of a tuple or record). This is Rust's drop glue. `Drop` may be
-written for any type that is not `Copy`, linear and generic included.
+**K2. Every type has exactly one implicit ending:** its `deinit`, if it has one, then the implicit endings of its fields
+(of a closure's captures, of a tuple's or record's components, of an enum's payload). This is Rust's drop glue.
+`Deinit` may be written for any type that is not `Copy`, linear and generic included.
 
 **K3. Two capabilities say where implicit things may happen on normal paths.** `Copy`: implicit duplication. `Discard`:
-implicit ending on a normal edge (scope end, `break`, `return`, `?`, overwrite, `drop(x)`). `Copy` implies `Discard`.
-A `linear` type is one declared not `Discard`. `Drop` no longer implies `Discard`: it customizes the ending, it does not
-permit it.
+implicit ending on a normal edge (scope end, `break`, `return`, `?`, overwrite, `discard(x)`). `Copy` implies
+`Discard`. A `linear` type is one that is not `Discard`. `Deinit` does not imply `Discard`: it customizes the ending, it
+does not permit it.
 
 **K4. On an abnormal edge every live value ends implicitly, whatever its capabilities.** An abnormal edge is a panic
-unwinding through a frame, and later a handler abandoning a continuation. (The unwinding rules decided in #874 are
-unchanged: order, temporaries, nested panics continue, each value ends once.)
+unwinding through a frame, or a handler abandoning a continuation.
 
-**K5. Opening needs the representation row, and a guarded type's opening needs to be its own.** An owning pattern needs
-every field visible (RFC-0243). A *guarded* type, one with its own `Drop` or a linear one with a field that is not
-public, may be opened only on `self` in one of its own by-value methods in its defining module. Opening suppresses the
-type's own `drop`; bound fields move, skipped fields end implicitly (on a normal edge, so they must be `Discard`).
+**K5. Opening needs the representation row, and a guarded type's opening must be its own.** An owning pattern needs
+every field visible (RFC-0243). A *guarded* type, one with its own `Deinit` or a linear one with a field that is not
+public, is opened only on `self` in one of its own by-value methods in its defining module: its *terminal operations*.
+Opening suppresses the type's own `deinit`; bound fields move, skipped fields end implicitly and so must be `Discard`.
 
-`Copy` excludes `Drop` remains, now as a consequence of K1 and K2: a copy is a second value, so a destructor would run
-once per copy.
+Two refinements were adopted with the kernel:
 
-## 3. What the kernel does to each piece
+- **R1. No `dismantle` marker.** The pattern on `self` in the type's own method is the visible suppression point;
+  RFC-0261 is merged into RFC-0260 section 1 and superseded.
+- **R2. Partial moves are deferred openings.** A residual forms only where its ending may run on a normal edge
+  (`Discard`) and it skips no `deinit`: the type has no own `Deinit`, or a narrowed receiver (RFC-0147) whose row is
+  still present.
 
-| Today | With the kernel |
-|---|---|
-| `Abandon` aspect, provided field-wise, written per type | gone: a linear type's `Drop` is its failure ending, and with no `Drop` its fields end (K2) |
-| `default` super-aspect entry (RFC-0213 amendment) | not needed; the amendment can be withdrawn |
-| `Linear` excludes `Drop` | gone: on a linear type `drop` can only run on an abnormal edge, because K3 forbids every normal one |
-| D13: `Drop` impls prove `T: Discard`; `Logged<Tx>` has no destructor | gone: `extend<T> Logged<T>: Drop` for every `T`; for `Logged<Tx>` it runs only at a panic |
-| `abandon` callable only inside `abandon` | gone: after `drop(&var self)` the fields end by their own endings, which is the "default way" |
-| raw-memory container writes `Drop` and `Abandon` | one `Drop` for every `T`, as in Rust |
-| a written `Abandon` must cover the full generic form; `drop` wins for `Discard` instances | gone: there is one ending |
-| RFC-0260 section 1 and RFC-0261 | one rule, K5 |
-| `dismantle self` marker | optional (section 5) |
-
-The guarantees are the same. Normal paths are checked statically and a linear value must be opened by its own methods
-or transferred. The panic path ends everything once, in the decided order. The author still chooses the failure ending,
-now by writing `Drop` on a linear type instead of `Abandon`.
+`Copy` still excludes `Deinit`, now as a consequence of K1 and K2: a copy is a second value, so a destructor would run
+once per copy. It is the only exclusion.
 
 ```metel
 linear struct Tx { conn: Conn }
@@ -97,115 +71,196 @@ extend Tx {
     pub fun commit(self) -> Result<(), DbError> { let Tx { conn } := self; conn.commit_now() }   // opening (K5)
     pub fun rollback(self) -> Result<(), DbError> { let Tx { conn } := self; conn.rollback_now() }
 }
-extend Tx: Drop {                       // runs only if a panic ends a live Tx (K3, K4)
-    fun drop(&var self) { let _ := self.conn.rollback_in_place(); }
-}                                       // then conn ends with its own drop (K2)
+extend Tx: Deinit {                     // the failure ending: runs only if a panic ends a live Tx (K3, K4)
+    fun deinit(&var self) { let _ := self.conn.rollback_in_place(); }
+}                                       // then conn ends with its own ending (K2)
 
 linear struct Parcel<T> { contents: T }
-extend<T> Parcel<T>: Drop {             // no Discard bound needed
-    fun drop(&var self) { log("parcel lost"); }
+extend<T> Parcel<T>: Deinit {           // no Discard bound
+    fun deinit(&var self) { log("parcel lost"); }
 }                                       // contents then ends by its own ending, linear or not
+
+linear struct Receipt { id: i64, amount: i64 }   // no Deinit: a panic ends it silently
 ```
 
-## 4. Costs and risks
+## 3. What the kernel replaced
 
-- **`drop` takes `&var self`.** An `abandon(self)` could call a consuming terminal operation (`self.rollback()`). A
-  `drop` cannot, so a type exposes the work through a `&var` helper (`rollback_in_place`) shared by its terminal
-  operation and its `drop`. Rust has the same shape. Changing `drop` to a by-value receiver, as Mojo's `__deinit__(deinit
-  self)` and Hylo's `deinit` do, would remove the cost, but RFC-0147's narrowed receivers (`&var self: Self.{ .fd }`)
-  are built on `&var`. I would keep `&var`.
-- **Reading `Drop` on a linear type.** A reader may expect `drop` to run at scope end. The diagnostic and the docs say
-  "`Tx` is linear: its `drop` runs only when a panic ends it". K3 makes this a consequence, not a special case.
-- **D5 changes.** "A `Drop` type is `Discard`" becomes "a type is `Discard` by its class, whether or not it has `Drop`".
-  RFC-0089 section 2.2's table and the decision register change.
-- **#874 rewrites.** RFC-0089 section 2.5 shrinks to a paragraph, the RFC-0213 amendment is withdrawn, RFC-0260 section 1
-  and RFC-0261 merge. The spec rule `drop-order.dynamics-3` already says the right thing.
+| Before | With the kernel |
+|---|---|
+| `Abandon` aspect, provided field-wise, written per type | gone: a linear type's `Deinit` is its failure ending, and with none its fields end (K2) |
+| `default` super-aspect entry (RFC-0213 amendment) | withdrawn |
+| `Linear` excludes `Deinit` | gone: on a linear type `deinit` can only run on an abnormal edge, because K3 forbids every normal one |
+| D13: `Deinit` impls prove `T: Discard`; `Logged<Tx>` had no destructor | gone: `extend<T> Logged<T>: Deinit` for every `T`; for `Logged<Tx>` it runs only at a panic |
+| `abandon` callable only inside `abandon` | gone: after `deinit` the fields end by their own endings |
+| a raw-memory container wrote a conditional `Deinit` and an `Abandon` | one `Deinit` for every `T`, as in Rust |
+| RFC-0260 section 1 and RFC-0261 (`dismantle self`) | one rule, K5, with no marker |
+| D11 and the stage rule on partial moves out of `Deinit` types | one rule, R2 |
+| D5: a `Deinit` type is `Discard` | a type is `Discard` by its class, whether or not it has `Deinit` |
 
-## 5. Optional refinements
+## 4. Panic and unwinding (RFC-0071 section 5)
 
-**R1. Drop the `dismantle self` marker** (RFC-0261). Under K5 the opening of a guarded type is already confined to its
-own by-value methods, and the pattern on `self` is the visible suppression point. The register (D13) says the marker
-replaced a "vaguer own-methods boundary"; K5's boundary is precise (receiver only, by-value, defining module, the
-pattern in the method body). Swift (`discard self`) and Mojo (`deinit self`) keep a marker, and Mojo's single marker
-covers both destructors and named terminal operations. Either one marker for every guarded type, or none: two rules
-for one question is the thing to avoid. Given the 2026-12-08 decision against a keyword for linear types, I would drop
-it.
+A panic is a non-resumable effect, and it unwinds whether or not it is handled.
 
-**R2. Partial moves as deferred openings.** D11 (partial moves need `Discard`) and the stage rule "no partial move out
-of a type with `Drop` until narrowed receivers" are one rule under K2 and K5: a residual ends by its remaining fields'
-endings, so it may be formed only where that ending is allowed on a normal edge (`Discard`) and skips no `drop` (no own
-`Drop`, or a narrowed receiver, RFC-0147, whose row is still present).
+- **Order.** Innermost frame first. In each frame, completed temporaries and the evaluated fields of a value under
+  construction end first, in reverse evaluation order, then bindings in reverse declaration order. Then the process
+  exits with a non-zero status.
+- **Move points.** A value moved into an argument or a field initializer moves when that operand is evaluated, and
+  ends once, as a temporary.
+- **Assignment evaluates first.** In `x = make()` the right-hand side is evaluated before the old value ends; if the
+  old value's ending panics, the new value is still stored and unwinding ends it as `x`.
+- **At most once.** A value is marked ended before its `deinit` runs.
+- **Fields always end.** If `deinit` panics, the value's fields still end.
+- **Nested panics continue.** A panic in a `deinit` during unwinding unwinds that call, ends the value's fields, and
+  the outer unwinding continues. The first panic is reported with the later ones attached, so no type can make other
+  code's panic fatal and a handler always receives control.
+- **State is released.** Unwinding releases mutating closures' in-call flags and, once borrows are checked, loans.
+- **Payloads.** A panic's payload is `Discard`, so a handler never receives an obligation from an unwound frame.
+- **Laundering is accepted.** A handled panic ends values through their author's failure endings. A `deinit` body must
+  not abort or `exit`.
+- **The process ends instead** at a native boundary (after the Metel frames below it unwind), on an explicit abort, on
+  stack overflow and on allocation failure in the runtime. Those are not paths of the program, and a live linear value
+  there is not an error.
+- **Placement.** Unwinding lands in the v0.17.0 Drop stage with metel-core#261; the compiled-kernel experiment aborts,
+  as a recorded deviation.
 
-**R3. `Linear` as a name for `!Discard`.** For every concrete type, linear means not `Discard`; a bare `T` is unknown.
-Two names for one fact. Keep the keyword, and treat the aspect `Linear` as the positive spelling of `!Discard` while
-negative bounds are deferred (RFC-0089 resolution 10). Low priority.
+## 5. Owners (RFC-0089 section 2.5)
 
-**R4. Use the effect system to warn about silent failure endings.** Rust's must-move discussions conclude that strict
-linearity does not survive unwinding except in functions that cannot unwind (Matsakis, "Unwind considered harmful?").
-Metel has the tool for this: `NoPanic` (#2163). A lint can flag a linear value with no `Drop` (so its failure ending is
-silent) that is live across a call that may panic. It addresses the laundering concern of #874 (H1) without a rule.
+- An owner that **shares** a `T` or **never ends** it requires `T: Discard`: shared ownership (an `Rc<Tx>` would split
+  one obligation among its clones, end it implicitly at the last one, or leak it in a cycle) and owned statics.
+- An owner that **ends** its contents (a container, a channel, native storage) either requires `T: Discard` or is
+  itself not `Discard` when `T` is not, as `List` is with `Discard(List<T>) = Discard(T)`. `List<T>`'s `Deinit` stays
+  unconditional; for `List<Tx>` it runs only when a panic ends the list. `clear` and other dropping methods require
+  `T: Discard`.
+- Owned `dyn` objects need `T: Discard`.
 
-## 6. Prior art
+Because safe code cannot leak a linear value, a linear guard can rely on being ended, so a scoped-thread guard that
+joins its threads can soundly lend them borrowed data. (A detached fiber's panic ends the process, RFC-0003.)
 
-- **Rust**: one ending (drop glue), `Drop` customizes it, unwinding runs it. Leaking is safe, so Rust is affine; the
-  2026 project goal on guaranteed destructors adds a `Forget` trait. Destructuring a `Drop` type is forbidden (E0509).
-  [Immobile types and guaranteed destructors](https://rust-lang.github.io/rust-project-goals/2026/move-trait.html)
-- **Rust linear-type proposals**: unwinding is the main obstacle, and the recurring conclusions are "unwinding drops the
-  value anyway" or "linear only where nothing unwinds". [Pre-RFC: linear type modifier](https://internals.rust-lang.org/t/pre-rfc-linear-type-modifier/1225) ·
-  [Unwind considered harmful?](https://dotat.at/:/LQV6Z) · [Linearity and Control](https://blog.yoshuawuyts.com/linearity-and-control/)
-- **Mojo**: a type opts out of `Deinitable` to require explicit destruction; named deinitializers and the destructor share
-  the `deinit self` convention; fields are destroyed automatically inside them; implicitly destructible fields are
-  cleaned up during unwinding of a `raises`, and explicitly destroyed fields must be disposed of before raising.
-  [Requiring explicit destruction](https://mojolang.org/nightly/docs/manual/lifecycle/explicit-destroy/) ·
-  [Automatic destruction](https://mojolang.org/docs/manual/lifecycle/death/) ·
-  [Linear types in Vale and Mojo (LLVM 2024)](https://llvm.org/devmtg/2024-10/slides/techtalk/Ovadia-LinearTypes-in-Vale-and-Mojo.pdf)
-- **Swift**: one `deinit`; `discard self` in a consuming method suppresses it, restricted to the type's implementation.
-  (See explicit-destructor-suppression-prior-art.md.)
-- **Move**: abilities `copy`, `drop`, `store`, `key`; unpacking belongs to the defining module. K3 is Move's `copy` and
-  `drop` abilities. (See linear-terminal-operations-prior-art.md.)
-- **Austral and Vale**: linear values are destructured where the declaration is visible; Vale's higher RAII lets the
-  author choose several endings. (Same report.)
+## 6. Closures, effects and continuations
 
-## 7. Recommendation
+- **Linear closures** must be called exactly once on every normal path. Unwinding does not call them; it ends their
+  captures. A panic-path action belongs in a captured value's `Deinit` (RFC-0194's `Reply`). An erased linear callable
+  carries its ending in its runtime representation.
+- **A continuation's class is computed from what it captures.** Its exact captures cannot be part of its type, because
+  the stack between a perform site and its handler is known only at run time. Its class can: each function's effect
+  row records the class of the values it keeps live across each operation (references, receivers and calls in progress
+  included), and the handled computation's type gives `k` that class.
 
-Adopt K1 to K5 before #874 merges, with R1 and R2. The kernel keeps every decision taken on 2026-12-08 about behaviour
-(unwinding, nested panics, who may end a value, laundering, raw memory) and removes the mechanism that was added only
-because linear types had no implicit ending. R3 and R4 can follow.
+```metel
+fun search() -> i64 / Choose {                 // nothing live across `choose`: k is Copy
+    if (Choose::choose()) { 1 } else { 2 }
+}
+fun transfer(tx: Tx) -> i64 / Choose {         // `tx` live across `choose`: k is linear
+    let pick := Choose::choose();
+    tx.commit().yolo();
+    if (pick) { 1 } else { 2 }
+}
+handle search() { Choose::choose() => k.clone().resume(true) + k.resume(false) }      // ok
+handle transfer(t) { Choose::choose() => k.clone().resume(true) + k.resume(false) }   // error: k is linear
+```
 
-## Further prior art (2026-12-09)
+- `k.clone()` needs `k: Clone`. A linear continuation is resumed once or abandoned with an explicit operation, which
+  unwinds its frames (K4); a panic during that unwinding follows the nested-panic rule and is raised in the handler.
+- Public signatures state the class and private functions infer it; it is part of the public interface and is
+  computed per instance in generic code. Effect-row variables carry a capability bound.
+- A handler clause runs once per operation performed, so it may borrow a captured linear value but not consume it.
 
-A second reading of the research, and what it changed in metel-docs#874:
+## 7. Unsafe code under unwinding (RFC-0071 section 5)
 
-- **Tang, Hillerström, Lindley, Morris, "Soundly Handling Linearity" (POPL 2024).** Links let a multi-shot handler
-  resume a continuation that captured a linear channel. Their fix, control-flow linearity, declares per operation how
-  often its continuation may resume. Adopted in RFC-0089 section 2.5 ("Control flow and effects"); RFC-0140's
-  `k.clone().resume(v)` is withdrawn, because a continuation's type does not say what it captured.
-- **Congard, Munch-Maccagnoni, Douence, "Linear Effects, Exceptions, and Resource Safety" (2025).** Gives each type a
-  default destruction action that runs when an exception unwinds, which is this kernel's rule 2; exception payloads
-  hold no resources. Their destructors cannot fail and they do not treat nested exceptions, which Metel does. Their
-  proof shape (unwinding ends the context in reverse; invariant on the resource list) is the template for RFC-0089's
-  soundness argument. A panic's payload is now `Discard`.
-- **Mojo** (`not Deinitable`, named endings taking `deinit self`). A named ending consumes the value whether it returns
-  or raises; the automatic `__deinit__` cannot raise, may move fields out, and the rest are destroyed. Recorded as an
-  open proposal: `deinit` takes `self` by value. The custom diagnostic message became the rule that the
-  live-linear-value error lists the type's terminal operations.
-- **Vale, Higher RAII.** Explicit, parameterised endings; for panics, one option is a private `drop` callable only by
-  unwinding, which is this model's failure ending.
-- **Matsakis, "Unwind considered harmful?"; Gankra, "The Pain Of Real Linear Types in Rust"; withoutboats, "Ownership"
-  and "Changing the rules of Rust".** Moving out of a `&mut` place leaves a hole a panic can expose: RFC-0071 section 5
-  now permits only atomic `replace` and `swap` in safe std. Leaks through `Rc` cycles and the scoped-task trilemma are
-  answered by the owner rule; `?Leak`-style bounds are avoided by computed classes. They favour aborting on a panic in
-  a destructor; Metel continues and ends the fields instead.
-- **Borretti, "Linear Types and Exceptions"; Tweag, "On linear types and exceptions".** Linear types with throw/catch
-  need either affine types with destructors or a split between bugs and recoverable errors. Metel splits errors
-  (`Result` against panic) and gives linear types a failure ending, so it keeps both.
+Unsafe code must keep memory valid at every point where a panic can occur, including inside the endings it calls. The
+obligation cannot be removed while panics unwind, so the language makes it local, checked and testable:
 
-Amended the same day after discussion:
+- **A linear guard.** Std's `OnUnwind` holds the state its repair needs; the checker requires `disarm` on every normal
+  path, and unwinding runs the repair on every panic path.
 
-- **Continuation classes, not per-operation declarations.** A continuation's exact captures cannot be in its type,
-  but its class can: each function's effect row records the class of the values it keeps live across each
-  operation, and the handled computation's type gives `k` that class. `k.clone()` is legal where it is `Clone`. This
-  replaces the per-operation resumption declaration, which remains only as an optional contract.
-- **Unsafe code under unwinding** (RFC-0071 section 5): a linear `OnUnwind` guard as the idiom, `!Panic` bounds on
-  callbacks once #2163 lands, panic injection in the interpreter's test mode, poisoning for shared state, and
-  `abort_on_unwind` blocks only inside `unsafe`.
+```metel
+pub linear struct OnUnwind<S, F> { state: S, repair: F }
+extend<S, F: fun(&var S)> OnUnwind<S, F>: Deinit {
+    fun deinit(&var self) { (self.repair)(&var self.state); }
+}
+extend<S: Discard, F: Discard> OnUnwind<S, F> {
+    pub fun disarm(self) { let OnUnwind { state, repair } := self; }
+}
+
+unsafe {
+    var guard := OnUnwind(state = 0, repair = [ptr] |done: &var i64| { set_len(ptr, *done); });
+    for (i in 0..n) {
+        f(read(ptr, i));                       // f panics: the guard sets the length to the elements done
+        guard.state += 1;
+    }
+    guard.disarm();
+}
+```
+
+- **`!Panic` bounds** on callbacks, once `NoPanic` exists (metel-core#2163).
+- **Panic injection** in the interpreter's test mode, at explicit panics, arithmetic and bounds checks, and calls whose
+  effect row includes `Panic`.
+- **Poisoning** for locks and other shared state.
+- **No empty place across user code.** Safe std offers only atomic `replace` and `swap` on a `&var` place.
+- **`abort_on_unwind { … }`**, only inside `unsafe`, never around code its author does not control.
+
+## 8. Costs and open points
+
+- **Open: `deinit` takes `self` by value** (recommended to land with #2414, not yet decided). Today `deinit` takes
+  `&var self`, so it cannot call a consuming operation and a type shares its failure work through `&var` helpers
+  (`rollback_in_place`). By value, as in Mojo, `deinit` may open `self` and end a linear field by its normal ending,
+  the fields-end-on-panic rule becomes ordinary unwinding, and RFC-0147's narrowed receivers become by-value residuals.
+  Inside `deinit`, `self` may only be opened or borrowed, never moved whole. Cost: the signature departs from Rust's.
+
+```metel
+extend Session: Deinit {
+    fun deinit(self) {
+        let Session { tx, log } := self;
+        tx.rollback().yolo();              // a linear field ended by its normal ending
+    }                                      // `log` ends with its own implicit ending
+}
+```
+
+- **Reading `Deinit` on a linear type.** A reader may expect `deinit` to run at scope end. The diagnostic says "`Tx` is
+  linear: its `deinit` runs only when a panic ends it", and the error for a live linear value lists the terminal
+  operations visible at the error site.
+- **Open late.** Opening suppresses the type's `deinit`, which is its failure ending, so a terminal operation does its
+  fallible work through `&var self` and opens last. A lint flags a call that may panic after the opening.
+- **Not adopted:** `Linear` as a plain alias for `!Discard` (R3), and a blessed abort for linear values.
+- **Lints** (metel-core#2413): a linear value with no `Deinit` live across a call that may panic (R4, needs `NoPanic`),
+  a panic after opening, and `abort` or `exit` in a `deinit`.
+
+## 9. Prior art
+
+| Source | What it does | What Metel takes | Where Metel differs |
+|---|---|---|---|
+| Rust | Drop glue; `Drop` customizes it; E0509 forbids destructuring a `Drop` type; `mem::forget` is safe; a panic during unwinding aborts | K2, fields ending after a panicking `deinit`, safe-code-only guarantees for raw memory | owners that share or never end a value require `Discard`; a `Deinit` type is opened by its own methods; nested panics continue |
+| Congard, Munch-Maccagnoni, Douence (2025) | each type gets a default destruction action that runs when an exception unwinds; payloads hold no resources | K2 as the resolution of linearity and unwinding; `Discard` payloads; the proof shape | destructors may panic; nested panics; authority and owner rules |
+| Tang, Hillerström, Lindley, Morris (POPL 2024) | a multi-shot handler duplicated a captured linear channel; control-flow linearity fixes it | nothing linear is resumed twice; handler clauses as reusable closures | the class is computed from captures, not declared per operation |
+| Mojo | `not Deinitable` types end through named methods taking `deinit self`; fields are destroyed after; named endings may raise | the name `Deinit`; automatic field endings; the open by-value `deinit` | no receiver convention; a failure ending for linear types |
+| Swift | `discard self` in the type's own consuming method suppresses `deinit` | a visible suppression point in the type's own method; discard late | the pattern on `self` is the suppression point |
+| Move | abilities `copy`, `drop`, `store`, `key`; unpacking belongs to the defining module; abort reverts | K3 and K5 | Metel unwinds, so linear types need a failure ending |
+| Austral | strict linearity; panics abort | static checks on every normal path | Metel keeps unwinding |
+| Vale | higher RAII: explicit, parameterised endings; a private unwinding-only `drop` is one option for panics | endings that take arguments and return results; the failure ending | the failure ending is the type's one `Deinit` |
+| ATS, Linear Haskell | linear types with exceptions; unwinding can skip consumption; resource release left to libraries | the lesson that the exceptional path needs a rule | K4 |
+| C++; Java, Python | destructors during unwinding, `std::terminate` on a nested throw; suppressed and chained exceptions | unwinding order; the first panic reported with later ones attached | nested panics continue |
+| Matsakis; Gankra; withoutboats | unwinding undermines must-move types; holes left by moving out of `&mut`; leaks through `Rc`; `?Leak` bounds | the hole rule, the owner rule, computed classes instead of `?Leak` | Metel keeps unwinding and bounds its cost |
+
+Sources:
+[Rust: immobile types and guaranteed destructors](https://rust-lang.github.io/rust-project-goals/2026/move-trait.html) ·
+[Pre-RFC: linear type modifier](https://internals.rust-lang.org/t/pre-rfc-linear-type-modifier/1225) ·
+[Matsakis, Unwind considered harmful?](https://smallcultfollowing.com/babysteps/blog/2024/05/02/unwind-considered-harmful/) ·
+[Gankra, The Pain Of Real Linear Types in Rust](https://faultlore.com/blah/linear-rust/) ·
+[withoutboats, Ownership](https://without.boats/blog/ownership/) ·
+[withoutboats, Changing the rules of Rust](https://without.boats/blog/changing-the-rules-of-rust/) ·
+[Congard, Munch-Maccagnoni, Douence, Linear Effects, Exceptions, and Resource Safety](https://arxiv.org/abs/2510.23517) ·
+[Tang, Hillerström, Lindley, Morris, Soundly Handling Linearity](https://arxiv.org/abs/2307.09383) ·
+[Mojo: requiring explicit destruction](https://mojolang.org/docs/manual/lifecycle/explicit-destroy/) ·
+[Mojo: death of a value](https://mojolang.org/docs/manual/lifecycle/death/) ·
+[Vale, Higher RAII](https://verdagon.dev/blog/higher-raii-7drl) ·
+[Borretti, Linear Types and Exceptions](https://borretti.me/article/linear-types-exceptions) ·
+[Tweag, On linear types and exceptions](https://tweag.io/blog/2020-02-19-linear-type-exception) ·
+[Linearity and Control](https://blog.yoshuawuyts.com/linearity-and-control/).
+Swift and Move are covered in explicit-destructor-suppression-prior-art.md and linear-terminal-operations-prior-art.md.
+
+## 10. Tracking
+
+- metel-docs#874: the RFC and spec texts. metel-core#2412: the roadmap's Drop stage.
+- metel-core#2414: the rename to `Deinit` and `discard`, first task of the v0.17.0 Drop stage.
+- metel-core#2413: lints. metel-core#2163: `NoPanic`. metel-core#2122: panic handlers and unwind safety.
+- metel-core#1782 and #1835: the two decisions this work settled; to close when #874 merges.
