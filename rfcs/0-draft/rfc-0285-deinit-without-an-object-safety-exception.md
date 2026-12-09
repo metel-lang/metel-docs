@@ -8,49 +8,8 @@ bucket: core
 
 ## Summary
 
-RFC-0284 declares the destructor `fun deinit(self)`, taking its receiver by value. The receiver rule of aspect objects
-requires `&self` or `&var self`, so `dyn Deinit` is object-safe only through an exception written into that rule,
-beside the one for `call_once`. This RFC sets out two ways to remove the exception for `deinit`:
-
-- **Option A: a general by-value receiver rule.** Any method may take `self` by value. On an owned object the call
-  consumes it, and through a reference it is an error. Both exceptions go.
-- **Option B: the destructor is a declaration, not a method.** `Deinit` declares no methods, so the receiver rule never
-  meets it. The `call_once` exception stays.
-
-The options do not exclude each other: B can be adopted now and A later. Nothing here changes a program the interpreter
-accepts today, which still spells the aspect `Drop` with `fun drop(&var self)`.
-
----
-
-## Motivation
-
-The spec as integrated by RFC-0284 reads, in `spec.declarations.aspects.dyn-aspect.legality-2`:
-
-> A method's first parameter must be `self: &Self` or `self: &var Self` to be object-safe; a by-move receiver, no
-> receiver at all, or `Self` in any other signature position, is not. The consuming method of a callable object is an
-> exception, and so is the method of `Deinit`, which is never called by name.
-
-The two exceptions have different reasons. `call_once` is callable, and its call consumes an owned object
-(`spec.functions.callable-types.legality-9`). `deinit` is never called by name (`spec.ownership.drop.legality-3`), so
-an object offers it to no caller at all. A list of named exceptions does not say which reason a third method would
-need, and a reader of the receiver rule has to follow links to learn why `dyn Deinit` is allowed.
-
----
-
-## 1. Option A: a general by-value receiver rule
-
-This is the rule of RFC-0268 sections 1 and 2.
-
-### 1.1 Object safety
-
-A method's receiver may be `self`, `&self` or `&var self`. A method with no receiver, or with `Self` anywhere else in its
-signature, still prevents object safety.
-
-### 1.2 Calling
-
-A method with a by-value receiver may be called only on an owned object, and the call moves the object. Through `&dyn A`
-or `&var dyn A` the call is an error that says ownership is needed. The aspect's other methods stay callable through a
-reference.
+A method may take `self` by value and still belong to an object-safe aspect. On an owned aspect object such a method
+may be called, and the call consumes the object. Through `&dyn A` or `&var dyn A` it may not be called.
 
 ```metel
 aspect Consumer { fun consume(self) -> i64; }
@@ -59,106 +18,233 @@ fun finish(c: dyn Consumer) -> i64 { c.consume() }    // c is moved
 fun peek(c: &dyn Consumer) -> i64 { c.consume() }     // error: consume needs an owned object
 ```
 
-### 1.3 What follows
+The receiver rule of aspect objects then needs no exceptions. Today it has two: the consuming method of a callable
+object (`call_once`), and, since RFC-0284, the destructor `deinit(self)`. Both become ordinary cases, and ending an
+aspect object becomes the same operation as a consuming call: the hidden value is handed by value to its
+implementation.
 
-- `call_once` needs no rule of its own: legality-9 of callable types is a case of 1.2.
-- `deinit` is object-safe by 1.1. That it cannot be called is a separate rule, `spec.ownership.drop.legality-3`,
-  which is unchanged. Object safety and callability become two questions.
-- `dyn-aspect` legality-2 loses both exceptions.
-
-### 1.4 Cost
-
-- RFC-0268 proposed this rule and was set aside on 2026-12-03, leaving the general rule to RFC-0274 (existential types,
-  GAP-DECLARATIONS-008). In RFC-0274 section 4, consuming calls follow from opening an existential by value. Option A
-  decides that part ahead of RFC-0274, for `dyn` only.
-- It adds a new error: a by-value method called through a reference to an object.
-- It amends RFC-0008 (implemented), RFC-0232 section 4 (integrated) and RFC-0284 section 2.
+This is the rule RFC-0268 proposed, developed here with the destructor, bounds, linear values and integration.
 
 ---
 
-## 2. Option B: the destructor is a declaration
+## Motivation
 
-### 2.1 Declaring it
+### The receiver rule has collected exceptions
 
-`std::core::Deinit` declares no methods. It requires a destructor declaration, which an implementation writes without
-`fun`:
+As integrated by RFC-0284, `spec.declarations.aspects.dyn-aspect.legality-2` reads:
+
+> A method's first parameter must be `self: &Self` or `self: &var Self` to be object-safe; a by-move receiver, no
+> receiver at all, or `Self` in any other signature position, is not. The consuming method of a callable object is an
+> exception, and so is the method of `Deinit`, which is never called by name.
+
+The exceptions have different reasons. `call_once` is callable, and its call consumes an owned object
+(`spec.functions.callable-types.legality-9`). `deinit` is never called by name (`spec.ownership.drop.legality-3`). A list
+of named exceptions does not say what a third method would need, and the stated reason for the rule ("moving a value
+needs information `dyn Aspect`'s erasure has already discarded") is false for an owned object: the object holds its
+value, and its vtable already knows how to end that value, which is a move into the destructor.
+
+### One-shot values cannot be erased
 
 ```metel
-aspect Deinit { deinit(self); }          // in std::core: a destructor, not a method
+aspect Transaction { fun commit(self) -> Result<(), DbError>; fun rollback(self); }
+fun run(tx: dyn Transaction) { .. }                    // T0025 today
+```
 
-struct File { fd: i32 }
+Tokens, builders, transactions and sessions end by being consumed. To erase one today, the author writes `&var self`
+methods and a run-time "already used" flag, and the type system no longer says that the value is used once.
 
-extend File: Deinit {
-    deinit(self) { close(self.fd); }
+### Linear values behind objects need a consuming method
+
+RFC-0089 defers "a form of owned aspect object that retains a linear obligation and exposes a way to discharge it". A
+linear value cannot be discarded, so an object holding one must offer a method that consumes it. Without by-value
+methods there is no such method to offer. This RFC supplies the method; the linear object itself stays RFC-0089's
+(section 5).
+
+---
+
+## 1. Object safety
+
+An aspect is object-safe when each of its methods satisfies:
+
+1. **Receiver.** The receiver is `self`, `&self` or `&var self` (`self: Self`, `self: &Self`, `self: &var Self`).
+   `var self` (RFC-0169) is `self`. A method with no receiver is not object-safe.
+2. **`Self` only as the receiver.** `Self` in a parameter other than the receiver, or in the return type, is not
+   object-safe. `fun into_inner(self) -> Self` is excluded, `fun finish(self) -> i64` is not.
+3. **Generic methods and associated types** as today (legality-3 and legality-4).
+
+The rules apply to the methods of super-aspects transitively, as today. Nothing names a particular aspect.
+
+---
+
+## 2. Calling a by-value method through an object
+
+- **On an owned object.** `obj.m(..)` with `obj: dyn A` and `m` taking `self` moves `obj`, by the ordinary rules for a
+  by-value receiver: the move checker treats it as a move of `obj`, conditional and partial cases included. The hidden
+  value is passed to the implementation, which owns it as it would in a static call. The object is not ended
+  separately: its value now belongs to the callee.
+- **Through a reference.** `r.m(..)` with `r: &dyn A` or `r: &var dyn A` is an error that names the method and says that
+  it needs an owned object. The aspect's other methods remain callable through the reference, and erasing a borrowed
+  value is legal for every object-safe aspect.
+- **Aspect-qualified calls.** `A::m(obj)` follows the method call: legal with an owned `obj`, an error with a reference.
+- **A `Copy` object.** Only callable objects may add `+ Copy` today. A consuming call on a `Copy` object consumes a copy,
+  as `call_once` on one does now.
+
+---
+
+## 3. Bounds
+
+An owned object `dyn A` satisfies the bound `A`, under the existing rule that an erased object satisfies a bound when it
+supplies every method the bound requires. By-value methods are supplied by an owned object, so:
+
+```metel
+fun spend<T: Consumer>(t: T) -> i64 { t.consume() }
+
+fun main() {
+    let c: dyn Consumer := Token(n = 3);
+    let n := spend(c);                                 // T = dyn Consumer; c is moved
 }
 ```
 
-`deinit` is a declaration kind of its own, legal only in an `aspect Deinit` and in an implementation of it. It is not a
-keyword elsewhere: a method named `deinit` in any other aspect or type is an ordinary method.
-
-The receiver rules of RFC-0284 section 2 hold unchanged: `self` is owned by the body, which may borrow it, move a field
-out or take it apart, and may not move it whole. The narrowed forms of drop dispatch keep their spelling:
-`deinit(self: Self.{ .fd })` and `deinit<..R>(self: Self.{ .a, .b, R })`.
-
-### 2.2 What follows
-
-- `dyn Deinit` is object-safe because `Deinit` has no methods. `dyn-aspect` legality-2 loses the `Deinit` exception and
-  says nothing about destructors.
-- `deinit` cannot be called because there is no method to call. `x.deinit()` finds no method, and `Deinit::deinit` names
-  nothing. `spec.ownership.drop.legality-3` becomes a consequence instead of a ban: it states that a destructor is not a
-  member, and the error for a call is the ordinary "no such method".
-- An object's ending runs the hidden value's destructor because every owning object knows how to end its value, which
-  RFC-0274 section 4 states for existentials in general ("needs no bound"). The destructor is part of that ending, not a
-  dispatched call.
-- The `call_once` exception stays, and remains GAP-DECLARATIONS-008's and RFC-0274's to generalise.
-
-### 2.3 Cost
-
-- A new declaration kind, for one aspect.
-- RFC-0284 section 2 and the integrated spec text change their spelling: "the method of `Deinit` is declared
-  `fun deinit(self)`" becomes "the destructor of `Deinit` is declared `deinit(self)`". The interpreter work in
-  metel-core#2414 has not started, so only docs change.
-- Tools that list an aspect's methods (documentation, completion) do not show the destructor as a method.
+`&dyn A` is not `dyn A` and satisfies nothing new. A generic body that calls a by-value method holds its `T` by value,
+so it cannot reach an object through a reference.
 
 ---
 
-## 3. Comparison
+## 4. Ending an object, and `Deinit`
 
-| | Option A | Option B |
-|---|---|---|
-| `deinit` exception in the receiver rule | removed | removed |
-| `call_once` exception | removed | stays |
-| How `deinit` is uncallable | a separate ban (legality-3) | nothing to call |
-| New syntax | none | a destructor declaration |
-| New error | by-value call through a reference | none |
-| Relation to RFC-0274 | decides consuming calls for `dyn` first | independent; agrees with section 4 |
-| Reverses an earlier decision | RFC-0268's set-aside | no |
+Ending an owned object hands its hidden value, by value, to the value's own ending: its `deinit` when its type
+implements `Deinit`, then its remaining fields. This is the step a consuming call takes, with the language as the
+caller.
 
-**Recommendation: Option B.** It removes the `deinit` exception without deciding what RFC-0274 owns, and it makes the
-ban on calling `deinit` structural. Option A stays available afterwards, through RFC-0274 or a revived RFC-0268, to
-remove the `call_once` exception.
+- `fun deinit(self)` stays a method of `Deinit` (RFC-0284 section 2). `dyn Deinit` is object-safe by section 1, with no
+  mention of `Deinit` in the receiver rule.
+- `deinit` stays uncallable by `spec.ownership.drop.legality-3`, which is unchanged and also covers objects:
+  `obj.deinit()` on an owned `dyn Deinit` is an error, not a consuming call. Whether a method may appear on an object
+  and whether it may be called are two separate rules.
+- An object whose value was moved by a consuming call is not ended again (section 2).
+
+---
+
+## 5. Linear values behind objects
+
+This RFC makes a consuming method object-safe, which RFC-0089 needs before a linear object can exist. It does not allow
+a linear value to be erased into an owned object: RFC-0089 still requires `Discard` for that coercion. The deferred
+form, an owned object that keeps the obligation, would:
+
+- accept a linear source when its aspect has at least one by-value method;
+- make the object itself linear, so that it must be ended by one of those methods;
+- leave borrowed coercions as they are.
+
+Those rules are RFC-0089's to state. The example they would allow:
+
+```metel
+aspect Session { fun close(self) -> Result<(), IoError>; fun send(&var self, msg: string); }
+
+fun finish(s: dyn Session) -> Result<(), IoError> { s.close() }   // the only way to end s
+```
+
+---
+
+## 6. Integration
+
+### Spec
+
+- `declarations/aspects/dyn-aspect.md`:
+  - The receiver rule in the object-safety list and `legality-2` are restated by section 1. The sentence naming the two
+    exceptions is removed, and so is the claim that erasure discards what a move needs.
+  - A new legality rule states section 2: a by-value method is callable only on an owned object, the call moves it,
+    and a call through a reference is an error.
+  - The paragraph on `dyn Deinit` loses "rule 1 does not apply to it" and says that `dyn Deinit` is object-safe by the
+    receiver rule and that ending an object runs `deinit`.
+- `functions/callable-types.md`: `legality-9` becomes a consequence of the receiver rule. It keeps the statement that
+  `call_once` is reachable only on an owned object, with a link instead of an exception.
+- `ownership/drop.md`: no change. `legality-3` already forbids calling `deinit` through any receiver.
+
+### RFCs amended
+
+- **RFC-0008** (implemented): section 3, the receiver rule.
+- **RFC-0232** (integrated): section 4, rule 7, which becomes a case of this rule.
+- **RFC-0284** (integrated): section 2's object-safety paragraph, which names `deinit` as an exception.
+
+### Implementation
+
+- The receiver check in `check_object_safe` accepts `self`. The special path for callable aspects in
+  `callable_object_type` keeps only what is particular to them (`+ Copy`, the written argument row).
+- Method resolution on an object rejects a by-value method through a reference.
+- The interpreter already moves the hidden value into `call_once`'s implementation; the same dispatch serves every
+  by-value method.
+- A compiled backend moves an unsized value into the callee through a shim that takes the object's pointer and moves the
+  value out by the size its vtable records. Ending an object needs the same shim, so no new machinery is added.
+
+---
+
+## Compatibility
+
+No program accepted today changes meaning. Aspects with a by-value method become usable as objects, where they were
+T0025. The new error, a by-value call through a reference, can only arise in programs that were rejected today. `std`
+has no aspect with a by-value method besides `call_once`'s and `deinit`'s.
 
 ---
 
 ## Interactions
 
-- **RFC-0284** (integrated, metel-docs#877). Option B changes its section 2 spelling and `drop.legality-2`/`-3`; option A
-  changes neither.
-- **RFC-0008** (implemented). Option A replaces its receiver rule; option B leaves it as it was before RFC-0284.
-- **RFC-0232** (integrated). Option A folds its consuming-call rule into the general one.
-- **RFC-0268** (set aside). Option A is its rule.
-- **RFC-0274** (draft). Owns the general form of consuming calls and of ending an object.
-- **RFC-0147 and RFC-0283.** The narrowed receivers and panics inside a destructor are unaffected by the choice.
+- **RFC-0008** (implemented). Its receiver rule is replaced (section 1).
+- **RFC-0232** (integrated). Its consuming call is a case of section 2.
+- **RFC-0284** (integrated, metel-docs#877). Its `deinit` exception is removed; its receiver and call rules are
+  unchanged.
+- **RFC-0268** (set aside 2026-12-03). This RFC carries its rule forward. If this RFC is accepted, RFC-0268 is
+  superseded by it.
+- **RFC-0274** (draft). Its section 4 calls a by-value method on the value that opening by value gives. For `dyn`,
+  that is section 2 of this RFC, so this RFC is the case of RFC-0274 that `dyn` needs now. It does not settle RFC-0274's
+  open questions, storage included: an owned object owns its value whatever its representation.
+- **RFC-0089 and RFC-0194** (under review). Linear objects and linear closures behind objects build on section 2
+  (section 5).
+- **RFC-0071 and the move checker.** A consuming call is a move. Use-after-move errors are the move checker's, which is
+  not yet on by default.
+- **RFC-0169.** `var self` counts as `self`.
+- **RFC-0147 and RFC-0283.** Narrowed destructor receivers and panics inside a destructor are unaffected.
+- **GAP-DECLARATIONS-008.** Consuming calls stop being specific to callable objects. Upcasting and `Copy` on objects
+  remain.
+
+---
 
 ## Non-goals
 
-Upcasting an object to a super-aspect, `Copy` on objects, and methods with no receiver (GAP-DECLARATIONS-008).
+- Methods with no receiver, and `Self` outside the receiver.
+- Upcasting an object to a super-aspect object, and `Copy` on objects of other aspects.
+- Moving a value out through `&var dyn A`. A whole-value swap is a library question.
+- The linear owned object itself (section 5).
+
+---
+
+## Alternatives considered
+
+1. **Keep the two named exceptions.** Each further consuming method would need its own exception, and the stated
+   reason for the rule stays false.
+2. **The destructor as a declaration, not a method.** `Deinit` would declare no methods and be written
+   `extend File: Deinit { deinit(self) { .. } }`, so `dyn Deinit` is object-safe under the existing rule and `deinit`
+   cannot be called because there is nothing to call. It removes only the `deinit` exception, adds a declaration kind
+   for one aspect, changes RFC-0284's spelling, and does nothing for one-shot or linear objects. It remains compatible
+   with this RFC if `deinit` should later stop being a method.
+3. **Wait for RFC-0274.** Existential types would give this rule for every hidden type. They are a draft with seven
+   open questions, and this rule is the part of them `dyn` needs for RFC-0284 and RFC-0089.
+
+| Language | By-value method on an object |
+|---|---|
+| Rust | not callable on `dyn Trait` unless excluded by `where Self: Sized`; `Box<dyn FnOnce>` is a special case |
+| Swift | `consuming` methods are callable on an owned `any P` |
+
+---
 
 ## Open questions
 
-1. Option A, option B, or B now and A with RFC-0274?
-2. Option B: is the aspect's requirement written `deinit(self);` in `aspect Deinit`, or is `Deinit` a language aspect
-   whose requirement is stated only in the spec?
+1. The error for a by-value call through a reference: a new code, or the existing error for a method that needs
+   ownership?
+2. Should a `Copy` object's consuming call be allowed once `+ Copy` is generalised, or should it require an explicit
+   copy?
+3. Should RFC-0268 be marked superseded when this RFC is accepted, or now?
+
+---
 
 ## Decision
 
