@@ -566,7 +566,8 @@ linear struct Receipt { id: i64, amount: i64 }   // no Drop: a panic ends it sil
 
 - **Diagnostics name the endings.** A type's terminal operations are found from the syntax, so the error for a
   linear value still live lists them ("end `tx` with `commit` or `rollback`") with no annotation (after Mojo's
-  `not Deinitable else "…"` message).
+  `not Deinitable else "…"` message). It lists only those visible at the error site, so a private helper such as
+  `into_amount` is not suggested to a client.
 - **Choosing.** A type without `Drop` ends silently on a panic. A type whose failure needs an action, such as a
   rollback or a refund, writes `Drop`. The diagnostics and the documentation of `linear` say so, and a lint can flag a
   linear value with no `Drop` live across a call that may panic (metel-core#2413).
@@ -594,7 +595,8 @@ linear struct Receipt { id: i64, amount: i64 }   // no Drop: a panic ends it sil
   that cannot panic. The guarantee does not hold when the process ends first (an abort, a native boundary), when a
   computation diverges (`loop {}`) with the value live, or in unsafe code that takes over an obligation.
   Because safe code cannot leak a linear value, a linear guard can rely on being ended: a scoped-thread guard that is
-  joined by its ending can soundly lend borrowed data to threads (the "scoped task trilemma" that made Rust's leaks
+  joined by its ending can soundly lend borrowed data to threads that the scope joins (a detached fiber's panic ends
+  the process, RFC-0003, so its values follow the process-end exception) (the "scoped task trilemma" that made Rust's leaks
   safe does not arise). The soundness argument, when it is written, can follow Congard, Munch-Maccagnoni and Douence
   (2025): unwinding ends the context in reverse, and the invariant is that every live value's ending runs exactly once
   on every path.
@@ -610,7 +612,9 @@ how often their endings run. Typing the values linearly is not enough; control f
   capabilities can, as generic code sees a closure only through its class. Each function's effect row records, for
   each operation it may perform, the class of the values it keeps live across that operation, combined over every
   such site and over what it calls, as a generic type's class is computed from its fields. The handled computation's
-  type gives the continuation `k` that class.
+  type gives the continuation `k` that class. **Live values include references, receivers and the in-call state of
+  closure calls in progress.** A `&var` reference and a call in progress are not `Clone`, so a continuation that holds
+  one cannot be resumed twice (two resumptions would each hold the unique reference, or each release the flag).
 - **The handler is checked like any other code.** `k.clone()` needs `k: Clone`, so resuming more than once is legal
   exactly where everything live across the operation is `Clone` and nothing is linear. A continuation that captured
   a linear value is linear: the handler resumes it once or abandons it with an explicit operation, which unwinds its
@@ -631,7 +635,14 @@ handle transfer(t) { Choose::choose() => k.clone().resume(true) + k.resume(false
 
 - **Public signatures state the summary; private functions infer it** (as D19 does for `Discard`). The default for a
   public function is the safe one: its continuations may hold linear values. An effect-row variable carries a
-  capability bound, and a higher-order function combines what it holds live with that bound.
+  capability bound, and a higher-order function combines what it holds live with that bound. The class is part of
+  the public function's interface: a change that keeps a linear value live across an operation in a private helper
+  changes it, which is a breaking change unless the public signature states the class. In a generic function the
+  class depends on its parameters (a `T` live across an operation) and is computed per instance, as a generic type's
+  is.
+- **A panic while abandoning a continuation.** Abandoning unwinds the continuation's frames from inside the handler.
+  It ends every captured frame, continuing past a panic in an ending, and then raises the first such panic in the
+  handler with the later ones attached: the nested-panic rule, with the handler as the frame that receives it.
 - **An operation may state a contract** that its handlers may resume more than once; performing it then requires
   that nothing linear or non-`Clone` be live. This is optional: the soundness rule is the computed class.
 - **Cost.** Cloning a continuation copies its frames, which needs per-frame clone code generated beside the code that
@@ -659,6 +670,8 @@ extend Session: Deinit {
 - Inside `deinit`, the value's own `deinit` is suppressed; the fields it does not take end with their implicit
   endings, linear ones included, because `deinit` runs only where an implicit ending is allowed. A generic
   `Parcel<T>` keeps working.
+- Inside `deinit`, `self` may only be opened or borrowed, never moved whole: storing or returning it would let the
+  value escape its own ending (Mojo's `deinit self` has the same restriction; Rust avoids it with `&mut self`).
 - The rule that a value's fields end even when its `deinit` panics (RFC-0071 section 5) becomes ordinary unwinding,
   because the fields belong to `deinit`'s frame.
 - A narrowed receiver (RFC-0147) becomes `self: Self.{ .fd }`, a by-value residual.

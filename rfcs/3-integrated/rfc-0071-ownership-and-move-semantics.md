@@ -377,7 +377,13 @@ are unreachable before the bulk free, preventing use-after-free at the drop site
 - **A native frame.** A panic never crosses a native boundary (RFC-0014): a panic that reaches a native frame, as in a
   Metel callback called from native code, ends the process there, after the Metel frames below it have been unwound.
 - Ending the process without a scope exit (an explicit abort, a native boundary, the operating system) is not a path
-  of the program, and a linear value left at that point is not an error.
+  of the program, and a linear value left at that point is not an error. **Stack overflow** and allocation failure in
+  the runtime itself end the process this way, as in Rust: unwinding needs stack and memory to run endings, and
+  neither is left.
+- **Assignment evaluates first (decided 2026-12-09).** In `x = make()` and `p.f = make()`, the right-hand side is
+  evaluated completely before the old value ends, so a panic in `make` leaves `x` holding its old value, which the
+  frame's unwinding ends once. If the old value's ending panics, the new value is still stored, and unwinding ends it
+  as `x`. So a place is never empty while user code runs, which is the language's own instance of the rule below.
 - **No empty place across user code.** Safe std offers only atomic `replace` and `swap` on a `&var` place. A native
   that leaves a place moved-out while it calls user code (an `update(&var x, f)`) must restore it before any panic
   can leave, or end the process if one does, as Rust's `take_mut` does; otherwise unwinding would end the moved-out
@@ -392,16 +398,25 @@ are unreachable before the bulk free, preventing use-after-free at the drop site
   makes it local, checked and testable:
   - **A linear guard is the idiom.** Std provides `OnUnwind`, a linear type whose `Deinit` runs a repair and whose
     `disarm` ends it on the normal path. Unlike a Rust scope guard, it cannot be forgotten or left armed: the checker
-    requires `disarm` on every normal path, and unwinding runs the repair on every panic path.
+    requires `disarm` on every normal path, and unwinding runs the repair on every panic path. The guard holds the
+    state the repair needs, and the code updates it as it goes: a repair that captured the progress by copy when the
+    guard was made would repair with a stale value.
 
     ```metel
-    pub linear struct OnUnwind<F> { repair: F }
-    extend<F: fun()> OnUnwind<F>: Deinit { fun deinit(&var self) { (self.repair)(); } }
-    extend<F: Discard> OnUnwind<F> { pub fun disarm(self) { let OnUnwind { repair } := self; } }
+    pub linear struct OnUnwind<S, F> { state: S, repair: F }
+    extend<S, F: fun(&var S)> OnUnwind<S, F>: Deinit {
+        fun deinit(&var self) { (self.repair)(&var self.state); }
+    }
+    extend<S: Discard, F: Discard> OnUnwind<S, F> {
+        pub fun disarm(self) { let OnUnwind { state, repair } := self; }
+    }
 
     unsafe {
-        let guard := OnUnwind(repair = [ptr, done] || { set_len(ptr, done) });
-        for (i in 0..n) { f(read(ptr, i)); }       // f panics: the guard restores the length
+        var guard := OnUnwind(state = 0, repair = [ptr] |done: &var i64| { set_len(ptr, *done); });
+        for (i in 0..n) {
+            f(read(ptr, i));                       // f panics: the guard sets the length to the elements done
+            guard.state += 1;
+        }
         guard.disarm();                            // required on every normal path
     }
     ```
@@ -409,13 +424,16 @@ are unreachable before the bulk free, preventing use-after-free at the drop site
     panic (`less: fun(&T, &T) -> bool / !Panic`) instead of guarding it. Each API chooses: guard, or reject in the
     type.
   - **Panic injection.** The interpreter's test mode can force a panic at each panic point in turn and check
-    invariants (a value ended twice or never, an invalid length). Metel knows every panic point, so it can enumerate
-    them.
+    invariants (a value ended twice or never, an invalid length). The points it enumerates are explicit panics,
+    arithmetic and bounds checks, and calls whose effect row includes `Panic`; stack overflow and allocation failure
+    end the process instead (below).
   - **Poisoning.** Std's locks and other shared-state types mark their data poisoned when a panic leaves while it is
     held, so later users see the failure instead of torn state.
   - **`abort_on_unwind { … }`, only inside `unsafe`.** A block whose state cannot be repaired ends the process if a
     panic leaves it. This is not the abort rejected for linear types: that made every panic meeting a *type* fatal;
-    this is one block of unsafe code, chosen by its author, visible in review and lintable.
+    this is one block of unsafe code, chosen by its author, visible in review and lintable. It must not make a
+    caller's panic fatal either: std never wraps code it does not control in it, and a lint flags a block that calls a
+    generic or erased callable without a `!Panic` bound. Such an API guards the callback or requires `!Panic`.
 
 *Why unwind.* Cleanup does not depend on whether a handler exists, which a library cannot know, and recovery later
 needs the same mechanism. *Why continue after a nested panic.* An abort would let any `drop` on the stack

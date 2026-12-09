@@ -19,7 +19,7 @@ Open RFCs by bucket: 20 core, 40 extended, 22 addition, 19 undecided.
 
 ## Draft (90)
 
-- **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-04)
+- **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-09)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
 - **RFC-0011** — Operator Overloading Aspects (`0-draft` ; rfcs/0-draft/rfc-0011-operator-overloading.md ; bucket extended ; date 2026-05-21 ; updated 2026-12-04)
 - **RFC-0014** — Panic Recovery (`0-draft` ; rfcs/0-draft/rfc-0014-panic-recovery.md ; bucket core ; date 2026-05-21 ; updated 2026-12-09)

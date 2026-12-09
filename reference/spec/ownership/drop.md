@@ -115,8 +115,9 @@ its fields.
 A panic unwinds before the process exits: the values still live in each frame it leaves are dropped as at a scope
 exit, innermost frame first. Within a frame, completed temporaries and the evaluated fields of a value under
 construction are dropped first, in reverse evaluation order, then the bindings in reverse declaration order. A value
-moved into an argument or a field initializer is moved when that operand is evaluated. A value is dropped at most
-once. If a destructor panics, the value's fields are still dropped. A panic raised by a destructor during unwinding
+moved into an argument or a field initializer is moved when that operand is evaluated. An assignment evaluates its
+right-hand side before it drops the old value, and stores the new value even if that drop panics. A value is
+dropped at most once. If a destructor panics, the value's fields are still dropped. A panic raised by a destructor during unwinding
 unwinds that destructor's own frames, and the unwinding then continues; the process reports the first panic,
 followed by the later ones.
 
