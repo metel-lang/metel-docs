@@ -110,7 +110,7 @@ would give a value two renderings.
 ##### Legality Rule {#spec.types.anonymous-records.legality-3}
 
 An anonymous record is rejected as an inherent-implementation target, as the target of a
-non-local aspect implementation, and as the target of a custom `Drop` implementation.
+non-local aspect implementation, and as the target of a custom `Deinit` implementation.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 

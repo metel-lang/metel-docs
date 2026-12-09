@@ -61,7 +61,7 @@ match that row exactly, with no implicit narrowing at the call site.
 
 A residual (`Doc.{ .title }`, the same brand with fewer fields) is a value of its brand, but it is not the whole type, so the
 language says which aspects it satisfies. Bound satisfaction and dispatch agree: [a residual satisfies **structural `Copy`**](#spec.ownership.aspects-on-a-residual.legality-1)
-(with the `Clone` that `Copy` provides) and keeps the existing [`Drop` dispatch](drop-dispatch.md),
+(with the `Clone` that `Copy` provides) and keeps the existing [`Deinit` dispatch](drop-dispatch.md),
 and [**every other aspect that needs an impl is `T0012` on a residual**](#spec.ownership.aspects-on-a-residual.legality-7), whether the whole-type impl is written or derived.
 
 <!-- doc-example: skip reason="fragment: uses bindings (p, d) declared elsewhere, and the last line is a rejected program" -->
@@ -155,7 +155,7 @@ A residual of a type whose declaration grants nothing satisfies nothing for mark
 
 ##### Legality Rule {#spec.ownership.aspects-on-a-residual.legality-5}
 
-A residual is a value of the same brand, so the brand's `Drop` rule is unchanged: a destructor is dispatched by the row-bounded
+A residual is a value of the same brand, so the brand's `Deinit` rule is unchanged: a destructor is dispatched by the row-bounded
 rule of [Drop dispatch against a narrowed residual](drop-dispatch.md) and is outside this section.
 The total destructuring of a marked dismantling method suppresses the destructor and is separate from that dispatch.
 

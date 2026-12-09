@@ -84,7 +84,7 @@ A bound on a type parameter describes fields the body may **see**, not fields it
 a bounded `T` a field can be read, copied when its type is `Copy`, or borrowed shared; it is
 never moved out, assigned, or borrowed `&var`
 ([legality-11](#spec.types.generics.row-bounds.legality-11)). `T` may itself be a reference
-(a reference's row is its referent's), a type with a `Drop` impl, or a type with private
+(a reference's row is its referent's), a type with a `Deinit` impl, or a type with private
 linear fields, and the body is checked once for all of them.
 
 <!-- doc-example: skip reason="fragment -- the errors are the point" -->
@@ -108,14 +108,14 @@ owns its argument, and `fun set<..R>(v: &var .{ .n: i64, R })` writes through it
 Every nominal type has two rows. Its **interface row** is its public fields, the same
 everywhere; its **representation row** is all of its fields, usable only where every one of
 them is visible. An anonymous record's two rows coincide: it has no private fields, no brand
-and no `Drop` impl.
+and no `Deinit` impl.
 
 | | Interface row | Representation row |
 |---|---|---|
 | Contents | public fields | every field |
 | Where usable | everywhere | where every field is visible |
 | Seen by | bounds on type parameters, row binders, row-conditional impl conditions | residuals written on a named type (`Handle.{ .fd }`, `Self.{ .fd, R }`), value spreads of a known type |
-| Supports | reading, shared borrows, structural matching | moving, writing, narrowing, `Drop` receivers |
+| Supports | reading, shared borrows, structural matching | moving, writing, narrowing, `Deinit` receivers |
 
 A requirement on a type the code does not know sees the interface row; one anchored on a type
 the code names sees the representation row, and is legal only where that representation is
@@ -366,7 +366,7 @@ type's interface row. Through a value of a declared type parameter `T` with a ro
 field may be read, copied when its type is `Copy`, and borrowed shared. Assigning it (`p.x = …`,
 through `&var T` too) or borrowing it `&var` is rejected with `T0035`; moving a non-`Copy` field out
 is a use after move under move checking. A value of an abstract type parameter is never spread by
-value (`T0035`). `T` may be a reference, a type with a `Drop` impl, or a type with private linear
+value (`T0035`). `T` may be a reference, a type with a `Deinit` impl, or a type with private linear
 fields, and the body is checked once for all of them. Code that owns or writes fields takes an
 anonymous record through a row binder ([Row binders](row-binders.md)). `Self` in a structural
 `extend` is that impl's own target, and is not affected.

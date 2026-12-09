@@ -231,7 +231,7 @@ containing `f`. For an otherwise legal by-value field use, the row transition is
 ```
 
 The consume-field conclusion includes `R = {}`. These judgments do not
-grant permission to move from a borrowed place or a `Drop` type. An unresolved
+grant permission to move from a borrowed place or a `Deinit` type. An unresolved
 field type is held under [legality-1](#spec.ownership.narrowing.legality-1).
 The moved-field and absent-field judgments and the row transition apply with or without
 move checking.

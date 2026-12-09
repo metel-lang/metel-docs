@@ -1130,7 +1130,7 @@ implementation).
 - **RFC-0283** *(under review 2026-12-09, #2415)* — Panic unwinding and destructor semantics: a panic unwinds
   whether or not it is handled, nested panics continue, and `Copy` and `Deinit` stay exclusive (the rename is
   RFC-0284). Holds the amendments to RFC-0071 decided in metel-docs#874.
-- **RFC-0284** *(under review 2026-12-09, #2416)* — `Deinit`: `Drop` is renamed `Deinit` and `drop(x)` `discard(x)`,
+- **RFC-0284** *(integrated 2026-12-09, #2416; implementation #2414)* — `Deinit`: `Drop` is renamed `Deinit` and `drop(x)` `discard(x)`,
   and `deinit` takes `self` by value (reversing metel-docs#50). Implementation and sweep: metel-core#2414.
 - **RFC-0091** *(superseded 2026-12-04 by RFC-0147, RFC-0137, RFC-0150 and RFC-0175)* —
   Linear Records — per-field multiplicity via **Option C: automatic downgrade** — a
