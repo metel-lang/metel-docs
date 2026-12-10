@@ -2,15 +2,15 @@
 id: rfc-0208
 title: "Row-Only Generic Parameters"
 date: '2026-11-02'
-status: integrated
-updated: '2026-11-30'
+status: implemented
+updated: '2026-12-10'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1789'
 coverage:
   "1": { spec: "spec.types.generics.row-binders.legality-1" }
   "2": { spec: "spec.types.generics.row-binders.legality-1" }
   "4": { kind: untestable, reason: "Implementation-cost discussion, not fixture-observable behavior." }
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2167'
-impl_status: not-started
+impl_status: implemented
 ---
 
 > **Status — under review (2026-11-03).** The shared binder slice (sections 1 and 2, with today's row equations)
@@ -20,6 +20,8 @@ impl_status: not-started
 > **Status — accepted (2026-11-30).** Accepted as a cluster with RFC-0208, 0243, 0253 and 0254 for the v0.17.0 stage Row visibility and named records, after five adversarial review rounds (language owner, 2026-11-30)
 
 > **Status — integrated (2026-11-30).** Integrated into reference/spec/ with the rest of the Row visibility cluster (RFC-0208, 0243, 0253, 0254); unimplemented parts carry Pending markers
+
+> **Status — implemented (2026-12-10).** Implemented in v0.17.0 (Row visibility and named records); the implementation issue is closed.
 
 ## Summary
 
