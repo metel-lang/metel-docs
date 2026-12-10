@@ -16,7 +16,7 @@ impl_tracking: metel-core#1300
 impl_status: implemented
 ---
 
-> **Amended by RFC-0243 (integrated 2026-11-30).** The named `record` declaration kind is retired: a struct's public fields satisfy row bounds, conversion to the anonymous row is an explicit owned spread, and nominal types match no row-based implementation. See `spec.declarations.records` and `spec.types.generics.row-bounds`.
+> **Amended by RFC-0243 (integrated 2026-11-30, implemented 2026-12-10).** The named `record` declaration kind is retired: a struct's public fields satisfy row bounds, conversion to the anonymous row is an explicit owned spread, and nominal types match no row-based implementation. See `spec.declarations.records` and `spec.types.generics.row-bounds`.
 
 > **Retargeted to v0.14.0, 2026-09-03.** RFC-0120's Summary capability is *"the declared
 > row satisfies row bounds (RFC-0118) **and** is matched by row-conditional impl

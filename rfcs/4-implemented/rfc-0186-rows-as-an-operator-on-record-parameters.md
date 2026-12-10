@@ -14,7 +14,7 @@ impl_tracking: 'https://github.com/metel-lang/metel-core/issues/1644'
 impl_status: implemented
 ---
 
-> **Amended by RFC-0254 and RFC-0208 (integrated 2026-11-30).** The `record` parameter kind is retired: a row parameter is the binder `<..R>`, used bare, and `..T` extracts the public row of any type. See `spec.types.generics.row-binders` and `spec.types.generics.row-extraction`.
+> **Amended by RFC-0254 and RFC-0208 (integrated 2026-11-30, implemented 2026-12-10).** The `record` parameter kind is retired: a row parameter is the binder `<..R>`, used bare, and `..T` extracts the public row of any type. See `spec.types.generics.row-binders` and `spec.types.generics.row-extraction`.
 
 > **Status — under review (2026-10-24).** design settlement committed to a release milestone (tracking issue linked).
 
