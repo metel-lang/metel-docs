@@ -126,8 +126,9 @@ title: "Metel Language Changelog"
   enum variant built with a closure (metel-core#2307), a bound naming a generic struct as an aspect argument
   (`F: Op<B<i64>>`, metel-core#2310), `?` whose error converts through `From` (metel-core#1770), including into a type
   parameter (`E: From<E1>`, metel-core#2431), a non-`Copy` field moved out of a temporary (`mk(c).s`, metel-core#1771),
-  a struct or enum holding a closure passed to a generic function (metel-core#2425), and a bound array of closures
-  flowing to an array of a written function type (metel-core#2430). A match over a tuple built in its scrutinee no longer reports
+  a struct or enum holding a closure passed to a generic function (metel-core#2425), a bound array of closures
+  flowing to an array of a written function type (metel-core#2430), and a `for` loop over any iterable other than an
+  array: a `List`, a `Range` or a user `Iterable` binds the owned element `next` yields (metel-core#2450). A match over a tuple built in its scrutinee no longer reports
   its elements moved twice (`T0019`) in a generic body.
 - The move checker now sees through a `dyn Aspect` receiver (metel-core#2418): a by-value method called on an object moves it,
   so a second use is `T0019`, and a call through a reference to an object is a move out of a reference.
