@@ -9,16 +9,17 @@ already consumed it, in whole or in part?* A program that passes cannot read a m
 value, move a field out of a type whose destructor needs it intact, or move out of a
 reference, an array element or a borrowed view.
 
-The pass is **opt-in**. It runs only when requested (`--move-check` on the CLI,
-`RunOptions::move_check` in the library, the `move_check` option in a fixture's
-sidecar), and a run without it executes with no ownership check beyond the closure
-capture rules that type checking always applies
-([closure captures](#arch.move-check.requirement-3)). It is a **consumer, not an
+The pass is **on by default** (metel-core#267). It is turned off only when asked
+(`--no-move-check` on the CLI, `RunOptions::move_check = false` in the library,
+`move_check = false` in a fixture's sidecar), and a run without it executes with no
+ownership check beyond the closure capture rules that type checking always applies
+([closure captures](#arch.move-check.requirement-3)). What a passing run does not yet
+guarantee is recorded in `LIMIT-MOVE-CHECK-003`. It is a **consumer, not an
 analyser of source**: it reads the typed graph and the retained definition-time facts that
 earlier stages produced, and it never infers or re-checks types.
 
 ```text
-parse → resolve names → normalise paths → coherence → type check ─┬→ move check (opt-in)
+parse → resolve names → normalise paths → coherence → type check ─┬→ move check (default)
                                                                    ├→ elaborate
                                                                    └→ evaluate
 ```
@@ -116,9 +117,9 @@ carries `Deinit`, because partially moving a `Deinit` type is itself a violation
 
 ## Mode of operation
 
-**Enabling.** The option is off by default. The CLI flag, `RunOptions`, the tooling
-analysis option and a fixture's `move_check = true` all select the same pass over the same
-graph. The orchestrator runs it once, after type checking, in every entry point
+**Enabling.** The option is on by default. The CLI flag `--no-move-check`, `RunOptions`, the
+tooling analysis option and a fixture's `move_check = false` turn it off; all of them select the
+same pass over the same graph. `--move-check` is still accepted and changes nothing. The orchestrator runs it once, after type checking, in every entry point
 (file, source and fixture runs). Tooling that analyses a partially valid project runs it
 over whatever modules type-checked and layers the result on the other diagnostics.
 
@@ -192,7 +193,7 @@ if the definition grants `Copy`, whatever the instantiation.
 Analysis is all-or-nothing per body. When an operation or entailment cannot be decided
 from the retained facts, the body is recorded as unanalysed and the run fails with `I0011`,
 a distinct error from the `T0019` use-after-move diagnostic
-([completeness](#arch.move-check.requirement-6)). A passing `--move-check` run has
+([completeness](#arch.move-check.requirement-6)). A passing move-checked run has
 therefore analysed every generic body, including unused and embedded-standard-library
 definitions, and a test over the whole integration corpus asserts that none is left
 unanalysed. `I0011` is a safeguard against a regression or a future feature that lacks
@@ -204,7 +205,7 @@ symbols collide are tracked by `LIMIT-NAME-RESOLUTION-005`.
 
 ##### Requirement {#arch.move-check.requirement-1}
 
-Move checking is off unless requested (`--move-check` / `RunOptions::move_check`). `check_graph` then rejects seven categories of move violation, reporting the first as `T0019`, and fails with `I0011` if any generic body cannot be analysed, so success means every body was checked.
+Move checking is on unless disabled (`--no-move-check` / `RunOptions::move_check = false`). `check_graph` rejects seven categories of move violation, reporting the first as `T0019`, and fails with `I0011` if any generic body cannot be analysed, so success means every body was checked.
 
 | Field | Value |
 |---|---|
@@ -212,7 +213,7 @@ Move checking is off unless requested (`--move-check` / `RunOptions::move_check`
 | `owner` | `metel-frontend` |
 | `specified by` | `#move-check` |
 | `implements` | [`metel-frontend/src/pipeline/move_check/mod.rs::check_graph`](https://github.com/metel-lang/metel-core/blob/559f9e2c2a976c1663c42a254b9911b4c93746d3/metel-frontend/src/pipeline/move_check/mod.rs#L241) |
-| `verified by` | [`metel-frontend/src/pipeline/move_check/tests.rs::a_by_value_method_through_a_shared_reference_is_rejected_at_the_first_call`](https://github.com/metel-lang/metel-core/blob/81a36f9f1f83c4117d0094493efb9a6c9d259fdf/metel-frontend/src/pipeline/move_check/tests.rs#L4702); [`metel-frontend/src/pipeline/move_check/tests.rs::ambiguous_aspect_method_body_is_analyzed_from_its_retained_definition`](https://github.com/metel-lang/metel-core/blob/d8cb4c3c0582a18b0fd859c8c4ec95fde74db946/metel-frontend/src/pipeline/move_check/tests.rs#L3411); [`metel-frontend/src/pipeline/move_check/tests.rs::array_element_move_is_reported`](https://github.com/metel-lang/metel-core/blob/5586a5cdb8bda4fa8f25a51700e048c33fe28f73/metel-frontend/src/pipeline/move_check/tests.rs#L3893); [`metel-frontend/src/pipeline/move_check/tests.rs::assignment_move_then_use_is_reported`](https://github.com/metel-lang/metel-core/blob/5586a5cdb8bda4fa8f25a51700e048c33fe28f73/metel-frontend/src/pipeline/move_check/tests.rs#L3567); [`metel-frontend/src/pipeline/move_check/tests.rs::borrowed_array_for_in_cannot_move_a_noncopy_element`](https://github.com/metel-lang/metel-core/blob/25e71d8966dfb6e54799ec22be9247609654a833/metel-frontend/src/pipeline/move_check/tests.rs#L4124); [`metel-frontend/src/pipeline/move_check/tests.rs::partial_move_of_drop_type_is_reported`](https://github.com/metel-lang/metel-core/blob/81a36f9f1f83c4117d0094493efb9a6c9d259fdf/metel-frontend/src/pipeline/move_check/tests.rs#L3705); [`metel-frontend/src/pipeline/move_check/tests.rs::plain_binding_of_mut_ref_then_use_is_reported`](https://github.com/metel-lang/metel-core/blob/81a36f9f1f83c4117d0094493efb9a6c9d259fdf/metel-frontend/src/pipeline/move_check/tests.rs#L4005); [`metel-frontend/src/pipeline/move_check/tests.rs::symbolic_row_forwarding_closure_is_checked_without_skipping`](https://github.com/metel-lang/metel-core/blob/2d749434bc5d73b4e4b8bb267d919f43cbf120d1/metel-frontend/src/pipeline/move_check/tests.rs#L3321); [`metel-frontend/src/pipeline/move_check/tests.rs::symbolic_row_without_all_copy_is_still_move_only`](https://github.com/metel-lang/metel-core/blob/2d749434bc5d73b4e4b8bb267d919f43cbf120d1/metel-frontend/src/pipeline/move_check/tests.rs#L3346); [`metel-frontend/src/pipeline/move_check/tests.rs::whole_value_use_after_partial_move_is_a_typecheck_error`](https://github.com/metel-lang/metel-core/blob/81a36f9f1f83c4117d0094493efb9a6c9d259fdf/metel-frontend/src/pipeline/move_check/tests.rs#L3678); [`metel-interpreter/src/orchestrator/mod.rs::move_checking_is_off_unless_requested`](https://github.com/metel-lang/metel-core/blob/2aa2c5729e26ccba73bcc69fe338f0941ffc4966/metel-interpreter/src/orchestrator/mod.rs#L319); [`metel-interpreter/tests/integration/sources/evaluator/move_check/01_move_then_use.toml`](https://github.com/metel-lang/metel-core/blob/2aa2c5729e26ccba73bcc69fe338f0941ffc4966/metel-interpreter/tests/integration/sources/evaluator/move_check/01_move_then_use.toml#L1); [`metel-interpreter/tests/integration/sources/evaluator/move_check/generic_row_forwarding_moves_unknown_tail.toml`](https://github.com/metel-lang/metel-core/blob/8ed18533e08f605e0df6c188f1d30797fb72171f/metel-interpreter/tests/integration/sources/evaluator/move_check/generic_row_forwarding_moves_unknown_tail.toml#L1) |
+| `verified by` | [`metel-frontend/src/pipeline/move_check/tests.rs::a_by_value_method_through_a_shared_reference_is_rejected_at_the_first_call`](https://github.com/metel-lang/metel-core/blob/81a36f9f1f83c4117d0094493efb9a6c9d259fdf/metel-frontend/src/pipeline/move_check/tests.rs#L4702); [`metel-frontend/src/pipeline/move_check/tests.rs::ambiguous_aspect_method_body_is_analyzed_from_its_retained_definition`](https://github.com/metel-lang/metel-core/blob/d8cb4c3c0582a18b0fd859c8c4ec95fde74db946/metel-frontend/src/pipeline/move_check/tests.rs#L3411); [`metel-frontend/src/pipeline/move_check/tests.rs::array_element_move_is_reported`](https://github.com/metel-lang/metel-core/blob/5586a5cdb8bda4fa8f25a51700e048c33fe28f73/metel-frontend/src/pipeline/move_check/tests.rs#L3893); [`metel-frontend/src/pipeline/move_check/tests.rs::assignment_move_then_use_is_reported`](https://github.com/metel-lang/metel-core/blob/5586a5cdb8bda4fa8f25a51700e048c33fe28f73/metel-frontend/src/pipeline/move_check/tests.rs#L3567); [`metel-frontend/src/pipeline/move_check/tests.rs::borrowed_array_for_in_cannot_move_a_noncopy_element`](https://github.com/metel-lang/metel-core/blob/25e71d8966dfb6e54799ec22be9247609654a833/metel-frontend/src/pipeline/move_check/tests.rs#L4124); [`metel-frontend/src/pipeline/move_check/tests.rs::partial_move_of_drop_type_is_reported`](https://github.com/metel-lang/metel-core/blob/81a36f9f1f83c4117d0094493efb9a6c9d259fdf/metel-frontend/src/pipeline/move_check/tests.rs#L3705); [`metel-frontend/src/pipeline/move_check/tests.rs::plain_binding_of_mut_ref_then_use_is_reported`](https://github.com/metel-lang/metel-core/blob/81a36f9f1f83c4117d0094493efb9a6c9d259fdf/metel-frontend/src/pipeline/move_check/tests.rs#L4005); [`metel-frontend/src/pipeline/move_check/tests.rs::symbolic_row_forwarding_closure_is_checked_without_skipping`](https://github.com/metel-lang/metel-core/blob/2d749434bc5d73b4e4b8bb267d919f43cbf120d1/metel-frontend/src/pipeline/move_check/tests.rs#L3321); [`metel-frontend/src/pipeline/move_check/tests.rs::symbolic_row_without_all_copy_is_still_move_only`](https://github.com/metel-lang/metel-core/blob/2d749434bc5d73b4e4b8bb267d919f43cbf120d1/metel-frontend/src/pipeline/move_check/tests.rs#L3346); [`metel-frontend/src/pipeline/move_check/tests.rs::whole_value_use_after_partial_move_is_a_typecheck_error`](https://github.com/metel-lang/metel-core/blob/81a36f9f1f83c4117d0094493efb9a6c9d259fdf/metel-frontend/src/pipeline/move_check/tests.rs#L3678); [`metel-interpreter/src/orchestrator/mod.rs::move_checking_is_on_unless_disabled`](https://github.com/metel-lang/metel-core/blob/e955b811f0d2c59991031c661961e765a62fec41/metel-interpreter/src/orchestrator/mod.rs#L332); [`metel-interpreter/tests/integration/sources/evaluator/move_check/01_move_then_use.toml`](https://github.com/metel-lang/metel-core/blob/2aa2c5729e26ccba73bcc69fe338f0941ffc4966/metel-interpreter/tests/integration/sources/evaluator/move_check/01_move_then_use.toml#L1); [`metel-interpreter/tests/integration/sources/evaluator/move_check/generic_row_forwarding_moves_unknown_tail.toml`](https://github.com/metel-lang/metel-core/blob/8ed18533e08f605e0df6c188f1d30797fb72171f/metel-interpreter/tests/integration/sources/evaluator/move_check/generic_row_forwarding_moves_unknown_tail.toml#L1) |
 | `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
 | `related` | RFC-0071, `#579` |
 
@@ -274,7 +275,7 @@ A let-bound polymorphic closure is a generic definition: it retains an abstract 
 
 ##### Requirement {#arch.move-check.requirement-6}
 
-Under `--move-check`, a generic body that cannot be analysed is reported as `I0011`, an error distinct from `T0019`, so an incomplete analysis never authorizes execution and success means every body was checked.
+When move checking runs, a generic body that cannot be analysed is reported as `I0011`, an error distinct from `T0019`, so an incomplete analysis never authorizes execution and success means every body was checked.
 
 | Field | Value |
 |---|---|

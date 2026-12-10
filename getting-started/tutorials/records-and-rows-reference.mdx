@@ -98,17 +98,17 @@ it explicitly with an owned spread, `.{ ..p }`, which forgets the brand.
 A bound on a type parameter says which labels the argument must carry:
 
 ```metel
-fun user_of<T: .{ .user: i64, .. }>(e: T) -> i64 { e.user }   // at least `user: i64`
-fun has_user<T: .{ .user, .. }>(e: T) -> i64 { 1 }            // an `user` of any type
-fun no_token<T: !{ .token }>(e: T) -> i64 { 2 }              // no `token` at all
-fun any_record<T>(e: T) -> i64 { 3 }                        // any record whatsoever
+fun user_of<T: .{ .user: i64, .. }>(e: &T) -> i64 { e.user }   // at least `user: i64`
+fun has_user<T: .{ .user, .. }>(e: &T) -> i64 { 1 }           // an `user` of any type
+fun no_token<T: !{ .token }>(e: &T) -> i64 { 2 }             // no `token` at all
+fun any_record<T>(e: &T) -> i64 { 3 }                       // any record whatsoever
 
 fun main() {
     let ev := .{ .user = 7, .kind = "buy" };
-    println(user_of(ev));
-    println(has_user(ev));
-    println(no_token(ev));
-    println(any_record(ev));
+    println(user_of(&ev));
+    println(has_user(&ev));
+    println(no_token(&ev));
+    println(any_record(&ev));
 }
 ```
 
@@ -254,20 +254,20 @@ a use of the type passes a row the same way, `Builder<R>`. That is how a type ca
 ```metel
 struct Builder<..R> { pub name: String, pub data: .{ R } }
 
-fun describe<..R>(b: Builder<R>) -> String { b.name }
+fun describe<..R>(b: &Builder<R>) -> String { b.name.clone() }
 
-fun auth_of<..R>(b: Builder<R>) -> String where R = .{ .auth: String, .. } {
-    b.data.auth
+fun auth_of<..R>(b: &Builder<R>) -> String where R = .{ .auth: String, .. } {
+    b.data.auth.clone()
 }
 
 fun main() {
     let b := Builder(name = "req", data = .{ .auth = "tok", .retries = 3 });
-    println(describe(b));
-    println(auth_of(b));
+    println(describe(&b));
+    println(auth_of(&b));
 
     let bare := Builder(name = "bare", data = .{ .retries = 1 });
-    println(describe(bare));       // fine: `describe` asks for nothing
-    // auth_of(bare)               // rejected: no `auth` field (T0012)
+    println(describe(&bare));      // fine: `describe` asks for nothing
+    // auth_of(&bare)              // rejected: no `auth` field (T0012)
 }
 ```
 

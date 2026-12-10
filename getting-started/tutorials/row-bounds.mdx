@@ -13,17 +13,17 @@ function say exactly that.
 `user: i64` field. The `..` quantifies over whatever else it carries.
 
 ```metel
-fun user_of<T: .{ .user: i64, .. }>(e: T) -> i64 { e.user }
-fun is_heavy<T: .{ .weight: i64, .. }>(e: T) -> boolean { e.weight >= 10 }
+fun user_of<T: .{ .user: i64, .. }>(e: &T) -> i64 { e.user }
+fun is_heavy<T: .{ .weight: i64, .. }>(e: &T) -> boolean { e.weight >= 10 }
 
 fun main() {
     let ev    := .{ .user = 7, .kind = "buy", .weight = 42, .line = 2 };
     let other := .{ .user = 3, .weight = 1 };   // different shape, same `user`/`weight` bounds
 
-    println(user_of(ev));       // 7
-    println(is_heavy(ev));      // true
-    println(user_of(other));    // 3
-    println(is_heavy(other));   // false
+    println(user_of(&ev));      // 7
+    println(is_heavy(&ev));     // true
+    println(user_of(&other));   // 3
+    println(is_heavy(&other));  // false
 }
 ```
 

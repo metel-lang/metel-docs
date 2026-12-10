@@ -5,12 +5,11 @@ sidebar_position: 0
 
 # Ownership and Move Semantics
 
-[Whole-binding use-after-move checking is enabled by the opt-in `--move-check` flag](#spec.ownership.values-move-by-default.legality-1).
-Without it, reusing a binding moved as a whole is not rejected. Row narrowing and
-widening are ordinary type-checking rules and apply independently of that flag:
-reading a removed field or requiring a wider row is rejected in either mode.
-The flag remains off by default; enabling it also enforces ownership restrictions
-that are not expressed by row types.
+[Use-after-move checking is on by default](#spec.ownership.values-move-by-default.legality-1);
+`--no-move-check` turns it off, and then reusing a moved binding is not rejected. Row
+narrowing and widening are ordinary type-checking rules and apply independently of that
+flag: reading a removed field or requiring a wider row is rejected in either mode.
+The move checker also enforces ownership restrictions that are not expressed by row types.
 
 ## Values move by default
 

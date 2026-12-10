@@ -26,7 +26,7 @@ The language's core design principles are:
 - **Explicit error handling** — errors are values, represented as `Result<T, E>`
 - **Safe memory by default** — affine ownership: a value has one owner, and moves rather
   than being implicitly copied
-  Ownership is enforced only when `--move-check` is passed; without it the interpreter behaves as if every value were `Copy`. See [Ownership and Move Semantics](spec/ownership/index.md).
+  Ownership is checked by default; `--no-move-check` turns the check off, and then the interpreter behaves as if every value were `Copy`. See [Ownership and Move Semantics](spec/ownership/index.md).
 
 
 ## Contents

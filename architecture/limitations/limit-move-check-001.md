@@ -1,12 +1,12 @@
 ---
 id: LIMIT-MOVE-CHECK-001
 title: "Closure move-check is always-on while general move-check stays opt-in"
-summary: "Closure move checks always run, while the general move checker stays behind `--move-check`."
+summary: "Resolved: the general move checker is on by default too (metel-core#267), so both run unless `--no-move-check` is given."
 scope: "architecture/spec/move-check.md#move-check"
 owner: metel-frontend
 discovered_by: "ADR-0052 §1"
-disposition: accepted
-review: "revisit when #267 (move checking default-on) is picked up"
+disposition: resolved
+review: null
 ---
 
 ## Limitation
@@ -30,4 +30,6 @@ not, until `#267` unifies the default.
 
 ## Resolution
 
-None yet — tracked as `#267` (move checking default-on).
+Resolved under `metel-core#267`: the general move checker is on by default, as the closure
+checks already were. `--no-move-check` turns the general checker off; the closure checks
+still run, as part of type checking.

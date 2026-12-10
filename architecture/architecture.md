@@ -4,8 +4,8 @@
 
 Each stage is a separate Rust module. Module loading through elaboration are owned by
 `metel-frontend`; `pipeline.rs` in `metel-interpreter` orchestrates those stages and
-then invokes the evaluator. No stage is skipped, though Move Check only runs when
-`--move-check` is passed — see `pipeline.rs::run_file`.
+then invokes the evaluator. No stage is skipped by default; Move Check is turned off only by
+`--no-move-check` — see `pipeline.rs::run_file`.
 
 ```
 .mln root source file
@@ -41,8 +41,8 @@ then invokes the evaluator. No stage is skipped, though Move Check only runs whe
        │  typed_ast::TypedModuleGraph
        ▼
   ┌─────────────┐
-  │ Move Check  │  optional (--move-check flag): rejects use-after-move (RFC-0071);
-  │ (optional)  │  validation only — off by default
+  │ Move Check  │  rejects use-after-move (RFC-0071); on by default,
+  │             │  off with --no-move-check; validation only
   └─────────────┘
        │  typed_ast::TypedModuleGraph (unchanged; validation gate only)
        ▼

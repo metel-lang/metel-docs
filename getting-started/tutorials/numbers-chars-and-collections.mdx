@@ -58,7 +58,7 @@ This is especially relevant for indices. Array indexing requires `u64`:
 fun main() {
     let items := ["zero", "one", "two"];
     let idx: u64 := 1;
-    println(items[idx]);   // one
+    println(items[idx].clone());   // one
 }
 ```
 

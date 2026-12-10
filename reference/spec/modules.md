@@ -649,12 +649,12 @@ pub struct Token { pub kind: i64, span: i64 }
 struct InternalState { count: i64 }
 
 pub fun parse(tokens: [Token]) -> i64 { return tokens.len(); }
-fun helper(token: Token) -> boolean { return token.kind == 0; }
+fun helper(token: &Token) -> boolean { return token.kind == 0; }
 
 fun main() -> i64 {
     let token := Token(kind = 0, span = 1);
     let state := InternalState(count = 2);
-    if (helper(token)) { return parse([token]) + state.count; }
+    if (helper(&token)) { return parse([token]) + state.count; }
     return 0;
 }
 ```
