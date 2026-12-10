@@ -11,7 +11,7 @@ struct Stack<T> {
     items: [T],
 }
 
-fun first<T>(arr: [T]) -> Option<T> {
+fun first<T: Copy>(arr: [T]) -> Option<T> {
     if (arr.len() == 0) {
         return None;
     }

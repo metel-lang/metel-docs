@@ -22,7 +22,7 @@ fun split_event(text: String, line: i64)
     if (parts.len() != 3) {
         return Err(error = ParseError(line = line, reason = "want <user> <kind> <arg>"));
     }
-    return Ok(value = .{ .user = parts[0u64], .kind = parts[1u64], .arg = parts[2u64] });
+    return Ok(value = .{ .user = parts[0u64].clone(), .kind = parts[1u64].clone(), .arg = parts[2u64].clone() });
 }
 
 fun main() {

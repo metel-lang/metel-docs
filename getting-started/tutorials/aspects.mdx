@@ -51,7 +51,7 @@ struct Console { }
 extend Console: Sink { fun emit(&self, line: String) { println(line); } }
 
 fun report<S: Sink>(sink: &S, lines: List<String>) {
-    for (l in lines.as_slice()) { sink.emit(l); }
+    for (l in lines.as_slice()) { sink.emit(l.clone()); }
 }
 
 fun main() {
