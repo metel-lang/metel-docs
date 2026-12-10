@@ -82,12 +82,13 @@ On `26ed9394`:
 - `cargo test --release` (metel-interpreter): 2607 integration tests passed, 0 failed.
 - `cargo clippy --release --lib -- -W clippy::pedantic`: no warnings.
 - `cargo build --release -p metel`: built.
-- `move-check-count`: `skipped_generic_bodies_user_total=5` (baseline 18; 8 at the previous gate).
-  `user_move_violations=261`, in 247 fixtures.
-  - The move check is now on by default (metel-core#2464), so the fixture tests check every fixture under it. All
-    of them pass, so each of these violations is one its fixture expects, mostly negative `T0019` fixtures (230
-    expect that code), or sits in one of the 18 fixtures that opt out with `move_check = false`.
-  - The step's "0, or every one a `skip`-tagged fixture" threshold predates the default switch. It counts expected
-    move errors, and needs restating for v0.17.0's integration session.
+- `move-check-count`, counting by fixture claim (metel-core#2475):
+  - `user_move_violations=0`;
+  - `embedded_std_move_violations=0`;
+  - `skipped_generic_bodies_user_total=5`, under the baseline of 18 (8 at the previous gate). It is the new baseline.
+  - `expected_move_violations=261`, in 247 fixtures, is reported apart. These fixtures expect the error (230 expect
+    `T0019`), opt out with `move_check = false`, or are parse-only.
+  - The gate's earlier rule, "`user_move_violations` 0 or every one `skip`-tagged", predates the default switch.
+    Under it, the same tree reported 261. metel-core#2475 restates the rule, and this gate is run under the new one.
 - Doc examples (README, tutorials, spec): 212 passed, 0 failed, 107 skipped (77 unverifiable fragments, 30
   annotated skips).

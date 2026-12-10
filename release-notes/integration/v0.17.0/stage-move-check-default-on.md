@@ -53,8 +53,9 @@ Same tree and run as the Row visibility gate, on `26ed9394`:
 - `cargo test --release` (metel-interpreter): 2607 integration tests passed, 0 failed.
 - `cargo clippy --release --lib -- -W clippy::pedantic`: no warnings.
 - `cargo build --release -p metel`: built.
-- `move-check-count`:
+- `move-check-count`, counting by fixture claim (metel-core#2475):
+  - `user_move_violations=0`;
+  - `embedded_std_move_violations=0` and `skipped_generic_bodies_embedded_std_total=0`;
   - `skipped_generic_bodies_user_total=5` (baseline 18);
-  - `skipped_generic_bodies_embedded_std_total=0` and `embedded_std_move_violations=0`;
-  - `user_move_violations=261`, all expected or opted out. The Row visibility report explains the count.
+  - `expected_move_violations=261` is reported apart and does not gate.
 - Doc examples: 212 passed, 0 failed, 107 skipped.
