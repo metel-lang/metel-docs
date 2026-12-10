@@ -117,6 +117,10 @@ title: "Metel Language Changelog"
 
 - Under `--move-check`, a named function stored in a slot of a move-only function type, such as
   `var f: fun(i64): i64 := inc`, no longer counts as moving `inc` (metel-core#2365): its next use was `T0019`.
+- Under `--move-check`, an owned `dyn` value in a generic body is decided instead of `T0047` (metel-core#2370): an
+  aspect object is never `Copy`, so reusing one is `T0019`, and calling `call_once` on an owned callable object
+  passes. A closure without a capture list that captures a non-`Copy` value in a generic body is `T0026`, as in a
+  non-generic one.
 - `--move-check` analyses more generic bodies instead of reporting `I0011`: a match whose tuple arms nest variant or
   boolean patterns (metel-core#2090), closure literals in an array of a written function type (metel-core#2306), an
   enum variant built with a closure (metel-core#2307), a bound naming a generic struct as an aspect argument
