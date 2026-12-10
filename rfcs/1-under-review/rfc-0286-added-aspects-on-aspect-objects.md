@@ -2,9 +2,13 @@
 id: rfc-0286
 title: "Added Aspects on Aspect Objects"
 date: '2026-12-10'
-status: draft
+status: under-review
 bucket: core
+updated: '2026-12-10'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2441'
 ---
+
+> **Status — under review (2026-12-10).** Open questions decided with the language owner
 
 ## Summary
 

@@ -1910,7 +1910,7 @@ generated file as the exact source of truth.
   brands (RFC-0076), beside the refinements of RFC-0202.
 - **RFC-0280** *(draft 2026-12-04, exploratory)* — Calling Rust through generated bindings. A tool over RFC-0027 and RFC-0026.
 - **RFC-0281** *(draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises.
-- **RFC-0286** *(draft 2026-12-10, core, metel-core#2370)* — Added aspects on aspect objects. `dyn P + A…`: markers and
+- **RFC-0286** *(under review 2026-12-10, #2441, core, metel-core#2370)* — Added aspects on aspect objects. `dyn P + A…`: markers and
   `Copy` after a principal, identity by set, coercion (behind `&` too), bounds, ownership, widening by forgetting additions
   (never through `&var`), representation; kept within what a future `Dynamic<B>` existential (RFC-0274, RFC-0237) gives.
   Replaces RFC-0266; specifies RFC-0008 section 9 and RFC-0232 rule 9.
