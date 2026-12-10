@@ -82,6 +82,9 @@ title: "Metel Language Changelog"
 
 - Under `--move-check`, a closure that is not `once` may not move anything out of a capture it holds by value, whatever
   expression moves it (metel-core#2303). Applying `?` to a capture was accepted before.
+- A `for` loop over a `List<T>` binds an element of a borrowed view, as a loop over `[T]` does (RFC-0287,
+  metel-core#2439): under `--move-check`, consuming a non-`Copy` loop binding, such as `out.push(name)`, is `T0019`.
+  Read or borrow the element instead. Iterating a `List` in a generic body is now analysed instead of `I0011`.
 
 **Features**
 

@@ -4,6 +4,10 @@ title: "List Loop Bindings Are Borrowed Views"
 date: '2026-12-10'
 status: integrated
 bucket: core
+coverage:
+  "1": { spec: "spec.expressions.control-flow.for-in.legality-2" }
+  "2": { spec: "spec.expressions.control-flow.for-in.legality-2" }
+  "3": { kind: untestable, reason: "States what stays unchanged: a user-defined Iterable keeps its owned binding." }
 updated: '2026-12-10'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2439'
 impl_status: not-started
@@ -50,12 +54,20 @@ borrow checking (RFC-0122). It is left to a separate RFC; this one fixes only th
 
 ## Proposal
 
-1. A `for-in` binding over `[T]` or `List<T>`, directly or behind `&` or `&var`, denotes an element of an immutable
-   borrowed view. It may be read, copied when its type is `Copy`, and borrowed with `&`. Consuming a non-`Copy` binding
-   is an error (`T0019`) under the move check, in a generic body as in any other.
-2. The list is not consumed by the loop and stays usable after it. Each loop keeps its own cursor
-   (`spec.runtime.built-in-aspects.iterable-t.legality-1`, unchanged).
-3. A user-defined `Iterable<T>` is unchanged: its loop binding is the owned `T` that `next` returns.
+### 1. The binding
+
+A `for-in` binding over `[T]` or `List<T>`, directly or behind `&` or `&var`, denotes an element of an immutable
+borrowed view. It may be read, copied when its type is `Copy`, and borrowed with `&`. Consuming a non-`Copy` binding is
+an error (`T0019`) under the move check, in a generic body as in any other.
+
+### 2. The list
+
+The list is not consumed by the loop and stays usable after it. Each loop keeps its own cursor
+(`spec.runtime.built-in-aspects.iterable-t.legality-1`, unchanged).
+
+### 3. Other iterables
+
+A user-defined `Iterable<T>` is unchanged: its loop binding is the owned `T` that `next` returns.
 
 Nothing changes at run time today. The rule makes the copy unobservable, so an implementation of real moves (#277)
 may yield each element in place.
