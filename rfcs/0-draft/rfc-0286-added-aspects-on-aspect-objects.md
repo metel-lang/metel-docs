@@ -125,7 +125,7 @@ widening would let a value without `A` be stored where the owner still reads `dy
 
 Under a type constructor, `spec.functions.callable-types.legality-6` decides for callables, and the additions of other
 objects match exactly. Callable objects also upcast their principal (RFC-0232 rule 6), together with forgetting
-additions. Upcasting the principal of any other object is not proposed here. Nothing adds an addition implicitly, and
+additions, over a row parameter exactly as over a written row. Upcasting the principal of any other object is not proposed here. Nothing adds an addition implicitly, and
 there is no downcast.
 
 ### 8. Representation
@@ -221,15 +221,27 @@ and RFC-0237.
 
 ---
 
-## Open questions
+## Compatibility
 
-1. **`&` (section 4).** Requiring additions behind `&` rejects programs that store a non-`Copy` user callable as
-   `&copy fun(T): U` today. Is that change wanted?
-2. **`Copy` beyond callables (section 2).** Admitting `Copy` on every object needs copy evidence for any erased value.
-   Should it land for callable objects first?
-3. **Marker-only objects.** Kept because `dyn Mark` is accepted today. Should an object require a principal?
-4. **Upcasting a callable over a row parameter.** RFC-0232 rule 6 allows `dyn Call<Args, Ret>` to
-   `dyn CallOnce<Args, Ret>`, and the compiler rejects it. Is that only an implementation gap?
+One accepted program changes. A user type that implements `Call` and is not `Copy` could be stored as
+`&copy fun(T): U`; under section 4 it is an error (`T0012`), as a closure that is not `Copy` already is. The fix is to
+drop `copy` from the type, or to make the type `Copy`. No other accepted program changes meaning: objects without
+additions, and callable objects over a written row, keep their types and conversions.
+
+Programs rejected today become accepted: markers after a principal, `+ Copy` on any object, `+ Copy` over a row
+parameter, and widening by forgetting `Copy` or upcasting over a row parameter (metel-core#2440).
+
+---
+
+## Design resolutions
+
+1. **Additions behind `&`. Decided.** A value behind `&` or `&var` satisfies every addition (section 4). The type
+   states a fact about the hidden value, as `exists<T: P + A> &T` does. Alternative 2 is rejected.
+2. **`Copy` on every object. Decided.** `Copy` may be added to any object type, not only a callable (section 2). Every
+   erased value retains how to copy it when its object adds `Copy`. Alternative 1 is rejected.
+3. **Objects of markers alone. Decided.** Kept: `dyn Mark` is accepted today, and it is `exists<T: Mark> T`.
+4. **Upcasting over a row parameter. Decided.** RFC-0232 rule 6 already allows it; the compiler's rejection is an
+   implementation gap (metel-core#2440), not a design question. Section 7 states it.
 
 ---
 
