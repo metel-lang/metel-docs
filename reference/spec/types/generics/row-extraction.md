@@ -78,7 +78,7 @@ evaluates nothing, moves nothing and grants no aspect.
 <!-- rfc.py:last_reviewed 62c5562f90f93126f0114c053e61c1f72eeb68eb -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 ##### Legality Rule {#spec.types.generics.row-extraction.legality-2}
@@ -104,7 +104,7 @@ type of a function, is an error that suggests a row binder, `<..R>`.
 <!-- rfc.py:last_reviewed 2d749434bc5d73b4e4b8bb267d919f43cbf120d1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 </details>

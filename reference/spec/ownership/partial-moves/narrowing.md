@@ -397,7 +397,7 @@ with the declaration's kind and bound checks.
 <!-- rfc.py:last_reviewed 2d08c1a8af712dfb1b3b889a8057b6fc4d72ad34 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0253](../../../../rfcs/3-integrated/rfc-0253-generic-targets-in-residual-type-projections.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0253](../../../../rfcs/4-implemented/rfc-0253-generic-targets-in-residual-type-projections.md)_</span>
 <!-- rfc.py:origins:end -->
 
 ##### Legality Rule {#spec.ownership.narrowing.legality-7}

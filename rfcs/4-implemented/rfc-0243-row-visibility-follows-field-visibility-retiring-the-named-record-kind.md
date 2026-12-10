@@ -2,11 +2,11 @@
 id: rfc-0243
 title: "Row Visibility Follows Field Visibility: Retiring the Named Record Kind"
 date: '2026-11-19'
-status: integrated
-updated: '2026-11-30'
+status: implemented
+updated: '2026-12-10'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2099'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2138'
-impl_status: not-started
+impl_status: implemented
 coverage:
   "1": { spec: "spec.types.generics.row-bounds.legality-4" }
   "2": { spec: "spec.declarations.records.legality-1" }
@@ -17,6 +17,8 @@ coverage:
 > **Status — accepted (2026-11-30).** Accepted as a cluster with RFC-0208, 0243, 0253 and 0254 for the v0.17.0 stage Row visibility and named records, after five adversarial review rounds (language owner, 2026-11-30)
 
 > **Status — integrated (2026-11-30).** Integrated into reference/spec/ with the rest of the Row visibility cluster (RFC-0208, 0243, 0253, 0254); unimplemented parts carry Pending markers
+
+> **Status — implemented (2026-12-10).** Implemented in v0.17.0 (Row visibility and named records); the implementation issue is closed.
 
 ## Summary
 
