@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-09'
+generated_on: '2026-12-10'
 ---
 
 # RFC Registry
@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**283 RFCs total.** 89 draft, 13 under review, 0 accepted, 14 integrated (116 live), 105 implemented, 35 superseded, 27 refused (167 settled).
+**284 RFCs total.** 90 draft, 13 under review, 0 accepted, 14 integrated (117 live), 105 implemented, 35 superseded, 27 refused (167 settled).
 
-Open RFCs by bucket: 22 core, 40 extended, 22 addition, 18 undecided.
+Open RFCs by bucket: 23 core, 40 extended, 22 addition, 18 undecided.
 
-## Draft (89)
+## Draft (90)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-09)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -108,6 +108,7 @@ Open RFCs by bucket: 22 core, 40 extended, 22 addition, 18 undecided.
 - **RFC-0279** — Proofs About Run-Time Values (`0-draft` ; rfcs/0-draft/rfc-0279-proofs-about-run-time-values.md ; bucket extended ; date 2026-12-04)
 - **RFC-0280** — Calling Rust Through Generated Bindings (`0-draft` ; rfcs/0-draft/rfc-0280-calling-rust-through-generated-bindings.md ; bucket addition ; date 2026-12-04)
 - **RFC-0281** — Shared Values That Can Change (`0-draft` ; rfcs/0-draft/rfc-0281-shared-values-that-can-change.md ; bucket extended ; date 2026-12-04)
+- **RFC-0288** — Reading List Elements by Borrow (`0-draft` ; rfcs/0-draft/rfc-0288-reading-list-elements-by-borrow.md ; bucket core ; date 2026-12-10)
 
 ## Under Review (13)
 
