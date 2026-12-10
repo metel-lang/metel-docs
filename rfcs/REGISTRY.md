@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**283 RFCs total.** 89 draft, 13 under review, 0 accepted, 10 integrated (112 live), 109 implemented, 35 superseded, 27 refused (171 settled).
+**284 RFCs total.** 88 draft, 14 under review, 0 accepted, 10 integrated (112 live), 109 implemented, 36 superseded, 27 refused (172 settled).
 
-Open RFCs by bucket: 22 core, 40 extended, 22 addition, 18 undecided.
+Open RFCs by bucket: 23 core, 39 extended, 22 addition, 18 undecided.
 
-## Draft (89)
+## Draft (88)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-09)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -95,7 +95,6 @@ Open RFCs by bucket: 22 core, 40 extended, 22 addition, 18 undecided.
 - **RFC-0255** — Row Sections: Shared Extraction and Contextual Field Assembly (`0-draft` ; rfcs/0-draft/rfc-0255-row-sections-shared-extraction-and-contextual-field-assembly.md ; bucket addition ; date 2026-11-27 ; updated 2026-12-04)
 - **RFC-0256** — Whole-Row Argument Expansion at Ordinary Calls (`0-draft` ; rfcs/0-draft/rfc-0256-whole-row-argument-expansion-at-ordinary-calls.md ; bucket addition ; date 2026-11-27 ; updated 2026-12-04)
 - **RFC-0265** — First-Class Callable Defaults (`0-draft` ; rfcs/0-draft/rfc-0265-first-class-callable-defaults.md ; bucket undecided ; date 2026-12-02 ; updated 2026-12-04)
-- **RFC-0266** — Marker Aspects on Aspect Objects (`0-draft` ; rfcs/0-draft/rfc-0266-marker-aspects-on-aspect-objects.md ; bucket extended ; date 2026-12-03)
 - **RFC-0267** — Aspect-Supplied Super-Aspect Implementations (`0-draft` ; rfcs/0-draft/rfc-0267-aspect-supplied-super-aspect-implementations.md ; bucket undecided ; date 2026-12-03)
 - **RFC-0269** — Determined Aspect Parameters (`0-draft` ; rfcs/0-draft/rfc-0269-self-determined-aspect-parameters.md ; bucket extended ; date 2026-12-03)
 - **RFC-0270** — Joining Disjoint Rows (`0-draft` ; rfcs/0-draft/rfc-0270-joining-disjoint-rows.md ; bucket extended ; date 2026-12-03)
@@ -109,7 +108,7 @@ Open RFCs by bucket: 22 core, 40 extended, 22 addition, 18 undecided.
 - **RFC-0280** — Calling Rust Through Generated Bindings (`0-draft` ; rfcs/0-draft/rfc-0280-calling-rust-through-generated-bindings.md ; bucket addition ; date 2026-12-04)
 - **RFC-0281** — Shared Values That Can Change (`0-draft` ; rfcs/0-draft/rfc-0281-shared-values-that-can-change.md ; bucket extended ; date 2026-12-04)
 
-## Under Review (13)
+## Under Review (14)
 
 - **RFC-0089** — Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0089-linear-types.md ; bucket core ; date 2026-07-09 ; updated 2026-12-08)
 - **RFC-0132** — Comptime Execution Model — comptime let, comptime fun, comptime if (`1-under-review` ; rfcs/1-under-review/rfc-0132-comptime-execution-model-comptime-let-comptime-fun-comptime-if.md ; bucket core ; date 2026-08-13 ; updated 2026-12-04)
@@ -124,6 +123,7 @@ Open RFCs by bucket: 22 core, 40 extended, 22 addition, 18 undecided.
 - **RFC-0275** — Closure Environments (`1-under-review` ; rfcs/1-under-review/rfc-0275-closure-environments.md ; bucket core ; date 2026-12-04 ; updated 2026-12-07)
 - **RFC-0282** — Calls through Self and type parameters (`1-under-review` ; rfcs/1-under-review/rfc-0282-calls-through-self-and-type-parameters.md ; bucket addition ; date 2026-12-06 ; updated 2026-12-06)
 - **RFC-0283** — Panic Unwinding and Destructor Semantics (`1-under-review` ; rfcs/1-under-review/rfc-0283-panic-unwinding-and-destructor-semantics.md ; bucket core ; date 2026-12-09 ; updated 2026-12-09)
+- **RFC-0286** — Added Aspects on Aspect Objects (`1-under-review` ; rfcs/1-under-review/rfc-0286-added-aspects-on-aspect-objects.md ; bucket core ; date 2026-12-10 ; updated 2026-12-10)
 
 ## Accepted (0)
 
@@ -254,7 +254,7 @@ Open RFCs by bucket: 22 core, 40 extended, 22 addition, 18 undecided.
 - **RFC-0254** — Universal Row Extraction and Retiring Record Parameters (`4-implemented` ; rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md ; date 2026-11-25 ; updated 2026-12-10 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/2224)
 - **RFC-0285** — Deinit Without an Object-Safety Exception (`4-implemented` ; rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md ; date 2026-12-09 ; updated 2026-12-09 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/2418)
 
-## Superseded (35)
+## Superseded (36)
 
 - **RFC-0001** — Pointer Syntax and Semantics (`5-superseded` ; rfcs/5-superseded/rfc-0001-pointer-syntax.md ; date 2026-05-19)
 - **RFC-0002** — Aspect Bound Syntax (`5-superseded` ; rfcs/5-superseded/rfc-0002-aspect-bound-syntax.md ; date 2026-05-19)
@@ -290,6 +290,7 @@ Open RFCs by bucket: 22 core, 40 extended, 22 addition, 18 undecided.
 - **RFC-0251** — Opaque Views for Private State (`5-superseded` ; rfcs/5-superseded/rfc-0251-opaque-views-for-private-state.md ; date 2026-11-25 ; updated 2026-12-04)
 - **RFC-0257** — Whole-Row Construction Arguments (`5-superseded` ; rfcs/5-superseded/rfc-0257-whole-row-construction-arguments.md ; date 2026-11-27 ; updated 2026-12-04)
 - **RFC-0264** — Named Closure Environments (`5-superseded` ; rfcs/5-superseded/rfc-0264-named-closure-environments.md ; date 2026-12-02 ; updated 2026-12-04)
+- **RFC-0266** — Marker Aspects on Aspect Objects (`5-superseded` ; rfcs/5-superseded/rfc-0266-marker-aspects-on-aspect-objects.md ; date 2026-12-03 ; updated 2026-12-10)
 - **RFC-0268** — Consuming Methods on Owned Aspect Objects (`5-superseded` ; rfcs/5-superseded/rfc-0268-consuming-methods-on-owned-aspect-objects.md ; date 2026-12-03 ; updated 2026-12-09)
 
 ## Refused (27)

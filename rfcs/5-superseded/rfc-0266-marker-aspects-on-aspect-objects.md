@@ -2,11 +2,15 @@
 id: rfc-0266
 title: "Marker Aspects on Aspect Objects"
 date: '2026-12-03'
-status: draft
+status: superseded
 bucket: extended
+updated: '2026-12-10'
+superseded_by: rfc-0286
 ---
 
-> **Set aside (2026-12-03, language owner).** Kept as a record of the reasoning; not proposed for review. `+ Copy` on a callable object is stated in RFC-0232 section 4. Composing other aspects on an object is not scheduled.
+> **Superseded (2026-12-10) by RFC-0286**, which specifies markers together with `Copy`, borrowing and the constraints of a future `Dynamic` existential. Set aside 2026-12-03; kept as a record of the reasoning.
+
+> **Status — superseded (2026-12-10).** Specified with Copy, borrowing and the Dynamic constraints in RFC-0286
 
 ## Summary
 
