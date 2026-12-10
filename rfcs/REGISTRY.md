@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-09'
+generated_on: '2026-12-10'
 ---
 
 # RFC Registry
@@ -13,7 +13,7 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**283 RFCs total.** 89 draft, 13 under review, 0 accepted, 14 integrated (116 live), 105 implemented, 35 superseded, 27 refused (167 settled).
+**284 RFCs total.** 89 draft, 13 under review, 0 accepted, 15 integrated (117 live), 105 implemented, 35 superseded, 27 refused (167 settled).
 
 Open RFCs by bucket: 22 core, 40 extended, 22 addition, 18 undecided.
 
@@ -129,7 +129,7 @@ Open RFCs by bucket: 22 core, 40 extended, 22 addition, 18 undecided.
 
 *(none)*
 
-## Integrated (14)
+## Integrated (15)
 
 - **RFC-0071** — Ownership and Move Semantics (`3-integrated` ; rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md ; date 2026-06-28 ; updated 2026-11-02 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/795)
 - **RFC-0137** — Nominal Types as Branded Rows (`3-integrated` ; rfcs/3-integrated/rfc-0137-nominal-types-as-branded-rows.md ; date 2026-08-24 ; updated 2026-08-27 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/949)
@@ -145,6 +145,7 @@ Open RFCs by bucket: 22 core, 40 extended, 22 addition, 18 undecided.
 - **RFC-0262** — Inferred Closure Capabilities (`3-integrated` ; rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2389)
 - **RFC-0273** — Named Capture Initializers (`3-integrated` ; rfcs/3-integrated/rfc-0273-named-capture-initializers.md ; date 2026-12-04 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2406)
 - **RFC-0284** — Deinit: Renaming Drop and a By-Value Destructor (`3-integrated` ; rfcs/3-integrated/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md ; date 2026-12-09 ; updated 2026-12-09 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2414)
+- **RFC-0287** — List Loop Bindings Are Borrowed Views (`3-integrated` ; rfcs/3-integrated/rfc-0287-list-loop-bindings-are-borrowed-views.md ; date 2026-12-10 ; updated 2026-12-10 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2439)
 
 ## Implemented (105)
 
