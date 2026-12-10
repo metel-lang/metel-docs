@@ -72,9 +72,8 @@ fun call_twice<..Args, Ret>(f: &var dyn CallMut<Args, Ret>, a: .{ Args }, b: .{ 
 
 A function value given for such an object binds the row to its parameters and `Ret` to its result, and must
 implement the object's aspect; behind `&var` its aspect is exactly the object's. A value of another type takes the row
-from its one implementation of the aspect. A callable object over a row parameter is an aspect object, and is `Copy`
-exactly when it adds `+ Copy`; an owned one that adds it takes only a `Copy` value. No implicit conversion adds or
-drops the marker.
+from its one implementation of the aspect. A callable object over a row parameter is an aspect object and never
+`Copy`, so it cannot add `+ Copy`.
 
 <!-- rfc.py:last_reviewed a2d3e364584314d4152287b3c6ee1e81a74cf619 -->
 
