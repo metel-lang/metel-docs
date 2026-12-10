@@ -10,6 +10,10 @@ title: "Metel Language Changelog"
 
 **Breaking changes:**
 
+- A type path names only an associated function (metel-core#2356). `Square::side`, where `side` takes `&self`, is
+  now `T0003` whether it is called with the receiver as its first argument (`Square::side(&sq)`) or taken as a
+  function value; call the method on a value, `sq.side()`. Before, the value was accepted and the call failed with
+  `T0001` or an internal error (`I0007`).
 - Move checking is on by default (metel-core#267). A program that uses a value after moving it is now rejected
   with `T0019` without `--move-check`; before, the check ran only when asked. `metel --no-move-check` turns it
   off, and `--move-check` is still accepted. The checker is an analysis for now: values are still copied at run
