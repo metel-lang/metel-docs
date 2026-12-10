@@ -10,6 +10,10 @@ title: "Metel Language Changelog"
 
 **Breaking changes:**
 
+- Move checking is on by default (metel-core#267). A program that uses a value after moving it is now rejected
+  with `T0019` without `--move-check`; before, the check ran only when asked. `metel --no-move-check` turns it
+  off, and `--move-check` is still accepted. The checker is an analysis for now: values are still copied at run
+  time, and its known gaps are listed in `LIMIT-MOVE-CHECK-003`.
 - `Drop` is renamed `Deinit`, and its method is `fun deinit(self)`, taking the value by value (RFC-0284, metel-core#2414).
   Write `extend File: Deinit { fun deinit(self) { } }` for `extend File: Drop { fun drop(&var self) { } }`, and
   `T: !Deinit` for `T: !Drop`. `deinit` is never called by name: `x.deinit()` on a type that implements `Deinit` is

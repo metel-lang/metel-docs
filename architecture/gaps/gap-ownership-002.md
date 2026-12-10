@@ -43,9 +43,9 @@ Without flags this type-checks (exit 0). With `--move-check` it is rejected
 
 After a deeper partial move the value is still typed as whole, so passing it (or
 its enclosing field) where the whole type is required is not caught by ordinary
-type checking; only the opt-in move checker reports it. That mirrors the rest of
-the ownership model, which is enforced only under `--move-check`, but it means
-the always-on narrowing does not cover nested paths.
+type checking; only the move checker reports it. That mirrors the rest of
+the ownership model, which the move checker enforces, but it means the
+narrowing in type checking does not cover nested paths.
 
 ## Affects
 
