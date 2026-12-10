@@ -1,6 +1,6 @@
 ---
 id: rfc-0286
-title: "Copy on Callable Objects"
+title: "Added Aspects on Aspect Objects"
 date: '2026-12-10'
 status: draft
 bucket: core
@@ -8,44 +8,46 @@ bucket: core
 
 ## Summary
 
-RFC-0232 rule 9 lets a callable object add `+ Copy`. This RFC states what that means wherever such an object can
-appear, over a written row and over a row parameter:
+An aspect object may add aspects after its principal aspect with `+`:
 
 ```metel
-fun twice<..Args, Ret>(f: dyn Call<Args, Ret> + Copy, a: .{ Args }, b: .{ Args }) -> .{ .0: Ret, .1: Ret } {
-    let g := f;                                   // a copy
-    .{ .0 = g.call(a), .1 = f.call(b) }
+fun audit(job: &dyn Run + Audited) { job.run(); }                 // a marker aspect
+fun twice<..Args, Ret>(f: dyn Call<Args, Ret> + Copy, a: .{ Args }) -> Ret {
+    let g := f;                                                      // the object is `Copy`
+    g.call(a)
 }
 ```
 
-The marker is part of the object's type. Only a `Copy` value is erased to it, by value or behind `&`. It makes the
-object `Copy` and `Clone`, and an object without it is neither. An owned or shared object forgets it to widen, and an
-exclusive one keeps it. Under existential types (RFC-0274) the marker is one more bound on the hidden type.
+This RFC states what such a type is: which aspects may be added, its identity, which values are erased to it, which
+bounds it satisfies, how it is copied, and how it widens. The rules are the ones a future existential `Dynamic<B>`
+(RFC-0274, RFC-0237) would give for the same bounds, so that `dyn P + A…` can later be read as `Dynamic<P + A…>`
+without any program changing meaning.
 
-This amends RFC-0232 section 4. It adds no aspect other than `Copy`; general markers stay with RFC-0266 and RFC-0274.
+RFC-0008 section 9 decided the shape on 2026-08-25 and it was never specified. RFC-0232 rule 9 admitted `+ Copy` on a
+callable object and left identity, borrowing and ownership unstated. This RFC replaces RFC-0266, which specified
+markers alone and was set aside.
 
 ---
 
 ## Motivation
 
-Implementing metel-core#2370, which carries the marker into the move checker, found these gaps in the integrated text:
-
-1. **The spec contradicts rule 9 over a row parameter.** `spec.functions.callable-types.legality-3` says a callable object
-   over a row parameter "is an aspect object and never `Copy`, so it cannot add `+ Copy`", and the compiler rejects it
-   (`T0025`). Rule 9 says any callable object type may add it. Over a written row the object is the written function
-   type (rule 1), whose `copy` qualifier carries the marker, so only the row-parameter form is affected.
-2. **Identity is unstated.** `spec.declarations.aspects.dyn-aspect.legality-1` identifies an object type by its aspect
-   and type arguments. Whether `dyn Call<Args, Ret> + Copy` and `dyn Call<Args, Ret>` are one type is said nowhere,
-   although widening (rule 6) only makes sense if they are two.
-3. **`&` is ambiguous.** Rule 9 says "only a `Copy` value coerces to it". The compiler today requires `Copy` of a closure
-   stored as `&copy fun(T): U`, and not of a user type that implements `Call` stored the same way. Both cannot be what
-   the rule means.
-4. **Parsing is unstated.** The grammar (`DynType → "dyn" NamedType ("+" NamedType)*`) makes `&dyn A + Copy` a reference
-   to `dyn A + Copy`. No prose says so.
-5. **Ownership in generic bodies.** The move checker answered every `Copy` question about an object as undecided
-   (`T0047`), because nothing said that an object is `Copy` exactly when it adds the marker.
-6. **No mapping to existential types.** RFC-0274 states `dyn A + M` as one more bound and the conversions as dropping a
-   bound, but rule 9 was written before it and does not say whether it agrees.
+1. **`+` has no rules.** The grammar accepts `dyn A + B` (`DynType → "dyn" NamedType ("+" NamedType)*`), and
+   `spec.declarations.aspects.dyn-aspect` has no rule for it. The compiler accepts only `+ Copy` on a callable object
+   and rejects every other addition (`T0025`).
+2. **The spec contradicts RFC-0232 over a row parameter.** `spec.functions.callable-types.legality-3` says a callable
+   object over a row parameter is never `Copy` and cannot add `+ Copy`. Rule 9 says any callable object may.
+3. **Identity is unstated.** `spec.declarations.aspects.dyn-aspect.legality-1` identifies an object by its aspect and
+   type arguments, which does not distinguish `dyn Call<A, R> + Copy` from `dyn Call<A, R>`. Widening (rule 6) needs
+   them to be two types.
+4. **`&` is ambiguous.** Rule 9 says only a `Copy` value coerces to the object. The compiler requires `Copy` of a closure
+   stored as `&copy fun(T): U`, and not of a user callable stored the same way.
+5. **Ownership in generic bodies.** Nothing said that an object is `Copy` exactly when it adds `Copy`, so the move
+   checker treated every object as undecided (`T0047`, metel-core#2370).
+6. **Erasure loses user guarantees.** A zero-method aspect works as a generic bound and is lost when its value is
+   erased.
+7. **A general existential is coming.** RFC-0274 gives one set of rules for hidden types, and RFC-0237 would let a library
+   declare `Dynamic<B> := exists<T: B> T`. If `dyn` objects get their own rules now, those rules must already agree, or
+   introducing `Dynamic` would change what existing programs mean.
 
 ---
 
@@ -53,98 +55,181 @@ Implementing metel-core#2370, which carries the marker into the move checker, fo
 
 ### 1. Syntax
 
-`dyn C<A, R> + Copy`, where `C` is `CallOnce`, `CallMut` or `Call`. A `+` after a `dyn` type continues that type:
-`&dyn C<A, R> + Copy` is a shared reference to `dyn C<A, R> + Copy`, and `&(dyn C<A, R> + Copy)` is the same type.
-Repeating the marker adds nothing. Any other aspect after `+`, and `+ Copy` on an object whose aspect is not a callable
-aspect, is an error (`T0025`), as today.
+`dyn P + A1 + … + An` is one aspect object type. A `+` after a `dyn` type always continues that type:
+`&dyn P + A` is a shared reference to `dyn P + A`, the same type as `&(dyn P + A)`. In every other position `+` keeps
+its meaning; a type has no other use for it.
 
-### 2. Identity
+### 2. What may be added
 
-A callable object type is identified by its aspect, its type arguments, and whether it adds `Copy`. Over a written row
-the object with the marker is the written type `copy fun(P…): R` with the matching qualifiers (rule 1), and the one
-without it is the bare form. Over a row parameter it stays an object type, and the marker distinguishes two types.
+The aspects of an object type are its **principal** and its **additions**.
 
-### 3. Coercion
+- The **principal** is the aspect named first that is not a marker. An object type has at most one. An object of
+  markers alone, such as `dyn Mark`, has none and dispatches nothing, as today.
+- A **marker aspect** is an object-safe aspect that declares no method and no associated type, and whose required
+  super-aspects, transitively, are all markers. The property is read from the declaration; there is no keyword and no
+  fixed list. Any number of markers may be added.
+- **`Copy`** may be added once, to any object type. It is not a marker: `Copy` requires `Clone`, whose method returns
+  `Self`. It is admitted as the one addition that carries evidence (section 8).
 
-A value is erased to `dyn C<A, R> + Copy` only when its type implements `C<A, R>` and is `Copy`. The same holds behind
-`&`: `&T` coerces to `&dyn C<A, R> + Copy` only when `T` is `Copy`. The marker is a fact about the hidden value, the
-evidence design resolution 1 of RFC-0232 requires; it is not a fact about the pointer. A function value whose type
-says `copy` meets the condition; a closure is `Copy` when its captures are (RFC-0219).
+Any other addition is an error: an aspect with methods beside the principal (RFC-0008 section 9), an aspect that is
+not object-safe, or a type that is not an aspect.
 
-### 4. `Copy`, `Clone` and ownership
+### 3. Identity
 
-An object with the marker is `Copy` and `Clone`, and copying or cloning it copies the hidden value (rule 9). An object
-without it is neither (RFC-0008). Both answers are decided wherever the object appears, including a generic body and a
-type argument whose ownership is derived (`derives Copy(T)`), so ownership of an object is never undecided (RFC-0224).
+An aspect object type is identified by its principal, with its type arguments, and by the **set** of its additions, each
+by declaration and type arguments (RFC-0228). Order and repetition do not matter: `dyn Run + A + B` and
+`dyn Run + B + A + A` are one type. An import alias does not change the identity, and which aspect is the principal is
+decided by section 2, never by position.
 
-### 5. Widening
+A callable object over a written row is the written function type of that row (RFC-0232 rule 1). With `Copy` added it
+is the `copy` form of that type.
 
-Rule 6 applies to the marker exactly as to the aspect level, and over a row parameter exactly as over a written row:
+### 4. Coercion
+
+A value of type `T` is erased to `dyn P + A…` only when `T` implements `P` and satisfies every addition under the
+ordinary rules, including conditional and negative implementations. The same holds behind `&` and `&var`: `&T` coerces
+to `&dyn P + A…` only when `T` does. An addition states a fact about the hidden value, not about the pointer to it. The
+error for a missing addition names it.
+
+Evidence is selected where the value is erased and never again (RFC-0274 section 2).
+
+### 5. Bounds
+
+An object of type `dyn P + A…` satisfies a bound on `P`, on each addition, and on their super-aspects, subject to the
+rules for erased interfaces. It satisfies no bound on an aspect it does not name, even when the hidden type implements
+it. An aspect object type is never an `extend` target.
+
+### 6. `Copy`, `Clone` and ownership
+
+An object that adds `Copy` is `Copy` and `Clone`. Copying or cloning it copies the hidden value through the evidence
+retained at erasure, never only the pointer; for a callable, copies of owned mutable captures hold independent state
+(RFC-0232 design resolution 1). An object that does not add `Copy` is neither `Copy` nor `Clone` (RFC-0008).
+
+Both answers are decided wherever the object appears, in a generic body and as an argument of a type whose ownership
+is derived (`derives Copy(T)`), so the ownership of an object type is never undecided (RFC-0224).
+
+### 7. Widening
+
+An object widens by forgetting additions. The principal and its type arguments do not change, nor does the value:
 
 | From | To | |
 |---|---|---|
-| `dyn Call<A, R> + Copy` | `dyn Call<A, R>`, `dyn CallMut<A, R>`, `dyn CallOnce<A, R> + Copy`, … | allowed |
-| `&dyn Call<A, R> + Copy` | `&dyn Call<A, R>`, `&dyn CallOnce<A, R>`, … | allowed |
-| `&var dyn CallMut<A, R> + Copy` | `&var dyn CallMut<A, R>` | rejected |
-| `dyn Call<A, R>` | `dyn Call<A, R> + Copy` | rejected |
+| `dyn P + A + B` | `dyn P + A`, `dyn P` | allowed |
+| `&dyn P + A` | `&dyn P` | allowed |
+| `&var dyn P + A` | `&var dyn P` | rejected |
+| `dyn P` | `dyn P + A` | rejected |
 
-An exclusive reference is invariant: a holder of `&var dyn CallMut<A, R>` could store a value that is not `Copy` where
-the owner still reads the marker. Under a type constructor the existing rule of
-`spec.functions.callable-types.legality-6` applies unchanged. Nothing adds the marker implicitly, and no conversion
-adds it.
+An exclusive reference is invariant in its additions: a holder of `&var dyn P` may assign any `P` object through it, so
+widening would let a value without `A` be stored where the owner still reads `dyn P + A`. This narrows RFC-0008 section
+9, which called forgetting a marker always safe, to owned and shared positions.
 
-### 6. Existential types
+Under a type constructor, `spec.functions.callable-types.legality-6` decides for callables, and the additions of other
+objects match exactly. Callable objects also upcast their principal (RFC-0232 rule 6), together with forgetting
+additions. Upcasting the principal of any other object is not proposed here. Nothing adds an addition implicitly, and
+there is no downcast.
 
-With RFC-0274, `dyn C<A, R> + Copy` is `exists<T: C<A, R> + Copy> T` and `&dyn C<A, R> + Copy` is
-`exists<T: C<A, R> + Copy> &T`. Section 3 is packing with that bound, section 4 is RFC-0274 section 4, and section 5 is
-its section 6: owned values and shared references drop a bound, an exclusive reference to the slot does not. This RFC
-therefore makes no rule that RFC-0274 would have to undo. A library `Dynamic<A>` (RFC-0274, RFC-0237) can express the
-marker only if an aspect argument can be a conjunction such as `Call<A, R> + Copy`; that is left to those RFCs.
+### 8. Representation
+
+A marker contributes nothing at run time: `dyn P + M` is represented as `dyn P`. `Copy` contributes how to copy the
+hidden value, kept apart from the principal's methods, so forgetting `Copy` or a marker never changes the representation.
+Whether the two share one table is not visible to a program.
+
+### 9. A future `Dynamic<B>`
+
+RFC-0274 describes `dyn A` as `exists<T: A> T`, and RFC-0237 would let a library write
+`type Dynamic<B: Aspect> := exists<T: B> T` once an aspect, or a sum of aspects, can be a type argument. This RFC keeps
+the rules of `dyn` within what that type would give, so that `dyn P + A…` can be defined as `Dynamic<P + A…>`:
+
+| `dyn` rule here | `Dynamic` / RFC-0274 |
+|---|---|
+| Identity by principal and the set of additions (section 3) | equality up to the order of bounds (RFC-0274 section 1) |
+| Coercion checks every aspect, evidence chosen once (section 4) | packing (RFC-0274 section 2) |
+| Bounds named and their super-aspects only (section 5) | opening gives exactly the retained facts |
+| `Copy` copies the hidden value (section 6) | RFC-0274 section 4 |
+| Forgetting additions, owned and shared, never through `&var` (section 7) | dropping a bound (RFC-0274 section 6) |
+
+Three points need care, and this RFC fixes them now:
+
+1. **A borrowed object is not a borrowed `Dynamic`.** `&dyn P + A` is `exists<T: P + A> &T`: a borrow of one value of a
+   hidden type. `&Dynamic<P + A>` would be a borrow of a *slot* that holds some value of that kind, a different type
+   (RFC-0274 section 5). `&dyn` and `&var dyn` keep the first meaning when `Dynamic` arrives, and the borrowed forms
+   of `Dynamic` need their own spelling. The invariance of section 7 and RFC-0232 rule 10 hold for both readings.
+2. **Restrictions are only lifted.** `Dynamic<B>` may allow what `dyn` does not: two aspects with methods, or an added
+   aspect that is neither a marker nor `Copy`. Every type this RFC admits keeps its meaning under that extension, and
+   no rule here depends on the spelling `dyn` or on the position of the principal.
+3. **Evidence is per aspect.** Coercion selects evidence for each aspect separately (section 4), and section 8 keeps
+   `Copy` apart from the principal, so a later object with several aspects with methods needs no change to the objects
+   that exist now.
+
+What `Dynamic` itself is, how a sum of aspects is passed as an argument, and how a value is opened, stay with RFC-0274
+and RFC-0237.
 
 ---
 
 ## Specification changes
 
-- `functions/callable-types.md` legality-3: replace the last sentence with a reference to legality-7.
-- `functions/callable-types.md` legality-7: sections 1 to 4 (syntax, identity, coercion including behind `&`, `Copy`
-  and ownership).
-- `functions/callable-types.md` legality-6: the widening table of section 5, stated for objects over a row parameter
-  too.
-- `declarations/aspects/dyn-aspect.md` legality-1: a callable object's identity includes its marker (section 2).
+- `declarations/aspects/dyn-aspect.md`: a new section, *Added aspects*, with sections 1 to 8; legality-1 gains the
+  identity of section 3.
+- `functions/callable-types.md`: legality-3 drops its last sentence; legality-7 refers to the new section for `+ Copy`
+  and keeps what is specific to callables; legality-6 states the widening of section 7 for objects over a row
+  parameter as well as over a written row.
+- `ownership/copy.md`: an aspect object is `Copy` exactly when it adds `Copy`.
 
 ---
 
 ## Interactions
 
-- **RFC-0232** (integrated). Amends section 4: rule 9 gains sections 1 to 4, and rule 6 is restated for the marker in
-  section 5.
-- **RFC-0008** (implemented). An object is still never `Copy` unless it is a callable object with the marker.
-- **RFC-0266** (set aside). Its sections 1, 4 and 6 are applied here to `Copy` alone; no other marker is admitted.
-- **RFC-0274** (draft). Section 6.
-- **RFC-0224, RFC-0206.** Section 4 removes objects from the undecided cases.
-- **RFC-0219.** When a closure is `Copy`.
+- **RFC-0008** (implemented). Section 9's resolution is specified here, with forgetting narrowed to owned and shared
+  positions. Section 2's "an object is never `Copy`" holds for objects that do not add `Copy`.
+- **RFC-0232** (integrated). Rule 9 becomes the callable case of sections 2, 4 and 6; rule 6 is the callable case of
+  section 7 with upcasting kept. Rule 10 is unchanged.
+- **RFC-0266** (set aside). Replaced by this RFC, which adds `Copy`, borrowing and the `Dynamic` constraints.
+- **RFC-0274** (draft) and **RFC-0237** (draft). Section 9.
+- **RFC-0104.** Composition of aspects with methods stays there.
+- **RFC-0080.** `Send` and `Sync` are markers under section 2 when they exist.
+- **RFC-0206, RFC-0213, RFC-0224.** Section 6.
+- **RFC-0228.** Additions with type arguments are identified by instantiation.
+
+---
+
+## Non-goals
+
+- Two aspects with methods in one object.
+- Upcasting the principal of an object other than a callable.
+- Deriving markers automatically (RFC-0096).
+- Defining `Dynamic`, aspect sums as arguments, or opening.
 
 ---
 
 ## Alternatives considered
 
-1. **Exempt values behind `&` from the `Copy` requirement.** Copying `&dyn C + Copy` copies only the reference, so the
-   hidden value need not be `Copy` for that copy. Rejected: the type then states something false about the hidden
-   value, a later conversion of the referent to an owned object could not rely on it, and it disagrees with
-   RFC-0274's `exists<T: C + Copy> &T`.
-2. **Keep the marker invariant everywhere.** Simpler to check, but contradicts rule 6 and makes the two forms of the
-   same object (written row and row parameter) convert differently.
-3. **Reject `+ Copy` over a row parameter.** What the spec says today. It leaves a generic `dup<..Args, Ret>` with no
-   way to state that its callable may be copied, while a written row can.
+1. **`Copy` on callable objects only**, as RFC-0232 rule 9 says today. Smaller, but leaves `dyn Shape + Copy`
+   inexpressible while `exists<T: Shape + Copy> T` is, so `Dynamic` would admit types `dyn` refuses for no reason of
+   representation.
+2. **Exempt values behind `&` from additions.** Copying `&dyn P + Copy` copies only the reference. Rejected: the type
+   would state a false fact about the hidden value, and it would differ from `exists<T: P + Copy> &T`.
+3. **Additions invariant everywhere.** Simpler, but contradicts RFC-0232 rule 6 and RFC-0274 section 6.
+4. **A `marker` keyword on aspects.** Explicit, and stops a later method from silently changing which objects are well
+   formed. RFC-0008 section 9 chose the mechanical rule, and adding a method already breaks every implementor.
+5. **Wait for `Dynamic`.** Leaves `+` unspecified, and `+ Copy` contradictory, until RFC-0274 and RFC-0237 land.
+
+| Language | Composition | Restriction |
+|---|---|---|
+| Rust | `dyn Trait + Send` | one trait with methods; the rest are auto traits; no `Copy` |
+| Swift | `any P & Q` | any protocols, one witness table each |
+| Go | interface embedding | declares a new interface |
 
 ---
 
 ## Open questions
 
-1. **`&` (section 3).** Requiring `Copy` behind `&` rejects programs that store a non-`Copy` user callable as
-   `&copy fun(T): U` today. Is that change wanted, or should alternative 1 be the rule for both forms?
-2. **Upcasting over a row parameter.** Rule 6 already allows `dyn Call<Args, Ret>` to `dyn CallOnce<Args, Ret>`, and the
-   compiler rejects it. Is that only an implementation gap, to be fixed with section 5?
+1. **`&` (section 4).** Requiring additions behind `&` rejects programs that store a non-`Copy` user callable as
+   `&copy fun(T): U` today. Is that change wanted?
+2. **`Copy` beyond callables (section 2).** Admitting `Copy` on every object needs copy evidence for any erased value.
+   Should it land for callable objects first?
+3. **Marker-only objects.** Kept because `dyn Mark` is accepted today. Should an object require a principal?
+4. **Upcasting a callable over a row parameter.** RFC-0232 rule 6 allows `dyn Call<Args, Ret>` to
+   `dyn CallOnce<Args, Ret>`, and the compiler rejects it. Is that only an implementation gap?
 
 ---
 

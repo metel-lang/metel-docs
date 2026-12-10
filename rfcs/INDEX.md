@@ -1884,7 +1884,7 @@ generated file as the exact source of truth.
 - **RFC-0265** *(draft again 2026-12-04, was under review again 2026-12-03, #2274, not scheduled)* — First-Class Callable Defaults. A callable type guarantees which argument slots may be omitted, and the value supplies those defaults through a fixed completion entry point. Builds on RFC-0248 and RFC-0232. **Reopened 2026-12-03** to reconcile with the three callable aspects (GAP-FUNCTIONS-011).
 - **RFC-0231** *(implemented 2026-11-14, #2024, metel-core#2028)* — Unit as the empty row. `()` is the empty closed row `.{}` and the primitive unit type is retired as a separate type. Extracted from RFC-0151 section 6 and implemented before it. An anonymous empty residual becomes `()`; a branded one stays branded, and the spec's "neither empty form is `Unit`" is amended accordingly. Accepts `extend (): A`, prints `()`, deletes `Type::Unit` and `Value::Unit`: about 76 sites, and RFC-0221's text already relies on the unification, which the compiler has not done (measured: `()` and `.{}` do not unify).
 - **RFC-0264** *(superseded 2026-12-04 by RFC-0275 section 5)* — Named closure environments. A named closure declares a concrete callable environment. A separate opaque type or a single opaque closure declaration can publish a stable name while keeping captures private. Builds on RFC-0232 and RFC-0252.
-- **RFC-0266** *(draft 2026-12-03, set aside the same day)* — Marker aspects on aspect objects. `dyn Principal + Marker…`, as decided in RFC-0008 section 9 and never integrated: what counts as a marker, identity, coercion evidence, and widening by forgetting markers, which stays invariant behind `&var`.
+- **RFC-0266** *(superseded 2026-12-10 by RFC-0286; draft 2026-12-03, set aside the same day)* — Marker aspects on aspect objects. `dyn Principal + Marker…`, as decided in RFC-0008 section 9 and never integrated: what counts as a marker, identity, coercion evidence, and widening by forgetting markers, which stays invariant behind `&var`.
 - **RFC-0271** *(draft 2026-12-03)* — Composition methods and user-defined fallible composition. A `then` method, a
   fallible method over user `Try` types and spreading tuple results, split from RFC-0258.
 - **RFC-0270** *(draft 2026-12-03)* — Joining disjoint rows. One row formed from two row parameters proved disjoint,
@@ -1910,9 +1910,10 @@ generated file as the exact source of truth.
   brands (RFC-0076), beside the refinements of RFC-0202.
 - **RFC-0280** *(draft 2026-12-04, exploratory)* — Calling Rust through generated bindings. A tool over RFC-0027 and RFC-0026.
 - **RFC-0281** *(draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises.
-- **RFC-0286** *(draft 2026-12-10, core, metel-core#2370)* — `Copy` on callable objects. What `+ Copy` means on a callable
-  object over a written row and over a row parameter: identity, parsing, coercion behind `&`, ownership, and widening by
-  dropping it. Amends RFC-0232 section 4; maps onto RFC-0274.
+- **RFC-0286** *(draft 2026-12-10, core, metel-core#2370)* — Added aspects on aspect objects. `dyn P + A…`: markers and
+  `Copy` after a principal, identity by set, coercion (behind `&` too), bounds, ownership, widening by forgetting additions
+  (never through `&var`), representation; kept within what a future `Dynamic<B>` existential (RFC-0274, RFC-0237) gives.
+  Replaces RFC-0266; specifies RFC-0008 section 9 and RFC-0232 rule 9.
 - **RFC-0282** *(under review 2026-12-06, #2358)* — Calls through Self and type parameters. `Self::f(..)` and `T::f(..)` reach a function without a receiver through the implementing type or a bounded type parameter. Default bodies are resolved per implementation; generic bodies receive hidden type evidence in the interpreter. Adjacent to RFC-0127 (generic targets) and RFC-0259 (receiver-qualified calls); supplies the calls RFC-0114, RFC-0119 and RFC-0190 assume.
   Needed by RFC-0145 and RFC-0199.
 - **RFC-0232** *(integrated 2026-12-03, amended the same day, #2287)* — Function types as regular types. A written function type is an erased object over `Call`, `CallMut` or `CallOnce` (RFC-0161), plus `Copy` for `copy`; the argument list is a positional row; a closure literal has a written function type; widening is upcasting and dropping `Copy`, with nested widening gated on metel-core#2159. Callable objects alone have a consuming call, upcasting, `Copy` and their own rule for exclusive borrows.
