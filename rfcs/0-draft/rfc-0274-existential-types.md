@@ -111,6 +111,12 @@ An existential converts to one with fewer facts: it drops a bound, or replaces a
 value does not change. Owned values and shared references convert. An exclusive reference to the slot does not, because
 the holder could store a value without the dropped fact. Evidence is never added.
 
+An existential given as a type argument converts the same way where the generic type holds that parameter by value
+and does not also use it as a function parameter: `List<exists<T: A + B> T>` converts to `List<exists<T: A> T>`. The
+representation does not change, so no element is touched. An owned value and a shared reference convert; an exclusive
+reference does not. This is the rule `spec.functions.callable-types.legality-6` already gives function types, stated for
+every existential (RFC-0286).
+
 Where `dyn` coerces today, packing stays implicit. Whether packing is implicit in any other place is open.
 
 ## 7. What becomes a special case
@@ -119,7 +125,9 @@ Where `dyn` coerces today, packing stays implicit. Whether packing is implicit i
 |---|---|
 | `dyn A` | `exists<T: A> T`, stored behind a pointer |
 | `&dyn A` | `exists<T: A> &T` |
-| `dyn A + M` (RFC-0266) | one more bound |
+| `&var dyn A`, `A` not a callable aspect | `exists<T: A> &var T` |
+| `&var dyn C`, `C` a callable aspect | `&var (exists<T: C> T)`, a slot (RFC-0232 rule 10) |
+| `dyn A + M` (RFC-0286) | one more bound |
 | `fun(X): Y` (RFC-0232) | `exists<T: Call<.{ .0: X }, Y>> T` |
 | `copy fun(X): Y` | the same with `+ Copy` |
 
