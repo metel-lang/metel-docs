@@ -115,6 +115,8 @@ title: "Metel Language Changelog"
 
 **Bug fixes:**
 
+- Under `--move-check`, a named function stored in a slot of a move-only function type, such as
+  `var f: fun(i64): i64 := inc`, no longer counts as moving `inc` (metel-core#2365): its next use was `T0019`.
 - `--move-check` analyses more generic bodies instead of reporting `I0011`: a match whose tuple arms nest variant or
   boolean patterns (metel-core#2090), closure literals in an array of a written function type (metel-core#2306), an
   enum variant built with a closure (metel-core#2307), a bound naming a generic struct as an aspect argument
