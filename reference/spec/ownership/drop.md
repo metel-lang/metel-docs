@@ -66,9 +66,10 @@ has not moved out end after the body.
 
 ##### Legality Rule {#spec.ownership.drop.legality-3}
 
-`deinit` is not callable. A method call `x.deinit()`, the aspect-qualified call `Deinit::deinit(x)` and the use of
-`Deinit::deinit` as a function value are errors. A method named `deinit` that is not the method of `Deinit` is an
-ordinary method.
+`deinit` is not callable. A method call `x.deinit()` and the aspect-qualified call `x.Deinit::deinit()` are errors.
+A type path such as `Deinit::deinit` or `File::deinit` names no associated function, as for any method
+([associated functions](../functions/declarations.md#spec.functions.associated-functions.legality-1)). A method named
+`deinit` that is not the method of `Deinit` is an ordinary method.
 
 <!-- rfc.py:last_reviewed e7ea96343397273eef5a33a5b83242121e4c0bae -->
 

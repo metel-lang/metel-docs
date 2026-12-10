@@ -93,7 +93,7 @@ and `Err { error }` / `Ok { value }` are just their variants.
 Use it whenever a function can legitimately return nothing (a search that finds no result, a field that is not set):
 
 ```metel
-fun find(haystack: [String], needle: String) -> Option<i64> {
+fun find(haystack: &[String], needle: String) -> Option<i64> {
     var i := 0;
     for (let s in haystack) {
         if (s == needle) {
@@ -107,12 +107,12 @@ fun find(haystack: [String], needle: String) -> Option<i64> {
 fun main() {
     let fruits := ["apple", "banana", "cherry"];
 
-    match (find(fruits, "banana")) {
+    match (find(&fruits, "banana")) {
         Some { value } => println("found at index ${value}"),   // 1
         None => println("not found"),
     }
 
-    match (find(fruits, "mango")) {
+    match (find(&fruits, "mango")) {
         Some { value } => println("found at index ${value}"),
         None => println("not found"),                               // not found
     }

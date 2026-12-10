@@ -161,7 +161,8 @@ error, not a runtime one.
 
 `extend` blocks may contain functions with no `self` parameter. [These are called on
 the type via `::` syntax](#spec.functions.associated-functions.legality-1) and serve as
-the canonical constructor pattern:
+the canonical constructor pattern. A method, which takes `self`, is called on a value
+(`value.method(..)`), never through its type:
 
 ```metel
 struct Point {
@@ -188,6 +189,9 @@ fun main() -> i64 {
 
 A function declared in an `extend` block without a `self`, `&self`, or `&var self`
 parameter is an associated function and is called through its target type with `::`.
+A type path `T::f` names only an associated function. When `f` takes `self`, `&self` or
+`&var self`, it is a method: it is called on a value (`value.f(..)`), and the path `T::f`, called
+with the receiver as an argument or used as a function value, is an unresolved name (`T0003`).
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 

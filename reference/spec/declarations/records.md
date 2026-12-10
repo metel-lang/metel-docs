@@ -48,7 +48,7 @@ declaration.
 <!-- rfc.py:last_reviewed c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0120](../../../rfcs/4-implemented/rfc-0120-named-records.md), [rfc-0243](../../../rfcs/3-integrated/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0120](../../../rfcs/4-implemented/rfc-0120-named-records.md), [rfc-0243](../../../rfcs/4-implemented/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

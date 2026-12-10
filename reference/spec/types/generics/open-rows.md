@@ -545,7 +545,7 @@ first. An abstract type parameter is never spread by value
 <!-- rfc.py:last_reviewed 9436d92d3c2062018ce709b2dfcd5e8321986413 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/3-integrated/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 ##### Legality Rule {#spec.types.generics.open-rows.legality-7}

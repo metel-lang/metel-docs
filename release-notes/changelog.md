@@ -10,6 +10,14 @@ title: "Metel Language Changelog"
 
 **Breaking changes:**
 
+- A type path names only an associated function (metel-core#2356). `Square::side`, where `side` takes `&self`, is
+  now `T0003` whether it is called with the receiver as its first argument (`Square::side(&sq)`) or taken as a
+  function value; call the method on a value, `sq.side()`. Before, the value was accepted and the call failed with
+  `T0001` or an internal error (`I0007`).
+- Move checking is on by default (metel-core#267). A program that uses a value after moving it is now rejected
+  with `T0019` without `--move-check`; before, the check ran only when asked. `metel --no-move-check` turns it
+  off, and `--move-check` is still accepted. The checker is an analysis for now: values are still copied at run
+  time, and its known gaps are listed in `LIMIT-MOVE-CHECK-003`.
 - `Drop` is renamed `Deinit`, and its method is `fun deinit(self)`, taking the value by value (RFC-0284, metel-core#2414).
   Write `extend File: Deinit { fun deinit(self) { } }` for `extend File: Drop { fun drop(&var self) { } }`, and
   `T: !Deinit` for `T: !Drop`. `deinit` is never called by name: `x.deinit()` on a type that implements `Deinit` is
@@ -115,11 +123,20 @@ title: "Metel Language Changelog"
 
 **Bug fixes:**
 
+- Under `--move-check`, a named function stored in a slot of a move-only function type, such as
+  `var f: fun(i64): i64 := inc`, no longer counts as moving `inc` (metel-core#2365): its next use was `T0019`.
+- Under `--move-check`, an owned `dyn` value in a generic body is decided instead of `T0047` (metel-core#2370): an
+  aspect object is never `Copy`, so reusing one is `T0019`, and calling `call_once` on an owned callable object
+  passes. A closure without a capture list that captures a non-`Copy` value in a generic body is `T0026`, as in a
+  non-generic one.
 - `--move-check` analyses more generic bodies instead of reporting `I0011`: a match whose tuple arms nest variant or
   boolean patterns (metel-core#2090), closure literals in an array of a written function type (metel-core#2306), an
   enum variant built with a closure (metel-core#2307), a bound naming a generic struct as an aspect argument
-  (`F: Op<B<i64>>`, metel-core#2310), `?` whose error converts through `From` (metel-core#1770), and a non-`Copy` field
-  moved out of a temporary (`mk(c).s`, metel-core#1771). A match over a tuple built in its scrutinee no longer reports
+  (`F: Op<B<i64>>`, metel-core#2310), `?` whose error converts through `From` (metel-core#1770), including into a type
+  parameter (`E: From<E1>`, metel-core#2431), a non-`Copy` field moved out of a temporary (`mk(c).s`, metel-core#1771),
+  a struct or enum holding a closure passed to a generic function (metel-core#2425), a bound array of closures
+  flowing to an array of a written function type (metel-core#2430), and a `for` loop over any iterable other than an
+  array: a `List`, a `Range` or a user `Iterable` binds the owned element `next` yields (metel-core#2450). A match over a tuple built in its scrutinee no longer reports
   its elements moved twice (`T0019`) in a generic body.
 - The move checker now sees through a `dyn Aspect` receiver (metel-core#2418): a by-value method called on an object moves it,
   so a second use is `T0019`, and a call through a reference to an object is a move out of a reference.
