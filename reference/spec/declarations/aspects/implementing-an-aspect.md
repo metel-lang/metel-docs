@@ -37,7 +37,6 @@ function is reached through a bound or by [qualifying the call](../../functions/
 Two different aspects
 that both give one type [a function without a receiver of the same name are rejected at the implementation](#spec.declarations.aspects.implementing-an-aspect.legality-17):
 
-<!-- doc-example: skip reason="pending -- the dot call still reaches the aspect's method" -->
 ```metel
 aspect Make { fun make() -> Self; fun get(&self) -> i64; }
 struct X { n: i64 }
@@ -82,9 +81,7 @@ When a type has an inherent function `f` and also implements an aspect that supp
 path `Type::f` names the inherent function, whatever the declaration order. The aspect's `f` is reached through a
 bound, as [`T::f` for a type parameter `T: Aspect`](../../functions/calls.md#spec.functions.self-and-type-parameter-calls.legality-4).
 
-> **Pending** metel-core#2479: the evaluator runs the inherent function, but the checker types the call against
-> whichever of the two functions is declared last. When their signatures differ, a program can be checked against
-> one function and run the other.
+<!-- rfc.py:last_reviewed b0af8f13 -->
 
 ##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-16}
 
@@ -93,8 +90,7 @@ unqualified dot call `value.f(..)` calls the inherent method, whatever the decla
 [the type path does](#spec.declarations.aspects.implementing-an-aspect.legality-15). The aspect's method is called
 through a bound or as `value.Aspect::f(..)`.
 
-> **Pending** metel-core#2479: the evaluator runs the aspect's method, and the checker types the call against
-> whichever of the two methods is declared last.
+<!-- rfc.py:last_reviewed b0af8f13 -->
 
 ##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-17}
 
@@ -102,6 +98,8 @@ Two different aspects that both supply a function without a receiver named `f` c
 type: the second implementation is rejected with `T0013`, whether or not anything calls `f`. Methods with a
 receiver differ: both implementations are accepted, and only an unqualified dot call is ambiguous
 ([static dispatch, legality-1](index.md#spec.declarations.aspects.static-dispatch-only.legality-1)).
+
+<!-- rfc.py:last_reviewed b0af8f13 -->
 
 </details>
 
