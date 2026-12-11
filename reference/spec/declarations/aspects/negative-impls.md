@@ -50,6 +50,23 @@ above) — [a negative impl is permitted only when the aspect or the type is loc
 the current module or stdlib](#spec.declarations.aspects.negative-impls.legality-6). A positive and a negative impl for the same concrete
 type is `T0015`, the same coherence error two conflicting positive impls produce.
 
+**An aspect with type arguments.** A negative impl that names the aspect's arguments [removes that one
+identity](#spec.declarations.aspects.negative-impls.legality-7), not the aspect: the type keeps its impls of the
+aspect at other arguments.
+
+```metel
+aspect Conv<T> { fun conv(&self) -> T; }
+struct L { n: i64 }
+extend L: Conv<i64> { fun conv(&self) -> i64 { self.n } }
+extend L: !Conv<String>;
+
+fun as_int<X: Conv<i64>>(x: &X) -> i64 { x.conv() }
+
+fun main() {
+    assert(as_int(&L(n = 1)) == 1);   // `Conv<i64>` is untouched
+}
+```
+
 <details>
 <summary>Formal rules</summary>
 
@@ -198,6 +215,15 @@ Negative implementations obey the ordinary orphan rule: the aspect or the target
 constructor must be local to the module containing the `extend` declaration.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+
+##### Legality Rule {#spec.declarations.aspects.negative-impls.legality-7}
+
+A negative implementation that names the aspect's type arguments (`extend L: !Conv<String>;`) removes only that
+aspect identity ([coherence](coherence.md)) for its target, overriding a blanket positive implementation at that
+identity alone. A bound that names other arguments of the same aspect is satisfied as before, and a bound that names
+the removed identity is not (`T0012`).
+
+<!-- rfc.py:last_reviewed 38b2f934 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0081](../../../../rfcs/4-implemented/rfc-0081-negative-impls.md)_</span>
