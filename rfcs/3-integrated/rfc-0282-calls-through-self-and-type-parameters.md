@@ -303,8 +303,9 @@ The language owner settled the four open questions on 2026-12-11 (metel-core#235
    function whose single bound declares `f` selects one.
 3. **An inherent and an aspect function of the same name.** `Self::f` resolves exactly as the target's path `X::f`
    does: the inherent function. The integration writes that path rule into the spec
-   (`implementing-an-aspect.legality-15`), together with today's opposite rule for dot calls (`legality-16`), which
-   metel-core#2478 reviews.
+   (`implementing-an-aspect.legality-15`). The language owner extended it to dot calls the same day
+   (metel-core#2478): `value.f(..)` also reaches the inherent method first (`legality-16`), which changes the method
+   today's evaluator runs. The checker follows neither rule yet (metel-core#2479).
 4. **`Self` in a nested local function.** `Self` still means the enclosing block's target, as in type annotations.
 
 ## Integration
@@ -331,8 +332,7 @@ Cross-checks against integrated and in-flight work:
   resolves `Self::make` through the aspect (`legality-3`). It is typed against the aspect's signature, so at run
   time it must call `X`'s implementation of `Make::make`, never the inherent `make`
   (`self-and-type-parameter-calls.dynamics-1`; section 3 above). Rewriting a copied default body by substituting
-  the path `X` for `Self` would break this, and the implementation must not do it. metel-core#2478 covers the
-  related dot-call rule.
+  the path `X` for `Self` would break this, and the implementation must not do it.
 
 ---
 

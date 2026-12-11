@@ -31,11 +31,13 @@ fun main() {
 ```
 
 **Same-named functions.** When an inherent block and an aspect implementation both give a type a function of the
-same name, [a type path `Type::f` names the inherent one](#spec.declarations.aspects.implementing-an-aspect.legality-15)
-and [a dot call `value.f(..)` calls the aspect's](#spec.declarations.aspects.implementing-an-aspect.legality-16).
-The two forms choose differently. Two different aspects
+same name, the inherent one is found first: [by a type path `Type::f`](#spec.declarations.aspects.implementing-an-aspect.legality-15)
+and [by a dot call `value.f(..)`](#spec.declarations.aspects.implementing-an-aspect.legality-16). The aspect's
+function is reached through a bound or by [qualifying the call](../../functions/calls.md#spec.functions.aspect-qualified-calls.legality-1).
+Two different aspects
 that both give one type [a function without a receiver of the same name are rejected at the implementation](#spec.declarations.aspects.implementing-an-aspect.legality-17):
 
+<!-- doc-example: skip reason="pending -- the dot call still reaches the aspect's method" -->
 ```metel
 aspect Make { fun make() -> Self; fun get(&self) -> i64; }
 struct X { n: i64 }
@@ -44,7 +46,7 @@ extend X: Make { fun make() -> X { X(n = 1) } fun get(&self) -> i64 { 1 } }
 
 fun main() {
     assert(X::make().n == 0);      // the path names the inherent `make`
-    assert(X(n = 9).get() == 1);   // the dot call reaches the aspect's `get`
+    assert(X(n = 9).get() == 0);   // so does the dot call
 }
 ```
 
@@ -87,11 +89,12 @@ bound, as [`T::f` for a type parameter `T: Aspect`](../../functions/calls.md#spe
 ##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-16}
 
 When a type has an inherent method `f` and also implements an aspect that supplies a method named `f`, an
-unqualified dot call `value.f(..)` calls the aspect's method, whatever the declaration order. The inherent method is
-then unreachable by a dot call on that type. This differs from the path rule
-([legality-15](#spec.declarations.aspects.implementing-an-aspect.legality-15)).
+unqualified dot call `value.f(..)` calls the inherent method, whatever the declaration order, as
+[the type path does](#spec.declarations.aspects.implementing-an-aspect.legality-15). The aspect's method is called
+through a bound or as `value.Aspect::f(..)`.
 
-> **Pending** metel-core#2478: whether the path call and the dot call should choose the same function.
+> **Pending** metel-core#2479: the evaluator runs the aspect's method, and the checker types the call against
+> whichever of the two methods is declared last.
 
 ##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-17}
 
