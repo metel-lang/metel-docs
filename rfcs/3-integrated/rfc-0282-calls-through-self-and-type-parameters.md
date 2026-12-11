@@ -7,7 +7,7 @@ bucket: addition
 updated: '2026-12-11'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2358'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2358'
-impl_status: not-started
+impl_status: in-progress
 ---
 
 > **Status — under review (2026-12-06).** Design settlement on metel-core#2358: the forms and their typing are proposed; open questions on which type parameters carry evidence and on disambiguation
