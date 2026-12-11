@@ -424,3 +424,108 @@ accepted and `value.Conv<String>::conv()` is rejected.
 > **Planned for v0.17.0 (RFC-0259).** Qualified calls on erased receivers.
 
 </details>
+
+## Calls through `Self` and type parameters
+
+> **Planned for v0.17.0 (RFC-0282).** `Self::f(..)` and `T::f(..)` call a function without a receiver through the type that `Self` or a type parameter stands for. Today both are rejected as an unknown enum (`T0003`).
+
+Inside an aspect's default body, an `extend` block or a generic function,
+[`Self::f(..)` and `T::f(..)`](#spec.functions.self-and-type-parameter-calls.legality-1) call a function without a
+receiver, such as a constructor, on the type the code is written over. [`T::f` resolves through `T`'s
+bounds](#spec.functions.self-and-type-parameter-calls.legality-4), so a generic function can build a value of its type
+parameter:
+
+<!-- doc-example: skip reason="pending -- calls through Self and type parameters are not implemented" -->
+```metel
+aspect Monoid {
+    fun zero() -> Self;
+    fun plus(&self, other: &Self) -> Self;
+    fun twice(other: &Self) -> Self {
+        Self::zero().plus(other).plus(other)   // the implementing type's `zero`
+    }
+}
+
+fun sum<T: Monoid>(items: &[T]) -> T {
+    var total := T::zero();                    // the `zero` of the type `T` stands for
+    for (x in items) { total = total.plus(&x); }
+    total
+}
+```
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-1}
+
+A path call through `Self` is `Self::f(arguments)`, optionally `Self::f::<A>(arguments)`. It may appear in an inherent
+`extend` block, in an aspect implementation, and in a default body of an aspect declaration. A path call through a
+type parameter is `T::f(arguments)`, optionally `T::f::<A>(arguments)`, where `T` is a type parameter in scope: a
+function's, an `extend` block's, or an aspect method's own. As the first segment of a path in expression position,
+`Self` and a type parameter in scope take precedence over an enum or other item of the same name, as they do in
+type position.
+
+> **Planned for v0.17.0 (RFC-0282).** The two call forms.
+
+##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-2}
+
+In an inherent `extend` block or an aspect implementation, `Self::f` means exactly what the block's target path
+means: `Counter::f` in `extend Counter`, `Square::f` in `extend Square: Shape`, and `Tok<T>::f` in `extend<T> Tok<T>`,
+with the block's own type arguments. In particular, when the target has an inherent `f` and an aspect `f`,
+`Self::f` names the inherent one, as
+[the type path does](../declarations/aspects/implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-15).
+
+> **Planned for v0.17.0 (RFC-0282).** `Self` in an inherent block or an implementation.
+
+##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-3}
+
+In a default body of an aspect declaration, `Self` is bounded by the aspect and by the aspects it requires.
+`Self::f` names a function without a receiver declared by one of those aspects, typed from its declaration with
+`Self` left abstract.
+
+> **Planned for v0.17.0 (RFC-0282).** `Self` in a default body.
+
+##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-4}
+
+`T::f` names a function without a receiver declared by an aspect in `T`'s bounds, including the aspects those
+aspects require. Its signature is the aspect's, with `Self := T` and the bound's aspect arguments and
+associated-type bindings substituted, as for a method call through the bound. When no bound declares `f`, the call
+is an error that names `T`'s bounds. When more than one bound declares `f`, the call is ambiguous (`T0013`); there is
+no qualified spelling for it, and a helper function whose single bound declares `f` selects one.
+
+> **Planned for v0.17.0 (RFC-0282).** `T::f` through a type parameter's bounds.
+
+##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-5}
+
+In both forms `f` must be a function without a receiver. When `f` takes `self`, `&self` or `&var self`, the call
+is an unresolved name (`T0003`), as for
+[a type path](declarations.md#spec.functions.associated-functions.legality-1), and the diagnostic suggests the dot
+form `value.f(..)`.
+
+> **Planned for v0.17.0 (RFC-0282).** Receiver methods stay dot calls.
+
+##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-6}
+
+In a local function nested in a method of an `extend` block, `Self` still means the block's target, in a path call
+as in a type annotation.
+
+> **Planned for v0.17.0 (RFC-0282).** `Self` in a nested local function.
+
+##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-7}
+
+A call through either form binds its arguments like any other call, including keyword arguments and `..` defaults.
+The defaults of an aspect function come from the aspect's declaration, as they do for `Square::make(..)`.
+
+> **Planned for v0.17.0 (RFC-0282).** Arguments of a call through `Self` or `T`.
+
+##### Dynamic Semantics {#spec.functions.self-and-type-parameter-calls.dynamics-1}
+
+The call runs the implementation of `f` for the type that `Self` or `T` stands for at that point of the program: the
+implementing type in an implementation, the type whose implementation is running in a default body, and the type
+argument the generic function was called with. In a default body and through a type parameter, that is always the
+type's implementation of the aspect function the call was checked against, never an inherent function of the same
+name: the body was typed against the aspect's signature. A generic function used as a value fixes that type where it is
+instantiated, so calling the value later runs the same implementation.
+
+> **Planned for v0.17.0 (RFC-0282).** Dispatch on the type, not on a receiver.
+
+</details>

@@ -2,13 +2,19 @@
 id: rfc-0282
 title: "Calls through Self and type parameters"
 date: '2026-12-06'
-status: under-review
+status: integrated
 bucket: addition
-updated: '2026-12-06'
+updated: '2026-12-11'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2358'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2358'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-06).** Design settlement on metel-core#2358: the forms and their typing are proposed; open questions on which type parameters carry evidence and on disambiguation
+
+> **Status — accepted (2026-12-11).** Accepted by the language owner (2026-12-11); open questions decided, see Decisions
+
+> **Status — integrated (2026-12-11).** Integrated into reference/spec/functions/calls.md; every rule carries a Planned marker until metel-core#2358 lands
 
 ## Summary
 
@@ -103,14 +109,16 @@ separate question (metel-core#2356). This RFC rejects `Self::f(x)` and `T::f(x)`
 diagnostic suggests the dot form.
 
 In expression position, `Self` and a type parameter in scope take precedence over an enum or other item of the
-same name as a path's first segment, as they already do in type position. No grammar change is needed: both
+same name as a path's first segment, as they already do in type position. In a local function nested in a method
+of an `extend` block, `Self` still means the block's target (decision 4). No grammar change is needed: both
 forms already parse as paths.
 
 ### 2. Resolution and typing
 
 **Through `Self` in an inherent block or an implementation.** `Self::f` means exactly what the target's own
 path means: `Counter::f` in `extend Counter`, `Square::f` in `extend Square: Shape`, and `Tok<T>::f` in
-`extend<T> Tok<T>`, with the block's own type arguments. Because the type arguments are fixed by the block,
+`extend<T> Tok<T>`, with the block's own type arguments. When the target has both an inherent `f` and an aspect
+`f`, `Self::f` therefore names the inherent one, as the path does (decision 3). Because the type arguments are fixed by the block,
 this case does not need RFC-0127's inference of a generic target's arguments. It does need RFC-0127's lookup
 of functions on a generic target, which it can share.
 
@@ -123,7 +131,8 @@ run time, each implementation's use of the body calls that implementation's `f` 
 bounds, including the aspects those aspects require. Its signature is the aspect's, with `Self := T` and the
 bound's aspect arguments and associated-type bindings substituted, the same substitution a method call through
 the bound uses under RFC-0228. If no bound declares `f`, the call is rejected and the error names `T`'s bounds.
-If more than one bound declares it, the call is ambiguous (`T0013`), as an unqualified method call is.
+If more than one bound declares it, the call is ambiguous (`T0013`), as an unqualified method call is. There is no
+qualified spelling for this case (decision 2).
 
 **Arguments.** Calls through either form bind arguments like any other call. That includes keyword arguments
 (RFC-0223) and defaults with `..` (RFC-0248), where the defaults come from the aspect's declaration as they do
@@ -143,14 +152,16 @@ instantiation resolves every such call statically. The interpreter does not spec
 following rule for it:
 
 - **Default bodies** are already instantiated once per implementation (inference, lowering and construction
-  each copy or recheck them with the target in scope). `Self` is replaced by the implementing type in each
-  copy. This is what RFC-0248's companion does today.
+  each copy or recheck them with the target in scope). In each copy, `Self::f` is bound to the implementing type's
+  implementation of the aspect function `f`. It is not rewritten to the path `X::f`: when `X` also has an inherent
+  `f`, that path names the inherent function (decision 3), whose signature the default body was not checked
+  against. RFC-0248's companion has the same requirement today.
 - **Generic functions and methods** take a hidden **type evidence** argument for each type parameter whose
-  receiverless functions the body calls, directly or through a generic callee that needs evidence for the same
-  parameter. The evidence identifies the implementing type, the way a `dyn` object's evidence identifies its
-  hidden type. Each call site supplies it from the instantiation that the checker has already solved. A caller
-  that is itself generic forwards its own evidence. Which parameters need evidence is computed over the call
-  graph, to a fixed point for recursive functions.
+  bounds, including the aspects they require, declare a function without a receiver. The evidence identifies the
+  implementing type, the way a `dyn` object's evidence identifies its hidden type. Each call site supplies it from
+  the instantiation that the checker has already solved, and a caller that is itself generic forwards its own
+  evidence. Which parameters carry evidence follows from the signature alone, with no analysis of the body or the
+  call graph (decision 1).
 - **Function values.** Since RFC-0196, a generic function used as a value is instantiated where it is used. The
   function value closes over its evidence then, so calling it later passes nothing extra.
 
@@ -236,8 +247,11 @@ aspect Area {
 
 ## Alternatives considered
 
-- **Pass evidence for every bounded type parameter**, with no call-graph analysis. This is simpler, but every
-  generic call pays for it, almost all for nothing. Kept as a fallback (open question 1).
+- **Pass evidence for every bounded type parameter.** This is simpler, but every generic call pays for it, almost
+  all for nothing. Rejected (decision 1).
+- **Decide evidence by call-graph analysis.** Only parameters whose functions the body reaches carry it. This is
+  cheapest at run time, but needs a fixed point over recursive functions, and editing one body changes the hidden
+  arguments of its callers transitively. Rejected (decision 1).
 - **Require a value or a closure instead.** This is today's workaround. It changes signatures and does not
   work for default bodies.
 - **Only `Self`, not `T`.** This covers default bodies and RFC-0114, but leaves generic functions with the
@@ -268,30 +282,61 @@ aspect Area {
 ## Costs
 
 - **Checker.** Two new path-head cases in inference and construction: `Self`, and a type parameter in scope.
-- **Interpreter.** Hidden evidence arguments on generic functions, the call-graph analysis that decides which
-  parameters need them, and dispatch from evidence instead of a receiver value. This is the bulk of the work.
+- **Interpreter.** Hidden evidence arguments on generic functions whose bounds declare a function without a
+  receiver (decided from the signature, decision 1), and dispatch from evidence instead of a receiver value. This
+  is the bulk of the work.
 - **Move checker.** None: evidence is not a value the program owns.
 - **Spec.** A section in `functions/calls.md` and a cross-reference from aspects.
 
 ---
 
-## Open questions
+## Decisions
 
-1. **Which parameters carry evidence.** The call-graph analysis of section 3, or evidence for every bounded
-   type parameter (simpler, but paid by every generic call)? Or evidence for a parameter whose bound declares
-   any function without a receiver (local to the signature, no analysis, paid only by such bounds)? Leaning:
-   the last of these, since it needs no fixed point and is predictable from the signature alone.
-2. **Disambiguating two bounds that declare `f`.** Error only, as this RFC proposes, or a qualified spelling
-   such as `T::Shape::f()`, which would mirror RFC-0259's segment order without a receiver? Leaning: error only
-   in the first release, with RFC-0228's bound-based helper as the workaround.
-3. **An inherent and an aspect function of the same name.** In `extend X: A`, if `X` also has an inherent
-   `f`, which one does `Self::f` call? `X::f` already has an answer for concrete paths, so the leaning is to
-   reuse it exactly, but that rule should be confirmed and written down in the spec.
-4. **`Self` in a free function inside an `extend` block's scope.** Nested local functions in a method body:
-   does `Self` still mean the block's target there? Leaning yes, as for type annotations.
+The language owner settled the four open questions on 2026-12-11 (metel-core#2358):
+
+1. **Which parameters carry evidence.** A type parameter carries evidence when its bounds, including required
+   aspects, declare any function without a receiver. This is predictable from the signature, needs no fixed point,
+   and only such bounds pay for it. The alternatives were a call-graph analysis, cheapest at run time but changing
+   hidden arguments transitively when a body changes, and evidence for every bounded parameter, which every generic
+   call would pay for.
+2. **Two bounds that declare `f`.** The call is `T0013`, with no qualified spelling in this release. A helper
+   function whose single bound declares `f` selects one.
+3. **An inherent and an aspect function of the same name.** `Self::f` resolves exactly as the target's path `X::f`
+   does: the inherent function. The integration writes that path rule into the spec
+   (`implementing-an-aspect.legality-15`), together with today's opposite rule for dot calls (`legality-16`), which
+   metel-core#2478 reviews.
+4. **`Self` in a nested local function.** `Self` still means the enclosing block's target, as in type annotations.
+
+## Integration
+
+Spec text: `reference/spec/functions/calls.md`, section "Calls through `Self` and type parameters"
+(`spec.functions.self-and-type-parameter-calls.*`), every rule marked planned until metel-core#2358 lands. The
+integration also writes down the current rules for same-named functions on one type,
+`implementing-an-aspect.legality-15` to `-17`.
+
+Cross-checks against integrated and in-flight work:
+
+- **RFC-0228.** `T::f` substitutes a bound's aspect arguments the same way a method call through the bound does. A
+  type parameter with bounds `Make<i64>` and `Make<String>` has two bounds declaring `make`, so `T::make(..)` is
+  `T0013` (decision 2), consistent with RFC-0228's rule for an unqualified call with several applicable impls.
+- **RFC-0259.** Receiver-qualified calls are unchanged; neither form has a receiver to qualify.
+- **RFC-0248.** `T::make(..)` takes the aspect declaration's defaults, so the hidden `Self..impl` segment can be
+  replaced by `Self::make(..)` when this is implemented.
+- **Object safety.** An aspect that declares a function without a receiver is not object-safe
+  (`dyn-aspect.legality-2`), so no `dyn` object needs evidence and no erased call reaches these forms.
+- **RFC-0196 function values.** `build::<Square>` used as a value fixes `T` where it is instantiated, and the value
+  closes over that evidence.
+- **Same-named functions (decision 3).** In `extend X: Make`, a method written in the block resolves `Self::make`
+  as `X::make` (`legality-2`), the inherent function when there is one. A default body that the block inherits
+  resolves `Self::make` through the aspect (`legality-3`). It is typed against the aspect's signature, so at run
+  time it must call `X`'s implementation of `Make::make`, never the inherent `make`
+  (`self-and-type-parameter-calls.dynamics-1`; section 3 above). Rewriting a copied default body by substituting
+  the path `X` for `Self` would break this, and the implementation must not do it. metel-core#2478 covers the
+  related dot-call rule.
 
 ---
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** accepted by the language owner on 2026-12-11, with the four decisions above, and integrated into
+`reference/spec/functions/calls.md` the same day.
