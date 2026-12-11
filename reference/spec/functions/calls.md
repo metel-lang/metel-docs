@@ -427,15 +427,12 @@ accepted and `value.Conv<String>::conv()` is rejected.
 
 ## Calls through `Self` and type parameters
 
-> **Planned for v0.17.0 (RFC-0282).** `Self::f(..)` and `T::f(..)` call a function without a receiver through the type that `Self` or a type parameter stands for. Today both are rejected as an unknown enum (`T0003`).
-
 Inside an aspect's default body, an `extend` block or a generic function,
 [`Self::f(..)` and `T::f(..)`](#spec.functions.self-and-type-parameter-calls.legality-1) call a function without a
 receiver, such as a constructor, on the type the code is written over. [`T::f` resolves through `T`'s
 bounds](#spec.functions.self-and-type-parameter-calls.legality-4), so a generic function can build a value of its type
 parameter:
 
-<!-- doc-example: skip reason="pending -- calls through Self and type parameters are not implemented" -->
 ```metel
 aspect Monoid {
     fun zero() -> Self;
@@ -464,7 +461,7 @@ function's, an `extend` block's, or an aspect method's own. As the first segment
 `Self` and a type parameter in scope take precedence over an enum or other item of the same name, as they do in
 type position.
 
-> **Planned for v0.17.0 (RFC-0282).** The two call forms.
+<!-- rfc.py:last_reviewed dfef94a2 -->
 
 ##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-2}
 
@@ -474,7 +471,7 @@ with the block's own type arguments. In particular, when the target has an inher
 `Self::f` names the inherent one, as
 [the type path does](../declarations/aspects/implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-15).
 
-> **Planned for v0.17.0 (RFC-0282).** `Self` in an inherent block or an implementation.
+<!-- rfc.py:last_reviewed dfef94a2 -->
 
 ##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-3}
 
@@ -482,7 +479,7 @@ In a default body of an aspect declaration, `Self` is bounded by the aspect and 
 `Self::f` names a function without a receiver declared by one of those aspects, typed from its declaration with
 `Self` left abstract.
 
-> **Planned for v0.17.0 (RFC-0282).** `Self` in a default body.
+<!-- rfc.py:last_reviewed dfef94a2 -->
 
 ##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-4}
 
@@ -492,7 +489,11 @@ associated-type bindings substituted, as for a method call through the bound. Wh
 is an error that names `T`'s bounds. When more than one bound declares `f`, the call is ambiguous (`T0013`); there is
 no qualified spelling for it, and a helper function whose single bound declares `f` selects one.
 
-> **Planned for v0.17.0 (RFC-0282).** `T::f` through a type parameter's bounds.
+<!-- rfc.py:last_reviewed dfef94a2 -->
+
+> **Limitation** metel-core#2482: a call says what `T` stands for only through the values it passes and the
+> result it expects; RFC-0282's call-time type arguments are not carried yet. When `T` occurs in no parameter and not in the result, `T::f` through it is rejected for now
+> (`T0002`), even with explicit type arguments at the call.
 
 ##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-5}
 
@@ -501,21 +502,21 @@ is an unresolved name (`T0003`), as for
 [a type path](declarations.md#spec.functions.associated-functions.legality-1), and the diagnostic suggests the dot
 form `value.f(..)`.
 
-> **Planned for v0.17.0 (RFC-0282).** Receiver methods stay dot calls.
+<!-- rfc.py:last_reviewed dfef94a2 -->
 
 ##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-6}
 
 In a local function nested in a method of an `extend` block, `Self` still means the block's target, in a path call
 as in a type annotation.
 
-> **Planned for v0.17.0 (RFC-0282).** `Self` in a nested local function.
+<!-- rfc.py:last_reviewed dfef94a2 -->
 
 ##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-7}
 
 A call through either form binds its arguments like any other call, including keyword arguments and `..` defaults.
 The defaults of an aspect function come from the aspect's declaration, as they do for `Square::make(..)`.
 
-> **Planned for v0.17.0 (RFC-0282).** Arguments of a call through `Self` or `T`.
+<!-- rfc.py:last_reviewed dfef94a2 -->
 
 ##### Dynamic Semantics {#spec.functions.self-and-type-parameter-calls.dynamics-1}
 
@@ -526,6 +527,6 @@ type's implementation of the aspect function the call was checked against, never
 name: the body was typed against the aspect's signature. A generic function used as a value fixes that type where it is
 instantiated, so calling the value later runs the same implementation.
 
-> **Planned for v0.17.0 (RFC-0282).** Dispatch on the type, not on a receiver.
+<!-- rfc.py:last_reviewed dfef94a2 -->
 
 </details>
