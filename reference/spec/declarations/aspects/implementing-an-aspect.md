@@ -30,6 +30,26 @@ fun main() {
 }
 ```
 
+**Same-named functions.** When an inherent block and an aspect implementation both give a type a function of the
+same name, the inherent one is found first: [by a type path `Type::f`](#spec.declarations.aspects.implementing-an-aspect.legality-15)
+and [by a dot call `value.f(..)`](#spec.declarations.aspects.implementing-an-aspect.legality-16). The aspect's
+function is reached through a bound or by [qualifying the call](../../functions/calls.md#spec.functions.aspect-qualified-calls.legality-1).
+Two different aspects
+that both give one type [a function without a receiver of the same name are rejected at the implementation](#spec.declarations.aspects.implementing-an-aspect.legality-17):
+
+<!-- doc-example: skip reason="pending -- the dot call still reaches the aspect's method" -->
+```metel
+aspect Make { fun make() -> Self; fun get(&self) -> i64; }
+struct X { n: i64 }
+extend X { fun make() -> X { X(n = 0) } fun get(&self) -> i64 { 0 } }
+extend X: Make { fun make() -> X { X(n = 1) } fun get(&self) -> i64 { 1 } }
+
+fun main() {
+    assert(X::make().n == 0);      // the path names the inherent `make`
+    assert(X(n = 9).get() == 0);   // so does the dot call
+}
+```
+
 <details>
 <summary>Formal rules</summary>
 
@@ -55,6 +75,33 @@ written `extend Type: Aspect .{ ... }`, and both forms may coexist for the same 
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InYwXzE2XzBfc3ByZWFkc19kb3R0ZWRfbGFiZWxzX25lZ2F0aXZlX2JvdW5kc19hbmRfY29weV9mbG93cy5tdGwiLCJzb3VyY2UiOiIvLyB2MC4xNi4wIGludGVncmF0aW9uOiBkb3R0ZWQgbGFiZWxzIHggbmVnYXRpdmUgcm93IGJvdW5kcyBvdmVyIHJlY29yZHMgYW5kIHR1cGxlcyB4IHNwcmVhZCB0aGVuIHJlcGxhY2UgeCBmbG93IGFyZ3VtZW50cyBhbmRcbi8vIGNvcHkoVCkgeCBkZXJpdmVkIENsb25lIHggYSBibG9jay1sb2NhbCBpbXBsIHggYSBjb3B5IGZ1bmN0aW9uIHgga2V5d29yZCBjYWxscyB4IGEgQ29weSByZXNpZHVhbCB4IHVuZGVjaWRlZCBvd25lcnNoaXAuXG5hc3BlY3QgRGVzY3JpYmUgeyBmdW4gZGVzY3JpYmUoJnNlbGYpIC0+IGk2NDsgfVxuc3RydWN0IEJveGVkPFQ+IGRlcml2ZXMgQ2xvbmUoVCksIENvcHkoVCkgeyB2YWx1ZTogVCB9XG5zdHJ1Y3QgV3JhcHBlcjxUPiBkZXJpdmVzIENsb25lKFQpLCBDb3B5KFQpIHsgdmFsdWU6IFQgfVxuc3RydWN0IFRhZ2dlZDxUPiBkZXJpdmVzIENsb25lKC4uKSwgQ29weSguLikgeyBuOiBpNjQsIHZhbHVlOiBUIH1cblxuZnVuIHNjYWxlKGJ5OiBpNjQsIHg6IGk2NCkgLT4gaTY0IHsgYnkgKiB4IH1cbmZ1biBhcHBseTxyZWNvcmQgUjogLnsgLmY6IGNvcHkgfGk2NHwgLT4gaTY0LCAhLnNlY3JldCwgLi4gfT4ocjogUiwgeDogaTY0KSAtPiBpNjQgeyAoci5mKSh4KSB9XG5mdW4gZmlyc3Q8cmVjb3JkIFI6IC57IC4wOiBpNjQsICEuc2VjcmV0LCAuLiB9PihyOiBSKSAtPiBpNjQgeyByLjAgfVxuZnVuIHJlZ2VuPFQ6IENvcHk+KGI6IEJveGVkPFQ+LCByOiAueyAuazogaTY0IH0pIC0+IGk2NCB7XG4gICAgbGV0IGEgOj0gLnsgLi5yLCAuYiA9IGIgfTtcbiAgICBsZXQgYyA6PSAueyAuLnIsIC5iID0gYiB9O1xuICAgIGEuayArIGMua1xufVxuXG5mdW4gbWFpbigpIHtcbiAgICBzdHJ1Y3QgTG9jYWwgeyBuOiBpNjQgfVxuICAgIGV4dGVuZCBMb2NhbDogRGVzY3JpYmUgeyBmdW4gZGVzY3JpYmUoJnNlbGYpIC0+IGk2NCB7IHNlbGYubiB9IH1cbiAgICBsZXQgaW5jOiBjb3B5IHxpNjR8IC0+IGk2NCA6PSB8eHwgeyB4ICsgMSB9O1xuICAgIGxldCByIDo9IC57IC5mID0gaW5jLCAucCA9IEJveGVkKHZhbHVlID0gMSksIC53ID0gV3JhcHBlcih2YWx1ZSA9IDIpLCAuayA9IDAgfTtcbiAgICBsZXQgcyA6PSAueyAuLnIsIC5rID0gNSB9O1xuICAgIGxldCB0IDo9IC57IC4ucywgLncgPSBXcmFwcGVyKHZhbHVlID0gOSkgfTtcbiAgICBhc3NlcnQoYXBwbHkodCwgc2NhbGUoYnkgPSAyLCB4ID0gMykpID09IDcpO1xuICAgIGxldCBjIDo9IHQudy5jbG9uZSgpO1xuICAgIGFzc2VydChjLnZhbHVlID09IDkpO1xuICAgIGFzc2VydChmaXJzdCgoNCwgXCJzXCIpKSA9PSA0KTtcbiAgICBsZXQgdSA6PSAueyAuLnIsIC5sID0gTG9jYWwobiA9IDMpIH07XG4gICAgYXNzZXJ0KHUubC5kZXNjcmliZSgpID09IDMpO1xuICAgIGFzc2VydChyZWdlbihCb3hlZCh2YWx1ZSA9IDEpLCAueyAuayA9IDIgfSkgPT0gNCk7XG4gICAgbGV0IHcyIDo9IFRhZ2dlZChuID0gMSwgdmFsdWUgPSBcInNcIik7XG4gICAgbGV0IG1vdmVkIDo9IHcyLnZhbHVlO1xuICAgIGxldCBhIDo9IHcyO1xuICAgIGxldCBiIDo9IHcyO1xuICAgIGFzc2VydChhLm4gKyBiLm4gPT0gMik7XG4gICAgYXNzZXJ0KG1vdmVkID09IFwic1wiKTtcbiAgICB2YXIgdzMgOj0gVGFnZ2VkKG4gPSAxLCB2YWx1ZSA9IFwidFwiKTtcbiAgICBsZXQgdGFrZW4gOj0gdzMudmFsdWU7XG4gICAgdzMubiA9IDU7XG4gICAgbGV0IHc0IDo9IHczO1xuICAgIGFzc2VydCh3NC5uICsgdzMubiA9PSAxMCk7XG4gICAgYXNzZXJ0KHRha2VuID09IFwidFwiKTtcbn1cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNi4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvZXZhbHVhdG9yL2ludGVncmF0aW9uL3YwXzE2XzBfc3ByZWFkc19kb3R0ZWRfbGFiZWxzX25lZ2F0aXZlX2JvdW5kc19hbmRfY29weV9mbG93cy5tdGwiLCJuYW1lIjoidjBfMTZfMF9zcHJlYWRzX2RvdHRlZF9sYWJlbHNfbmVnYXRpdmVfYm91bmRzX2FuZF9jb3B5X2Zsb3dzLm10bCJ9"></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-15}
+
+When a type has an inherent function `f` and also implements an aspect that supplies a function named `f`, the type
+path `Type::f` names the inherent function, whatever the declaration order. The aspect's `f` is reached through a
+bound, as [`T::f` for a type parameter `T: Aspect`](../../functions/calls.md#spec.functions.self-and-type-parameter-calls.legality-4).
+
+> **Pending** metel-core#2479: the evaluator runs the inherent function, but the checker types the call against
+> whichever of the two functions is declared last. When their signatures differ, a program can be checked against
+> one function and run the other.
+
+##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-16}
+
+When a type has an inherent method `f` and also implements an aspect that supplies a method named `f`, an
+unqualified dot call `value.f(..)` calls the inherent method, whatever the declaration order, as
+[the type path does](#spec.declarations.aspects.implementing-an-aspect.legality-15). The aspect's method is called
+through a bound or as `value.Aspect::f(..)`.
+
+> **Pending** metel-core#2479: the evaluator runs the aspect's method, and the checker types the call against
+> whichever of the two methods is declared last.
+
+##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-17}
+
+Two different aspects that both supply a function without a receiver named `f` cannot both be implemented for one
+type: the second implementation is rejected with `T0013`, whether or not anything calls `f`. Methods with a
+receiver differ: both implementations are accepted, and only an unqualified dot call is ambiguous
+([static dispatch, legality-1](index.md#spec.declarations.aspects.static-dispatch-only.legality-1)).
 
 </details>
 
