@@ -130,6 +130,12 @@ A method call selects an implementation, never the last one registered.
 3. `T0013` is the error for every case in which a call has no unique static target: two different aspects defining the
    same method on one receiver, several impls of one aspect called directly, and a parameter with several bounds of one
    aspect (section 3.1).
+4. **Through the type.** *Amended 2026-12-11 (decided in metel-core#2485):* a call `X::f(..)`, where the type `X`
+   implements one aspect for several argument lists that each provide `f` and `X` has no inherent `f`, calls the
+   implementation whose parameters its arguments fit, so `u32::from(c)` and `u32::from(n)` each reach their own
+   `From` impl. An integer or float literal fits a parameter of its own kind of number. Several implementations that
+   fit is `T0013`, none is `T0001`. Written as a value, `X::f` has no arguments to choose by and is `T0013`. Before
+   the amendment the path took whichever impl was registered last.
 
 **Free-function overloads.** *Amended 2026-12-04:* overloading of free functions is removed in v0.17.0 (decided in
 metel-core#2112, implemented in metel-core#2344). This section first kept the existing overload sets for that release.
