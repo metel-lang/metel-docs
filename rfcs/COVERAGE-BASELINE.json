@@ -19,9 +19,6 @@
     ]
   },
   "spec": [
-    "spec.declarations.aspects.implementing-an-aspect.legality-15",
-    "spec.declarations.aspects.implementing-an-aspect.legality-16",
-    "spec.declarations.aspects.implementing-an-aspect.legality-17",
     "spec.expressions.composition.legality-6",
     "spec.functions.aspect-qualified-calls.legality-1",
     "spec.functions.aspect-qualified-calls.legality-2",
