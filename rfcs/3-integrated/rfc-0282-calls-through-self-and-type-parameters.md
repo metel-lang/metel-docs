@@ -156,11 +156,14 @@ following rule for it:
   implementation of the aspect function `f`. It is not rewritten to the path `X::f`: when `X` also has an inherent
   `f`, that path names the inherent function (decision 3), whose signature the default body was not checked
   against. RFC-0248's companion has the same requirement today.
-- **Generic functions and methods** take a hidden **type evidence** argument for each type parameter whose
-  bounds, including the aspects they require, declare a function without a receiver. The evidence identifies the
-  implementing type, the way a `dyn` object's evidence identifies its hidden type. Each call site supplies it from
-  the instantiation that the checker has already solved, and a caller that is itself generic forwards its own
-  evidence. Which parameters carry evidence follows from the signature alone, with no analysis of the body or the
+- **Generic functions and methods.** The interpreter already rebuilds a generic body when it is called, for the
+  concrete types of that call, which it recovers from the argument values and the expected result type
+  (`construct_generic_body`). Where that recovery names the type `T` stands for, `T::f` is resolved in the rebuilt
+  body like any concrete call. It cannot name `T` when `T` occurs in no argument and not in the result, or only
+  inside a value that does not carry it. So a call passes the **type arguments the checker solved** for each type
+  parameter whose bounds, including the aspects they require, declare a function without a receiver. This is the
+  section's type **evidence**. A caller that is itself generic is rebuilt with its own type arguments, and passes
+  them on. Which parameters carry evidence follows from the signature alone, with no analysis of the body or the
   call graph (decision 1).
 - **Function values.** Since RFC-0196, a generic function used as a value is instantiated where it is used. The
   function value closes over its evidence then, so calling it later passes nothing extra.
@@ -282,9 +285,9 @@ aspect Area {
 ## Costs
 
 - **Checker.** Two new path-head cases in inference and construction: `Self`, and a type parameter in scope.
-- **Interpreter.** Hidden evidence arguments on generic functions whose bounds declare a function without a
-  receiver (decided from the signature, decision 1), and dispatch from evidence instead of a receiver value. This
-  is the bulk of the work.
+- **Interpreter.** Solved type arguments carried by calls to generic functions whose bounds declare a function
+  without a receiver (decision 1), handed to the rebuild of the callee's body, and a call node that names an
+  aspect's implementation of `f` rather than the type's path (`X::f` finds an inherent `f` first).
 - **Move checker.** None: evidence is not a value the program owns.
 - **Spec.** A section in `functions/calls.md` and a cross-reference from aspects.
 
