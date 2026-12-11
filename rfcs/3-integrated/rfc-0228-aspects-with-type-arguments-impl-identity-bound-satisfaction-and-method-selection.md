@@ -21,8 +21,9 @@ coverage:
 > **Brought in line with the compiler (2026-12-03).** Most of this RFC is implemented (impl identity and its coherence,
 > bound satisfaction by argument list, selection through a bound, `T0013` for every call with no unique target, and a
 > `dyn` object choosing the impl of its own identity, metel-core#2062 and #2271; spec text in metel-docs#625).
-> Remaining work is deferred expected-type selection (section 3.2, metel-core#2018), a negative impl removing one
-> identity (section 1.3, #2061), and a projection resolving in the impl a bound names (section 1.4, #2063).
+> A negative impl removing one identity (section 1.3) landed in metel-core#2486, and a projection resolving in the
+> impl a bound names (section 1.4) with the fix for metel-core#2063. Remaining work is deferred expected-type
+> selection (section 3.2, metel-core#2018).
 
 > **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
 
@@ -88,12 +89,12 @@ are two aspects as far as coherence is concerned. The coherence rules apply per 
    arguments do not count towards locality: `extend i64: Conv<MyType>` is not allowed in a module that declares only
    `MyType` unless it also declares `Conv`.
 3. An explicit negative impl `extend L: !Conv<i64>` removes the identity `Conv<i64>` for `L`, not `Conv<String>`.
-   *Not yet:* the compiler keys a negative impl by the aspect's name, so `extend L: !Conv<String>` removes `Conv<i64>`
-   as well and `L: Conv<i64>` then fails with `T0012` (metel-core#2061).
+   (Implemented in metel-core#2486; before it, the compiler keyed a negative impl by the aspect's name, so
+   `extend L: !Conv<String>` removed `Conv<i64>` as well, metel-core#2061.)
 4. An associated type an impl binds belongs to that impl's identity: `L: Source<A>` and `L: Source<B>` may bind
    different associated types, and a projection through a bound resolves in the impl the bound names (section 2).
-   *Not yet:* two impls of one aspect may bind different associated types, but a projection `X::Item` through
-   `X: Source<i64>` is left unresolved when the type has both (`T0001`, metel-core#2063).
+   (Implemented with the fix for metel-core#2063, which also made a call check its `X::Item` against the impl's
+   associated type at all.)
 
 ## 2. Bound satisfaction
 
@@ -207,4 +208,4 @@ A type may implement a callable aspect at several signatures, and a call that ca
 **Outcome:** Accepted (language owner, 2026-12-03). An impl's identity is the aspect with its type
 arguments; a bound is satisfied only by an impl with those arguments; a method call selects through a
 bound's arguments, and every call with no unique target is `T0013`. The design resolutions above
-settle the open questions. The remaining compiler work is metel-core#2018, #2061 and #2063.
+settle the open questions. The remaining compiler work is metel-core#2018 (#2061 and #2063 are done).
