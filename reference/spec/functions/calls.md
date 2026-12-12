@@ -581,9 +581,9 @@ without them is `T0002`.
 
 <!-- rfc.py:last_reviewed 77535342 -->
 
-> **Limitation** metel-core#2500: two cases are `T0002` for now. `T::f` through a generic method's own such
-> parameter, even with explicit type arguments; and such a function used as a value rather than called, where a
-> closure that calls it with type arguments is the alternative.
+> **Limitation** metel-core#2500: two cases of RFC-0282 are `T0002` for now. `T::f` through a generic method's
+> own such parameter, even with explicit type arguments; and such a function used as a value rather than called,
+> where a closure that calls it with type arguments is the alternative.
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
