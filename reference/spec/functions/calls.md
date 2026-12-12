@@ -511,6 +511,12 @@ as in a type annotation.
 
 <!-- rfc.py:last_reviewed dfef94a2 -->
 
+> **Limitation** metel-core#2498: under a generic target (`extend<T> W<T>`), `Self` is `W<T>`, which names the
+> block's type parameters, and a local function cannot use those yet
+> ([local-functions.legality-1](declarations.md#spec.functions.local-functions.legality-1)). A type annotation that
+> writes `Self` in such a function is rejected for now (`T0003`); a closure's annotation, or a `let` annotation in the
+> method's body, accepts it.
+
 ##### Legality Rule {#spec.functions.self-and-type-parameter-calls.legality-7}
 
 A call through either form binds its arguments like any other call, including keyword arguments and `..` defaults.
