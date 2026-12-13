@@ -93,7 +93,7 @@ the operand has a trailing `?`. The names cannot be written by a program.
 <!-- rfc.py:last_reviewed 13b4af330b7ef0e1289a3b6ab377c006ec89b613 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/4-implemented/rfc-0258-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -114,7 +114,7 @@ compose_expr)?` and `compose_expr = add_expr (">->" add_expr)*`.
 <!-- rfc.py:last_reviewed 13b4af330b7ef0e1289a3b6ab377c006ec89b613 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/4-implemented/rfc-0258-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -131,6 +131,8 @@ The closure's parameters are the parameters of the first operand's function
 type, in order. Each later operand is called with the single result of the
 stage before it. A first operand that is not a function, or whose type is not
 known where the chain is checked, is an error.
+
+> **Pending** metel-core#2507 the arity is not yet taken from a callable bound: a first operand whose type is a type parameter is `T0002` whatever its bound.
 
 <!-- rfc.py:last_reviewed 48ba237a2c5180c547a9e7e9a1872015622924ae -->
 
@@ -159,7 +161,7 @@ It is the last `?` written on the operand.
 <!-- rfc.py:last_reviewed 13b4af330b7ef0e1289a3b6ab377c006ec89b613 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/4-implemented/rfc-0258-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -176,10 +178,12 @@ An operand is a value callable with the arguments of its stage. An operand with
 an open rest parameter is an error.
 
 
+> **Pending** metel-core#2507 an operand whose type is a type parameter with a callable bound is rejected (`T0002`), as a first operand and as a later one.
+
 <!-- rfc.py:last_reviewed 13b4af330b7ef0e1289a3b6ab377c006ec89b613 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/4-implemented/rfc-0258-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

@@ -2,8 +2,8 @@
 id: rfc-0258
 title: "Function Composition"
 date: '2026-11-27'
-status: implemented
-updated: '2026-12-13'
+status: integrated
+updated: '2026-12-07'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2269'
 bucket: addition
 coverage:
@@ -11,8 +11,8 @@ coverage:
   "2": { spec: "spec.expressions.composition.legality-4" }
   "3": { spec: "spec.expressions.composition.legality-5" }
   "4": { spec: "spec.expressions.composition.legality-2" }
-impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2346'
-impl_status: implemented
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2507'
+impl_status: in-progress
 ---
 
 > **Status — under review (2026-12-02).** Scheduled for v0.17.0 design settlement.
@@ -31,8 +31,6 @@ impl_status: implemented
 > **Status — accepted (2026-12-07).** Design complete, every dependency landed, no open question
 
 > **Status — integrated (2026-12-07).** Spec written in reference/spec/expressions/composition.md
-
-> **Status — implemented (2026-12-13).** implemented in metel-core#2346; fixtures under composition/
 
 ## Summary
 
