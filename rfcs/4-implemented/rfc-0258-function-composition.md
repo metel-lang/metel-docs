@@ -2,8 +2,8 @@
 id: rfc-0258
 title: "Function Composition"
 date: '2026-11-27'
-status: integrated
-updated: '2026-12-07'
+status: implemented
+updated: '2026-12-13'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2269'
 bucket: addition
 coverage:
@@ -12,7 +12,7 @@ coverage:
   "3": { spec: "spec.expressions.composition.legality-5" }
   "4": { spec: "spec.expressions.composition.legality-2" }
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2346'
-impl_status: in-progress
+impl_status: implemented
 ---
 
 > **Status — under review (2026-12-02).** Scheduled for v0.17.0 design settlement.
@@ -31,6 +31,8 @@ impl_status: in-progress
 > **Status — accepted (2026-12-07).** Design complete, every dependency landed, no open question
 
 > **Status — integrated (2026-12-07).** Spec written in reference/spec/expressions/composition.md
+
+> **Status — implemented (2026-12-13).** implemented in metel-core#2346; fixtures under composition/
 
 ## Summary
 
@@ -173,7 +175,7 @@ same marker that pipelines use.
 | RFC-0262 (integrated) | `once` and `var` inferred from the closure | Implemented (metel-core#2389, #2394). A chain over a `once` operand is `once`, one over a `var` operand is `var`, and a generic or unresolved capture is judged the same way. |
 | RFC-0161 Phase A (integrated, #2136) | user-defined callables as operands | Adds operands when it lands |
 | RFC-0089, RFC-0194 | linear operands | Adds operands when they land |
-| RFC-0273 (integrated) | a capture initializer: operands that are not names, evaluated once when the chain is built | Needed by the full lowering (RFC-0273 section 4); names are lowered without it (metel-core#2346) |
+| RFC-0273 (implemented) | a capture initializer: operands that are not names, evaluated once when the chain is built | Needed by the full lowering (RFC-0273 section 4); names are lowered without it (metel-core#2346) |
 
 metel-core#2293, a defect that hand-written closures had (calling a captured `once` or `var` function did not require
 the qualifier), is fixed.
