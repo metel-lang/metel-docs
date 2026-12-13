@@ -173,7 +173,7 @@ same marker that pipelines use.
 | RFC-0262 (integrated) | `once` and `var` inferred from the closure | Implemented (metel-core#2389, #2394). A chain over a `once` operand is `once`, one over a `var` operand is `var`, and a generic or unresolved capture is judged the same way. |
 | RFC-0161 Phase A (integrated, #2136) | user-defined callables as operands | Adds operands when it lands |
 | RFC-0089, RFC-0194 | linear operands | Adds operands when they land |
-| RFC-0273 (implemented) | a capture initializer: operands that are not names, evaluated once when the chain is built | Needed by the full lowering (RFC-0273 section 4); names are lowered without it (metel-core#2346) |
+| RFC-0273 (integrated) | a capture initializer: operands that are not names, evaluated once when the chain is built | Needed by the full lowering (RFC-0273 section 4); names are lowered without it (metel-core#2346) |
 
 metel-core#2293, a defect that hand-written closures had (calling a captured `once` or `var` function did not require
 the qualifier), is fixed.

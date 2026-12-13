@@ -399,7 +399,7 @@ initializer, `[x = x.clone()]`, where it is an ordinary method call.
 <!-- rfc.py:last_reviewed fff2aef2db080a58e2312b3933af3db62b662cba -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/4-implemented/rfc-0273-named-capture-initializers.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/3-integrated/rfc-0273-named-capture-initializers.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -435,7 +435,7 @@ only by an initializer is not a capture of the closure being built.
 <!-- rfc.py:last_reviewed fff2aef2db080a58e2312b3933af3db62b662cba -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/4-implemented/rfc-0273-named-capture-initializers.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/3-integrated/rfc-0273-named-capture-initializers.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -498,6 +498,8 @@ When the closure literal is evaluated, the items of its capture list take effect
 the order written, each of any form, each updating the enclosing flow before the next item
 begins. An initializer is evaluated once, then, and never by a call of the closure. A bare
 `[n]` copies or moves `n` at its own position in the order.
+
+> **Pending** metel-core#2406 a bare capture of a binding that an earlier initializer partly moved is `T0019`, as in `[left = pair.left, pair]`, where it should capture the residual.
 
 <!-- rfc.py:last_reviewed fff2aef2db080a58e2312b3933af3db62b662cba -->
 

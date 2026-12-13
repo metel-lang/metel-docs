@@ -2,7 +2,7 @@
 id: rfc-0273
 title: "Named Capture Initializers"
 date: '2026-12-04'
-status: implemented
+status: integrated
 bucket: addition
 coverage:
   "1": { spec: "spec.functions.closures.legality-33" }
@@ -10,10 +10,10 @@ coverage:
   "3": { spec: "spec.functions.closures.legality-33" }
   "4": { kind: untestable, reason: "How RFC-0258 uses this one: the lowering of a chain is anchored in spec.expressions.composition, whose rules are this RFC's customer, not its content." }
   "5": { kind: untestable, reason: "Compatibility discussion: what changes for programs, not a rule of its own." }
-updated: '2026-12-13'
+updated: '2026-12-07'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2405'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2406'
-impl_status: implemented
+impl_status: in-progress
 ---
 
 > **Status — draft (2026-12-04).** Split from [RFC-0262](../3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md),
@@ -28,8 +28,6 @@ impl_status: implemented
 > **Status — accepted (2026-12-07).** Design complete and reviewed; the owner decided the clone form
 
 > **Status — integrated (2026-12-07).** Written into reference/spec/functions/closures/capture-semantics.md
-
-> **Status — implemented (2026-12-13).** implemented in metel-core#2407; the one Pending rule waits on RFC-0089's Discard (metel-core#1831)
 
 ## Summary
 
