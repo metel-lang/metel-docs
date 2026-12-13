@@ -209,7 +209,7 @@ Two things change the meaning of an accepted program, and both are corrections:
   [RFC-0157](../4-implemented/rfc-0157-copy-and-clone-model-re-analysis.md) supply explicit
   capture lists and capture ownership. This proposal generalizes the dedicated clone form.
 - RFC-0262 infers `once` and `var` from the captures and the body. A named capture is an owned capture like any other.
-- [RFC-0258](../3-integrated/rfc-0258-function-composition.md): section 4.
+- [RFC-0258](rfc-0258-function-composition.md): section 4.
 - RFC-0275: a named capture is a field of the closure's
   environment, with the type of its expression; the name is not visible outside the closure.
 - RFC-0164 owns an escaping `?`.
