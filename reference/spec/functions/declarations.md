@@ -39,7 +39,7 @@ signature from its body or from its callers. This holds for free functions (priv
 `pub`), methods and aspect-method declarations. `native` functions are unchanged. A
 closure's parameter and return types are not subject to this rule.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0193](../../../rfcs/4-implemented/rfc-0193-named-declarations-write-their-signature.md)_</span>
@@ -103,7 +103,7 @@ enclosing function and the two fixes, binding a closure or passing the value as 
 type parameter the note says to declare it on the local function. Local functions are hoisted
 like any other ([scoping-and-shadowing.legality-3](../declarations/variables/scoping-and-shadowing.md#spec.declarations.variables.scoping-and-shadowing.legality-3)).
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0195](../../../rfcs/4-implemented/rfc-0195-local-functions-do-not-capture.md)_</span>

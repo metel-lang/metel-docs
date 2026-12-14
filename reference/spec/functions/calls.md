@@ -21,7 +21,7 @@ keyword arguments bind the rest by name, with every positional argument before t
 parameter already bound, a repeated keyword and an unknown name are errors (T0039), as is a positional argument after a keyword argument
 (T0040). Every parameter must be bound, by an argument or by a final `..` ([Default Parameter Values](#spec.functions.default-parameter-values.legality-3)), and a missing or extra argument is an arity error (T0004).
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -197,7 +197,7 @@ by an argument, and the arity error suggests `..` when every missing parameter h
 parameter is bound does nothing. In a pipeline stage the piped value is inserted first: `xs |> pad(4, ..)` is
 `pad(xs, 4, ..)`.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/4-implemented/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
@@ -314,7 +314,7 @@ A generic call may supply explicit type arguments with `name::<T, U>(arguments)`
 each named parameter to the given type. A pinned type must satisfy that parameter's own
 bounds (e.g. `T: Display`).
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0023](../../../rfcs/4-implemented/rfc-0023-ascription-vs-turbofish.md)_</span>
@@ -464,7 +464,7 @@ function's, an `extend` block's, or an aspect method's own. As the first segment
 `Self` and a type parameter in scope take precedence over an enum or other item of the same name, as they do in
 type position.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -482,7 +482,7 @@ with the block's own type arguments. In particular, when the target has an inher
 `Self::f` names the inherent one, as
 [the type path does](../declarations/aspects/implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-15).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -495,7 +495,7 @@ In a default body of an aspect declaration, `Self` is bounded by the aspect and 
 `Self::f` names a function without a receiver declared by one of those aspects, typed from its declaration with
 `Self` left abstract.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -513,7 +513,7 @@ associated-type bindings substituted, as for a method call through the bound. Wh
 is an error that names `T`'s bounds. When more than one bound declares `f`, the call is ambiguous (`T0013`); there is
 no qualified spelling for it, and a helper function whose single bound declares `f` selects one.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -618,7 +618,7 @@ type's implementation of the aspect function the call was checked against, never
 name: the body was typed against the aspect's signature. A generic function used as a value fixes that type where it is
 instantiated, so calling the value later runs the same implementation.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

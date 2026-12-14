@@ -37,7 +37,7 @@ sees the enclosing parameters as rigid; a nested function does not see them and 
 ([Functions — Local Functions](../../functions/declarations.md#local-functions)); a recursive generic call
 instantiates the callee's parameters afresh.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0195](../../../../rfcs/4-implemented/rfc-0195-local-functions-do-not-capture.md)_</span>
