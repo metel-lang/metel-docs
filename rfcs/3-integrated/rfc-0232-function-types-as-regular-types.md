@@ -149,12 +149,13 @@ conversion. A callable parameter widens in the reverse direction, from the
 type the receiving context supplies to the type the original callable accepts.
 Apply these checks recursively. The conversion must preserve each guarantee
 the destination exposes. Lowering may use a call adapter where the calling
-representation requires one. The existing exact-match rule below the first
-function level remains in force until these conversions land.
+representation requires one. These conversions replace the exact match that RFC-0152, RFC-0166 and RFC-0219 required
+below the first function level.
 
-**Gate (metel-core#2159).** An upcast changes the evidence carried with the value. Below the first function level the
-value to convert is not at hand, so widening there lands only after the check confirms that no change of representation
-is needed, or after this section specifies the adapter. The nested and generic fixture corpus lands with it.
+**Representation (metel-core#2159, implemented in #2372).** An upcast changes the evidence carried with the value, and
+below the first function level the value to convert is not at hand. The check found that widening by markers needs no
+change of representation: a callable object carries the methods of the weaker aspects too, and a call selects the method
+by the callee's type. The nested and generic fixture corpus landed with it.
 
 ---
 

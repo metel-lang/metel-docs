@@ -23,6 +23,14 @@ impl_status: implemented
 
 > **Status — implemented (2026-11-15).**
 
+
+> **Amended by RFC-0232 (integrated 2026-12-03).** `copy fun(T): U` is the callable object of its other qualifiers plus
+> the `Copy` marker (RFC-0232 rules 1 and 9): copying it copies the hidden environment, and a `Copy` value is the only
+> one that coerces to it. Rule 4's directions are the dropping of `Copy` (RFC-0232 rule 6); its exact match below the
+> first function level is replaced by RFC-0232's variance (section 3, implemented in metel-core#2372). Rule 6's
+> answer comes from the aspect evidence of the object, not a special arm of the resolver. The written spelling is
+> `fun(T): U` (RFC-0240); the rules stand otherwise.
+
 ## Summary
 
 A written function type can spell `once` and `var` but not copyability. RFC-0166 settled the bare case: a written `|T| -> U` is **move-only**, and a copyable function value flows into it by moving. This RFC adds the missing spelling:
@@ -53,7 +61,7 @@ The Copy and Clone settlement (RFC-0206, RFC-0207, RFC-0089) answered the two qu
 1. **Syntax.** `copy` is a function-type qualifier, written in the same prefix position as `once` and `var`, and order-insensitive with them: `copy |T| -> U`, `copy once |T| -> U`, `copy var |T| -> U`. It is **contextual**: it is a qualifier only before a function type and a declaration keyword only before `struct` / `enum`, and it is not a reserved word elsewhere (RFC-0207 section 3). This replaces RFC-0163's global reservation.
 2. **Requirement.** A `copy |T| -> U` slot accepts a function value only if RFC-0134 proves it copyable. A move-only value (a closure capturing a non-`Copy` value, or an exclusive reference `[&var x]`, which is not `Copy`) is rejected at the argument as a type mismatch (`T0001`) whose message says what makes a function value copyable: a named function, or a closure whose captures are all `Copy` (a `[&var x]` capture is not).
 3. **Permission.** A value of type `copy |T| -> U` may be copied. A bare `|T| -> U` value may not (RFC-0166).
-4. **Directions.** A copyable value flows into a bare slot by moving (RFC-0166, RFC-0152's first-order direction). A `copy |T| -> U` value flows into a bare `|T| -> U` slot by moving. The reverse is rejected: a bare (move-only) value is not accepted where `copy` is required. Below the first function level (a callback that takes a callback) the qualifier matches exactly, as `once` and `var` already do (RFC-0152); a callback passed directly to a function is a first-order site and flows as above.
+4. **Directions.** A copyable value flows into a bare slot by moving (RFC-0166, RFC-0152's first-order direction). A `copy |T| -> U` value flows into a bare `|T| -> U` slot by moving. The reverse is rejected: a bare (move-only) value is not accepted where `copy` is required. Below the first function level (a callback that takes a callback) the qualifier matches exactly, as `once` and `var` did (RFC-0152), until RFC-0232's variance replaced it (metel-core#2372); a callback passed directly to a function is a first-order site and flows as above.
 5. **Closure literals.** `copy` is rejected in the prefix of a closure literal (`[x] copy |y| .{ ... }`): a literal's copyability is derived from its captures, not asserted. The diagnostic says so, and it is a parse error (`P0001`) with that message.
 6. **Aspects.** `copy |T| -> U` satisfies `Copy` and the provided `Clone` through the aspect resolver, the same answer move checking gets (RFC-0071 section 2, metel-core#739): one property, two spellings (RFC-0206). It is `Discard` once RFC-0089's check exists: until then every type is `Discard` and nothing is checked. A closure that captures a linear value must be declared `linear` (RFC-0194, reserved here).
 7. **Mutating callables.** `copy var |T| -> U` is a copyable function whose call mutates its own captured state (`var`, RFC-0153). Each copy owns an independent copy of that state, so copies diverge as they are called. This is the same representation copy as any other (rule 2 guarantees every capture is `Copy`), and it is why a `[&var x]` capture, which aliases state it does not own, cannot be `copy`.

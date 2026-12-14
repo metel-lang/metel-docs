@@ -28,6 +28,13 @@ impl_status: implemented
 
 > **Status — implemented (2026-09-03).**
 
+
+> **Amended by RFC-0232 (integrated 2026-12-03).** A bare written function type is `dyn Call` with no `Copy` (RFC-0232
+> design resolution 2): this RFC's move-only rule, restated as the absence of the `Copy` marker, and a copyable value
+> flows into a bare slot by dropping `Copy` (RFC-0232 rule 6). Below the first function level the exact match of the use
+> axis is replaced by RFC-0232's variance (section 3, implemented in metel-core#2372). The written
+> spelling is `fun(T): U` (RFC-0240).
+
 ## Summary
 
 **Every syntactically written `|T| -> U` type node** — anywhere a type is
@@ -38,7 +45,7 @@ all `Copy`) is **accepted into a written function-type slot by moving** — this
 RFC-0152's existing first-order `Copy → Move` direction, now stated. Its
 `Copy`-ness is not carried by the written type and is not re-derived downstream.
 Below the first function level the use axis matches **exactly**, as `once` /
-`var` already do.
+`var` already did, until RFC-0232's variance replaced it (metel-core#2372).
 
 The change against the frontend is precise: **specify** the `TypeExpr::Fun` →
 `Move` lowering and the first-order `Copy → Move` acceptance (today's
