@@ -50,8 +50,9 @@ flowchart TD
 ```mermaid
 flowchart TD
     gap["/gap-analysis on entry<br/>PROC-WORK-007"]
-    work["issues of the milestone are implemented<br/>PROC-WORK-004, PROC-WORK-005"]
-    integ["/milestone-integration-test<br/>PROC-WORK-007"]
+    work["issues of the milestone or stage are done:<br/>implemented, or for a spec release, RFCs integrated<br/>PROC-WORK-004, PROC-WORK-005"]
+    stagegate["/stage-gate per stage, selected by kind<br/>(tools/release_stages.py)<br/>PROC-WORK-007"]
+    integ["/milestone-integration-test<br/>(--spec for a spec release)<br/>PROC-WORK-007"]
     gate["/cut-release: release gate with --strict<br/>PROC-RELEASE-008, PROC-CI-005"]
     tag["fast-forward main, tag vX.Y.Z<br/>by the maintainer<br/>PROC-RELEASE-001"]
     validate["release.yml: validate-release<br/>PROC-RELEASE-002"]
@@ -62,7 +63,7 @@ flowchart TD
     prod(["metel-lang.org"])
     docsOnly["publish-docs.yml: manual, a docs-only change between releases<br/>bumps the docs pointer, builds, deploys to staging<br/>PROC-DEPLOY-006"]
 
-    gap --> work --> integ --> gate
+    gap --> work --> stagegate --> integ --> gate
     gate -.-> tag
     tag --> validate
     validate --> chain

@@ -96,15 +96,15 @@ A bug is observable behaviour that contradicts the spec or a documented guarante
 
 ### PROC-WORK-007 — A milestone is analysed on entry and tested in combination before release {#proc-work-007}
 
-Every question is batched into one report and answered before any issue is rewritten. The integration session builds the matrix of pairs of features the milestone shipped, fills the high-risk gaps with fixtures that exercise both features in one program, and files one issue per finding. Run order for a release: gap analysis, the issues, the integration session, the release gate.
+Every question is batched into one report and answered before any issue is rewritten. The integration session builds the matrix of pairs of features the milestone shipped, fills the high-risk gaps with fixtures that exercise both features in one program, and files one issue per finding. Run order for a release: gap analysis, the issues, a stage gate as each stage completes, the integration session, the release gate. A release declares its kind (`Kind: spec`, `implementation` or `mixed`) and every step selects its checks by it: for a spec release the issues are RFCs integrated, and the integration session writes a worked example for each pair, kept as a `pending:` fixture until the implementation runs it, so a spec release leaves an acceptance corpus behind (metel-core#2523).
 
 | Field | Value |
 |---|---|
 | `status` | `implemented` |
 | `owner` | engineering |
-| `trigger` | `/gap-analysis <milestone>` on entry; `/milestone-integration-test <version>` after the issues are done |
-| `produces` | issues that can be executed without further questions; a committed report `release-notes/integration/<version>.md` |
-| `implemented by` | `metel-core/.claude/commands/gap-analysis.md`, `milestone-integration-test.md` |
+| `trigger` | `/gap-analysis <milestone>` on entry; `/stage-gate <version> <stage>` when a stage completes; `/milestone-integration-test <version>` (`--spec` for a spec release) after the issues are done |
+| `produces` | issues that can be executed without further questions; a committed report per stage and `release-notes/integration/<version>.md`; the conformance report (`tools/feature_matrix.py --conformance`) |
+| `implemented by` | `metel-core/.claude/commands/gap-analysis.md`, `milestone-integration-test.md`, `stage-gate.md`, `metel-core/tools/release_stages.py` |
 | `verified by` | `/cut-release` refuses a tag without a passing report newer than the freeze (PROC-RELEASE-008) |
 | `related` | PROC-RELEASE-008 |
 
