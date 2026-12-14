@@ -283,7 +283,7 @@ range, including a negative literal for an unsigned type, is
 [P0002](../error-codes.md#p0002--invalid-integer-literal). A negative literal is judged as the
 negative value it writes, so `-128` fits `i8`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -350,7 +350,7 @@ A character literal has type `Char`.
 `char`. Two operands of different types are `T0001`; an operand of any other type, a struct, enum,
 array, tuple or reference, is a type error (`T0005`).
 
-<!-- rfc.py:last_reviewed 3f16a69509d7d1be74c6f1e9d7525eaecc9f3cbe -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

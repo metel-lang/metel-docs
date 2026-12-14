@@ -28,7 +28,7 @@ fun main() -> i64 {
 An aspect declaration is introduced with the `aspect` keyword. Its braced body declares
 the methods and associated types that implementing types must provide.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0020](../../../../rfcs/4-implemented/rfc-0020-language-rebranding.md)_</span>
@@ -68,7 +68,7 @@ an aspect with zero methods and zero associated types. The bodyless production h
 syntax to carry a method or associated type, so this is pure notational sugar, not a
 conditional exemption to check against a body that could otherwise be non-empty.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0103](../../../../rfcs/4-implemented/rfc-0103-bodyless-aspect-declarations.md)_</span>
@@ -113,7 +113,7 @@ If applicable aspects for the same receiver type provide the same method name, a
 dot call is ambiguous and is rejected with `T0013`. Applicable aspects include one aspect applied to different type arguments
 ([aspect bounds, legality-18](function-parameter-bounds.md#spec.declarations.aspects.aspect-bounds-on-function-type-parameters.legality-18)).
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

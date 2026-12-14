@@ -67,7 +67,7 @@ annotation, an empty block, a block with no tail, a braceless `if` without `else
 `()` and `.{}` are interchangeable in type position and in pattern position, `Result<(), E>` and `Result<.{}, E>` are one type,
 and both literals denote the one value. A branded empty residual `Name.{}` is not `()`: its brand is part of its type.
 
-<!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0151](../../../rfcs/4-implemented/rfc-0151-tuples-as-numeric-label-rows.md), [rfc-0231](../../../rfcs/4-implemented/rfc-0231-unit-as-the-empty-row.md)_</span>
@@ -96,7 +96,7 @@ otherwise print the record form `.{}`. Every non-empty anonymous record prints a
 ([Display of an anonymous record](records/projection.md#spec.types.anonymous-records.dynamics-3)); the empty one is the only exception. A diagnostic
 that names the type writes `()` for the same reason.
 
-<!-- rfc.py:last_reviewed 5cf937885aa1d7b45b93bb5477397ab486fe161c -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -110,7 +110,7 @@ that names the type writes `()` for the same reason.
 
 A tuple type `(A₀, …, Aₙ)` is the closed anonymous record type `.{ .0: A₀, …, .n: Aₙ }`, and a tuple value `(a₀, …, aₙ)` is the record `.{ .0 = a₀, … }`: they are one type and one value, not a distinct form. `t.i` is field access on the label `.i`, and a tuple pattern is a pattern over the same labels. A tuple is therefore subject to every rule of a record: narrowing, row bounds, and the row impls of `Copy`, `Clone` and `Display`. A tuple carries no brand.
 
-<!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0151](../../../rfcs/4-implemented/rfc-0151-tuples-as-numeric-label-rows.md)_</span>
@@ -137,7 +137,7 @@ A tuple type `(A₀, …, Aₙ)` is the closed anonymous record type `.{ .0: A�
 
 `(x,)` is the one-element tuple `.{ .0 = x }`, its type is written `(T,)`, and a pattern `(p,)` matches it. `(e)` and `(T)` without the trailing comma are parenthesised groupings and are not tuples. `()` is the empty tuple ([the empty tuple](#spec.types.tuples.legality-2)).
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -152,7 +152,7 @@ A tuple type `(A₀, …, Aₙ)` is the closed anonymous record type `.{ .0: A�
 
 A row's labels are integers or identifiers, written `.0`, `.name`. The canonical order of a row's labels, for iteration, display and derived comparison, is its integer labels first in numeric order (`.2` before `.10`), then its identifier labels in lexicographic order. A row may mix the two kinds (`.{ .0: A, .name: B }`): a call's argument list is such a row, with positional arguments as integer labels and keyword arguments as identifier labels. The `(…)` sugar produces only the dense integer labels `.0 .. .N-1`; a mixed row is written with `.{ … }`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0151](../../../rfcs/4-implemented/rfc-0151-tuples-as-numeric-label-rows.md)_</span>

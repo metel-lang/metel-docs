@@ -18,7 +18,7 @@ sidebar_position: 2
 Named function declarations begin with `fun`; `fun` is not an anonymous-function
 expression introducer.
 
-<!-- rfc.py:last_reviewed 512e55f4512665d9745d6aefdc357e1b23b1f8b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md)_</span>
@@ -39,7 +39,7 @@ signature from its body or from its callers. This holds for free functions (priv
 `pub`), methods and aspect-method declarations. `native` functions are unchanged. A
 closure's parameter and return types are not subject to this rule.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0193](../../../rfcs/4-implemented/rfc-0193-named-declarations-write-their-signature.md)_</span>
@@ -63,7 +63,7 @@ closure's parameter and return types are not subject to this rule.
 
 A function with no return annotation and no `return expr;` returns `()`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -103,7 +103,7 @@ enclosing function and the two fixes, binding a closure or passing the value as 
 type parameter the note says to declare it on the local function. Local functions are hoisted
 like any other ([scoping-and-shadowing.legality-3](../declarations/variables/scoping-and-shadowing.md#spec.declarations.variables.scoping-and-shadowing.legality-3)).
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0195](../../../rfcs/4-implemented/rfc-0195-local-functions-do-not-capture.md)_</span>
@@ -143,7 +143,7 @@ The root module declares exactly one function named `main`, non-generic, callabl
 zero arguments, with a body the type checker can type. Violating this is a compile-time
 error, not a runtime one.
 
-<!-- rfc.py:last_reviewed 4b7cdfbce41631b5c474a96ef9ceee8b4f81ef7a -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -193,7 +193,7 @@ A type path `T::f` names only an associated function. When `f` takes `self`, `&s
 `&var self`, it is a method: it is called on a value (`value.f(..)`), and the path `T::f`, called
 with the receiver as an argument or used as a function value, is an unresolved name (`T0003`).
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

@@ -42,7 +42,7 @@ A generic struct or enum parameter may carry aspect bounds inline, in a `where` 
 or in both forms. `+` joins multiple bounds, and bounds from the two forms on the same
 parameter are combined.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>
@@ -61,7 +61,7 @@ parameter are combined.
 Constructing a bounded struct or enum with a concrete type argument that does not
 satisfy every declared aspect bound is rejected with `T0012` at that type argument.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>
@@ -77,7 +77,7 @@ satisfy every declared aspect bound is rejected with `T0012` at that type argume
 An inherent `extend Struct<T>` inherits the declared aspect bounds of `Struct<T>`; its
 methods may use those aspect operations on `T` without restating the bounds.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>
@@ -93,7 +93,7 @@ methods may use those aspect operations on `T` without restating the bounds.
 An aspect implementation `extend Struct<T>: Aspect` likewise inherits `Struct<T>`'s
 declared aspect bounds without a duplicate declaration.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>
@@ -113,7 +113,7 @@ A match arm's body, when matching a value of a bounded struct or enum type, has 
 type parameter's declared aspect bounds available the same way any other use site does —
 no re-declaration needed.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>

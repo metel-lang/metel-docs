@@ -45,7 +45,7 @@ library's row impls for anonymous records do not apply to it
 `struct X { pub … }` with every field public, and `<..R>` for a `record`-kinded parameter of the
 declaration.
 
-<!-- rfc.py:last_reviewed c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0120](../../../rfcs/4-implemented/rfc-0120-named-records.md), [rfc-0243](../../../rfcs/4-implemented/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md)_</span>
@@ -71,7 +71,7 @@ Structural matching sees a struct's public fields: a struct satisfies a row boun
 in every module ([Row bounds](../types/generics/row-bounds.md#spec.types.generics.row-bounds.legality-4)).
 No declaration kind widens or narrows what a struct exposes to row bounds; `pub` on a field does.
 
-<!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0120](../../../rfcs/4-implemented/rfc-0120-named-records.md)_</span>
@@ -95,7 +95,7 @@ not convert to its anonymous row implicitly, and a borrowed open-row view does n
 owned spread, `.{ ..s }`, converts it explicitly
 ([Open rows](../types/generics/open-rows.md#spec.types.generics.open-rows.legality-7)).
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0120](../../../rfcs/4-implemented/rfc-0120-named-records.md)_</span>
@@ -111,7 +111,7 @@ owned spread, `.{ ..s }`, converts it explicitly
 A struct field is module-private unless it is written `pub`, and that one modifier decides both
 access to the field and its place in the struct's row for structural matching.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0120](../../../rfcs/4-implemented/rfc-0120-named-records.md)_</span>

@@ -35,7 +35,7 @@ open in is `T0002`. The same holds where a generic struct or enum is constructed
 definition passes one of its own type parameters on to a bound: that parameter's bounds must name the same
 arguments (`T: Conv<boolean>` does not satisfy `T: Conv<i64>`), else `T0012`.
 
-<!-- rfc.py:last_reviewed e34bb5cd439d3f8050c34322aecc6ca98a362ad4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
@@ -73,7 +73,7 @@ arguments (`T: Conv<boolean>` does not satisfy `T: Conv<i64>`), else `T0012`.
 A type argument that does not satisfy a function type parameter's aspect bound is a
 `T0012` error reported at the offending call-site argument.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md)_</span>
@@ -100,7 +100,7 @@ A type argument that does not satisfy a function type parameter's aspect bound i
 Within a generic function body, a bounded type parameter has the methods declared by
 each of its bound aspects available; methods outside those bounds are rejected.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md)_</span>
@@ -116,7 +116,7 @@ each of its bound aspects available; methods outside those bounds are rejected.
 Generic methods in an `extend` block enforce their own bounds, while bounds on the
 enclosing type remain available in the method body.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md)_</span>
@@ -169,7 +169,7 @@ semantics after their bounds are merged for each type parameter.
 
 Every bound in a multiple-bound list is independently required at a call site.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md)_</span>
@@ -205,7 +205,7 @@ Each `extends Aspect` occurrence in a signature is a **fresh, independent** type
 In a function parameter type, `extends Aspect` introduces an anonymous type parameter that
 must satisfy `Aspect`.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/4-implemented/rfc-0035-impl-aspect-anonymous-params.md), [rfc-0130](../../../../rfcs/4-implemented/rfc-0130-extends-aspect-renaming-impl-aspect-for-consistency-with-extend.md)_</span>
@@ -225,7 +225,7 @@ must satisfy `Aspect`.
 Each parameter-position `extends Aspect` occurrence introduces an independent anonymous type
 parameter. Reusing one concrete type across parameters requires a named type parameter.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/4-implemented/rfc-0035-impl-aspect-anonymous-params.md)_</span>
@@ -290,7 +290,7 @@ an argument that does not is a `T0012` type error.
 
 `extends Aspect` is rejected in a local binding type annotation.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/4-implemented/rfc-0035-impl-aspect-anonymous-params.md)_</span>
@@ -394,7 +394,7 @@ of this language version.
 A return-position `extends Aspect` has one concrete type for every path through its function
 body; branches that produce different concrete types are rejected.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/4-implemented/rfc-0037-return-position-impl-aspect.md)_</span>
@@ -414,7 +414,7 @@ Each return-position `extends Aspect` occurrence is an independent opaque type. 
 `extends Aspect` return may be inferred equal to an `extends Aspect` parameter when the body
 returns that parameter directly.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/4-implemented/rfc-0037-return-position-impl-aspect.md)_</span>
@@ -433,7 +433,7 @@ returns that parameter directly.
 A caller may use only the declared aspect interface of a return-position `extends Aspect`;
 the caller may not name or cast its hidden concrete type.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/4-implemented/rfc-0037-return-position-impl-aspect.md)_</span>
@@ -449,7 +449,7 @@ the caller may not name or cast its hidden concrete type.
 Calls to the same `extends Aspect`-returning function produce values of the same opaque
 type, and aspect methods declared for that return bound dispatch on those values.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/4-implemented/rfc-0037-return-position-impl-aspect.md)_</span>
@@ -469,7 +469,7 @@ type, and aspect methods declared for that return bound dispatch on those values
 Return-position `extends Aspect` values follow the ordinary ownership behavior of their
 concrete type; opacity changes what callers can name, not the value's ownership.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/4-implemented/rfc-0037-return-position-impl-aspect.md)_</span>
@@ -497,7 +497,7 @@ method of that name, is called through the one the bound names: the others do no
 record targets too, where more than one impl can match one record. A call written on a value of a concrete type that
 two such impls at different arguments both provide is ambiguous (`T0013`).
 
-<!-- rfc.py:last_reviewed 1c8d11be6c71ad11d1b3b5f4b7d03fdc6c4c916a -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
@@ -554,7 +554,7 @@ arguments, more than one of which provides the method, and a call written on a v
 one bound of one aspect (`Z: Conv<i64> + Conv<String>`), each providing the method. The error names the impls or the aspect.
 Write the call through a type parameter with a single bound of the aspect, which names the type arguments.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -572,7 +572,7 @@ when the type has no inherent `f`, calls the impl whose parameter types its argu
 parameter its type unifies with, and an integer or float literal fits a parameter of its own kind of number. The call
 is `T0013` when several impls fit and `T0001` when none does. Written as a value, `X::f` is `T0013`.
 
-<!-- rfc.py:last_reviewed 4f98a5ff -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

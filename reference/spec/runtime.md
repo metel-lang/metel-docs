@@ -64,7 +64,7 @@ the `+` operator.
 
 `print` and `println` accept only values whose type implements `Display`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -76,7 +76,7 @@ the `+` operator.
 `print` writes a `Display` value's `to_string` result to stdout without a newline; `println`
 writes the same result followed by a newline.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -87,7 +87,7 @@ writes the same result followed by a newline.
 
 `assert(false)` panics with `"assertion failed"`; `assert_msg(false, msg)` panics with `msg`.
 
-<!-- rfc.py:last_reviewed 6c6828cdbc94434f2debbd7cc6dabbef1cb82ac6 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -174,7 +174,7 @@ Arrays, lists, and ranges implement `Iterable<T>`; a user-defined type is usable
 `for-in` only when it implements that aspect. A list's iterator cursor belongs to the
 loop's copied value, so nested loops over one list do not share iteration position.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -204,7 +204,7 @@ aspect From<S> {
 `i64` implements `From<f64>` and `f64` implements `From<i64>`; user-defined `From<S>`
 implementations make their target type available for `as` casts and `?` error coercion.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -366,7 +366,7 @@ The listed `Option<T>` and `Result<T, E>` combinators operate on their correspon
 variants: transforms preserve the non-selected variant, and predicates report which variant
 is present.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
@@ -411,7 +411,7 @@ replacing an element in a `List<T>`.
 `List<T>` collection and iteration methods are methods of `List<T>` in `std::core`, not
 free functions in separate collection or iteration modules.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>

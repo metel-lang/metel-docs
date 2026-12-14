@@ -104,7 +104,7 @@ partial move, wider again after the moved field is restored). A nominal value ne
 an implementation whose target names a brand (`extend<..R> Packet<R>: Aspect`) is an ordinary
 nominal implementation whose condition is on its row argument.
 
-<!-- rfc.py:last_reviewed c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/4-implemented/rfc-0121-open-rows.md)_</span>
@@ -157,7 +157,7 @@ impls of the same aspect overlaps, and is rejected exactly as two overlapping or
 impls are. Inside a generic body over an unconstrained `<..R>`, a row-conditional
 method is not visible unless `R`'s own bound entails the impl's condition.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

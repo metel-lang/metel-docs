@@ -77,7 +77,7 @@ name both the field and a local binding in scope at the literal (shorthand/punni
 init). Shorthand and explicit fields may be freely mixed within one struct literal.
 
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0115](../../../../rfcs/4-implemented/rfc-0115-field-initializer-separator.md)_</span>
@@ -99,7 +99,7 @@ A shorthand field `ident` in a struct literal evaluates identically to the expli
 scope at the literal.
 
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0115](../../../../rfcs/4-implemented/rfc-0115-field-initializer-separator.md)_</span>
@@ -119,7 +119,7 @@ allows a brace literal. Its bare type name is not a value: written where a value
 expected, it is an error (`T0003`).
 
 
-<!-- rfc.py:last_reviewed 835a4303a97094cc5995363f542d90fd5ffe9fa8 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0106](../../../../rfcs/4-implemented/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
@@ -202,7 +202,7 @@ share one namespace: declaring a type and a value under the same name in the sam
 is an ordinary redeclaration error, so `T(args)` is never ambiguous between construction
 and a function call.
 
-<!-- rfc.py:last_reviewed ccec8913745b4209ac504134cce36cef0780ad27 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0100](../../../../rfcs/4-implemented/rfc-0100-constructor-call-construction.md)_</span>
@@ -227,7 +227,7 @@ Construction arguments evaluate left to right as written, then the canonical
 construction operation runs on the complete, ordered field row. Construction specifies
 neither heap allocation nor a fresh runtime identity.
 
-<!-- rfc.py:last_reviewed ccec8913745b4209ac504134cce36cef0780ad27 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

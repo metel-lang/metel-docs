@@ -78,7 +78,7 @@ constructor equals that of the enclosing function or closure's return type; any 
 operand, or any other pairing, is a type error. When the return type is not yet known, the
 operand's constructor fixes it.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- spec-lint: allow limit-in-prose reason="type inference order: the return type is not yet known at that point of checking, not a limit" -->
 
@@ -104,7 +104,7 @@ For a `Result` operand, the enclosing function's return type must be `Result<U, 
 operand error type `E1` must equal `E2` or satisfy `E2: From<E1>`. An `Option` operand has no
 error type and no conversion.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -116,7 +116,7 @@ error type and no conversion.
 Evaluating `Ok { value }?` produces `value` and evaluation continues in the enclosing
 function.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -128,7 +128,7 @@ function.
 Evaluating `Err { error }?` immediately returns `Err { error }` from the enclosing
 function; when the error types differ, the returned error is `E2::from(error)`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -144,7 +144,7 @@ Evaluating `Some { value }?` produces `value`; evaluating `None?` immediately re
 from the enclosing function or closure body, dropping every live binding as an ordinary
 `return` does.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>

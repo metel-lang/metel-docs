@@ -56,7 +56,7 @@ ordinary unification; a row literal, `..{ .id: i32 }`, denotes exactly its liste
 open literal `..{ .id: i32, R }` requires `.id` to be provably absent from `R`. Row parameters are
 erased.
 
-<!-- rfc.py:last_reviewed 73ce0fe77e2f6045a967470f0b07b9523892bbdf -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0208](../../../../rfcs/4-implemented/rfc-0208-row-only-generic-parameters.md)_</span>
@@ -78,7 +78,7 @@ at the binder or in a `where` clause with the same meaning: `<..R: .{ .id: i32, 
 bounds `<..R: !{ .token }>`, and negative entries. A bound's right-hand side is a shape, written
 `.{ … }`. A field-wise bound, `where R: A`, requires every field of `R` to implement `A`.
 
-<!-- rfc.py:last_reviewed 73ce0fe77e2f6045a967470f0b07b9523892bbdf -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -96,7 +96,7 @@ remainder `Rest` that lacks it; several equations may apply to one row, and a me
 equation on its impl's row. An equation whose row ends in an anonymous tail is the equivalent bound,
 `where R: .{ .label: Type, .. }`.
 
-<!-- rfc.py:last_reviewed 73ce0fe77e2f6045a967470f0b07b9523892bbdf -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -115,7 +115,7 @@ A row where a type is expected (`v: R`, `List<R>`, `-> R`) is an error suggestin
 where a row is expected (`.{ T }`, `Packet<T>` for a row parameter) is an error suggesting `..T`;
 extraction applied to a row (`..R`) is an error suggesting `R`.
 
-<!-- rfc.py:last_reviewed 73ce0fe77e2f6045a967470f0b07b9523892bbdf -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>

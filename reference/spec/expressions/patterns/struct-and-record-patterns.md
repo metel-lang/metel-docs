@@ -54,7 +54,7 @@ covers it.
 A struct pattern with no trailing `..` must name every field of the struct; one that
 ends in `..` may name any subset, including none.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
@@ -103,7 +103,7 @@ match (value) { // value : .{ .token: Token, .extra: i64, ..Rest }
 A record rest pattern's named fields must be entailed present, and its row facts must
 determine the remainder type after removing those labels; otherwise it is rejected.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0178](../../../../rfcs/4-implemented/rfc-0178-row-remainder-construction.md)_</span>
@@ -144,7 +144,7 @@ determine the remainder type after removing those labels; otherwise it is reject
 
 A field of a record pattern may bind its label to a name, `.label: name`: the pattern reads the row label `.label` and binds `name` to its value. `.label` alone remains the pun that binds the label's own name, and `.label: _` the discard. The label must be in the row, as for a pun, and two entries may not read the same label. The ownership rules of the surrounding pattern apply to each binding: a name that takes a non-`Copy` field moves it, and a move out of the scrutinee leaves the remainder as for any other record pattern.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -161,7 +161,7 @@ A field of a record pattern may bind its label to a name, `.label: name`: the pa
 
 After `.label:` the pattern may be any pattern, not only a name: a literal (`.0: 0`), an enum or struct pattern, a tuple or record pattern, an array pattern. A nested pattern is checked against the type of that field, makes the record pattern refutable where it is, and is rejected in a `let` declaration if it is. A tuple pattern `(p₀, …, pₙ)` is the record pattern `.{ .0: p₀, …, .n: pₙ }`. Arms are combined field by field: a `match` over record patterns is exhaustive when every combination of its fields' values is covered, an enum by its variants, a `boolean` by `true` and `false`, a nested record field by field, and any other type only by a wildcard or a name.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

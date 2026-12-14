@@ -134,7 +134,7 @@ A reference-typed expression is never implicitly converted to its referent type.
 non-reference type is expected, a reference-typed expression is a type error; `*r` reads
 the referent out, one `*` per reference layer, and only a `Copy` referent can be read out.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/4-implemented/rfc-0067a-reference-types.md), [rfc-0185](../../../rfcs/4-implemented/rfc-0185-remove-type-directed-dereference.md)_</span>

@@ -51,7 +51,7 @@ the target type's outermost constructor is local to the implementing module. The
 type arguments do not count towards locality: `extend i64: Conv<MyType>` is rejected in a
 module that declares `MyType` but not `Conv`.
 
-<!-- rfc.py:last_reviewed e4fd7119 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/4-implemented/rfc-0060-aspect-impl-coherence.md)_</span>
@@ -78,7 +78,7 @@ arguments, so two implementations conflict only when one instantiation gives the
 arguments and the same target: `extend L: Conv<i64>` and `extend L: Conv<String>` coexist,
 while `extend<T> L: Conv<T>` conflicts with `extend L: Conv<i64>`.
 
-<!-- rfc.py:last_reviewed e4fd7119 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/4-implemented/rfc-0060-aspect-impl-coherence.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
@@ -112,7 +112,7 @@ while `extend<T> L: Conv<T>` conflicts with `extend L: Conv<i64>`.
 A negative aspect bound is satisfied only when no reachable concrete or blanket
 implementation of that aspect applies to the argument type.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/4-implemented/rfc-0060-aspect-impl-coherence.md)_</span>
@@ -136,7 +136,7 @@ implementation of that aspect applies to the argument type.
 A bare-parameter blanket implementation is an `extend` whose target is one of its own
 generic parameters with no wrapping type constructor, such as `extend<T: Bound> T: Aspect`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0097](../../../../rfcs/4-implemented/rfc-0097-orphan-rule-for-bare-parameter-blanket-impls.md)_</span>
@@ -157,7 +157,7 @@ A bare-parameter target is local to no module. Such an implementation is legal o
 when its aspect is local to the implementing module; target locality can never satisfy
 the orphan rule for this form.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0097](../../../../rfcs/4-implemented/rfc-0097-orphan-rule-for-bare-parameter-blanket-impls.md)_</span>

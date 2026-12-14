@@ -39,7 +39,7 @@ fun main() -> i64 {
 reads a value out of a reference; it may apply the unsizing coercions that an expected type
 already drives (`dyn` erasure, `[T; N]` to `[T]`, singleton types).
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/4-implemented/rfc-0021-type-ascription.md), [rfc-0023](../../../rfcs/4-implemented/rfc-0023-ascription-vs-turbofish.md)_</span>
@@ -173,7 +173,7 @@ Because `as` desugars to `From`, user-defined types become castable by implement
 `S` is `expr`'s type) and produces a value of type `T`. Not restricted to numeric types —
 any type with an applicable `From<S>` implementation is a valid cast target.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/4-implemented/rfc-0021-type-ascription.md)_</span>

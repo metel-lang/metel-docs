@@ -70,7 +70,7 @@ fun main() -> i64 {
 `&var self` is the mutable-reference receiver spelling and requires a mutable addressable
 receiver or an `&var T` reference at the call site.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md), [rfc-0067a](../../../../rfcs/4-implemented/rfc-0067a-reference-types.md), [rfc-0098](../../../../rfcs/4-implemented/rfc-0098-surface-keyword-renames.md)_</span>
@@ -89,7 +89,7 @@ receiver or an `&var T` reference at the call site.
 
 Methods may use `self`, `&self`, or `&var self` as their receiver.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
@@ -108,7 +108,7 @@ Methods may use `self`, `&self`, or `&var self` as their receiver.
 A value receiver receives the ordinary passed value, so a method that returns a changed
 value leaves the caller's original binding unchanged.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
@@ -123,7 +123,7 @@ value leaves the caller's original binding unchanged.
 
 An `&self` receiver reads the original receiver storage without consuming it.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
@@ -139,7 +139,7 @@ An `&self` receiver reads the original receiver storage without consuming it.
 An `&var self` receiver mutates the original receiver storage in place without consuming
 the receiver.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -154,7 +154,7 @@ the receiver.
 Dot-call syntax selects the receiver behavior declared in the method signature; callers
 do not supply a distinct receiver-mode syntax.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
@@ -173,7 +173,7 @@ do not supply a distinct receiver-mode syntax.
 An `Iterable<T>` implementation declares `next` with an `&var self` receiver so repeated
 calls can advance the same iterator value.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
@@ -188,7 +188,7 @@ calls can advance the same iterator value.
 
 An `&var self` method may be called through an `&var T` reference.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
@@ -203,7 +203,7 @@ An `&var self` method may be called through an `&var T` reference.
 
 An aspect method may declare an `&var self` receiver, including `Iterable<T>::next`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>

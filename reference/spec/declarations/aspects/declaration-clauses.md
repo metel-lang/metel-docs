@@ -42,7 +42,7 @@ copy struct View<T> { r: &T }                                        // no flow:
 
 A colon-list entry names a visible aspect that is `declared` and has no methods, and grants it to the type. An entry naming no aspect is an error. An aspect that has a derivation (`Copy`) is granted through `derives` or its class keyword instead, an aspect with methods through `derives` or `extend`, and an aspect that is not `declared` through `extend`; each is an error with a fix-it.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0207](../../../../rfcs/4-implemented/rfc-0207-declaration-clauses-derives-and-the-colon-list.md)_</span>
@@ -83,7 +83,7 @@ A declaration clause has no negative entries. An opt-out of an `auto` aspect is 
 
 `derives A` is legal exactly when `A` has a derivation. An entry naming no aspect, or an aspect without a derivation, is an error.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0207](../../../../rfcs/4-implemented/rfc-0207-declaration-clauses-derives-and-the-colon-list.md), [rfc-0212](../../../../rfcs/4-implemented/rfc-0212-aspect-declaration-properties.md)_</span>
@@ -104,7 +104,7 @@ A declaration clause has no negative entries. An opt-out of an `auto` aspect is 
 
 A derived impl and a written `extend` of the same aspect for one type overlap and are an error (`T0015`). A type customises an aspect by writing the impl instead of deriving it.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -115,7 +115,7 @@ A derived impl and a written `extend` of the same aspect for one type overlap an
 
 The derived impl holds exactly when every field type has the aspect. A field type that does not is an error at the declaration, next to the field. For a generic type the flow says which type parameters must have the aspect: a bare entry states none, so a field whose aspect depends on a parameter is an error there, and with `(..)` the compiler computes the flow, which names a parameter only where a field's aspect depends on it. A parameter held only behind a shared reference, or only through a type whose own flow leaves it out, is not bounded. So `struct Wrapper<T> derives Clone(..), Copy(..)` is `Copy` exactly when `T` is, and `copy struct View<T> { r: &T }` is `Copy` for every `T`. A type declared inside a function body is solved with the other declarations of its block.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0244](../../../../rfcs/4-implemented/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>
@@ -171,7 +171,7 @@ For an aspect `E` with a super-aspect entry marked `derived B`, `derives E` requ
 
 `copy` before `struct` or `enum` is `derives Clone, Copy`, with no condition on the type parameters. The keyword has no conditional form: a type that is `Copy` only when its parameters are writes the `derives` entries, `derives Clone(..), Copy(..)` to compute the condition or `derives Clone(T), Copy(T)` to state it. The keyword takes no argument list and no `?`: `copy(T)`, `copy(A, B)`, `copy()` and `copy?` are errors whose message names those two forms. `linear` before `struct` or `enum` is reserved and is an error until linear types are implemented; it takes neither an argument list nor `?`.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0206](../../../../rfcs/4-implemented/rfc-0206-copy-and-clone-sealed-implicit-copy.md), [rfc-0207](../../../../rfcs/4-implemented/rfc-0207-declaration-clauses-derives-and-the-colon-list.md), [rfc-0234](../../../../rfcs/4-implemented/rfc-0234-super-aspect-derivation-is-an-obligation.md), [rfc-0239](../../../../rfcs/4-implemented/rfc-0239-arguments-on-the-copy-class-keyword.md), [rfc-0244](../../../../rfcs/4-implemented/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>
@@ -206,7 +206,7 @@ For an aspect `E` with a super-aspect entry marked `derived B`, `derives E` requ
 
 Derivation is idempotent per type and aspect: `copy struct T derives Copy` derives `Copy` once.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -217,7 +217,7 @@ Derivation is idempotent per type and aspect: `copy struct T derives Copy` deriv
 
 A `derives` entry for `Clone` or `Copy` in a declaration that has the `copy` class keyword restates an entry the keyword stands for, and the explicit entry replaces the keyword's, with its own mark: `copy struct H<T> derives Copy(T) { id: i64 }` keeps the keyword's unconditional `Clone` and states the `Copy` flow, and `pub copy struct W<T> derives Clone(T), Copy(T)` states both. A type whose `Clone` and `Copy` flows differ writes the `derives` entries.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0239](../../../../rfcs/4-implemented/rfc-0239-arguments-on-the-copy-class-keyword.md)_</span>
@@ -244,7 +244,7 @@ A `derives` entry for `Clone` or `Copy` in a declaration that has the `copy` cla
 
 A derived `Clone` clones each field through that field's own `clone`; for an enum it keeps the active variant and clones its payload. A shared reference field is cloned by copying the reference. For a generic type the derived impl applies when each type parameter held by value in a field is `Clone`, so `struct View<T> { r: &T }` is `Clone` for every `T`.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -261,7 +261,7 @@ A derived `Clone` clones each field through that field's own `clone`; for an enu
 
 A derived `Clone` calls the field clones in a defined order: declaration order for a struct, and for an enum the payload fields of the active variant in declaration order. The clone of an anonymous record visits its fields in lexicographic label order. A panic in a field clone ends the program.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -275,7 +275,7 @@ A derived `Clone` calls the field clones in a defined order: declaration order f
 
 `Copy` requires a derived `Clone` ([the obligation](#spec.declarations.aspects.declaration-clauses.legality-16)): a type that derives `Copy` also derives `Clone`, in its own entry, so `T: Copy` proves `T: Clone`. A written `extend T: Clone` for a type whose declaration derives `Copy` overlaps the derived one and is an error (`T0015`).
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0224](../../../../rfcs/4-implemented/rfc-0224-ownership-class-flow-for-generic-types.md)_</span>
@@ -297,7 +297,7 @@ A derived `Clone` calls the field clones in a defined order: declaration order f
 
 A type that derives `Copy` is `Clone` wherever it is `Copy`: the `Clone` flow must be contained in the `Copy` flow, so a larger stated `Clone` flow is an error at the `Copy` impl, naming the parameter. The derived `Clone` of a type at an instantiation where it is `Copy` is the representation copy, the same operation as the implicit copy of a use by value.
 
-<!-- rfc.py:last_reviewed fb8a38f9e3c24652f01d19e5cdbe2da14ac7d5a3 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0227](../../../../rfcs/4-implemented/rfc-0227-derivation-arguments.md), [rfc-0234](../../../../rfcs/4-implemented/rfc-0234-super-aspect-derivation-is-an-obligation.md)_</span>
@@ -331,7 +331,7 @@ struct Wrapper<T> derives Clone(T), Copy(T) { value: T }
 struct Old<T> derives Copy via T { value: T }   // error: `via` is replaced by the argument list; write `derives Copy(T)`
 ```
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0224](../../../../rfcs/4-implemented/rfc-0224-ownership-class-flow-for-generic-types.md), [rfc-0227](../../../../rfcs/4-implemented/rfc-0227-derivation-arguments.md), [rfc-0239](../../../../rfcs/4-implemented/rfc-0239-arguments-on-the-copy-class-keyword.md), [rfc-0244](../../../../rfcs/4-implemented/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>
@@ -372,7 +372,7 @@ struct Bad<A, B> derives Clone(A, B), Copy(A) { a: A, b: B }   // error: field `
 struct Handle<T> derives Clone(T), Copy(T) { id: i64 }   // accepted: Copy only when T is, whatever the fields become
 ```
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0224](../../../../rfcs/4-implemented/rfc-0224-ownership-class-flow-for-generic-types.md), [rfc-0227](../../../../rfcs/4-implemented/rfc-0227-derivation-arguments.md)_</span>
@@ -403,7 +403,7 @@ pub struct W<T> derives Clone(..), Copy(..) { value: T }   // error (T0046): a p
 pub struct V<T> derives Clone(..), Copy(..) { r: &T }      // accepted: the computed flow is empty
 ```
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0227](../../../../rfcs/4-implemented/rfc-0227-derivation-arguments.md), [rfc-0244](../../../../rfcs/4-implemented/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>
@@ -441,7 +441,7 @@ aspect Source { type Item; }
 copy struct Payload<T: Source> { value: T::Item }   // error: a Copy declaration cannot depend on an associated type
 ```
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -462,7 +462,7 @@ fun twice<T: Copy>(w: Wrapper<T>) -> (Wrapper<T>, Wrapper<T>) { (w, w) }   // ac
 fun bad<T>(w: Wrapper<T>) -> (Wrapper<T>, Wrapper<T>) { (w, w) }           // error: use of moved value `w`
 ```
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

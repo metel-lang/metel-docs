@@ -116,7 +116,7 @@ Conversion between numeric types is written with an explicit `as` cast.
 An unsuffixed numeric literal adopts the numeric type supplied by context; without
 context, integer literals default to `i64` and floating-point literals to `f64`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0007](../../../rfcs/4-implemented/rfc-0007-uint-type.md)_</span>

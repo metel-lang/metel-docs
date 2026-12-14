@@ -102,7 +102,7 @@ of unresolved or generic type is held until its type is known; an unsuffixed num
 path-sensitive, joined conservatively at merge points and loop fixpoints, matching move
 tracking.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0117](../../../../rfcs/4-implemented/rfc-0117-row-narrowing.md), [rfc-0137](../../../../rfcs/4-implemented/rfc-0137-nominal-types-as-branded-rows.md)_</span>
@@ -130,10 +130,11 @@ tracking.
 
 ##### Legality Rule {#spec.ownership.narrowing.legality-2}
 
-A residual's row is never visible to structural matching; only its brand, fixed at
-declaration, determines eligibility, regardless of how narrow or wide the current row is.
+A residual meets a row bound only through its interface row: its present fields that are public
+in its brand ([row bounds](../../types/generics/row-bounds.md#spec.types.generics.row-bounds.legality-4)).
+A private field never contributes, however narrow or wide the current row is.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0117](../../../../rfcs/4-implemented/rfc-0117-row-narrowing.md), [rfc-0137](../../../../rfcs/4-implemented/rfc-0137-nominal-types-as-branded-rows.md)_</span>
@@ -170,7 +171,7 @@ is nonempty, but `res(B, .{}) = B` when `D(B) = .{}`. For anonymous rows,
 `res(anonymous, R) = R`. Different brands remain distinct at every width,
 including zero. An anonymous empty residual is `()`: the empty row and the unit type are one type ([the empty tuple](../../types/tuples.md#spec.types.tuples.legality-2)). A branded empty residual `Name.{}` stays branded and is not `()`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -243,7 +244,7 @@ state separately: when move checking is enabled, consuming a non-`Copy`
 residual marks its binding moved, and another whole use reports `T0019`;
 consuming its last field does not itself mark that binding wholly moved.
 
-<!-- rfc.py:last_reviewed 58b51abc04d9a96abb3604f28b34f09b66dcaa36 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0231](../../../../rfcs/4-implemented/rfc-0231-unit-as-the-empty-row.md)_</span>
@@ -302,7 +303,7 @@ consuming its last field does not itself mark that binding wholly moved.
 A residual may itself be projected (`h.{ .fd }` on an already-narrowed `h`) for a field
 still in its row; naming a field already moved out of it is rejected.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -322,7 +323,7 @@ non-`Copy` field is rejected, because it would move; a borrowing form is reserve
 Projecting a field that was already moved out is a use of a moved
 value (`T0019`), with or without `--move-check`.
 
-<!-- rfc.py:last_reviewed 7aae970193f94e38bc185aef533ec5db127b3c47 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -394,7 +395,7 @@ resolved in its defining module, and field types are those of the declaration af
 its type arguments. The base accepts every kind of argument its declaration accepts, rows included,
 with the declaration's kind and bound checks.
 
-<!-- rfc.py:last_reviewed 2d08c1a8af712dfb1b3b889a8057b6fc4d72ad34 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0253](../../../../rfcs/4-implemented/rfc-0253-generic-targets-in-residual-type-projections.md)_</span>

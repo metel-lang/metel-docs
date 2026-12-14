@@ -47,7 +47,7 @@ copy.
 A declared `Copy` implementation is legal only when every struct field or enum payload is
 `Copy`; conditional implementations are considered under their declared bounds.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>
@@ -72,9 +72,9 @@ A declared `Copy` implementation is legal only when every struct field or enum p
 
 ##### Legality Rule {#spec.ownership.copy.legality-2}
 
-In a generic body, reusing a value whose type is a nominal application that mentions an abstract type parameter, when whether that type is `Copy` depends on a condition the analysis of a generic body cannot decide, is an error (`T0047`) naming the type. A type that is, or contains, a `dyn Aspect` is undecided in the same way, since the erased type is not known to be `Copy` or not. The use is never treated as a move: a later solver may decide the condition, and an accepted program must not change meaning when it does. A bound that decides the condition, or a reference and an explicit `.clone()`, avoids the error.
+In a generic body, reusing a value whose type is a nominal application that mentions an abstract type parameter, when whether that type is `Copy` depends on a condition the analysis of a generic body cannot decide, is an error (`T0047`) naming the type. A `dyn Aspect` is not undecided: an aspect object is `Copy` only as a callable object written with `+ Copy` ([callable types](../functions/callable-types.md#spec.functions.callable-types.legality-7)), so an owned one without it moves, in a generic body as elsewhere, and reusing it is a use after a move (`T0019`). The use is never treated as a move: a later solver may decide the condition, and an accepted program must not change meaning when it does. A bound that decides the condition, or a reference and an explicit `.clone()`, avoids the error.
 
-<!-- rfc.py:last_reviewed 58b51abc04d9a96abb3604f28b34f09b66dcaa36 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -94,7 +94,7 @@ In a generic body, reusing a value whose type is a nominal application that ment
 
 A named type is `Copy` only through its declaration: `copy struct P .{ .. }` or `struct P derives Clone, Copy .{ .. }`. An `extend T: Copy;` of a struct, enum or record is an error with a fix-it that moves it into the declaration.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0206](../../../rfcs/4-implemented/rfc-0206-copy-and-clone-sealed-implicit-copy.md)_</span>
@@ -113,7 +113,7 @@ A named type is `Copy` only through its declaration: `copy struct P .{ .. }` or 
 
 The `Clone` of a `Copy` type is derived and cannot be written: a written `extend T: Clone` for a `Copy` type overlaps the derived impl and is an error (`T0015`), and its `clone` is the representation copy. A type that needs a custom duplicate is not `Copy`.
 
-<!-- rfc.py:last_reviewed 58b51abc04d9a96abb3604f28b34f09b66dcaa36 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0234](../../../rfcs/4-implemented/rfc-0234-super-aspect-derivation-is-an-obligation.md)_</span>
@@ -136,7 +136,7 @@ The `Clone` of a `Copy` type is derived and cannot be written: a written `extend
 
 For an instantiation `T<A>`, `T<A>: Copy` holds when every field's type is `Copy` there, and the type is not `Deinit`. It is judged per instantiation, not as a bound on the type parameters, so `copy struct View<T> { r: &T }` is `Copy` for every `T`, while `struct Wrapper<T> derives Clone(..), Copy(..) { v: T }` is `Copy` exactly when `T` is.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -150,7 +150,7 @@ For an instantiation `T<A>`, `T<A>: Copy` holds when every field's type is `Copy
 
 A place read in value position is a copy when the place's type is `Copy` and a move otherwise. A copy leaves the original unchanged and independent of the copy. A borrow reads nothing.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -165,7 +165,7 @@ A place read in value position is a copy when the place's type is `Copy` and a m
 
 A generic body decides whether a read is a copy or a move from the bounds visible at its definition. Without a `Copy` bound a read of a value of a type parameter is a move, whatever the call site passes.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -180,7 +180,7 @@ A generic body decides whether a read is a copy or a move from the bounds visibl
 
 `T: Copy` entails `T: Clone`, in the checker and in the analysis of generic bodies.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

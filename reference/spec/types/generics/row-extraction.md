@@ -77,7 +77,7 @@ evaluates nothing, moves nothing and grants no aspect. It is written wherever a 
 a row argument included: for `struct Point { pub x: i64, pub y: i64 }`, `Packet<..Point>` is
 `Packet<..{ .x: i64, .y: i64 }>`.
 
-<!-- rfc.py:last_reviewed 58423223 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
@@ -113,7 +113,7 @@ A field-wise bound over it holds only when stated; it is vacuously true only ove
 row or an exact empty bound. At an instantiation `T := U` the caller discharges each stated bound
 against `..U`; the generic body is checked once, against its declared bounds.
 
-<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -130,7 +130,7 @@ against `..U`; the generic body is checked once, against its declared bounds.
 A type parameter that occurs only under `..`, in an `extend` target or in every value-parameter
 type of a function, is an error that suggests a row binder, `<..R>`.
 
-<!-- rfc.py:last_reviewed 2d749434bc5d73b4e4b8bb267d919f43cbf120d1 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>

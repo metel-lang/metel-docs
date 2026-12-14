@@ -27,7 +27,7 @@ brand's full declared row, and the write reintroduces it. Widening applies only 
 reassigned back into — a value reached through a reference
 ([references-and-moves.legality-1](../references-and-moves.md#spec.ownership.references-and-moves.legality-1)).
 
-<!-- rfc.py:last_reviewed 7aae970193f94e38bc185aef533ec5db127b3c47 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -68,7 +68,7 @@ An unknown original label, a wrong value type, or an immutable binding is
 still rejected by the ordinary assignment rules. Restoration does not revive
 a binding that was moved as a whole.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0137](../../../../rfcs/4-implemented/rfc-0137-nominal-types-as-branded-rows.md)_</span>

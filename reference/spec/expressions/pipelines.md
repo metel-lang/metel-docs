@@ -53,7 +53,7 @@ error. Parenthesizing a completed pipeline allows ordinary expression
 operators to apply to its result. The token `||` retains its ordinary uses
 as Boolean disjunction and as the opening bars of a nullary closure.
 
-<!-- rfc.py:last_reviewed b6da9de5 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/4-implemented/rfc-0204-pipelines-and-function-composition.md)_</span>
@@ -73,7 +73,7 @@ adds a positional argument. A bare hole cannot stand for the input.
 A trailing `?` is checked against the call result and the enclosing
 function or closure's return type under the ordinary propagation rules.
 
-<!-- rfc.py:last_reviewed b6da9de5 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/4-implemented/rfc-0204-pipelines-and-function-composition.md)_</span>
