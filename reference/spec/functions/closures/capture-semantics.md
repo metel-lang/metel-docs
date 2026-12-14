@@ -880,14 +880,15 @@ failing stage is reported; later stages are suppressed.
 
 ##### Legality Rule {#spec.functions.closures.legality-26}
 
+> **Pending** metel-core#2528 inside a generic function a `let`-bound closure's parameters must be written; leaving one out is `T0002` at the definition.
+
 A `let`-bound closure has one type. The types of its parameters and result that its initializer
 leaves unresolved are not quantified: its uses fix them, and a use at a different type is a type
 error (`T0001`) that names the closure. Two forms stay polymorphic because the polymorphism is
 declared, not inferred: a `let` that binds a reference to an already-generic function
 ([first-class-functions.legality-2](../first-class-functions.md#spec.functions.first-class-functions.legality-2)), and a closure
 with a written open-record parameter, whose `..` is quantified (its other parameter types are not).
-Inside a generic function the parameters of a `let`-bound closure are written; leaving one out is
-`T0002` at the definition.
+Inside a generic function the same holds: the uses of a `let`-bound closure fix its parameter types.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
