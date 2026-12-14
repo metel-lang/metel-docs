@@ -7,6 +7,7 @@ owner: metel-interpreter
 discovered_by: "this session's architecture-spec inventory (direct source + tools/check_no_semantic_name_lookup.py reading), 2026-09-17"
 disposition: known
 review: "extend tools/check_no_semantic_name_lookup.py's SCAN_FILES to cover RuntimeRegistry, per that tool's own \"Deliberately NOT scanned\" note"
+relates: "LIMIT-RESOLUTION-002 (both are name-keyed lookups after resolution, but this one is two runtime registry maps outside the freeze checker, and LIMIT-RESOLUTION-002 is the inference-time type lookup; they are fixed separately)"
 ---
 
 ## Limitation

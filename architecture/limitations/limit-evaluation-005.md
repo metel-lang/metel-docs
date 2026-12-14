@@ -20,7 +20,7 @@ that is not empty. Reproduced against current `develop`:
 ```metel repro=T0001
 struct G { n: i64 }
 extend G: Deinit { fun deinit(self) { println("dropped"); } }
-fun main() { let g := G { n = 1 }; }
+fun main() { let g := G(n = 1); }
 ```
 
 ```

@@ -65,7 +65,7 @@ struct Holder { items: i64[] }
 
 fun make() -> Holder {
     var owned: [i64; 3] := [1, 2, 3];
-    return Holder { items = owned };
+    return Holder(items = owned);
 }
 ```
 
@@ -88,7 +88,7 @@ struct Holder { r: &i64 }
 
 fun make() -> Holder {
     let local: i64 := 42;
-    return Holder { r = &local };
+    return Holder(r = &local);
 }
 
 fun main() {

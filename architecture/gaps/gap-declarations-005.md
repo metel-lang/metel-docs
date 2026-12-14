@@ -9,6 +9,7 @@ disposition: planned
 tracked_by: metel-core#2158
 rfc: RFC-0238
 review: null
+relates: "GAP-FUNCTIONS-008 (both wait on user derivation, metel-core#2158: this one on registering a deriver, GAP-FUNCTIONS-008 on deriving the callable levels from one another; distinct gaps with a shared fix)"
 ---
 
 ## Gap
