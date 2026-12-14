@@ -10,8 +10,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2113'
 
 > **Revised 2026-12-14.** Completed against the current reference rules and the owning pointer (RFC-0289): owned
 > non-growable text is `Box<str>`, the spelling of `str` follows RFC-0124's answer for slices, what the borrowed text can do
-> under B0 is stated (section 6), and the change to today's programs is listed (section 8). The proposed answers of the first
-> draft are kept.
+> under B0 is stated (section 6), and the change to today's programs is listed (section 8). The literal now takes its type
+> through an aspect (section 3, option D), which generalizes the first draft's option C, and prior art is compared.
 
 ## Summary
 
@@ -20,7 +20,8 @@ This RFC settles what text is in Metel:
 - `String` owns a text that can grow.
 - `str` is the text itself, a type without a fixed size; a program uses it as `&str` (a borrowed text or a part of one) or
   `Box<str>` (an owned text that cannot grow).
-- A string literal is a `&str`, and becomes a `String` where a `String` is expected.
+- A string literal takes the text type its context expects, through an aspect that any type can implement; with no context it
+  is a `&str`.
 - Lengths and positions count bytes.
 
 It follows the answer for sequences (RFC-0124): `str` is to `String` as `[T]` is to `List<T>`. Nothing here is accepted or
@@ -92,9 +93,20 @@ general conversion through `Deref` (RFC-0080) is open question 2.
 | **A. `&str`** | a borrow of text that lives as long as the program | Using a literal twice is free. Says what it is | A field of type `String` needs a conversion. Needs references that can be stored |
 | **B. `String`** | an owned text, as today | No change | `clone` or a fresh literal for each use. Reading functions take `&"a"` |
 | **C. `&str`, and `String` where one is expected** | `&str`. `let s: String := "a"` is an owned text | The common cases need nothing extra | One expression has two types, as a number literal does |
+| **D. Any type through an aspect** | `&str` by default; any type that implements `FromStringLiteral` where it is expected | The rule of C without a list of types: `String`, `Box<str>`, a C string (RFC-0027) or a library's rope can all be written as literals | An aspect and a language item for literals; a check at compile time that the text suits the type |
 
-Proposed: C. The conversion applies to the literal itself, and not to a variable that holds one. So an allocation happens
-only where a literal is written and a `String` is expected:
+Proposed: D. It is option C stated once for every type instead of for `String`. Unsuffixed number literals already take the
+numeric type their context expects and default to `i64` (spec `types/primitives.md`); D gives text the same shape, open to
+types outside `std::core`. Swift's `ExpressibleByStringLiteral` works this way.
+
+```metel
+aspect FromStringLiteral {
+    fun from_literal(text: &str) -> Self;      // illustrative; `text` lives as long as the program
+}
+```
+
+`String`, `Box<str>` and `&str` implement it in `std::core`. The conversion applies to the literal itself, and not to a
+variable that holds one. So an allocation happens only where a literal is written and an owning type is expected:
 
 ```metel
 struct User { name: String }
@@ -103,6 +115,10 @@ let u := User(name = "ada");          // the literal becomes a String here
 let greeting := "hello";              // &str
 let v := User(name = greeting);       // error: expected String, found &str; write String::from(greeting)
 ```
+
+Where two types are possible and nothing chooses, the literal is a `&str`, as an integer literal is an `i64`. A type that
+needs its text checked (a C string must not contain a zero byte) can reject a literal when the program is compiled, once
+comptime exists (RFC-0132); until then `from_literal` runs when the literal is evaluated.
 
 An interpolated literal, `"hi ${name}"`, builds a new text and is a `String`.
 
@@ -116,8 +132,10 @@ The text of a literal lives as long as the program, in static storage (RFC-0145)
 | **A. Bytes** | 6 | Constant time. Matches slicing and files | A position can be inside a character |
 | **B. Characters** | 5, as today | Looks natural for simple text | Walks the text. A character here is a Unicode scalar value, which is still not what a reader sees as one letter |
 | **C. No `len`** | `byte_len()` and `chars().count()` | Nobody has to guess | More to write |
+| **D. Opaque positions** | 6, but a position is its own type, made only by searching or iterating | A position is never inside a character, so slicing cannot fail on one | No `s[3..7]`; positions from one text are not checked against another; unfamiliar |
 
-Proposed: A, with slicing by byte positions.
+Proposed: A, with slicing by byte positions. D is Swift's `String.Index`; it removes the slicing panic, at the price of
+arithmetic on positions, which parsers and formats use constantly. A library can offer checked positions over A.
 
 - `s[a..b]` is the part of `s` between byte positions `a` and `b`, a `&str`. A position inside a character, or past the
   end, panics as an index out of bounds does. `s.get(a..b)` returns an `Option<&str>` instead.
@@ -163,7 +181,7 @@ captured. Text adapts as follows.
 |---|---|---|---|
 | **Today** | `String` | does not exist | return a new `String` |
 | **B0** | still `String` in a binding; a literal passed straight to a `&str` parameter is borrowed with no copy | parameters and block-scoped locals | return a new `String` |
-| **With origins (RFC-0067, RFC-0122)** | `&str` (section 3, option C) | stored and returned, with an origin | return a `&str` that borrows the receiver |
+| **With origins (RFC-0067, RFC-0122)** | `&str` by default, other types through `FromStringLiteral` (section 3, option D) | stored and returned, with an origin | return a `&str` that borrows the receiver |
 
 So the standard library can move every reading function to `&str` parameters at B0, which removes motivation 1, before the
 literal changes type. The literal changes type in one step when static data has an origin.
@@ -192,6 +210,24 @@ Until then, `String` and `str` are language items (RFC-0249) provided natively, 
 
 ---
 
+## Prior art
+
+| Language | Owned | Borrowed | Literal | `len` counts | Positions |
+|---|---|---|---|---|---|
+| **Rust** | `String`, `Box<str>` | `&str` | `&'static str` | bytes | byte offsets; slicing inside a character panics |
+| **C++** | `std::string` | `std::string_view`, which can dangle unchecked | `const char[N]` | bytes | byte offsets |
+| **Swift** | `String`, copied on write | `Substring`, sharing the storage | any `ExpressibleByStringLiteral` type, `String` by default | characters as a reader sees them | opaque `String.Index` |
+| **Go** | `string`, immutable and cheap to copy | the same type | `string` | bytes | byte offsets |
+| **Zig** | `[]u8` that the program allocates | `[]const u8` | `*const [N:0]u8`, converting to a slice | bytes | byte offsets |
+| **Java, C#, JavaScript** | immutable `String`, garbage-collected | the same | `String` | UTF-16 code units | code units |
+| **Python** | `str`, immutable | the same | `str` | Unicode scalar values | scalar values |
+
+This RFC takes Rust's types, Swift's literal aspect and the byte positions of Rust, Go and Zig. Go's single immutable
+type needs a copy that costs nothing, which Metel's owned values do not have. UTF-16 positions are a legacy of their
+platforms, and positions by scalar value walk the text, as today's `len` does.
+
+---
+
 ## Interactions
 
 - **RFC-0124, RFC-0126, metel-core#1292, metel-core#1123.** The sequence answer that this one copies (section 1).
@@ -215,10 +251,17 @@ Until then, `String` and `str` are language items (RFC-0249) provided natively, 
 3. **Characters as the unit (option B of section 4).** Familiar from today's `String`. Every position costs a walk of the
    text, and a character is still not what a reader sees as one letter, so it buys less than it seems.
 4. **A text type per encoding.** Not needed for the language: other encodings are bytes (`List<u8>`) and a library.
+5. **One immutable text type, as Go.** `string` is both the owner and the borrow, and copying it shares the bytes. It needs
+   shared storage or a garbage collector to make copies cheap, and Metel has neither for owned values.
+6. **An unchecked borrowed view, as C++'s `string_view`.** No origin to track; it can outlive its text. Rejected because
+   borrowed text must obey the same rules as every other borrow.
+7. **Option C of section 3, a rule for `String` only.** Simpler than an aspect, and the first draft's proposal. It leaves
+   every other text type without literals.
 
 ## Open questions
 
-1. Sections 3 and 4: the proposed options C and A.
+1. Sections 3 and 4: the proposed options D and A. Is the literal aspect's check of its text (section 3) done at compile
+   time from the start, or only once comptime exists?
 2. Is the conversion from `&String` to `&str` its own rule, or the general one through `Deref` (RFC-0080)? The same
    question exists for `&List<T>` and `&[T]`.
 3. Is a position a `u64`, as array indices are, or the type that RFC-0124 chooses for positions? `len` returns an `i64`

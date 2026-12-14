@@ -122,9 +122,11 @@ means an allocation that no program text shows.
 | **A. Keep it** | `dyn A` by value, as now; `Box<dyn A>` is also allowed | No change to programs | Two types for one thing; an allocation that the text does not show |
 | **B. Through a box** | `dyn A` is unsized; an owned one is `Box<dyn A>` | One rule for every unsized type; allocation visible; answers RFC-0274 question 7 | Every program that holds an owned `dyn A` changes, mechanically |
 | **C. `dyn A` means `Box<dyn A>`** | `dyn A` by value is written short for `Box<dyn A>` | No change to programs; one type | A type name that hides a pointer, unlike any other |
+| **D. Inline when small** | `dyn A` by value is a fixed-size container: a value of up to a few words is stored in it, a larger one on the heap (Swift's `any P`) | No change to programs; small values need no allocation | The container's size becomes a language promise; whether a value allocates depends on its size, which the text does not show |
 
 Proposed: B. The change to existing programs is mechanical (wrap the value in `Box::new`), and the corpus can be migrated
-by a tool.
+by a tool. D is the strongest alternative where allocation matters more than visibility, and a library type can provide it
+later (an `InlineDyn<A, N>` beside `Box<dyn A>`) without changing B.
 
 ### 7. Recursive types
 
@@ -146,11 +148,13 @@ A rejected type is reported at its declaration, naming the path that leads back 
 | Option | `Node { left: Tree, .. }` | For | Against |
 |---|---|---|---|
 | **A. Rejected** | an error; write `Box<Tree>` | The allocation is visible; one rule for every compiled type | Today's programs with recursive types change |
-| **B. Marked** | accepted when the variant is marked, for example `indirect Node` | Short; the reader still sees a mark | A second spelling of a box, for enums only |
+| **B. Marked** | accepted when the variant or enum is marked, as Swift's `indirect Node` | The allocation is still visible, written once at the declaration instead of in every constructor and pattern | A second spelling of a box, for enums only; the marked payload is not a `Box` that can be moved out or borrowed as one |
 | **C. Automatic** | the compiler inserts the indirection | No change to programs | An allocation nobody wrote; the size of a type depends on a hidden choice |
 
-Proposed: A. The interpreter accepts recursive types today, so this is a change. The fixture corpus has to be searched
-for them before the rule lands.
+Proposed: A, with B a close second. A keeps one mechanism; B reads better in programs that build and match trees, which is
+most programs with recursive types. B can be added later on top of A, as a spelling that lowers to a `Box` field, so
+choosing A first loses nothing. The interpreter accepts recursive types today, so either is a change, and the fixture
+corpus has to be searched for them before the rule lands.
 
 ### 8. Running out of memory
 
@@ -202,6 +206,24 @@ storage and unsafe code are modelled. Library handles over raw storage are prove
 
 ---
 
+## Prior art
+
+Mainstream languages handle an owned heap value in one of four ways.
+
+| Approach | Languages | How | What Metel takes from it |
+|---|---|---|---|
+| **Explicit owning pointer** | Rust `Box<T>`; C++ `std::unique_ptr<T, D>`; Mojo `OwnedPointer`; Austral linear `Pointer[T]`; Cyclone unique pointers | A type that owns one allocation | This RFC. Rust's `Box` moves out through `*b` because the compiler knows it; C++'s can be null and is null after a move; Rust's allocator parameter (`Box<T, A>`) has been unstable for years |
+| **Implicit heap** | Java, Go, OCaml, Haskell; Koka and Lean with reference counting | User values live behind a pointer the program does not see; recursive types are free | Today's interpreter works this way. Koka's Perceus reuses an allocation whose count is one, which gives ownership-like speed without ownership types |
+| **Value semantics** | Swift, Hylo | Values are copied on write from shared storage; recursive enums are `indirect`; Swift 5.9 adds non-copyable types but no owning pointer | Section 7 option B; section 6 option D |
+| **Explicit allocators** | Zig, C, Odin | `allocator.create(T)` returns a raw pointer that the program frees; nothing checks ownership | RFC-0143's allocators, for handles other than the global heap |
+
+**Nim** is the closest warning. It added an `owned ref`, a unique owning reference beside ordinary references, in 2019 and
+removed it in favour of reference counting with a cycle collector (ARC and ORC), finding two kinds of reference too much
+for users. Metel already has affine values and borrowed references, so a `Box` adds no new kind of reference: it is an
+owner, like a struct field, not a second reference.
+
+---
+
 ## Interactions
 
 - **metel-core#2116 (Memory model settlement).** This RFC gives the single-owner case of the refused `@a T` a
@@ -234,12 +256,21 @@ storage and unsafe code are modelled. Library handles over raw storage are prove
    every box, which is what dropping `@s` was meant to avoid.
 5. **No owning pointer; only `List` and `Rc`.** A one-element `List` or an `Rc` with one owner can stand in for a box. Both
    cost more, neither says "exactly one owner of one value", and neither can be Core's primitive.
+6. **A nullable box, as C++'s `unique_ptr`.** One type covers "maybe absent". Every use has to consider null, a moved-from
+   box needs a state, and `Option<Box<T>>` already says the same at no cost (section 9).
+7. **Reference counting with reuse, as Koka and Lean.** No ownership types and no box: every heap value is counted, and a
+   value counted once is changed in place. It is a different language model, not an alternative to this RFC alone; Metel
+   chose affine ownership with checked borrows.
+8. **Generational references, as Vale.** Owning references plus non-owning references that are checked when used, at run
+   time. It replaces the borrow checker rather than the box.
+9. **Allocators passed everywhere, as Zig.** Every allocation names its allocator. Honest about cost, and the reason RFC-0143
+   exists, but heavy for the common case that this RFC serves.
 
 ## Open questions
 
 1. Moving out through `*b` (alternative 2): is `Box::into_inner` enough, or do pattern matching and `let v := *b` need it?
-2. Recursive types (section 7): the proposed option A, or B or C?
-3. Owned `dyn A` (section 6): the proposed option B, and how the corpus is migrated?
+2. Recursive types (section 7): the proposed option A, or B (`indirect`) now rather than later?
+3. Owned `dyn A` (section 6): the proposed option B, or D (inline when small), and how the corpus is migrated?
 4. Is `Box::new(v)` the only form, or does construction syntax (RFC-0100) give `Box(v)`?
 5. Should the address-stability guarantee of section 9 be made now, or wait for raw pointers and custody?
 6. Is the name `Box` right, or does `Own<T>` match Core's `own T` better?
