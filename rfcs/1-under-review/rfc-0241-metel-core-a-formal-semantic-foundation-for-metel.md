@@ -3,12 +3,16 @@ id: rfc-0241
 title: "Metel-Core: A Formal Semantic Foundation for Metel"
 date: '2026-11-17'
 status: under-review
-updated: '2026-11-20'
+updated: '2026-12-14'
 tracking: metel-core#2095
 bucket: core
 ---
 
 > **Status — under review (2026-11-20).** Open milestoned tracking issue; PROCESS.md requires review
+
+> **Amended (2026-12-14).** The language owner set machine-checked soundness as a goal before 1.0. The formalization moves
+> from Lean 4 to Rocq with Iris (section 5.5 gives the reasons), the soundness scope that 1.0 is held to is stated (section
+> 5.6), and the kernel sketch of the Metel-Core and MIR design theme is the first increment of the Rocq model (section 5.7).
 
 ## Summary
 
@@ -16,9 +20,9 @@ This RFC proposes **Metel-Core**, a minimal, explicitly typed language that serv
 Metel-Core would define the computational, typing, ownership and memory-access semantics of Metel independently of its
 user-facing syntax and of any implementation.
 
-The RFC also proposes a long-term strategy for formalizing Metel-Core in Lean 4, with the eventual goal of machine-checked
-soundness properties. The formalization is developed **alongside** Metel's evolution, not as a verification effort undertaken
-after the design is complete.
+The RFC also proposes formalizing Metel-Core in Rocq with the Iris separation-logic framework, with machine-checked soundness of
+the safe language as a goal before 1.0 (section 5.6). The formalization is developed **alongside** Metel's evolution, not as a
+verification effort undertaken after the design is complete.
 
 The objectives are:
 
@@ -84,7 +88,7 @@ that correspond to them.
 ### 3. Long-term compiler independence
 
 Metel's long-term goal includes self-hosting: the production compiler written in Metel. The semantic specification should
-therefore not depend on a particular compiler implementation. A Lean formalization can remain the authoritative reference model
+therefore not depend on a particular compiler implementation. A Rocq formalization can remain the authoritative reference model
 while the compiler evolves independently, so that implementation decisions can change without changing the semantic definition.
 
 ---
@@ -272,7 +276,10 @@ A sound implementation has to establish:
 - Correct handling of reborrowing.
 - Compatibility of exclusive accesses to distinct allocations.
 
-### 5. Lean 4 formalization strategy
+### 5. Formalization in Rocq with Iris (amended 2026-12-14)
+
+*Amended 2026-12-14:* this section first proposed Lean 4. The owner made machine-checked soundness a goal before 1.0, which puts
+the ownership proofs on the path to the stability commitment, and the prover is chosen for those proofs (section 5.5).
 
 #### 5.1 Declarative specification
 
@@ -282,19 +289,18 @@ operations are valid independently of how a compiler decides it.
 
 #### 5.2 Executable algorithms
 
-Where practical, also define executable checking algorithms in Lean, and prove that successful checking corresponds to the
-declarative typing relation. Illustrative, not complete Lean:
+Where practical, also define executable checking algorithms in Rocq, and prove that successful checking corresponds to the
+declarative typing relation. Illustrative, not complete Rocq:
 
 ```text
-def checkExpr (env : Env) (expr : Expr) :
-    Except CheckError Ty := ...
+Fixpoint check_expr (Γ : env) (e : expr) : result ty := ...
 
-theorem checkExpr_sound
-    (h : checkExpr env expr = .ok ty) :
-    HasType env expr ty := ...
+Theorem check_expr_sound Γ e τ :
+  check_expr Γ e = Ok τ -> has_type Γ e τ.
 ```
 
-The executable model can serve as a reference implementation for testing the production compiler.
+The executable checker and evaluator are extracted to OCaml and run as the reference implementation the production compiler is
+tested against (section 6).
 
 #### 5.3 Soundness properties
 
@@ -313,18 +319,63 @@ and (3) obligations of libraries implementing unsafe abstractions. An unsafe ope
 treated as universally sound without its preconditions. The model states the trusted assumptions explicitly. A later effort could
 verify that particular unsafe library implementations satisfy them.
 
+The proof method is the semantic one of RustBelt: a logical relation in Iris gives each type a meaning as a separation-logic
+predicate, safe code is sound because it is well-typed (the fundamental theorem), and an unsafe std abstraction is sound when
+its code is proved to meet its type's predicate (its trusted operations' preconditions in the sense above). A purely syntactic
+progress-and-preservation proof is kept for the first fragments of section 8, before references.
+
+#### 5.5 Why Rocq and Iris
+
+- **The hard part is ownership.** Moves, partial moves, borrows, origins, drop, linear values and later effect handlers are
+  what a soundness proof of Metel has to cover. Separation logic is the standard tool for them, and Iris is its most developed
+  framework: RustBelt proved Rust's type system sound in it, and RefinedRust (OOPSLA 2026) and VerusBelt (PLDI 2026) build on it.
+  Metel's ownership design is close to Rust's, so those developments are templates, not only references.
+- **Iris lives in Rocq.** The Lean 4 port (`leanprover-community/iris-lean`) covers the proof mode, the base logic and some
+  resources, and was in progress in 2026. A milestone before 1.0 cannot wait on it.
+- **Effects have prior work there too.** Separation logics for effect handlers (de Vilhena and Pottier) are mechanized in
+  Rocq with Iris, which section 7.10's handler abandonment and the Effects design settlement can build on.
+- **An executable model is still available.** Rocq's extraction to OCaml gives the checker and evaluator that section 6 runs
+  against the compiler. Lean would make that part more pleasant; it does not outweigh the proof libraries.
+- **Lean-based Rust verification solves a different problem.** Aeneas translates Rust programs to Lean to verify those
+  programs; it does not prove a type system sound, and the link from its translation to Rust's semantics is future work.
+
+The choice is revisited if the Lean port of Iris reaches parity with the parts of Iris this project uses before the semantic
+model of section 5.4 is started.
+
+#### 5.6 Soundness scope for 1.0
+
+What 1.0 is held to:
+
+1. **Proved:** type safety and memory safety of the safe fragment of Metel-Core that the stable surface elaborates to. Every
+   feature declared stable at 1.0 is in that fragment; a feature whose Core form is not yet covered ships marked unstable.
+2. **Proved:** the soundness of each trusted operation of std's unsafe primitives against its stated preconditions
+   (section 5.4, case 2). Verifying std's unsafe library code itself (case 3) is not required for 1.0.
+3. **Tested, not proved:** that elaboration from Surface Metel to Core preserves typing and meaning (section 8, milestone 8),
+   that the production compiler implements Core as the model does (section 6), and the backend.
+
+The stability commitment's exit includes items 1 and 2.
+
+#### 5.7 The kernel sketch is the first increment
+
+The Metel-Core and MIR design theme's first exit is a kernel sketch: the rules of the five foundations (evidence, ownership,
+places, names, layout) run by a small checker, with accepted and rejected example programs. That checker is written in Rocq,
+as the declarative judgments of section 5.1 with the executable checker and evaluator of section 5.2 extracted from them,
+without proofs at first. It is then the reference model of section 6, and the first slice of the new compiler pipeline is
+tested against it. Proofs follow the order of section 8, beginning with the minimal calculus.
+
 ### 6. Relationship to the production compiler
 
-**Independent reference model.** The Lean formalization stays independent of the production compiler. The compiler can eventually
-be written in Metel while Lean continues to define the reference semantics, and the two projects evolve with different priorities.
+**Independent reference model.** The Rocq formalization stays independent of the production compiler. The compiler can eventually
+be written in Metel while Rocq continues to define the reference semantics, and the two projects evolve with different priorities.
 
-**Differential testing.** Executable Lean algorithms can be compared with the compiler on the same test programs:
+**Differential testing.** The executable Rocq algorithms, extracted to OCaml, can be compared with the compiler on the same test
+programs:
 
 ```text
           Test Program
              /     \
             v       v
-    Lean Reference  Metel Compiler
+    Rocq Reference  Metel Compiler
             \       /
              v     v
           Compare Results
@@ -340,7 +391,7 @@ Surface Metel -> Inference and Elaboration -> Typed Metel-Core
               -> Metel-Core Checker -> Lowering and Code Generation
 ```
 
-A checker implemented and verified in Lean could establish properties of accepted Metel-Core programs. It would not verify the
+A checker implemented and verified in Rocq could establish properties of accepted Metel-Core programs. It would not verify the
 backend, and it would not show that elaboration preserves the meaning of Surface Metel. Using it in a strictly standalone
 self-hosted toolchain needs further architectural decisions. Section 7 develops this direction in more detail. It stays
 exploratory.
@@ -512,6 +563,8 @@ in this RFC, including Open questions 25 to 37, stays open. Tracked in metel-cor
 4. **The roadmap has an explicit design lane.** Themes whose exit is accepted RFCs may have their settlement run in parallel with
    the implementation chain once their design prerequisites are met; implementation then joins the chain at the theme's numbered
    position. The numbered order stays the single priority order.
+5. **(2026-12-14) The formal model is on the path to 1.0.** The kernel sketch is written in Rocq as the first increment of the
+   formal model (section 5.7), and the stability commitment's exit includes the soundness scope of section 5.6.
 
 The order below was revised on 2026-11-20 (section 7.10): Core representation (which no longer waits on move-check default-on),
 Comptime, Structural kinds after comptime, Reference rules (B0), Basic borrow-conflict checking (B1), Ownership-explicit core,
@@ -551,8 +604,8 @@ profile does not wait on it.
 **What is not borrowed from Liquid-style systems.** Inference of refinements by qualifiers makes acceptance depend on a heuristic
 fixpoint, and general SMT makes it depend on a tool's version and timeouts. Named declarations already write every parameter
 (RFC-0193), so signature refinements can be written and only body facts need path conditions. A language-specified fragment, for
-example linear integer arithmetic or RFC-0202's label-set theory, can be formalized and verified in the Lean project of section
-5; Lean 4's own `omega` is an example of that kind of procedure, not a proposed dependency.
+example linear integer arithmetic or RFC-0202's label-set theory, can be formalized and verified in the Rocq project of section
+5; Rocq's own `lia` is an example of that kind of procedure, not a proposed dependency.
 
 **What Core has to leave room for.**
 
@@ -616,7 +669,7 @@ The first phase establishes a concrete design for Metel-Core, not a proof of the
 2. A proposed minimal syntax and type system for Metel-Core.
 3. A definition of the initial operational semantics.
 4. A plan for representing ownership and borrowing.
-5. A proposed Lean 4 project structure.
+5. A proposed Rocq project structure, with Iris as a dependency.
 6. A small set of initial proof objectives.
 7. A list of assumptions and unresolved language-design questions.
 
@@ -669,7 +722,7 @@ This RFC does not change the language and does not decide any of the designs bel
 
 1. **Formalizing Surface Metel directly.** Avoids a separate elaboration layer, but couples the formal semantics to syntax,
    inference and high-level features. A smaller core is expected to make the foundational proofs more manageable.
-2. **Formalizing the production compiler implementation.** Implementing significant compiler components in Lean and proving them
+2. **Formalizing the production compiler implementation.** Implementing significant compiler components in Rocq and proving them
    correct could give stronger guarantees about the actual algorithms. It would complicate the goal of a compiler written in
    Metel. This RFC favors an independent model and leaves room for verified executable algorithms.
 3. **Informal specification with testing.** Prose specifications, compiler tests and implementation-driven validation are cheaper
@@ -680,6 +733,11 @@ This RFC does not change the language and does not decide any of the designs bel
    formal model and the implementation as two things that have to be kept in correspondence by testing alone.
 5. **A separate compiler IR beside Metel-Core.** The compiler gets a representation shaped for its own needs, free of the
    calculus's constraints. Two cores then diverge, and the differential test of section 6 has to bridge a larger gap.
+6. **Lean 4 as the prover** (this RFC's first proposal, replaced 2026-12-14). Lean is the more pleasant programming language
+   for the executable model and has a growing community. Its Iris port was incomplete, and the ownership proofs that 1.0 is held
+   to depend on Iris (section 5.5).
+7. **A Rust crate for the kernel sketch.** The roadmap's first plan. It runs the rules but cannot become the proved model,
+   so the rules would be written twice; section 5.7 writes them once, in Rocq.
 
 ---
 
@@ -695,6 +753,10 @@ This RFC does not change the language and does not decide any of the designs bel
   explicitly unstable until they are, with extension points reserved (section 7.3) and nothing decided about them.
 - **Two evaluators during the transition.** The tree-walking interpreter and the Core evaluator coexist while the fixture
   corpus is run against both. The cost is bounded by the differential run, which is also the check that they agree.
+- **Proofs gate the stability commitment.** Section 5.6 ships unproved features as unstable, so a slow proof effort shrinks
+  the stable surface of 1.0 rather than delaying it indefinitely; that trade has to be accepted up front.
+- **Expertise.** Iris has a steep learning curve, and RustBelt-scale developments were multi-year efforts even with Iris.
+  Collaborating with people who already work in Iris, or budgeting the ramp-up, is part of the plan, not an afterthought.
 - **Increased development effort.** Formalization adds work to language development. The expected benefit is more confidence in
   the design, clearer specifications, and the possibility of stronger correctness guarantees.
 
@@ -734,10 +796,10 @@ This RFC does not change the language and does not decide any of the designs bel
 
 **Verification architecture**
 
-19. How is the Lean project modularized?
+19. How is the Rocq project modularized, and which Iris version is pinned?
 20. Which properties are proved first?
 21. How can language extensions avoid invalidating large parts of existing proofs?
-22. Which checking algorithms get executable Lean implementations?
+22. Which checking algorithms get executable Rocq implementations, extracted to OCaml?
 23. Should Metel-Core become a production compiler IR? Section 7 and questions 25 to 37 develop the case; none is decided.
 24. How can the formalization best support a self-hosted compiler?
 
@@ -754,8 +816,9 @@ This RFC does not change the language and does not decide any of the designs bel
     start? Verification-condition generation (section 7.9) wants every intermediate result named, which favours A-normal form.
 29. Effects: is reserving `call` as the sole entry point enough, or does handler control need a representation decision before
     Core is used by the compiler?
-30. Placement: a module inside `metel-frontend` reusing its identity types, or a separate crate, and at what point does the Lean
-    project need to import the datatype?
+30. Placement: a module inside `metel-frontend` reusing its identity types, or a separate crate, and at what point does the Rocq
+    project need to import the datatype? (With section 5.7 the Rocq definitions are the source; the question becomes how the
+    compiler's Core datatype is kept in correspondence with them.)
 31. Proof ordering: type safety of Core first, preservation of each lowering first, or both in parallel?
 32. Predicate slot: does Core's type language reserve a slot for a predicate on a type, in what form (an opaque term evaluated by
     comptime, or a term in a fixed logic), and is it erased at L3?
