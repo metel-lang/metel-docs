@@ -2,21 +2,26 @@
 id: rfc-0137
 title: "Nominal Types as Branded Rows"
 date: '2026-08-24'
-status: integrated
-updated: '2026-08-27'
+status: implemented
+updated: '2026-12-14'
 tracking: 'https://github.com/metel-lang/metel-core/issues/827'
 coverage:
   "1": { spec: "spec.ownership.narrowing.legality-1" }
   "2": { spec: "spec.ownership.narrowing.legality-1" }
   "3": { spec: "spec.ownership.narrowing.legality-2" }
   "4": { spec: "spec.ownership.passing-a-residual-to-a-function.legality-1" }
-  "5": { spec: "spec.ownership.drop-dispatch-against-a-narrowed-residual.legality-1" }
+  "5": { kind: elsewhere, reason: "Drop dispatch against a narrowed residual needs RFC-0147's narrowed receiver; transferred to it (metel-core#949, #2156).", ref: "rfc-0147" }
   "6": { spec: "spec.ownership.widening.dynamics-1" }
   "7": { kind: untestable, reason: "Generic-struct consequence of §1/§2's brand-preservation claims (already spec-anchored there), not an independent testable claim of its own." }
   "8": { kind: untestable, reason: "Cost/performance argument, not fixture-observable behavior -- same treatment as spec.declarations.aspects.static-dispatch-only.dynamics-1." }
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/949'
-impl_status: in-progress
+impl_status: implemented
 ---
+
+> **Dependent part transferred (2026-12-14, PROCESS.md "Dependent parts").** Section 5 goes to RFC-0147
+> (metel-core#949, #2156): it needs a narrowed `deinit` receiver, which only RFC-0147 defines. Until then the
+> unconditional ban on partially moving a type with a destructor applies. Sections 1 to 4 and 6 are implemented
+> (re-checked 2026-12-14).
 
 > **Amended by RFC-0243 (integrated 2026-11-30, implemented 2026-12-10).** Section 3's eligibility is now a property of the public row: a struct satisfies row bounds through its public fields, and a narrowed residual's row is its present fields intersected with its brand's public fields. Its worked example rejecting a full-width projection now describes only the `record`-kind era.
 
@@ -88,6 +93,8 @@ impl_status: in-progress
 > **Slice 2 implemented (metel-core#858, v0.13.0).** §2 move-triggered narrowing for a **struct** value (a partial move narrows the binding to a branded residual, in both the inference and construction passes, path-sensitive across `if`/`match`; anonymous-`record` narrowing is RFC-0117's (metel-core#789, now implemented)), §6 widening (reassigning a moved-out field of an owned binding widens the type back), §2's projection ≡ partial-move equivalence, full-width-projection normalization, and re-projection of a residual. `spec.ownership.narrowing.legality-1` … `legality-5`, `spec.ownership.narrowing.dynamics-1`, `spec.ownership.widening.legality-1`, `spec.ownership.widening.dynamics-1`, `spec.ownership.partial-moves.legality-4`. A loop-carried *use* invalid only on a later iteration stays a `--move-check` diagnostic rather than a narrowing type error.
 >
 > **Deferred to v0.15.0 (metel-core#949, split from #858 on 2026-09-03).** §5 row-bounded `Drop` dispatch against a narrowed residual and the `dyn Aspect` coercion checkpoint — both need a narrowed `drop` receiver (RFC-0147 → RFC-0109, or RFC-0148 → RFC-0146 → RFC-0121), none of which is built. Until then RFC-0071 §7's unconditional partial-move-with-`Drop` ban stands. `spec.ownership.drop-dispatch-against-a-narrowed-residual.*` stay `blocked`-exempt on metel-core#949.
+
+> **Status — implemented (2026-12-14).** sections 1-4 and 6 implemented and re-checked; section 5 transferred to RFC-0147 (metel-core#949, #2156)
 
 ## Summary
 

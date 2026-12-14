@@ -2,26 +2,33 @@
 id: rfc-0284
 title: "Deinit: Renaming Drop and a By-Value Destructor"
 date: '2026-12-09'
-status: integrated
+status: implemented
 bucket: core
 coverage:
   "1": { spec: "spec.ownership.drop.legality-1" }
-  "2": { spec: "spec.ownership.drop.legality-2" }
-  "3": { spec: "spec.ownership.drop-dispatch-against-a-narrowed-residual.legality-3" }
+  "2": { kind: elsewhere, reason: "What a deinit body may do with self is observable only once destructors run; transferred to RFC-0071 (metel-core#261). The signature and the not-callable rule are tested here (T0050).", ref: "rfc-0071" }
+  "3": { kind: elsewhere, reason: "The by-value narrowed receiver needs RFC-0147's receiver; transferred to it (metel-core#2156).", ref: "rfc-0147" }
   "4": { kind: untestable, reason: "The integration plan: which text changes now and which with the code migration, not a rule of the language." }
   "5": { kind: untestable, reason: "Worked examples combining Deinit with other features; each behaviour they show is a rule anchored in sections 1 to 3." }
   "6": { kind: untestable, reason: "History and alternatives considered, not a rule of its own." }
-updated: '2026-12-09'
+updated: '2026-12-14'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2416'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/261'
-impl_status: in-progress
+impl_status: implemented
 ---
+
+> **Dependent parts transferred (2026-12-14, PROCESS.md "Dependent parts").** `discard` (section 1) and the rules
+> for a `deinit` body (section 2) go to RFC-0071 (metel-core#261), which makes destructors run. The narrowed receiver
+> (section 3) goes to RFC-0147 (metel-core#2156). The rest is implemented: the rename, `Copy` excluding `Deinit`, the
+> by-value signature, and `deinit` not being callable (T0050).
 
 > **Status — under review (2026-12-09).** Holds the Drop to Deinit rename and the by-value deinit receiver decided in metel-docs#874, so they reach the spec through review
 
 > **Status — accepted (2026-12-09).** Design settled 2026-12-09: rename, by-value receiver, bounds and dyn Deinit unchanged, discard an ordinary function, deinit not callable, object safety stated, opening self in deinit
 
 > **Status — integrated (2026-12-09).** Rule text integrated into the spec; examples keep the old spelling until metel-core#2414 migrates the code
+
+> **Status — implemented (2026-12-14).** its own parts are implemented (metel-core#2420); discard and the deinit-body rules transferred to RFC-0071, the narrowed receiver to RFC-0147
 
 ## Summary
 

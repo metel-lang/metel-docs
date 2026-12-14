@@ -8,6 +8,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/953'
 bucket: core
 ---
 
+> **Takes over (2026-12-14), from RFC-0273:** closures legality-36's condition that an initializer which can exit
+> may not follow an item holding a value that is not `Discard`. It becomes checkable when a value can be outside
+> `Discard`, and is built with this RFC (metel-core#1831).
+
 > **Amendment (2026-12-08, language owner): `Drop` is renamed `Deinit`** and `drop(x)` `discard(x)`, and `deinit`
 > takes `self` by value (2026-12-09): RFC-0284 (metel-core#2414). This text keeps the old spelling until the rename
 > lands.

@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-13'
+generated_on: '2026-12-14'
 ---
 
 # RFC Registry
@@ -13,7 +13,7 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**284 RFCs total.** 88 draft, 13 under review, 0 accepted, 11 integrated (112 live), 109 implemented, 36 superseded, 27 refused (172 settled).
+**284 RFCs total.** 88 draft, 13 under review, 0 accepted, 9 integrated (110 live), 111 implemented, 36 superseded, 27 refused (174 settled).
 
 Open RFCs by bucket: 23 core, 39 extended, 21 addition, 18 undecided.
 
@@ -128,10 +128,9 @@ Open RFCs by bucket: 23 core, 39 extended, 21 addition, 18 undecided.
 
 *(none)*
 
-## Integrated (11)
+## Integrated (9)
 
 - **RFC-0071** — Ownership and Move Semantics (`3-integrated` ; rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md ; date 2026-06-28 ; updated 2026-11-02 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/795)
-- **RFC-0137** — Nominal Types as Branded Rows (`3-integrated` ; rfcs/3-integrated/rfc-0137-nominal-types-as-branded-rows.md ; date 2026-08-24 ; updated 2026-08-27 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/949)
 - **RFC-0161** — Callable Object Contract (dyn Callable) (`3-integrated` ; rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md ; date 2026-09-01 ; updated 2026-12-03 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2442)
 - **RFC-0228** — Aspects with type arguments: impl identity, bound satisfaction and method selection (`3-integrated` ; rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md ; date 2026-11-13 ; updated 2026-12-03 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2276)
 - **RFC-0232** — Function Types as Regular Types (`3-integrated` ; rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md ; date 2026-11-16 ; updated 2026-12-03 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2442)
@@ -140,9 +139,8 @@ Open RFCs by bucket: 23 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0262** — Inferred Closure Capabilities (`3-integrated` ; rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2389)
 - **RFC-0273** — Named Capture Initializers (`3-integrated` ; rfcs/3-integrated/rfc-0273-named-capture-initializers.md ; date 2026-12-04 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2406)
 - **RFC-0282** — Calls through Self and type parameters (`3-integrated` ; rfcs/3-integrated/rfc-0282-calls-through-self-and-type-parameters.md ; date 2026-12-06 ; updated 2026-12-11 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2498)
-- **RFC-0284** — Deinit: Renaming Drop and a By-Value Destructor (`3-integrated` ; rfcs/3-integrated/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md ; date 2026-12-09 ; updated 2026-12-09 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/261)
 
-## Implemented (109)
+## Implemented (111)
 
 - **RFC-0006** — Closure Capture Semantics and Cross-Closure Reference Sharing (`4-implemented` ; rfcs/4-implemented/rfc-0006-closure-capture-semantics.md ; date 2026-05-21)
 - **RFC-0007** — Compiler-Compatible Primitive Type System (`4-implemented` ; rfcs/4-implemented/rfc-0007-uint-type.md ; date 2026-05-21)
@@ -201,6 +199,7 @@ Open RFCs by bucket: 23 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0130** — extends Aspect: Renaming impl Aspect for Consistency with extend (`4-implemented` ; rfcs/4-implemented/rfc-0130-extends-aspect-renaming-impl-aspect-for-consistency-with-extend.md ; date 2026-08-06 ; updated 2026-08-30 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/801)
 - **RFC-0134** — Closure Call Capability (`4-implemented` ; rfcs/4-implemented/rfc-0134-closure-call-capability.md ; date 2026-08-13 ; updated 2026-09-02 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/927)
 - **RFC-0136** — Walrus for Kept Bindings (`4-implemented` ; rfcs/4-implemented/rfc-0136-walrus-for-kept-bindings.md ; date 2026-08-23 ; updated 2026-08-31 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/804)
+- **RFC-0137** — Nominal Types as Branded Rows (`4-implemented` ; rfcs/4-implemented/rfc-0137-nominal-types-as-branded-rows.md ; date 2026-08-24 ; updated 2026-12-14 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/949)
 - **RFC-0138** — Generic Functions as First-Class Values (`4-implemented` ; rfcs/4-implemented/rfc-0138-generic-functions-as-first-class-values.md ; date 2026-08-24 ; updated 2026-08-27 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/736)
 - **RFC-0151** — Tuples as Numeric-Label Rows (`4-implemented` ; rfcs/4-implemented/rfc-0151-tuples-as-numeric-label-rows.md ; date 2026-08-29 ; updated 2026-11-15 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/1956)
 - **RFC-0152** — Function-Type Multiplicity Widening (`4-implemented` ; rfcs/4-implemented/rfc-0152-function-type-multiplicity-widening.md ; date 2026-08-30 ; updated 2026-09-02 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/928)
@@ -252,6 +251,7 @@ Open RFCs by bucket: 23 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0248** — Default parameter values and the rest marker (`4-implemented` ; rfcs/4-implemented/rfc-0248-default-parameter-values-and-the-rest-marker.md ; date 2026-11-24 ; updated 2026-12-06 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/2352)
 - **RFC-0253** — Generic Targets in Residual Type Projections (`4-implemented` ; rfcs/4-implemented/rfc-0253-generic-targets-in-residual-type-projections.md ; date 2026-11-25 ; updated 2026-12-10 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/2225)
 - **RFC-0254** — Universal Row Extraction and Retiring Record Parameters (`4-implemented` ; rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md ; date 2026-11-25 ; updated 2026-12-10 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/2224)
+- **RFC-0284** — Deinit: Renaming Drop and a By-Value Destructor (`4-implemented` ; rfcs/4-implemented/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md ; date 2026-12-09 ; updated 2026-12-14 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/261)
 - **RFC-0285** — Deinit Without an Object-Safety Exception (`4-implemented` ; rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md ; date 2026-12-09 ; updated 2026-12-09 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/2418)
 
 ## Superseded (36)

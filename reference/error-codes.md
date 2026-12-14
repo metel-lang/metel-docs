@@ -900,7 +900,7 @@ generic parameter with the same bound.
 
 ### T0019 — Use of moved value
 
-This is reported under `--move-check` only, with one exception: using a field that was already moved out of a nominal struct or record (reading it, or projecting it again) is reported without the flag, because the narrowing that makes the field unavailable is a type-level fact. Move checking is off by default.
+Move checking is on by default; `--no-move-check` turns it off. With it off, only one case is still reported: using a field that was already moved out of a nominal struct or record (reading it, or projecting it again), because the narrowing that makes the field unavailable is a type-level fact.
 
 An ownership rule was violated. Eight distinct situations share this
 code, each with its own message:

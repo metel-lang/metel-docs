@@ -226,7 +226,7 @@ RFC-0050's Resolved Question 4 is updated in parallel to record this contention.
   parameters in `<>`; `record T` / `row R` are not region indices. Moving identity out of
   `<>` keeps the real record/row distinction while removing three identity-like categories
   from its list.
-- **RFC-0137 (Nominal Types as Branded Rows, `3-integrated`)** — the direct mixed case: a
+- **RFC-0137 (Nominal Types as Branded Rows, `4-implemented`)** — the direct mixed case: a
   branded nominal identity plus a structural row. A separate index channel makes that
   product visible instead of two adjacent generic arguments; it is also the key
   readability test for the ordering of the two channels.

@@ -21,6 +21,10 @@ coverage:
   "9c": { kind: untestable, reason: "This section is implementation-tracking process content only." }
 ---
 
+> **Takes over (2026-12-14), from RFC-0284:** the `discard` function of RFC-0284 section 1 and the rules for a
+> `deinit` body of section 2 (spec `ownership.drop.legality-2`). Both need destructors that run, and are built with
+> section 5 of this RFC (metel-core#261).
+
 > **Status — accepted.** Establishes the foundational ownership model for Metel
 > values. Required by RFC-0063 (Allocator Handles) and all downstream allocator RFCs, which
 > depend on affine ownership as a given.

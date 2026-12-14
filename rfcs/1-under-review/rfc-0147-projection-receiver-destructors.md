@@ -8,6 +8,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/887'
 bucket: core
 ---
 
+> **Takes over (2026-12-14):** RFC-0137 section 5, drop dispatch against a narrowed residual (metel-core#949,
+> spec `ownership.drop-dispatch-against-a-narrowed-residual`), and RFC-0284 section 3, the by-value narrowed
+> receiver. Both need the receiver this RFC defines, and are built with it (metel-core#2156).
+
 
 > **Amendment (2026-12-09, metel-docs#874): the receiver is by value.** `drop` (renamed `deinit`, metel-core#2414) takes
 > `self` by value (RFC-0284 sections 2 and 3), so a narrowed receiver is written `fun deinit(self: Self.{ .fd })`: a
@@ -36,7 +40,7 @@ bucket: core
 > - **RFC-0109 (Self-View Narrowing, `draft`, `metel-core#842`, v0.18.1)** —
 >   supplies the residual-typed `self` receiver (`view V for S { a }`, `self: &V` =
 >   `self: &S.{ .a }`, and the anonymous `self: &S.{ .a }` form). **Hard dependency.**
-> - **RFC-0137 (`3-integrated`) §5** / `reference/spec/ownership/index.md` own the dispatch
+> - **RFC-0137 (`4-implemented`) §5** / `reference/spec/ownership/index.md` own the dispatch
 >   *rule*, amended 2026-08-28 to the declared-receiver required set this RFC's fixed
 >   form plugs into.
 > - **RFC-0148 (Row-Parametric Destructors)** — the parametric generalization; shares
@@ -248,7 +252,7 @@ receiver, and carries the rationale for the amendment.
   "Partial moves", "Widening"
 - RFC-0109 (Self-View Narrowing, `draft`, `metel-core#842`, v0.18.1) — the
   residual-typed `self` receiver; **hard dependency**
-- RFC-0137 (Nominal Types as Branded Rows, `3-integrated`) — §5 (amended 2026-08-28 to
+- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — §5 (amended 2026-08-28 to
   the declared-receiver required set this RFC's fixed form plugs into; Open Question 2
   superseded there), §7 (generic structs), Open Question 6 (generic-conditional `Drop`,
   inherited unresolved)
