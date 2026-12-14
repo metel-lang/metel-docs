@@ -1921,6 +1921,11 @@ generated file as the exact source of truth.
   read and written through a `Mutate<'d>` effect that a `domain 'd { }` block handles. Restores what `&T` promises outside
   the effect and checks content borrows at compile time. An alternative to RFC-0281, not an addition (its section 7). Needs
   RFC-0076, RFC-0245 and RFC-0140. RFC-0287 to 0289 were taken by docs PRs #885, #886 and #910.
+- **RFC-0291** *(draft 2026-12-14, core)* — Brand introduction by binding and rest-of-block `with`. A function that makes
+  something fresh returns a brand existential; `let` opens it and names the brand after the binding. `with x := f(..);`
+  passes the rest of the block to `f`, with non-local exits, covering domains, handlers, context values, locks and cleanup.
+  Replaces RFC-0076's allocation-site rule; its brand block and function form stay as meaning. RFC-0287 to 0290 were taken
+  by docs PRs #885, #886, #910 and #911.
 - **RFC-0286** *(under review 2026-12-10, #2441, core, metel-core#2370)* — Added aspects on aspect objects. `dyn P + A…`: markers and
   `Copy` after a principal, identity by set, coercion (behind `&` too), bounds, ownership, widening by forgetting additions
   (never through `&var`), representation; kept within what a future `Dynamic<B>` existential (RFC-0274, RFC-0237) gives.

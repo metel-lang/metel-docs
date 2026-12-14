@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**286 RFCs total.** 90 draft, 13 under review, 0 accepted, 8 integrated (111 live), 112 implemented, 36 superseded, 27 refused (175 settled).
+**287 RFCs total.** 91 draft, 13 under review, 0 accepted, 8 integrated (112 live), 112 implemented, 36 superseded, 27 refused (175 settled).
 
-Open RFCs by bucket: 25 core, 39 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 26 core, 39 extended, 21 addition, 18 undecided.
 
-## Draft (90)
+## Draft (91)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-09)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -109,6 +109,7 @@ Open RFCs by bucket: 25 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0281** — Shared Values That Can Change (`0-draft` ; rfcs/0-draft/rfc-0281-shared-values-that-can-change.md ; bucket extended ; date 2026-12-04)
 - **RFC-0289** — Owning Pointer: Box (`0-draft` ; rfcs/0-draft/rfc-0289-owning-pointer-box.md ; bucket core ; date 2026-12-14)
 - **RFC-0290** — Shared Mutation as an Effect (`0-draft` ; rfcs/0-draft/rfc-0290-shared-mutation-as-an-effect.md ; bucket core ; date 2026-12-14)
+- **RFC-0291** — Brand Introduction by Binding and Rest-of-Block With (`0-draft` ; rfcs/0-draft/rfc-0291-brand-introduction-by-binding-and-rest-of-block-with.md ; bucket core ; date 2026-12-14)
 
 ## Under Review (13)
 
