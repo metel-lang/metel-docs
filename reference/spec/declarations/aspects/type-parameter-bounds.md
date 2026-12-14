@@ -42,7 +42,7 @@ A generic struct or enum parameter may carry aspect bounds inline, in a `where` 
 or in both forms. `+` joins multiple bounds, and bounds from the two forms on the same
 parameter are combined.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>

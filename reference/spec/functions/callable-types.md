@@ -44,7 +44,7 @@ The [parameters are one record](#spec.functions.callable-types.legality-2), so [
 `var`, and `CallOnce` for `once` and `once var`. `copy` adds `+ Copy`. `Call` requires `CallMut` at the same
 arguments, and `CallMut` requires `CallOnce`. A misused qualifier is a diagnostic about a missing aspect.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>

@@ -54,7 +54,7 @@ function type) or, failing that, from the body, exactly as an omitted return typ
 closure whose parameter stays fully generic is polymorphic (`let id := |x| { x }`). A parameter
 that nothing determines is [T0002](../../../error-codes.md#t0002--annotation-required).
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>

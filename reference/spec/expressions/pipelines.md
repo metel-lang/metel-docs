@@ -73,7 +73,7 @@ adds a positional argument. A bare hole cannot stand for the input.
 A trailing `?` is checked against the call result and the enclosing
 function or closure's return type under the ordinary propagation rules.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/4-implemented/rfc-0204-pipelines-and-function-composition.md)_</span>

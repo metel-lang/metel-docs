@@ -40,7 +40,7 @@ fields still drop normally through the ordinary per-field chain.
 A negative bound is written `T: !Aspect` and may appear wherever a positive aspect bound
 may appear; it binds tightly to the aspect name.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
@@ -59,7 +59,7 @@ may appear; it binds tightly to the aspect name.
 `T: !Aspect` is satisfied precisely when no reachable positive implementation of `Aspect`
 applies to `T`.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>

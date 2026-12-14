@@ -42,7 +42,7 @@ copy struct View<T> { r: &T }                                        // no flow:
 
 A colon-list entry names a visible aspect that is `declared` and has no methods, and grants it to the type. An entry naming no aspect is an error. An aspect that has a derivation (`Copy`) is granted through `derives` or its class keyword instead, an aspect with methods through `derives` or `extend`, and an aspect that is not `declared` through `extend`; each is an error with a fix-it.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0207](../../../../rfcs/4-implemented/rfc-0207-declaration-clauses-derives-and-the-colon-list.md)_</span>
@@ -115,7 +115,7 @@ A derived impl and a written `extend` of the same aspect for one type overlap an
 
 The derived impl holds exactly when every field type has the aspect. A field type that does not is an error at the declaration, next to the field. For a generic type the flow says which type parameters must have the aspect: a bare entry states none, so a field whose aspect depends on a parameter is an error there, and with `(..)` the compiler computes the flow, which names a parameter only where a field's aspect depends on it. A parameter held only behind a shared reference, or only through a type whose own flow leaves it out, is not bounded. So `struct Wrapper<T> derives Clone(..), Copy(..)` is `Copy` exactly when `T` is, and `copy struct View<T> { r: &T }` is `Copy` for every `T`. A type declared inside a function body is solved with the other declarations of its block.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0244](../../../../rfcs/4-implemented/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>

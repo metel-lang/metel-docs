@@ -92,7 +92,7 @@ Structural type constructors are owned by `std::core` for orphan-rule purposes; 
 `std::core` may declare conditional implementations for structural constructors; a
 generic structural target is registered and dispatched subject to its stated bounds.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md), [rfc-0177](../../../../rfcs/4-implemented/rfc-0177-coercion-aware-structural-aspect-lookup.md)_</span>
