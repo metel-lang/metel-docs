@@ -1909,7 +1909,12 @@ generated file as the exact source of truth.
 - **RFC-0279** *(draft 2026-12-04, exploratory)* — Proofs about run-time values. Erased proofs about values that are named by
   brands (RFC-0076), beside the refinements of RFC-0202.
 - **RFC-0280** *(draft 2026-12-04, exploratory)* — Calling Rust through generated bindings. A tool over RFC-0027 and RFC-0026.
-- **RFC-0281** *(draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises.
+- **RFC-0281** *(draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises. RFC-0290 is
+  its alternative.
+- **RFC-0290** *(draft 2026-12-14, core)* — Shared mutation as an effect. Cells `Cell<'d, T>` in a branded mutation domain,
+  read and written through a `Mutate<'d>` effect that a `domain 'd { }` block handles. Restores what `&T` promises outside
+  the effect and checks content borrows at compile time. An alternative to RFC-0281, not an addition (its section 7). Needs
+  RFC-0076, RFC-0245 and RFC-0140. RFC-0287 to 0289 were taken by docs PRs #885, #886 and #910.
 - **RFC-0286** *(under review 2026-12-10, #2441, core, metel-core#2370)* — Added aspects on aspect objects. `dyn P + A…`: markers and
   `Copy` after a principal, identity by set, coercion (behind `&` too), bounds, ownership, widening by forgetting additions
   (never through `&var`), representation; kept within what a future `Dynamic<B>` existential (RFC-0274, RFC-0237) gives.
