@@ -2,7 +2,7 @@
 id: rfc-0273
 title: "Named Capture Initializers"
 date: '2026-12-04'
-status: integrated
+status: implemented
 bucket: addition
 coverage:
   "1": { spec: "spec.functions.closures.legality-33" }
@@ -10,10 +10,10 @@ coverage:
   "3": { spec: "spec.functions.closures.legality-33" }
   "4": { kind: untestable, reason: "How RFC-0258 uses this one: the lowering of a chain is anchored in spec.expressions.composition, whose rules are this RFC's customer, not its content." }
   "5": { kind: untestable, reason: "Compatibility discussion: what changes for programs, not a rule of its own." }
-updated: '2026-12-07'
+updated: '2026-12-14'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2405'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2406'
-impl_status: in-progress
+impl_status: implemented
 ---
 
 > **Dependent part transferred (2026-12-14, PROCESS.md "Dependent parts").** The condition in closures
@@ -32,6 +32,8 @@ impl_status: in-progress
 > **Status — accepted (2026-12-07).** Design complete and reviewed; the owner decided the clone form
 
 > **Status — integrated (2026-12-07).** Written into reference/spec/functions/closures/capture-semantics.md
+
+> **Status — implemented (2026-12-14).** The last part, the residual captured after an initializer moves a field (closures dynamics-15), landed in metel-core#2406.
 
 ## Summary
 
@@ -211,7 +213,7 @@ Two things change the meaning of an accepted program, and both are corrections:
   [RFC-0157](../4-implemented/rfc-0157-copy-and-clone-model-re-analysis.md) supply explicit
   capture lists and capture ownership. This proposal generalizes the dedicated clone form.
 - RFC-0262 infers `once` and `var` from the captures and the body. A named capture is an owned capture like any other.
-- [RFC-0258](../3-integrated/rfc-0258-function-composition.md): section 4.
+- [RFC-0258](../4-implemented/rfc-0258-function-composition.md): section 4.
 - RFC-0275: a named capture is a field of the closure's
   environment, with the type of its expression; the name is not visible outside the closure.
 - RFC-0164 owns an escaping `?`.
