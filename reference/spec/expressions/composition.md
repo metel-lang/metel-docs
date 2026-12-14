@@ -93,7 +93,7 @@ the operand has a trailing `?`. The names cannot be written by a program.
 <!-- rfc.py:last_reviewed 13b4af330b7ef0e1289a3b6ab377c006ec89b613 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/4-implemented/rfc-0258-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -114,7 +114,7 @@ compose_expr)?` and `compose_expr = add_expr (">->" add_expr)*`.
 <!-- rfc.py:last_reviewed 13b4af330b7ef0e1289a3b6ab377c006ec89b613 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/4-implemented/rfc-0258-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -131,6 +131,8 @@ The closure's parameters are the parameters of the first operand's function
 type, in order. Each later operand is called with the single result of the
 stage before it. A first operand that is not a function, or whose type is not
 known where the chain is checked, is an error.
+
+> **Pending** metel-core#2409 inside a generic function or an `extend` method, a chain whose first operand's parameter types are not written in its declaration (a generic function, an imported function, a local holding a call's result) is `T0002`: the closure it lowers to has unwritten parameters, which closures legality-26 rejects there.
 
 <!-- rfc.py:last_reviewed e34bb5cd439d3f8050c34322aecc6ca98a362ad4 -->
 
@@ -163,7 +165,7 @@ It is the last `?` written on the operand.
 <!-- rfc.py:last_reviewed 13b4af330b7ef0e1289a3b6ab377c006ec89b613 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/4-implemented/rfc-0258-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -182,7 +184,7 @@ an open rest parameter is an error.
 <!-- rfc.py:last_reviewed e34bb5cd439d3f8050c34322aecc6ca98a362ad4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/4-implemented/rfc-0258-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

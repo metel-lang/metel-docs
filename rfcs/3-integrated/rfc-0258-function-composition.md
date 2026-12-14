@@ -2,7 +2,7 @@
 id: rfc-0258
 title: "Function Composition"
 date: '2026-11-27'
-status: implemented
+status: integrated
 updated: '2026-12-14'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2269'
 bucket: addition
@@ -11,8 +11,8 @@ coverage:
   "2": { spec: "spec.expressions.composition.legality-4" }
   "3": { spec: "spec.expressions.composition.legality-5" }
   "4": { spec: "spec.expressions.composition.legality-2" }
-impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2507'
-impl_status: implemented
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2409'
+impl_status: in-progress
 ---
 
 > **Status — under review (2026-12-02).** Scheduled for v0.17.0 design settlement.
@@ -32,7 +32,9 @@ impl_status: implemented
 
 > **Status — integrated (2026-12-07).** Spec written in reference/spec/expressions/composition.md
 
-> **Status — implemented (2026-12-14).** Operands typed by a callable bound (composition legality-3 and legality-5) landed in metel-core#2507.
+> **Exit moved (2026-12-14).** Operands typed by a callable bound (legality-3 and legality-5, metel-core#2507) are
+> implemented. What is left is a chain inside a generic body whose first operand's parameter types are not written,
+> which is `T0002` (metel-core#2409); its fix depends on whether closures legality-26 is permanent (metel-core#2513).
 
 ## Summary
 

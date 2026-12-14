@@ -831,7 +831,7 @@ whichever argument is visited first. Signature equations are solved while types 
 capability, the operation that a call through it selects, and the proof that a capture is `Copy` wait for the analysis;
 a selection that cannot wait is an error that asks for a written type.
 
-> **Pending** metel-core#2389 a capability above the bound of a written callable type is reported as a type mismatch at the literal, not at the evidence.
+> **Pending** metel-core#2389 a capability above the bound of a written callable type is reported as a type mismatch at the literal, not at the evidence. The join through a bare generic parameter is order-independent for the arguments of a function call only; in an array literal, the fields of a generic struct, a method call and a nested call the first function value fixes the capability, so a `once` one after a reusable one is a type mismatch (metel-core#2508).
 
 <!-- rfc.py:last_reviewed e34bb5cd439d3f8050c34322aecc6ca98a362ad4 -->
 

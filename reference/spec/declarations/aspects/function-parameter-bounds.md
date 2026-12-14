@@ -22,7 +22,7 @@ fun print_pair<T: Printable>(a: T, b: T) {
 
 ##### Legality Rule {#spec.declarations.aspects.aspect-bounds-on-function-type-parameters.legality-7}
 
-> **Pending** metel-core#2510 a struct or enum constructed inside a generic body is not checked against the type's bounds: a missing bound is reported as an internal error (`I0010`) when the function is called, and a bound naming other arguments is accepted.
+> **Pending** metel-core#2510 a struct or enum constructed inside a generic body is not checked against the type's bounds: a missing bound is reported as an internal error (`I0010`) when the function is called, and a bound naming other arguments is accepted. metel-core#2512: bounds are compared by aspect name, so a bound on an aspect satisfies a same-named aspect of another module; a generic method call does not check that the body's bounds give the method's (`I0010` at the call); and an impl's bound arguments are not compared through its methods.
 
 At a generic-function call, each concrete type argument must satisfy every declared
 aspect bound, including the type arguments a bound names (`X: Conv<i64>` is not satisfied by
