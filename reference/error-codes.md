@@ -331,7 +331,7 @@ The type checker cannot infer a type without an explicit annotation.
 
 **Fix:** annotate the binding: `let x: i64 = ...`.
 
-A closure bound by a top-level `let` that its own initializer does not determine is also this code: "the type of `id` is not determined by its initializer; annotate its parameters". So is an unannotated parameter of a `let`-bound closure inside a generic function: "closure parameter `y` of `id` has no written type; inside a generic function a closure parameter must be annotated".
+A closure bound by a top-level `let` that its own initializer does not determine is also this code: "the type of `id` is not determined by its initializer; annotate its parameters". So, for now, is an unannotated parameter of a `let`-bound closure inside a generic function: "closure parameter `y` of `id` has no written type; inside a generic function this implementation cannot infer a closure parameter yet, so it must be annotated". That case is an interim limit of this implementation; the language infers the parameter ([closures legality-26](spec/functions/closures/capture-semantics.md#spec.functions.closures.legality-26)).
 
 [A closure parameter written without a type is T0002 only when nothing determines it](spec/functions/closures/capture-semantics.md#spec.functions.closures.legality-1): the message
 is "closure parameter `x` has no determined type; add an annotation or give the closure an
