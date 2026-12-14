@@ -94,3 +94,9 @@ On `develop` at `3d9013f1`, before the fixes:
 - Doc examples (README, tutorials, spec): 214 passed, 0 failed, 108 skipped.
 
 On the gate branch (metel-core#2537, which carries the three fixes): `cargo test --release`, 2831 passed, 0 failed.
+
+After the merges, on `develop` at `bd77d694` (metel-core#2532, #2534, #2536 and #2537 merged):
+- `cargo test --release`: 3301 passed, 0 failed, summed over every test binary.
+- `cargo clippy --release --lib -- -W clippy::pedantic`: no warnings.
+- The scoped feature matrix: `Gate: PASS (0 violation(s))`.
+- `rfc.py check` with metel-docs#921: no problems, no warnings.
