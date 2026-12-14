@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-11'
+generated_on: '2026-12-13'
 ---
 
 # RFC Registry
@@ -132,15 +132,15 @@ Open RFCs by bucket: 23 core, 39 extended, 21 addition, 18 undecided.
 
 - **RFC-0071** — Ownership and Move Semantics (`3-integrated` ; rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md ; date 2026-06-28 ; updated 2026-11-02 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/795)
 - **RFC-0137** — Nominal Types as Branded Rows (`3-integrated` ; rfcs/3-integrated/rfc-0137-nominal-types-as-branded-rows.md ; date 2026-08-24 ; updated 2026-08-27 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/949)
-- **RFC-0161** — Callable Object Contract (dyn Callable) (`3-integrated` ; rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md ; date 2026-09-01 ; updated 2026-12-03 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2136)
-- **RFC-0228** — Aspects with type arguments: impl identity, bound satisfaction and method selection (`3-integrated` ; rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md ; date 2026-11-13 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2276)
-- **RFC-0232** — Function Types as Regular Types (`3-integrated` ; rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md ; date 2026-11-16 ; updated 2026-12-03 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2287)
-- **RFC-0258** — Function Composition (`3-integrated` ; rfcs/3-integrated/rfc-0258-function-composition.md ; date 2026-11-27 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2346)
+- **RFC-0161** — Callable Object Contract (dyn Callable) (`3-integrated` ; rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md ; date 2026-09-01 ; updated 2026-12-03 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2442)
+- **RFC-0228** — Aspects with type arguments: impl identity, bound satisfaction and method selection (`3-integrated` ; rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md ; date 2026-11-13 ; updated 2026-12-03 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2276)
+- **RFC-0232** — Function Types as Regular Types (`3-integrated` ; rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md ; date 2026-11-16 ; updated 2026-12-03 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2442)
+- **RFC-0258** — Function Composition (`3-integrated` ; rfcs/3-integrated/rfc-0258-function-composition.md ; date 2026-11-27 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2507)
 - **RFC-0259** — Aspect-qualified calls (`3-integrated` ; rfcs/3-integrated/rfc-0259-aspect-qualified-calls.md ; date 2026-11-27 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2278)
 - **RFC-0262** — Inferred Closure Capabilities (`3-integrated` ; rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2389)
 - **RFC-0273** — Named Capture Initializers (`3-integrated` ; rfcs/3-integrated/rfc-0273-named-capture-initializers.md ; date 2026-12-04 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2406)
-- **RFC-0282** — Calls through Self and type parameters (`3-integrated` ; rfcs/3-integrated/rfc-0282-calls-through-self-and-type-parameters.md ; date 2026-12-06 ; updated 2026-12-11 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2358)
-- **RFC-0284** — Deinit: Renaming Drop and a By-Value Destructor (`3-integrated` ; rfcs/3-integrated/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md ; date 2026-12-09 ; updated 2026-12-09 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2414)
+- **RFC-0282** — Calls through Self and type parameters (`3-integrated` ; rfcs/3-integrated/rfc-0282-calls-through-self-and-type-parameters.md ; date 2026-12-06 ; updated 2026-12-11 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2498)
+- **RFC-0284** — Deinit: Renaming Drop and a By-Value Destructor (`3-integrated` ; rfcs/3-integrated/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md ; date 2026-12-09 ; updated 2026-12-09 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/261)
 
 ## Implemented (109)
 

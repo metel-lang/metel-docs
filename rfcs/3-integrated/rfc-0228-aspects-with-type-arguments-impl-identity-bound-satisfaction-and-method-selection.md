@@ -6,7 +6,7 @@ status: integrated
 updated: '2026-12-03'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2001'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2276'
-impl_status: not-started
+impl_status: in-progress
 coverage:
   "1": { spec: "spec.declarations.aspects.aspect-implementation-coherence.legality-6" }
   "2": { spec: "spec.declarations.aspects.aspect-bounds-on-function-type-parameters.legality-7" }

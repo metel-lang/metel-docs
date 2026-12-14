@@ -178,7 +178,7 @@ binding may not appear more than once in the list, under any combination of spec
 order is [legality-23](#spec.functions.closures.legality-23); the function-type spelling's
 order rules are [legality-24](#spec.functions.closures.legality-24).
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 6b5f10fe39ed9a23e12e501431ef5339e7699a71 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
@@ -380,7 +380,7 @@ fun main() {
 }
 ```
 
-> **Pending** metel-core#2406 an initializer that can exit while an earlier item holds a value that is not `Discard` is not rejected, because no value is outside `Discard` until RFC-0089 is enforced.
+> **Pending** metel-core#1831 an initializer that can exit while an earlier item holds a value that is not `Discard` is not rejected, because no value is outside `Discard` until RFC-0089 is enforced.
 
 <details>
 <summary>Formal rules</summary>
@@ -461,7 +461,7 @@ takes one and returns a value that holds a reference, or as a value that holds o
 tuple, struct, array or enum variant with such a reference in it (`let p := .{ .0 = &x }; [p]`), or a
 part of one (`[q = p.0]`).
 
-<!-- rfc.py:last_reviewed bac2c908 -->
+<!-- rfc.py:last_reviewed 6b5f10fe39ed9a23e12e501431ef5339e7699a71 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -498,6 +498,8 @@ When the closure literal is evaluated, the items of its capture list take effect
 the order written, each of any form, each updating the enclosing flow before the next item
 begins. An initializer is evaluated once, then, and never by a call of the closure. A bare
 `[n]` copies or moves `n` at its own position in the order.
+
+> **Pending** metel-core#2406 a bare capture of a binding that an earlier initializer partly moved is `T0019`, as in `[left = pair.left, pair]`, where it should capture the residual.
 
 <!-- rfc.py:last_reviewed fff2aef2db080a58e2312b3933af3db62b662cba -->
 
@@ -826,7 +828,7 @@ whichever argument is visited first. Signature equations are solved while types 
 capability, the operation that a call through it selects, and the proof that a capture is `Copy` wait for the analysis;
 a selection that cannot wait is an error that asks for a written type.
 
-> **Pending** metel-core#2389 the checker joins the function arguments that flow into one bare generic parameter of a call, and takes the capability from the expected type everywhere else; a slot that asks for less is reported as a type mismatch. In a generic function the capability of a function value is compared at its arguments, returns and `let` ascriptions by the move check, which is not on by default; a function value held in an array or an enum variant there is not yet analysed (metel-core#2306, metel-core#2307).
+> **Pending** metel-core#2389 the checker joins the function arguments that flow into one bare generic parameter of a call, and takes the capability from the expected type everywhere else; a slot that asks for less is reported as a type mismatch. In a generic function the capability of a function value is compared at its arguments, returns and `let` ascriptions by the move check, which is not on by default.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 

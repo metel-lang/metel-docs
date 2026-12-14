@@ -6,7 +6,7 @@ status: integrated
 bucket: addition
 updated: '2026-12-11'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2358'
-impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2358'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2498'
 impl_status: in-progress
 ---
 

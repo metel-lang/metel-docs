@@ -13,7 +13,7 @@ coverage:
   "6": { kind: untestable, reason: "History and alternatives considered, not a rule of its own." }
 updated: '2026-12-09'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2416'
-impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2414'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/261'
 impl_status: in-progress
 ---
 

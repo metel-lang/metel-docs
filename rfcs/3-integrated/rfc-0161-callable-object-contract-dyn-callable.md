@@ -5,7 +5,7 @@ date: '2026-09-01'
 status: integrated
 tracking: 'https://github.com/metel-lang/metel-core/issues/923'
 updated: '2026-12-03'
-impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2136'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2442'
 impl_status: in-progress
 coverage:
   "1": { spec: "spec.functions.callable-types.legality-11" }

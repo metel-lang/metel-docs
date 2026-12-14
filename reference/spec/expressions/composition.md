@@ -132,6 +132,8 @@ type, in order. Each later operand is called with the single result of the
 stage before it. A first operand that is not a function, or whose type is not
 known where the chain is checked, is an error.
 
+> **Pending** metel-core#2507 the arity is not yet taken from a callable bound: a first operand whose type is a type parameter is `T0002` whatever its bound.
+
 <!-- rfc.py:last_reviewed 48ba237a2c5180c547a9e7e9a1872015622924ae -->
 
 <!-- rfc.py:fixtures:start -->
@@ -175,6 +177,8 @@ It is the last `?` written on the operand.
 An operand is a value callable with the arguments of its stage. An operand with
 an open rest parameter is an error.
 
+
+> **Pending** metel-core#2507 an operand whose type is a type parameter with a callable bound is rejected (`T0002`), as a first operand and as a later one.
 
 <!-- rfc.py:last_reviewed 13b4af330b7ef0e1289a3b6ab377c006ec89b613 -->
 

@@ -11,7 +11,7 @@ coverage:
   "2": { spec: "spec.expressions.composition.legality-4" }
   "3": { spec: "spec.expressions.composition.legality-5" }
   "4": { spec: "spec.expressions.composition.legality-2" }
-impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2346'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2507'
 impl_status: in-progress
 ---
 
