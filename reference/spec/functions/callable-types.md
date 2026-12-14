@@ -182,7 +182,7 @@ held by value. A conversion is accepted only when it needs no change of represen
 called through an adapter. Widening changes no representation: a callable object carries the methods of the weaker
 aspects too, and a call selects the method by the callee's type.
 
-<!-- rfc.py:last_reviewed 12907d273402137a341405e87942db01a47da505 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
