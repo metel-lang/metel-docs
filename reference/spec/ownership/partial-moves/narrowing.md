@@ -395,7 +395,7 @@ resolved in its defining module, and field types are those of the declaration af
 its type arguments. The base accepts every kind of argument its declaration accepts, rows included,
 with the declaration's kind and bound checks.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0253](../../../../rfcs/4-implemented/rfc-0253-generic-targets-in-residual-type-projections.md)_</span>

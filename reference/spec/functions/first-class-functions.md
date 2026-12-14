@@ -69,7 +69,7 @@ Each prefix qualifier applies to the function type whose `fun` it precedes.
 Function declarations and explicit closure return annotations use `->`. The
 pipe spelling and `fun(P0, ..., Pn) -> R` are syntax errors in type position.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md), [rfc-0240](../../../rfcs/4-implemented/rfc-0240-spelling-of-written-function-types.md)_</span>
@@ -93,7 +93,7 @@ argument whose receiving parameter position is itself concrete. Referencing it a
 else that doesn't pin down a concrete instantiation — including a parameter position
 that is itself still generic in the callee — is `T0003`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0138](../../../rfcs/4-implemented/rfc-0138-generic-functions-as-first-class-values.md)_</span>
@@ -119,7 +119,7 @@ every nesting depth, matching exactly against a copyable one: a value of it may
 be called (subject to `once` / `var`) and moved, but not duplicated by value. A
 bare generic parameter is not a written function type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0166](../../../rfcs/4-implemented/rfc-0166-written-function-types-lower-to-move-only.md)_</span>
@@ -159,7 +159,7 @@ written type and is not recoverable downstream.
 
 `copy` is a qualifier on a written function type, written in the same prefix position as `once` and `var` and in any order with them: `copy fun(T): U`, `copy once fun(T): U`, `copy var fun(T): U`. It is contextual: it is a qualifier only before a function type, a class keyword only before `struct`, `enum` or `record` ([declaration clauses](../declarations/aspects/declaration-clauses.md#spec.declarations.aspects.declaration-clauses.legality-6)), and an ordinary identifier elsewhere.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0219](../../../rfcs/4-implemented/rfc-0219-the-copy-function-type-qualifier.md)_</span>
@@ -174,7 +174,7 @@ written type and is not recoverable downstream.
 
 A slot of type `copy fun(T): U` accepts a function value only if the compiler proves it copyable from its captures ([closures](closures/capture-semantics.md#spec.functions.closures.legality-20)): a named function, a closure with no captures, or a closure whose captures are all `Copy`. A closure that owns a capture that is not `Copy`, or that holds an exclusive reference `[&var x]` (which is not `Copy`), is a type mismatch (`T0001`) whose message says that a function value is copyable only if it is a named function or a closure whose captures are all `Copy`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -192,7 +192,7 @@ A slot of type `copy fun(T): U` accepts a function value only if the compiler pr
 
 A value of type `copy fun(T): U` may be duplicated by value (`let a := f; let b := f;`); a value of a bare written function type may not ([legality-3](#spec.functions.first-class-functions.legality-3)). A `copy fun(T): U` value flows into a bare `fun(T): U` slot, and a copyable value into either, by moving ([legality-4](#spec.functions.first-class-functions.legality-4)); a bare value is not accepted where `copy` is required (`T0001`). Below the first function level (a callback that takes a callback) the qualifier matches exactly, as `once` and `var` do.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

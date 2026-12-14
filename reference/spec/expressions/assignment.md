@@ -100,7 +100,7 @@ initializer, a condition, a closure's expression body or the tail expression of 
 keyword argument and never an assignment, `if (x = 1)` is a syntax error, and a closure that assigns is written
 with a block, `|v| { total = v; }`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

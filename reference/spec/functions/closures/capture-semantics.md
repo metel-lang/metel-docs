@@ -54,7 +54,7 @@ function type) or, failing that, from the body, exactly as an omitted return typ
 closure whose parameter stays fully generic is polymorphic (`let id := |x| { x }`). A parameter
 that nothing determines is [T0002](../../../error-codes.md#t0002--annotation-required).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
@@ -87,7 +87,7 @@ A closure literal is introduced by its `|…|` parameter list; the `->` is writt
 a return type is. A
 bare block `{ … }` with no preceding `|…|` is a block expression, not a closure.
 
-<!-- rfc.py:last_reviewed b9ddfd53995f5a5e6b23a5a2a8be84fcb03d67c6 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
@@ -178,7 +178,7 @@ binding may not appear more than once in the list, under any combination of spec
 order is [legality-23](#spec.functions.closures.legality-23); the function-type spelling's
 order rules are [legality-24](#spec.functions.closures.legality-24).
 
-<!-- rfc.py:last_reviewed 6b5f10fe39ed9a23e12e501431ef5339e7699a71 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
@@ -202,7 +202,7 @@ binding, or captures any binding by `&` or `&var`. Referencing a free non-`Copy`
 with no capture list is a compile error. A closure whose only free variables are `Copy`
 bindings used by value, or which has no free variables, may omit the list.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
@@ -396,7 +396,7 @@ once in a list under any combination of forms. `x.clone()` is no capture item: t
 initializer, `[x = x.clone()]`, where it is an ordinary method call.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/4-implemented/rfc-0273-named-capture-initializers.md)_</span>
@@ -432,7 +432,7 @@ its captures and its capability, whether or not the closure it builds is called.
 only by an initializer is not a capture of the closure being built.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/4-implemented/rfc-0273-named-capture-initializers.md)_</span>
@@ -499,7 +499,7 @@ the order written, each of any form, each updating the enclosing flow before the
 begins. An initializer is evaluated once, then, and never by a call of the closure. A bare
 `[n]` copies or moves `n` at its own position in the order.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -534,7 +534,7 @@ error naming the offending capture and the fix only where the slot the literal f
 A written `once` is a floor: the literal's capability is at least `once`, and `once var` is `once`.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md)_</span>
@@ -646,7 +646,7 @@ closure fills a `var` or a `once` slot, a `var` closure fills a `once` slot, and
 `once var` is `once`. `Copy` is independent of the capability ([legality-20](#spec.functions.closures.legality-20)).
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0262](../../../../rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)_</span>
@@ -673,7 +673,7 @@ capability found for it, innermost literal first. A captured exclusive reference
 reference, and the permission rule of [legality-25](#spec.functions.closures.legality-25) applies to it.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -702,7 +702,7 @@ reborrow: it is not a move, and it is a write use of what the capture refers to.
 
 > **Pending** metel-core#2389 the checker still reads the uses of a capture syntactically, beside the move check's analysis of the typed tree. The move check is on by default and decides `T0027` and `T0028`; under `--no-move-check` the checker reports what its own scan found.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -726,7 +726,7 @@ for its value, the strongest of its arms in whatever order they appear, and it i
 that the conditional flows into is an upper bound for every arm. The solved capability and ownership facts are the ones
 construction and the move check use, and not those of the first arm.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -748,7 +748,7 @@ slot requiring `m'`, `u'`, `c'` when `m` is at least as permissive as `m'` (*man
 permissive as `c'` (`Copy` ≥ non-`Copy`). The reverse — a less permissive value into a
 more permissive slot — is rejected.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md), [rfc-0152](../../../../rfcs/4-implemented/rfc-0152-function-type-multiplicity-widening.md)_</span>
@@ -782,7 +782,7 @@ initializer, and a return. Below the first level of function-type nesting a call
 by variance ([callable-types legality-8](../callable-types.md#spec.functions.callable-types.legality-8)):
 a returned callable in the direction of the outer conversion, a parameter in the reverse one.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0152](../../../../rfcs/4-implemented/rfc-0152-function-type-multiplicity-widening.md)_</span>
@@ -800,7 +800,7 @@ least-permissive arm type under legality-9's order, and each arm is widened to i
 diverging (`!`-typed) arm does not contribute. A join that would require *narrowing* an
 arm is the ordinary type mismatch.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0152](../../../../rfcs/4-implemented/rfc-0152-function-type-multiplicity-widening.md)_</span>
@@ -891,7 +891,7 @@ declared, not inferred: a `let` that binds a reference to an already-generic fun
 with a written open-record parameter, whose `..` is quantified (its other parameter types are not).
 Inside a generic function the same holds: the uses of a `let`-bound closure fix its parameter types.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0196](../../../../rfcs/4-implemented/rfc-0196-remove-inferred-let-polymorphism.md)_</span>
@@ -999,7 +999,7 @@ that is `once` is called on a copy, so it fills a reusable slot; one that is `va
 declared `linear`, is never `Copy`.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md)_</span>
@@ -1061,7 +1061,7 @@ according to its specifier: `[x]` moves a non-`Copy` value / copies a `Copy` val
 `[name = expression]` stores the result of the
 expression ([dynamics-15](#spec.functions.closures.dynamics-15)), `[&x]` / `[&var x]` store a reference.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/4-implemented/rfc-0006-closure-capture-semantics.md)_</span>
@@ -1081,7 +1081,7 @@ A `reading` closure does not modify its environment; a `mutating` closure modifi
 place. In neither case does a write inside the closure body affect an *outer* binding that
 was captured by value — the closure operates on its own environment copy.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/4-implemented/rfc-0006-closure-capture-semantics.md)_</span>
@@ -1138,7 +1138,7 @@ Capturing a non-`Copy` binding by value (`[x]`) moves it, consuming the outer bi
 regardless of `Copy`-ness. The captured environment is constructed once, at closure
 creation, and is not re-cloned per call.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0157](../../../../rfcs/4-implemented/rfc-0157-copy-and-clone-model-re-analysis.md)_</span>
@@ -1181,7 +1181,7 @@ A `mutating` closure's assignments to its by-value captures are retained in its
 environment and are visible to subsequent calls of the same closure value — the closure
 holds private mutable state.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
@@ -1218,7 +1218,7 @@ A `once` call consumes the callee, so it requires the function value itself. A c
 `&` or `&var`, including a call of a function that a closure captures by reference, is a
 compile error.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
@@ -1269,7 +1269,7 @@ A `once` call consumes the callee at the call expression, before the body runs. 
 use of that closure value is a moved-value error, whether the body returned normally or
 exited early.
 
-<!-- rfc.py:last_reviewed cfff5473333ed9035b5f8fc9ecf285c8fc394a1d -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md)_</span>

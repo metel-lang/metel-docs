@@ -57,7 +57,7 @@ fun main() {
 An inherent implementation is written `extend Type .{ ... }`; an aspect implementation is
 written `extend Type: Aspect .{ ... }`, and both forms may coexist for the same type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0098](../../../../rfcs/4-implemented/rfc-0098-surface-keyword-renames.md)_</span>
@@ -82,7 +82,7 @@ When a type has an inherent function `f` and also implements an aspect that supp
 path `Type::f` names the inherent function, whatever the declaration order. The aspect's `f` is reached through a
 bound, as [`T::f` for a type parameter `T: Aspect`](../../functions/calls.md#spec.functions.self-and-type-parameter-calls.legality-4).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -173,7 +173,7 @@ the aspect signature is specialized with the `extend` block's target type for
 specialization the receiver form, ordinary parameter count and types, and result
 type must be equal; method generic-parameter names compare alpha-equivalently.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0129](../../../../rfcs/4-implemented/rfc-0129-aspect-method-generic-constraint-conformance.md)_</span>
@@ -300,7 +300,7 @@ extend<T: !Deinit> Container<T>: BulkDrop { ... }
 A conditional aspect implementation may state its bounds inline on its type parameters or
 in a `where` clause; the two spellings are equivalent.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
@@ -322,7 +322,7 @@ in a `where` clause; the two spellings are equivalent.
 A conditional aspect implementation applies only to instantiations whose type arguments
 satisfy every bound stated by that implementation.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>

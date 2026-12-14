@@ -78,7 +78,7 @@ constructor equals that of the enclosing function or closure's return type; any 
 operand, or any other pairing, is a type error. When the return type is not yet known, the
 operand's constructor fixes it.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
 
 <!-- spec-lint: allow limit-in-prose reason="type inference order: the return type is not yet known at that point of checking, not a limit" -->
 
