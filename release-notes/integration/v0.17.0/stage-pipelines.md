@@ -22,7 +22,8 @@
     `v0_17_0_compose_operand_with_a_call_mut_bound_makes_the_chain_var`.
 - Every issue of the milestone is closed as completed: #1754, #2143, #2265, #2269, #2346, #2401, #2405, #2406 and
   #2507.
-- Spec and fixtures current: `rfc.py check` reports no problems.
+- Spec and fixtures current: `rfc.py check` reports no problems, and no warnings once the markers of the rules the new
+  fixtures cite are bumped to `04ccbc14`.
 
 RFC-0258 stays `3-integrated`, `impl_status: in-progress`, under the partial-implementation rule. Its remaining
 part is #2409 in the Rewrite backlog:
@@ -78,7 +79,7 @@ Six fixtures close them (metel-core#2540), each citing only the rules it exercis
 
 ## Verification
 
-On `develop` at `cdc66109` with metel-core#2540's commit:
+On `develop` at `cdc66109` with metel-core#2540's commit, the tree merged as `04ccbc14`:
 - `cargo test --release`: 3307 passed, 0 failed, summed over every test binary.
 - `cargo clippy --release --lib -- -W clippy::pedantic`: no warnings.
 - `move-check-count`: `user_move_violations=0`, `skipped_generic_bodies_user_total=5` (the baseline).
