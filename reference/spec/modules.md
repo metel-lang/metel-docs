@@ -138,7 +138,7 @@ pub struct Token {
 contexts. A qualified path is valid wherever its resolved name is valid; `super` is
 invalid in the root module.
 
-<!-- rfc.py:last_reviewed 7aae970193f94e38bc185aef533ec5db127b3c47 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0030](../../rfcs/4-implemented/rfc-0030-module-system-redesign.md)_</span>
@@ -168,11 +168,11 @@ A path `m::T::x` written in full, where `m` is a module path, `T` a type declare
 `m::T`. It does so whether or not `T` is imported into the current module, and even where the
 current module declares a type also named `T`. The type must be `pub` unless `m` is the
 current module. A path that names no such member is an unresolved name (`T0003`); a variant
-with fields has no bare-value form and is built with `m::T::x { … }`. A struct literal
-`m::T { … }` and a fieldful-variant literal `m::T::x { … }` name the type `T` the same way:
-neither needs `T` or a glob of `m` in scope.
+with fields has no bare-value form and is built by a call, `m::T::x(…)`. A construction call
+`m::T(…)` and a fieldful-variant call `m::T::x(…)` name the type `T` the same way: neither
+needs `T` or a glob of `m` in scope.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -264,7 +264,7 @@ Import forms:
 A module may use its own declarations and public declarations brought into scope by an
 import. Loading another module alone does not make that module's names available.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0031](../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
@@ -283,7 +283,7 @@ import. Loading another module alone does not make that module's names available
 An aliased import binds only its alias locally. The alias may be used wherever the
 imported declaration's kind permits, including as a value, type, or constructor.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0031](../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
@@ -346,7 +346,7 @@ whether `m` declares it or re-exports it; `export m::name` re-exports it the sam
 and an alias renames it. A module handle (`import m`) binds in a separate namespace from
 both.
 
-<!-- rfc.py:last_reviewed 3fd12f80f344d3a3ca61ee6476015cd52e1dba40 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -450,7 +450,7 @@ You can still write `import std::core::Option;` or `import std::core::*;` explic
 Every module has the `std::core` names available without an import; the same names may also
 be named through their explicit `std::core::` paths.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0030](../../rfcs/4-implemented/rfc-0030-module-system-redesign.md), [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
@@ -565,7 +565,7 @@ not a legal pairing. Two imports that both provide a *type* `Foo`, or both a *va
 `Foo`, remain the same-namespace conflict of
 [legality-4](#spec.modules.import-conflicts.legality-4).
 
-<!-- rfc.py:last_reviewed 3fd12f80f344d3a3ca61ee6476015cd52e1dba40 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -631,7 +631,7 @@ declaration or import of that name in either namespace category, following the s
 explicit-versus-glob precedence and glob ambiguity rules as same-namespace import
 conflicts ([Import Conflicts](#import-conflicts)).
 
-<!-- rfc.py:last_reviewed 8c1ea1466ae0621184adba0d01ce4dfde1ae1604 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -708,7 +708,7 @@ never becomes reachable across a module boundary, regardless of how a value of t
 struct's type was obtained (e.g. returned from a `pub` function that never names the
 struct type itself). `public` is a reserved legacy spelling and is a parse error.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0030](../../rfcs/4-implemented/rfc-0030-module-system-redesign.md), [rfc-0031](../../rfcs/4-implemented/rfc-0031-topological-typechecker.md), [rfc-0032](../../rfcs/4-implemented/rfc-0032-field-level-visibility.md), [rfc-0098](../../rfcs/4-implemented/rfc-0098-surface-keyword-renames.md), [rfc-0218](../../rfcs/4-implemented/rfc-0218-spell-visibility-pub.md)_</span>
@@ -768,7 +768,7 @@ whose expansion names a private field cannot be used outside the field's module.
 the checker infers and nobody wrote is not checked by this rule, and a diagnostic prints its
 private fields elided (`Box<T>.{ .label, … }`).
 
-<!-- rfc.py:last_reviewed d95337b5b0b85493f9531237ea33245b5f0f8189 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
@@ -789,12 +789,12 @@ private fields elided (`Box<T>.{ .label, … }`).
 
 ##### Legality Rule {#spec.modules.visibility.legality-4}
 
-Constructing a struct literal outside its declaring module is rejected with `T0009` if
-it names any private field. A module-local constructor or helper function may still
+Constructing a struct outside its declaring module is rejected with `T0009` if the
+construction call names any private field. A module-local constructor or helper function may still
 construct the value.
 
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
@@ -833,10 +833,10 @@ which row bounds see in every module, the struct's own included
 ##### Legality Rule {#spec.modules.visibility.legality-6}
 
 Named fields of an enum struct-like variant follow the same visibility rules as an
-ordinary struct's fields: constructing a variant literal outside the enum's declaring
-module and naming a private field is rejected with `T0009`, the same as for a struct.
+ordinary struct's fields: constructing a variant outside the enum's declaring
+module with a call that names a private field is rejected with `T0009`, the same as for a struct.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
@@ -853,7 +853,7 @@ Naming a private field in a struct pattern from outside the struct's declaring m
 rejected with `T0009`. The pattern must either omit that field with a trailing `..`, or
 be written inside the declaring module, where private fields remain nameable.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
@@ -907,7 +907,7 @@ so importing that name is a single pass/fail check: `import m::name` is rejected
 `T0009` when `m`'s declaration of `name` is private, and with `T0003` when `m` has no
 declaration of `name` at all.
 
-<!-- rfc.py:last_reviewed 3fd12f80f344d3a3ca61ee6476015cd52e1dba40 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
