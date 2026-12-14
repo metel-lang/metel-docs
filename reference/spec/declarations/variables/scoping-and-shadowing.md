@@ -193,7 +193,7 @@ name are two values of one name, whatever their parameters: free functions are n
 Two functions of one name in one block are rejected the same way. `let _ := ...` binds no
 name, so it may be repeated.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

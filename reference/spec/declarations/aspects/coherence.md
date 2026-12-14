@@ -136,7 +136,7 @@ implementation of that aspect applies to the argument type.
 A bare-parameter blanket implementation is an `extend` whose target is one of its own
 generic parameters with no wrapping type constructor, such as `extend<T: Bound> T: Aspect`.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0097](../../../../rfcs/4-implemented/rfc-0097-orphan-rule-for-bare-parameter-blanket-impls.md)_</span>

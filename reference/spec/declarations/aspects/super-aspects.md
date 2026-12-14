@@ -42,7 +42,7 @@ and a user aspect's entry is always an ordinary obligation.
 
 An aspect lists its direct super-aspects after `requires`, each a visible aspect. The relation is transitive: if `A requires B` and `B requires C`, a proof of `T: A` proves `T: C`. A cycle, direct or indirect, is an error.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/4-implemented/rfc-0213-super-aspects.md), [rfc-0235](../../../../rfcs/4-implemented/rfc-0235-super-aspects-written-with-requires.md)_</span>

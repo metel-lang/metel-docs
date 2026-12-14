@@ -37,7 +37,7 @@ Which types satisfy `Copy`, and what the implicit copy does, are specified in [O
 
 A `declared` aspect is satisfied by a named type only if the type's declaration grants it, through the colon list or `derives`. An `extend T: A` of a `declared` aspect for a named type is an error with a fix-it that moves it into the declaration.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0212](../../../../rfcs/4-implemented/rfc-0212-aspect-declaration-properties.md)_</span>

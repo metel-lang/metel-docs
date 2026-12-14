@@ -76,7 +76,7 @@ A bodyless positive `extend Type: Aspect;` is legal exactly when the correspondi
 braced implementation is legal: the aspect has no required methods and no associated type
 requiring a binding.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0102](../../../../rfcs/4-implemented/rfc-0102-bodyless-extend-blocks-for-marker-aspects-and-negative-impls.md)_</span>
@@ -112,7 +112,7 @@ An explicit negative implementation overrides an applicable blanket positive
 implementation for its concrete target, while an explicit positive and explicit negative
 implementation for that same target are rejected with `T0015`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/4-implemented/rfc-0060-aspect-impl-coherence.md), [rfc-0081](../../../../rfcs/4-implemented/rfc-0081-negative-impls.md)_</span>
@@ -169,7 +169,7 @@ single-aspect declarations for `A`, `B`, and `!C`.
 A negative implementation is a bodyless declaration of non-implementation: it provides no
 required or default aspect methods, and may name a generic or concrete target.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0081](../../../../rfcs/4-implemented/rfc-0081-negative-impls.md)_</span>
@@ -232,7 +232,7 @@ aspect identity ([coherence](coherence.md)) for its target, overriding a blanket
 identity alone. A bound that names other arguments of the same aspect is satisfied as before, and a bound that names
 the removed identity is not (`T0012`).
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
