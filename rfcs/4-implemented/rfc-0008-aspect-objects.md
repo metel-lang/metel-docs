@@ -141,7 +141,10 @@ The vtable contains:
 - A pointer to the `Drop` destructor if the concrete type implements `Drop`.
 
 Fat pointers have the size of two pointers. They are not `Copy` — they follow the
-ownership rules of their inner type.
+ownership rules of their inner type. The exception is an erased callable that lists
+`Copy` (`copy fun(T): U`, or a callable object `+ Copy`, RFC-0232 rule 9 and design
+resolution 1): only a `Copy` value coerces to it, and copying it copies the hidden
+value through the object's copy evidence, which may allocate.
 
 There's an existing fat-pointer pattern in the interpreter already, for an unrelated
 purpose: `FieldReference { root: Rc<RefCell<Value>>, path: Vec<PathSegment> }`

@@ -462,7 +462,8 @@ Illustrative only; neither the constructs nor their spelling are proposed here.
 ```text
 types   t ::= prim | Named(NominalId, ts) | Record(row) | Array t | Sized(t, n)
             | Ref(q, t)                 q in {shared, excl}; later Ref(q, region, t)
-            | Fun(call_mult, call_mut, ts -> t) | Dyn(aspect) | Never
+            | Dyn(aspect, ts, markers) | Never
+                                        a written function type is a Dyn (RFC-0232)
             | a | forall a. D* -> t     reserved in the datatype; see 7.7
 
 terms   e ::= lit | local(LocalId) | global(FunId, ts, dicts)
@@ -481,7 +482,10 @@ ops       read(p)   ref(q, p)   assign(p, e)
 
 Desugarings worth stating: `?` becomes `match` plus `return`; operators and method calls become `call` of a resolved function
 identity; a `GenericClosure` becomes a type abstraction around a closure, typed once; `dyn` is an existential package of a
-dictionary and a value, introduced by `DynCoerce`; `&<rvalue>` (`RefTemp`) becomes a `let` of a temporary plus a `ref`; a panic
+dictionary and a value, introduced by `DynCoerce`; a written function type `fun(P…): R` has no type former of its own: it is
+`Dyn` of `Call`, `CallMut` or `CallOnce` at the argument row `Record(.0: P₀, …)` and the result `R`, with `Copy` as a marker
+for `copy` (RFC-0232 rule 1), so a closure literal is a `closure` packed by `coerce(Dyn, …)` and widening is an upcast to a
+super-aspect or the dropping of `Copy` (RFC-0232 section 3); `&<rvalue>` (`RefTemp`) becomes a `let` of a temporary plus a `ref`; a panic
 is `Never`, consistent with panics being uncatchable (RFC-0153 section 1a).
 
 **Design note on a future existential `Dynamic<T>`.** Give Core typed packing

@@ -776,10 +776,11 @@ more permissive slot — is rejected.
 
 ##### Legality Rule {#spec.functions.closures.legality-15}
 
-The satisfaction rule of legality-9 applies at first-order positions only: a function-typed
+The satisfaction rule of legality-9 applies at first-order positions: a function-typed
 argument passed to a function-typed parameter, a `let` / field ascription, a struct-field
-initializer, and a return. Below the first level of function-type nesting an exact match is
-required.
+initializer, and a return. Below the first level of function-type nesting a callable widens
+by variance ([callable-types legality-8](../callable-types.md#spec.functions.callable-types.legality-8)):
+a returned callable in the direction of the outer conversion, a parameter in the reverse one.
 
 <!-- rfc.py:last_reviewed c2ade817c8bc3f617bbec842a0e63beab2a83094 -->
 

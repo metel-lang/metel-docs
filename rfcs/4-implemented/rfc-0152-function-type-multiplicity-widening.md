@@ -31,6 +31,14 @@ impl_status: implemented
 
 > **Status — implemented (2026-09-02).**
 
+
+> **Amended by RFC-0232 (integrated 2026-12-03).** The multiplicity axes are aspects: a written function type is an object
+> over `Call`, `CallMut` or `CallOnce`, and the widening this RFC specifies is an upcast to a super-aspect at the same
+> signature (`dyn Call` to `dyn CallMut` to `dyn CallOnce`) or the dropping of `Copy` (RFC-0232 rule 6). The first-order
+> directions stand. Below the first level, RFC-0232 section 3 replaces this RFC's exact match with variance (contravariant
+> parameters, covariant results), implemented in metel-core#2372 (2026-12-06). RFC-0155, which this RFC deferred to, is
+> superseded by RFC-0232.
+
 ## Summary
 
 Function-type multiplicities compose by **one-directional widening**: a function
@@ -46,10 +54,10 @@ closure. RFC-0134's `once` qualifier is not sound-and-usable without it, so the
 two RFCs move to `accepted` in the same step.
 
 The *contravariant* direction for a function type nested inside another function
-type, and whether this coercion should be generalised into a `Type::Fun` subtype
-lattice, are **RFC-0155**'s. Below the first level of nesting this RFC requires an
-exact match — a sound under-approximation that rejects only programs a settled
-higher-order rule would accept.
+type is **RFC-0232**'s (section 3, which superseded RFC-0155): parameters widen in
+the reverse direction and results in the same one, with no separate subtype
+lattice. Those nested conversions replaced this RFC's exact match below the first
+level of nesting (metel-core#2372), which had been a sound under-approximation.
 
 This is the function-type analogue of the coercions the language already has —
 `&var T` where `&T` is expected, a `Copy` value where a move is expected.
