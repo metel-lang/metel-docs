@@ -1926,6 +1926,10 @@ generated file as the exact source of truth.
   passes the rest of the block to `f`, with non-local exits, covering domains, handlers, context values, locks and cleanup.
   Replaces RFC-0076's allocation-site rule; its brand block and function form stay as meaning. RFC-0287 to 0290 were taken
   by docs PRs #885, #886, #910 and #911.
+- **RFC-0292** *(draft 2026-12-14, extended)* — Function contracts: preconditions and postconditions. `expects (P)` and
+  `ensures |r| (Q)` clauses, with `old(e)`, on functions and aspect methods. Clauses are RFC-0202 predicates; an obligation
+  its discharger cannot decide is checked at run time in the callee, and a violation panics with blame on the caller or the
+  function. Aspect implementations inherit contracts and may only add `ensures`. Not part of function types.
 - **RFC-0286** *(under review 2026-12-10, #2441, core, metel-core#2370)* — Added aspects on aspect objects. `dyn P + A…`: markers and
   `Copy` after a principal, identity by set, coercion (behind `&` too), bounds, ownership, widening by forgetting additions
   (never through `&var`), representation; kept within what a future `Dynamic<B>` existential (RFC-0274, RFC-0237) gives.
