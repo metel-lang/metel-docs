@@ -782,7 +782,7 @@ initializer, and a return. Below the first level of function-type nesting a call
 by variance ([callable-types legality-8](../callable-types.md#spec.functions.callable-types.legality-8)):
 a returned callable in the direction of the outer conversion, a parameter in the reverse one.
 
-<!-- rfc.py:last_reviewed c2ade817c8bc3f617bbec842a0e63beab2a83094 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0152](../../../../rfcs/4-implemented/rfc-0152-function-type-multiplicity-widening.md)_</span>
@@ -891,7 +891,7 @@ declared, not inferred: a `let` that binds a reference to an already-generic fun
 with a written open-record parameter, whose `..` is quantified (its other parameter types are not).
 Inside a generic function the same holds: the uses of a `let`-bound closure fix its parameter types.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0196](../../../../rfcs/4-implemented/rfc-0196-remove-inferred-let-polymorphism.md)_</span>
