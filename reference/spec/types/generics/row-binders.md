@@ -107,6 +107,8 @@ equation on its impl's row. An equation whose row ends in an anonymous tail is t
 
 A row-bound parameter takes no explicit type argument; a call infers it.
 
+<!-- rfc.py:last_reviewed d424bc0498f82e4025c284e6b1f0c2374ce33d77 -->
+
 ##### Legality Rule {#spec.types.generics.row-binders.legality-5}
 
 A row where a type is expected (`v: R`, `List<R>`, `-> R`) is an error suggesting `.{ R }`; a type

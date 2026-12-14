@@ -61,6 +61,8 @@ The parameter list of a callable type is a record with integer labels, whether o
 passed by keyword. A call through a callable value is positional. The call `f(a, b)` passes the row
 `.{ .0 = a, .1 = b }`. The return type is the second argument of the callable aspect.
 
+<!-- rfc.py:last_reviewed d424bc0498f82e4025c284e6b1f0c2374ce33d77 -->
+
 ##### Legality Rule {#spec.functions.callable-types.legality-3}
 
 A bound over every function type of one form is written over a row binder, with no variadic pack and no bound per
@@ -91,11 +93,15 @@ from its one implementation of the aspect. A callable object over a row paramete
 
 ##### Legality Rule {#spec.functions.callable-types.legality-4}
 
+> **Pending** metel-core#2526 a literal written `once` with no captures is accepted where a reusable `fun` is expected.
+
 A closure literal's type is the written function type its qualifiers name, and its body and captures are checked
 against them: `once` gives `CallOnce`, otherwise `var` gives `CallMut`, otherwise `Call`. A closure that captures
 `[&var x]` is `var` or `once` whatever its body does. A named function used as a value has the written type of its
 signature. Each written type implements its aspect and the ones that aspect requires. `Copy` follows the rules for
 function values.
+
+<!-- rfc.py:last_reviewed d424bc0498f82e4025c284e6b1f0c2374ce33d77 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>

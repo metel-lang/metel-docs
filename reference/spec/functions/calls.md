@@ -369,7 +369,7 @@ parentheses. There is no standalone instantiation-without-calling value form:
 
 ## Aspect-qualified calls
 
-> **Planned for v0.17.0 (RFC-0259).** A call can name the instantiated aspect that supplies its method. Today a receiver with several impls of one aspect has no way to choose, short of a helper function with a bound.
+> **Pending** metel-core#2278 aspect-qualified calls (RFC-0259) are not implemented yet: a receiver with several impls of one aspect has no way to choose, short of a helper function with a bound.
 
 A type can implement one aspect at several type arguments, such as `Conv<i64>` and `Conv<String>`. A call through
 a bound that names the arguments selects one, but a direct call on a receiver with both impls has no unique target
@@ -395,7 +395,7 @@ scope or a module-qualified path, resolved in the caller's scope under the ordin
 imported name or alias and a module path select the same aspect when they resolve to one declaration. In
 `item.conversions::Conv<String>::conv().trim()` the qualifier applies to `conv()` only.
 
-> **Planned for v0.17.0 (RFC-0259).** The qualified call form.
+> **Pending** metel-core#2278 the qualified call form is not implemented yet.
 
 ##### Legality Rule {#spec.functions.aspect-qualified-calls.legality-2}
 
@@ -405,7 +405,7 @@ must entail that aspect instance, so a parameter with both `Conv<i64>` and `Conv
 The qualifier selects only the named aspect and its method, including a default method the aspect supplies. An
 unqualified call with several applicable impls remains `T0013`.
 
-> **Planned for v0.17.0 (RFC-0259).** Selection by the named aspect instance.
+> **Pending** metel-core#2278 selection by the named aspect instance is not implemented yet.
 
 ##### Legality Rule {#spec.functions.aspect-qualified-calls.legality-3}
 
@@ -414,7 +414,7 @@ rules. The qualifier cannot supply an implementation that ordinary accessibility
 receiver excludes. The expected result type checks the selected call as usual; the qualifier alone decides the aspect
 identity.
 
-> **Planned for v0.17.0 (RFC-0259).** A qualified call is an ordinary call to one impl.
+> **Pending** metel-core#2278 a qualified call is not implemented yet.
 
 ##### Legality Rule {#spec.functions.aspect-qualified-calls.legality-4}
 
@@ -424,7 +424,7 @@ Naming an aspect that the hidden concrete type implements does not make it avail
 excluded from the erased interface stays unavailable. For `value: &dyn Conv<i64>`, `value.Conv<i64>::conv()` is
 accepted and `value.Conv<String>::conv()` is rejected.
 
-> **Planned for v0.17.0 (RFC-0259).** Qualified calls on erased receivers.
+> **Pending** metel-core#2278 qualified calls on erased receivers are not implemented yet.
 
 </details>
 
