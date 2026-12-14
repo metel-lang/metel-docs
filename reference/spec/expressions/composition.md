@@ -90,7 +90,7 @@ operands, left to right, and whose body calls them in order, applying `?` where
 the operand has a trailing `?`. The names cannot be written by a program.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
@@ -134,7 +134,7 @@ known where the chain is checked, is an error.
 
 > **Pending** metel-core#2409 inside a generic function or an `extend` method, a chain whose first operand's parameter types are not written in its declaration (a generic function, an imported function, a local holding a call's result) is `T0002`: the closure it lowers to has unwritten parameters, which closures legality-26 rejects there.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -162,7 +162,7 @@ A trailing `?` on an operand is applied to the result of that operand's call.
 It is the last `?` written on the operand.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
@@ -181,7 +181,7 @@ It is the last `?` written on the operand.
 An operand is a value callable with the arguments of its stage. An operand with
 an open rest parameter is an error.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
@@ -203,7 +203,7 @@ an open rest parameter is an error.
 
 A diagnostic arising from a stage's call is reported at that stage's operand.
 
-<!-- rfc.py:last_reviewed 6942baddc64d6a1b3e52dc6329d39002e9b422bc -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 ##### Dynamic Semantics {#spec.expressions.composition.dynamics-1}
 
@@ -211,7 +211,7 @@ Evaluate the operands once each, left to right, producing the closure's
 captures, then create the closure. Applying the closure calls the operands in
 order.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -227,7 +227,7 @@ order.
 A `?` on a stage exits the closure with the failure, converted as for any `?`
 in a closure, and no later stage is called.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

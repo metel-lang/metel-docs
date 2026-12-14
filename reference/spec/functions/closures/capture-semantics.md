@@ -54,7 +54,7 @@ function type) or, failing that, from the body, exactly as an omitted return typ
 closure whose parameter stays fully generic is polymorphic (`let id := |x| { x }`). A parameter
 that nothing determines is [T0002](../../../error-codes.md#t0002--annotation-required).
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
@@ -178,7 +178,7 @@ binding may not appear more than once in the list, under any combination of spec
 order is [legality-23](#spec.functions.closures.legality-23); the function-type spelling's
 order rules are [legality-24](#spec.functions.closures.legality-24).
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
@@ -262,7 +262,7 @@ A `[&var ident]` capture requires `ident` to be a `var` binding; capturing a non
 binding by `&var` is a compile error. A closure literal cannot reference its own `let`
 binding — the name is not in scope inside its own initializer.
 
-<!-- rfc.py:last_reviewed c2ade817c8bc3f617bbec842a0e63beab2a83094 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
@@ -396,7 +396,7 @@ once in a list under any combination of forms. `x.clone()` is no capture item: t
 initializer, `[x = x.clone()]`, where it is an ordinary method call.
 
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/4-implemented/rfc-0273-named-capture-initializers.md)_</span>
@@ -432,7 +432,7 @@ its captures and its capability, whether or not the closure it builds is called.
 only by an initializer is not a capture of the closure being built.
 
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/4-implemented/rfc-0273-named-capture-initializers.md)_</span>
@@ -499,7 +499,7 @@ the order written, each of any form, each updating the enclosing flow before the
 begins. An initializer is evaluated once, then, and never by a call of the closure. A bare
 `[n]` copies or moves `n` at its own position in the order.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -591,7 +591,7 @@ instead). A write through a capture held by `[&x]`, including an exclusive rebor
 error at every capability. A `var` callable captured `[&x]` cannot be called.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
@@ -646,7 +646,7 @@ closure fills a `var` or a `once` slot, a `var` closure fills a `once` slot, and
 `once var` is `once`. `Copy` is independent of the capability ([legality-20](#spec.functions.closures.legality-20)).
 
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0262](../../../../rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)_</span>
@@ -673,7 +673,7 @@ capability found for it, innermost literal first. A captured exclusive reference
 reference, and the permission rule of [legality-25](#spec.functions.closures.legality-25) applies to it.
 
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -702,7 +702,7 @@ reborrow: it is not a move, and it is a write use of what the capture refers to.
 
 > **Pending** metel-core#2389 the checker still reads the uses of a capture syntactically, beside the move check's analysis of the typed tree. The move check is on by default and decides `T0027` and `T0028`; under `--no-move-check` the checker reports what its own scan found.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -748,7 +748,7 @@ slot requiring `m'`, `u'`, `c'` when `m` is at least as permissive as `m'` (*man
 permissive as `c'` (`Copy` ≥ non-`Copy`). The reverse — a less permissive value into a
 more permissive slot — is rejected.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md), [rfc-0152](../../../../rfcs/4-implemented/rfc-0152-function-type-multiplicity-widening.md)_</span>
@@ -891,7 +891,7 @@ declared, not inferred: a `let` that binds a reference to an already-generic fun
 with a written open-record parameter, whose `..` is quantified (its other parameter types are not).
 Inside a generic function the same holds: the uses of a `let`-bound closure fix its parameter types.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0196](../../../../rfcs/4-implemented/rfc-0196-remove-inferred-let-polymorphism.md)_</span>
@@ -999,7 +999,7 @@ that is `once` is called on a copy, so it fills a reusable slot; one that is `va
 declared `linear`, is never `Copy`.
 
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md)_</span>
@@ -1061,7 +1061,7 @@ according to its specifier: `[x]` moves a non-`Copy` value / copies a `Copy` val
 `[name = expression]` stores the result of the
 expression ([dynamics-15](#spec.functions.closures.dynamics-15)), `[&x]` / `[&var x]` store a reference.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/4-implemented/rfc-0006-closure-capture-semantics.md)_</span>
@@ -1138,7 +1138,7 @@ Capturing a non-`Copy` binding by value (`[x]`) moves it, consuming the outer bi
 regardless of `Copy`-ness. The captured environment is constructed once, at closure
 creation, and is not re-cloned per call.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0157](../../../../rfcs/4-implemented/rfc-0157-copy-and-clone-model-re-analysis.md)_</span>
@@ -1181,7 +1181,7 @@ A `mutating` closure's assignments to its by-value captures are retained in its
 environment and are visible to subsequent calls of the same closure value — the closure
 holds private mutable state.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
@@ -1218,7 +1218,7 @@ A `once` call consumes the callee, so it requires the function value itself. A c
 `&` or `&var`, including a call of a function that a closure captures by reference, is a
 compile error.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>

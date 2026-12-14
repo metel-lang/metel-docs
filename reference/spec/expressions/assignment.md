@@ -60,7 +60,7 @@ The target of an assignment is a name, a field access `x.f`, a tuple element `x.
 `x[i]`, or a dereference `*p`. The object of a field access, tuple element or index is itself such
 a target.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
