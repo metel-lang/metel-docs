@@ -1902,8 +1902,10 @@ generated file as the exact source of truth.
   GAP-FUNCTIONS-012.
 - **RFC-0276** *(draft 2026-12-04, core, metel-core#1357)* — Packages and identity. What a package is, how it is named, and which
   package may implement an aspect. Extends RFC-0030 and RFC-0060.
-- **RFC-0277** *(draft 2026-12-04, metel-core#2113)* — Strings and string literals. `String`, `&str`, the type of a literal, and
-  what a length counts. Follows RFC-0124 and RFC-0172.
+- **RFC-0277** *(draft 2026-12-04, revised 2026-12-14, metel-core#2113)* — Strings and string literals. `String`, `str` used
+  as `&str` and `Box<str>`, the type of a literal (any type through a `FromStringLiteral` aspect, `&str` by default), and what
+  a length counts. Follows RFC-0124's slice model and RFC-0172; the revision adds what text can do under B0, the change to
+  today's programs and prior art.
 - **RFC-0278** *(draft 2026-12-04, exploratory)* — Session types. A conversation between two fibers as a library over linear types
   (RFC-0089, RFC-0003).
 - **RFC-0279** *(draft 2026-12-04, exploratory)* — Proofs about run-time values. Erased proofs about values that are named by
@@ -1911,6 +1913,10 @@ generated file as the exact source of truth.
 - **RFC-0280** *(draft 2026-12-04, exploratory)* — Calling Rust through generated bindings. A tool over RFC-0027 and RFC-0026.
 - **RFC-0281** *(draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises. RFC-0290 is
   its alternative.
+- **RFC-0289** *(draft 2026-12-14, core)* — Owning pointer: `Box<T>`. One owned value in its own heap allocation: places through
+  it, drop, unsized contents, recursive types and the primitive `own T` of Metel-Core. Replaces the single-owner use of the
+  refused `@a T` (RFC-0063, metel-core#2116) in RFC-0067, 0076, 0113, 0122, 0124, 0139 and 0172. RFC-0287 and RFC-0288 were
+  taken by docs PRs #885 and #886.
 - **RFC-0290** *(draft 2026-12-14, core)* — Shared mutation as an effect. Cells `Cell<'d, T>` in a branded mutation domain,
   read and written through a `Mutate<'d>` effect that a `domain 'd { }` block handles. Restores what `&T` promises outside
   the effect and checks content borrows at compile time. An alternative to RFC-0281, not an addition (its section 7). Needs

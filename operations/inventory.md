@@ -15,7 +15,8 @@ or warns when one is missing from this table or a row names something that no lo
 | `metel-core` | `.github/workflows/release.yml` | PROC-RELEASE-002 to PROC-RELEASE-007, PROC-RELEASE-009 |
 | `metel-core` | `.githooks/pre-commit`, `pre-push`, `commit-msg`, `tools/push_scope.py` | PROC-CI-006 |
 | `metel-core` | `.claude/commands/cut-release.md` | PROC-RELEASE-001, PROC-RELEASE-008 |
-| `metel-core` | `.claude/commands/gap-analysis.md`, `milestone-integration-test.md` | PROC-WORK-007, PROC-WORK-005, PROC-WORK-006 |
+| `metel-core` | `.claude/commands/gap-analysis.md`, `milestone-integration-test.md`, `stage-gate.md` | PROC-WORK-007, PROC-WORK-005, PROC-WORK-006 |
+| `metel-core` | `tools/release_stages.py` (+ test) | PROC-WORK-007 |
 | `metel-core` | `.claude/commands/start-issue.md`, `ship-issue.md` | PROC-WORK-001, PROC-CI-007 |
 | `metel-core` | `.claude/commands/new-rfc.md` | PROC-DOCS-008 |
 | `metel-core` | `.claude/commands/new-record.md` | PROC-DOCS-014 |
