@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**284 RFCs total.** 88 draft, 13 under review, 0 accepted, 8 integrated (109 live), 112 implemented, 36 superseded, 27 refused (175 settled).
+**285 RFCs total.** 89 draft, 13 under review, 0 accepted, 8 integrated (110 live), 112 implemented, 36 superseded, 27 refused (175 settled).
 
-Open RFCs by bucket: 23 core, 39 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 24 core, 39 extended, 21 addition, 18 undecided.
 
-## Draft (88)
+## Draft (89)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-09)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -102,11 +102,12 @@ Open RFCs by bucket: 23 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0272** — Types Computed at Comptime (`0-draft` ; rfcs/0-draft/rfc-0272-types-computed-at-comptime.md ; bucket core ; date 2026-12-04)
 - **RFC-0274** — Existential Types (`0-draft` ; rfcs/0-draft/rfc-0274-existential-types.md ; bucket core ; date 2026-12-04)
 - **RFC-0276** — Packages and Identity (`0-draft` ; rfcs/0-draft/rfc-0276-packages-and-identity.md ; bucket core ; date 2026-12-04)
-- **RFC-0277** — Strings and String Literals (`0-draft` ; rfcs/0-draft/rfc-0277-strings-and-string-literals.md ; bucket extended ; date 2026-12-04)
+- **RFC-0277** — Strings and String Literals (`0-draft` ; rfcs/0-draft/rfc-0277-strings-and-string-literals.md ; bucket extended ; date 2026-12-04 ; updated 2026-12-14)
 - **RFC-0278** — Session Types (`0-draft` ; rfcs/0-draft/rfc-0278-session-types.md ; bucket extended ; date 2026-12-04)
 - **RFC-0279** — Proofs About Run-Time Values (`0-draft` ; rfcs/0-draft/rfc-0279-proofs-about-run-time-values.md ; bucket extended ; date 2026-12-04)
 - **RFC-0280** — Calling Rust Through Generated Bindings (`0-draft` ; rfcs/0-draft/rfc-0280-calling-rust-through-generated-bindings.md ; bucket addition ; date 2026-12-04)
 - **RFC-0281** — Shared Values That Can Change (`0-draft` ; rfcs/0-draft/rfc-0281-shared-values-that-can-change.md ; bucket extended ; date 2026-12-04)
+- **RFC-0289** — Owning Pointer: Box (`0-draft` ; rfcs/0-draft/rfc-0289-owning-pointer-box.md ; bucket core ; date 2026-12-14)
 
 ## Under Review (13)
 
