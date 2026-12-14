@@ -3,7 +3,7 @@ id: rfc-0258
 title: "Function Composition"
 date: '2026-11-27'
 status: integrated
-updated: '2026-12-07'
+updated: '2026-12-14'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2269'
 bucket: addition
 coverage:
@@ -11,7 +11,7 @@ coverage:
   "2": { spec: "spec.expressions.composition.legality-4" }
   "3": { spec: "spec.expressions.composition.legality-5" }
   "4": { spec: "spec.expressions.composition.legality-2" }
-impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2507'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2409'
 impl_status: in-progress
 ---
 
@@ -31,6 +31,10 @@ impl_status: in-progress
 > **Status — accepted (2026-12-07).** Design complete, every dependency landed, no open question
 
 > **Status — integrated (2026-12-07).** Spec written in reference/spec/expressions/composition.md
+
+> **Exit moved (2026-12-14).** Operands typed by a callable bound (legality-3 and legality-5, metel-core#2507) are
+> implemented. What is left is a chain inside a generic body whose first operand's parameter types are not written,
+> which is `T0002` (metel-core#2409); its fix depends on whether closures legality-26 is permanent (metel-core#2513).
 
 ## Summary
 
@@ -173,7 +177,7 @@ same marker that pipelines use.
 | RFC-0262 (integrated) | `once` and `var` inferred from the closure | Implemented (metel-core#2389, #2394). A chain over a `once` operand is `once`, one over a `var` operand is `var`, and a generic or unresolved capture is judged the same way. |
 | RFC-0161 Phase A (integrated, #2136) | user-defined callables as operands | Adds operands when it lands |
 | RFC-0089, RFC-0194 | linear operands | Adds operands when they land |
-| RFC-0273 (integrated) | a capture initializer: operands that are not names, evaluated once when the chain is built | Needed by the full lowering (RFC-0273 section 4); names are lowered without it (metel-core#2346) |
+| RFC-0273 (implemented) | a capture initializer: operands that are not names, evaluated once when the chain is built | Implemented (metel-core#2406): an operand that is not a name is lowered as an initializer (RFC-0273 section 4) |
 
 metel-core#2293, a defect that hand-written closures had (calling a captured `once` or `var` function did not require
 the qualifier), is fixed.

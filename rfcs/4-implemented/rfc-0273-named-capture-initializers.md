@@ -2,7 +2,7 @@
 id: rfc-0273
 title: "Named Capture Initializers"
 date: '2026-12-04'
-status: integrated
+status: implemented
 bucket: addition
 coverage:
   "1": { spec: "spec.functions.closures.legality-33" }
@@ -10,10 +10,10 @@ coverage:
   "3": { spec: "spec.functions.closures.legality-33" }
   "4": { kind: untestable, reason: "How RFC-0258 uses this one: the lowering of a chain is anchored in spec.expressions.composition, whose rules are this RFC's customer, not its content." }
   "5": { kind: untestable, reason: "Compatibility discussion: what changes for programs, not a rule of its own." }
-updated: '2026-12-07'
+updated: '2026-12-14'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2405'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2406'
-impl_status: in-progress
+impl_status: implemented
 ---
 
 > **Dependent part transferred (2026-12-14, PROCESS.md "Dependent parts").** The condition in closures
@@ -32,6 +32,8 @@ impl_status: in-progress
 > **Status — accepted (2026-12-07).** Design complete and reviewed; the owner decided the clone form
 
 > **Status — integrated (2026-12-07).** Written into reference/spec/functions/closures/capture-semantics.md
+
+> **Status — implemented (2026-12-14).** The last part, the residual captured after an initializer moves a field (closures dynamics-15), landed in metel-core#2406.
 
 ## Summary
 
