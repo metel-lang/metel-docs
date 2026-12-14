@@ -116,6 +116,11 @@ see every change.
 2. **Fields marked as changeable**, `shared var clicks: i64`. Shorter to use. The rule would be the same, the type of the
    field would not show it, and it needs syntax.
 3. **No such types in safe code.** A cache and a graph would need `unsafe` in each library that has one.
+4. **Shared mutation as an effect (RFC-0290).** Cells live in a branded mutation domain, and reading or writing one is an
+   operation of a `Mutate<'d>` effect in the function's row. `&T` keeps its promise in code without the effect, no
+   `Frozen` marker is needed, and lending the content of a cell is checked when the program is compiled instead of
+   counted at run time. It needs brands and effect rows, and it cannot be combined with the untracked cells of this RFC
+   (RFC-0290 section 7).
 
 ## Open questions
 
