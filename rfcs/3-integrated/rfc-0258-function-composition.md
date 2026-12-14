@@ -34,7 +34,7 @@ impl_status: in-progress
 
 > **Exit moved (2026-12-14).** Operands typed by a callable bound (legality-3 and legality-5, metel-core#2507) are
 > implemented. What is left is a chain inside a generic body whose first operand's parameter types are not written,
-> which is `T0002` (metel-core#2409); its fix depends on whether closures legality-26 is permanent (metel-core#2513).
+> which is `T0002` (metel-core#2409); closures legality-26 is interim (metel-core#2513), so its fix is the removal of that limit (metel-core#2528).
 
 ## Summary
 
