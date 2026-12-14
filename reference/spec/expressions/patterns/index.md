@@ -81,7 +81,7 @@ fun main() -> i64 {
 A match arm body may be either a single expression or a block, and both forms may appear in
 the same `match` expression.
 
-<!-- rfc.py:last_reviewed 58b51abc04d9a96abb3604f28b34f09b66dcaa36 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0018](../../../../rfcs/4-implemented/rfc-0018-match-arm-blocks.md)_</span>
@@ -101,7 +101,7 @@ the same `match` expression.
 A block arm evaluates its statements and then its tail expression, if any; that tail is the
 arm's result, while a block with no tail produces `()`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0018](../../../../rfcs/4-implemented/rfc-0018-match-arm-blocks.md)_</span>
@@ -120,7 +120,7 @@ arm's result, while a block with no tail produces `()`.
 
 Bindings introduced by an arm's pattern are in scope throughout that arm's block body.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0018](../../../../rfcs/4-implemented/rfc-0018-match-arm-blocks.md)_</span>
@@ -137,7 +137,7 @@ A `match` expression's scrutinee must be enclosed in parentheses — `match (x) 
 The bare form `match x { … }` is a parse error. A tuple scrutinee's own parentheses
 satisfy this (`match (a, b) { … }`), as does the unit literal (`match () { … }`).
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0156](../../../../rfcs/4-implemented/rfc-0156-parenthesize-match-scrutinee.md)_</span>

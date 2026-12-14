@@ -31,7 +31,7 @@ a consequence of its fields.
 
 `clone` takes `&self` and returns a new owned value of the same type, and the original is not moved. A derived `clone` calls the `clone` of each field.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0206](../../../rfcs/4-implemented/rfc-0206-copy-and-clone-sealed-implicit-copy.md)_</span>
@@ -51,7 +51,7 @@ a consequence of its fields.
 
 The compiler provides `Clone` for the built-in kinds of the table above: scalars and the unit type, shared references (another reference), views, arrays and records, tuples whose parts are all `Clone`, and `Copy` closures. `&var T` and a written function type are never `Clone`, and a tuple holding one is not.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -69,7 +69,7 @@ The compiler provides `Clone` for the built-in kinds of the table above: scalars
 
 `Option<T>`, `Result<T, E>` and `List<T>` are `Clone` exactly when their parameters are. A `List` clone is an independent list.
 
-<!-- rfc.py:last_reviewed 58b51abc04d9a96abb3604f28b34f09b66dcaa36 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0206](../../../rfcs/4-implemented/rfc-0206-copy-and-clone-sealed-implicit-copy.md)_</span>
@@ -87,7 +87,7 @@ The compiler provides `Clone` for the built-in kinds of the table above: scalars
 
 `struct P derives Clone` requires every field type to be `Clone`; a field that is not is an error at the field. The derived impl applies at an instantiation exactly when every field type is `Clone` there. A written `extend P: Clone` beside it overlaps and is an error (`T0015`).
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0206](../../../rfcs/4-implemented/rfc-0206-copy-and-clone-sealed-implicit-copy.md)_</span>
@@ -106,7 +106,7 @@ The compiler provides `Clone` for the built-in kinds of the table above: scalars
 
 A derived `clone` calls the field clones in a defined order: declaration order for a struct, the payload fields of the active variant in declaration order for an enum, lexicographic label order for an anonymous record. A panic in a field clone ends the program.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>

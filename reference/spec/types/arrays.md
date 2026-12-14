@@ -48,7 +48,7 @@ The three-way split between `[T]`, `[T; N]`, and `List<T>` below reflects the cu
 `[T]` is an unconditionally-`Copy`, non-owning borrowed view. It has no `Deinit`; using a
 view does not move the underlying elements out of the view.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md), [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md), [rfc-0171](../../../rfcs/4-implemented/rfc-0171-prefix-array-type-syntax-t-and-t-n.md)_</span>
@@ -129,7 +129,7 @@ See the note under "Arrays" above — this split is not considered final.
 An array literal has fixed-size-array type `[T; N]`, not `[T]`, where `N` is its literal
 element count.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md)_</span>
@@ -207,7 +207,7 @@ the element type and literal length both participate in type identity, including
 
 In a repeat array expression `[expr; N]` with `N` greater than one, the type of `expr` must be `Copy`: the element is duplicated without running any `clone`. With `N` of zero or one it is not duplicated and needs no bound.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -238,7 +238,7 @@ produce all `N` elements.
 Where `[T; N]` is expected, an array literal is accepted only when it contains exactly
 `N` elements of type `T`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
@@ -258,7 +258,7 @@ Where `[T; N]` is expected, an array literal is accepted only when it contains e
 
 A fixed-size array type `[T; N]` is valid as a struct field type.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>

@@ -60,7 +60,7 @@ The target of an assignment is a name, a field access `x.f`, a tuple element `x.
 `x[i]`, or a dereference `*p`. The object of a field access, tuple element or index is itself such
 a target.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -79,7 +79,7 @@ An assignment whose target is any other kind of expression, or whose field acces
 or index has an object that is not a target, is a syntax error
 ([P0001](../../error-codes.md#p0001--syntax-error)).
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -100,7 +100,7 @@ initializer, a condition, a closure's expression body or the tail expression of 
 keyword argument and never an assignment, `if (x = 1)` is a syntax error, and a closure that assigns is written
 with a block, `|v| { total = v; }`.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -124,7 +124,7 @@ An assignment evaluates its right-hand side first, then the sub-expressions of i
 the object of a field or element access). If the right-hand side exits control flow, the target's
 sub-expressions are not evaluated.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>

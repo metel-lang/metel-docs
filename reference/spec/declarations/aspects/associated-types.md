@@ -110,7 +110,7 @@ this language version.
 An associated type declared with `type Name;` is part of the aspect interface and must
 be defined by each implementation of that aspect.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -146,7 +146,7 @@ implementation must satisfy that bound.
 Within an aspect or its implementation, a bare associated-type name denotes the
 corresponding `Self::Name` projection and may be used in method signatures.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -167,7 +167,7 @@ corresponding `Self::Name` projection and may be used in method signatures.
 An implementation must define every associated type declared by its aspect; its
 definition fixes that projection to the implementation's concrete type.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -193,7 +193,7 @@ when the aspect has them (`T: Source<i64>` takes the `Item` of the type's `Sourc
 implementation, not of its `Source<String>` one). A call whose arguments fix `T` has that
 type wherever the signature writes the projection.
 
-<!-- rfc.py:last_reviewed 208f2ea0 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -241,7 +241,7 @@ associated type. A type parameter that only such an equality names (`C` in
 implementation parameter is
 ([implementing-an-aspect legality-4](implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-4)).
 
-<!-- rfc.py:last_reviewed 8983ba1c -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -275,7 +275,7 @@ type, or another of its type parameters (`T0001`). A call in such a body that pa
 requires `Aspect<AssocType = U>` is valid only when `T`'s own bounds state that equality (`T0012`), unless `U` is one
 of the callee's type parameters, which the call then determines as `T::AssocType`.
 
-<!-- rfc.py:last_reviewed b1dfcd6c -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

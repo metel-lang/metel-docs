@@ -21,7 +21,7 @@ keyword arguments bind the rest by name, with every positional argument before t
 parameter already bound, a repeated keyword and an unknown name are errors (T0039), as is a positional argument after a keyword argument
 (T0040). Every parameter must be bound, by an argument or by a final `..` ([Default Parameter Values](#spec.functions.default-parameter-values.legality-3)), and a missing or extra argument is an arity error (T0004).
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -49,7 +49,7 @@ Keyword arguments are available at every call whose callee declares parameter na
 receiver, aspect methods and native std functions. The receiver is never a keyword argument, and a
 pack parameter is positional only.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -92,7 +92,7 @@ parameter of a `pub` function or aspect method changes the calls that name it.
 A free function is not overloaded, so a call's keyword names are checked against the one parameter list its callee declares. A keyword
 absent from that list is an unknown name (T0039).
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -104,7 +104,7 @@ absent from that list is an unknown name (T0039).
 The argument expressions of a call are evaluated strictly in the order written, left to right, whether positional or keyword, and only then
 are the resulting values bound to the callee's parameters. A keyword argument never reorders evaluation.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -148,7 +148,7 @@ receiver has none. The default is checked against the parameter's declared type 
 no default, and neither does the parameter of an implementation of an aspect method: the aspect declaration supplies
 those defaults (`T0049`). A row type and a written function type carry no defaults.
 
-<!-- rfc.py:last_reviewed 7f1a3113f8ea1ba59a695dda5f24df601327948d -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/4-implemented/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
@@ -175,7 +175,7 @@ default that names a later parameter refers to no binding, and one that leaves a
 ownership error at the declaration. A default introduces no function body: `return` and `?` in it need a closure body
 of their own inside the expression.
 
-<!-- rfc.py:last_reviewed 7f1a3113f8ea1ba59a695dda5f24df601327948d -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -237,7 +237,7 @@ type, and a call through a value of that type binds every parameter positionally
 A call to an aspect method takes its defaults from the aspect declaration, whether the call goes through a concrete
 receiver, a bound or an aspect object. The implementation receives the completed argument list.
 
-<!-- rfc.py:last_reviewed 7f1a3113f8ea1ba59a695dda5f24df601327948d -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -464,7 +464,7 @@ function's, an `extend` block's, or an aspect method's own. As the first segment
 `Self` and a type parameter in scope take precedence over an enum or other item of the same name, as they do in
 type position.
 
-<!-- rfc.py:last_reviewed dfef94a2 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -482,7 +482,7 @@ with the block's own type arguments. In particular, when the target has an inher
 `Self::f` names the inherent one, as
 [the type path does](../declarations/aspects/implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-15).
 
-<!-- rfc.py:last_reviewed dfef94a2 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -495,7 +495,7 @@ In a default body of an aspect declaration, `Self` is bounded by the aspect and 
 `Self::f` names a function without a receiver declared by one of those aspects, typed from its declaration with
 `Self` left abstract.
 
-<!-- rfc.py:last_reviewed dfef94a2 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -513,7 +513,7 @@ associated-type bindings substituted, as for a method call through the bound. Wh
 is an error that names `T`'s bounds. When more than one bound declares `f`, the call is ambiguous (`T0013`); there is
 no qualified spelling for it, and a helper function whose single bound declares `f` selects one.
 
-<!-- rfc.py:last_reviewed dfef94a2 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -534,7 +534,7 @@ is an unresolved name (`T0003`), as for
 [a type path](declarations.md#spec.functions.associated-functions.legality-1), and the diagnostic suggests the dot
 form `value.f(..)`.
 
-<!-- rfc.py:last_reviewed dfef94a2 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -549,7 +549,7 @@ form `value.f(..)`.
 In a local function nested in a method of an `extend` block, `Self` still means the block's target, in a path call
 as in a type annotation.
 
-<!-- rfc.py:last_reviewed dfef94a2 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 > **Limitation** metel-core#2498 (RFC-0282): under a generic target (`extend<T> W<T>`), `Self` is `W<T>`, which names the
 > block's type parameters, and a local function cannot use those yet
@@ -571,7 +571,7 @@ as in a type annotation.
 A call through either form binds its arguments like any other call, including keyword arguments and `..` defaults.
 The defaults of an aspect function come from the aspect's declaration, as they do for `Square::make(..)`.
 
-<!-- rfc.py:last_reviewed dfef94a2 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -591,7 +591,7 @@ determines it as it determines any type parameter: from the arguments, the recei
 name it: a call without them is `T0002`, and so is a use of such a function as a value rather than a call, which writes
 no type arguments. A closure that calls it with type arguments (`|| count::<X>()`) is a value in its place.
 
-<!-- rfc.py:last_reviewed 5a6c79b3 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 > **Note** The expected type of a use as a value cannot supply such a parameter, since the parameter is not in the
 > function's type.
@@ -618,7 +618,7 @@ type's implementation of the aspect function the call was checked against, never
 name: the body was typed against the aspect's signature. A generic function used as a value fixes that type where it is
 instantiated, so calling the value later runs the same implementation.
 
-<!-- rfc.py:last_reviewed dfef94a2 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

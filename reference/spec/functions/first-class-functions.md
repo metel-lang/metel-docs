@@ -69,7 +69,7 @@ Each prefix qualifier applies to the function type whose `fun` it precedes.
 Function declarations and explicit closure return annotations use `->`. The
 pipe spelling and `fun(P0, ..., Pn) -> R` are syntax errors in type position.
 
-<!-- rfc.py:last_reviewed bc426962f2dc91be3e0885915d9d74e521ce4b02 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md), [rfc-0240](../../../rfcs/4-implemented/rfc-0240-spelling-of-written-function-types.md)_</span>
@@ -93,7 +93,7 @@ argument whose receiving parameter position is itself concrete. Referencing it a
 else that doesn't pin down a concrete instantiation — including a parameter position
 that is itself still generic in the callee — is `T0003`.
 
-<!-- rfc.py:last_reviewed 25e71d8966dfb6e54799ec22be9247609654a833 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0138](../../../rfcs/4-implemented/rfc-0138-generic-functions-as-first-class-values.md)_</span>
@@ -119,7 +119,7 @@ every nesting depth, matching exactly against a copyable one: a value of it may
 be called (subject to `once` / `var`) and moved, but not duplicated by value. A
 bare generic parameter is not a written function type.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0166](../../../rfcs/4-implemented/rfc-0166-written-function-types-lower-to-move-only.md)_</span>
@@ -145,7 +145,7 @@ A function value the compiler proved copyable is accepted into a written
 function-type slot by moving; the slot's copyability is not carried by the
 written type and is not recoverable downstream.
 
-<!-- rfc.py:last_reviewed 0f4973466a31348e95cf0bc600ea88d4e8bc849a -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -159,7 +159,7 @@ written type and is not recoverable downstream.
 
 `copy` is a qualifier on a written function type, written in the same prefix position as `once` and `var` and in any order with them: `copy fun(T): U`, `copy once fun(T): U`, `copy var fun(T): U`. It is contextual: it is a qualifier only before a function type, a class keyword only before `struct`, `enum` or `record` ([declaration clauses](../declarations/aspects/declaration-clauses.md#spec.declarations.aspects.declaration-clauses.legality-6)), and an ordinary identifier elsewhere.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0219](../../../rfcs/4-implemented/rfc-0219-the-copy-function-type-qualifier.md)_</span>
@@ -174,7 +174,7 @@ written type and is not recoverable downstream.
 
 A slot of type `copy fun(T): U` accepts a function value only if the compiler proves it copyable from its captures ([closures](closures/capture-semantics.md#spec.functions.closures.legality-20)): a named function, a closure with no captures, or a closure whose captures are all `Copy`. A closure that owns a capture that is not `Copy`, or that holds an exclusive reference `[&var x]` (which is not `Copy`), is a type mismatch (`T0001`) whose message says that a function value is copyable only if it is a named function or a closure whose captures are all `Copy`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -192,7 +192,7 @@ A slot of type `copy fun(T): U` accepts a function value only if the compiler pr
 
 A value of type `copy fun(T): U` may be duplicated by value (`let a := f; let b := f;`); a value of a bare written function type may not ([legality-3](#spec.functions.first-class-functions.legality-3)). A `copy fun(T): U` value flows into a bare `fun(T): U` slot, and a copyable value into either, by moving ([legality-4](#spec.functions.first-class-functions.legality-4)); a bare value is not accepted where `copy` is required (`T0001`). Below the first function level (a callback that takes a callback) the qualifier matches exactly, as `once` and `var` do.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -214,7 +214,7 @@ A value of type `copy fun(T): U` may be duplicated by value (`let a := f; let b 
 
 `copy` in the prefix of a closure literal (`[x] copy |y| ...`) asserts that the closure is copyable. A closure is copyable exactly when every capture is `Copy`: a shared reference is, an owned or `.clone()` capture is when its type is, and an exclusive reference `[&var x]` never is. A capture that is not copyable is an error (`T0001`) that names it. The qualifier changes no type, so a closure written without it is copyable by the same rule and `copy` only checks it. It combines with `once` and `var`.
 
-<!-- rfc.py:last_reviewed 8b355c229d167eaff451032148870b8417fb781f -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -230,7 +230,7 @@ A value of type `copy fun(T): U` may be duplicated by value (`let a := f; let b 
 
 A value of type `copy fun(T): U` satisfies `Copy` and, by the entailment of `Copy`, `Clone`, through the aspect resolver, the answer move checking gets ([Copy](../ownership/copy.md#spec.ownership.copy.legality-3)): one property with two spellings, `copy struct` and `copy fun(T): U`. It is `Discard` once the `Discard` check exists; until then every type is `Discard` and nothing is checked.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -249,13 +249,13 @@ A value of type `copy fun(T): U` satisfies `Copy` and, by the entailment of `Cop
 
 `copy var fun(T): U` is a copyable function whose call mutates its own captured state. Each copy owns an independent copy of that state, so copies diverge as they are called. A `[&var x]` capture, which aliases state the closure does not own, is not `Copy` and so cannot be `copy` (legality-6).
 
-<!-- rfc.py:last_reviewed 58b51abc04d9a96abb3604f28b34f09b66dcaa36 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 ##### Dynamic Semantics Rule {#spec.functions.first-class-functions.dynamics-1}
 
 Copying a `copy fun(T): U` value duplicates its environment. Every capture is `Copy`, so this is a representation copy that runs no user code ([Copy](../ownership/copy.md#spec.ownership.copy.legality-3)).
 
-<!-- rfc.py:last_reviewed 8c6d0f7b3ee655a60d0b4ad455c98950fe4cc311 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>

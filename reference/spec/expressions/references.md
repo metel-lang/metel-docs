@@ -62,7 +62,7 @@ shared `&` grants no write access ([T0006](../../error-codes.md#t0006--assignmen
 Evaluating `&var value.field` creates an exclusive reference to that field. A write through
 the reference updates the corresponding field in `value`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/4-implemented/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
@@ -78,7 +78,7 @@ the reference updates the corresponding field in `value`.
 Evaluating `&var value.n` creates an exclusive reference to tuple element `n`. A write
 through the reference updates that element and leaves the other tuple elements unchanged.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/4-implemented/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
@@ -94,7 +94,7 @@ through the reference updates that element and leaves the other tuple elements u
 Evaluating `&var values[index]` creates an exclusive reference to the selected array
 element. A write through the reference is observable through subsequent indexing.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/4-implemented/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
@@ -110,7 +110,7 @@ element. A write through the reference is observable through subsequent indexing
 Evaluating `&var` over a chain of addressable projections creates an exclusive reference
 to the chain's leaf storage. A write through the reference updates that original leaf.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/4-implemented/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
@@ -255,7 +255,7 @@ Evaluating `&place` or `&var place` produces, respectively, a shared or exclusiv
 reference to the addressed storage; an exclusive reference can write through to that
 same storage.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/4-implemented/rfc-0067a-reference-types.md)_</span>
@@ -274,7 +274,7 @@ same storage.
 Field access, field assignment, method dispatch, and calls through a reference
 auto-dereference through every reference layer necessary to reach their receiver.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/4-implemented/rfc-0067a-reference-types.md)_</span>
@@ -309,7 +309,7 @@ non-reference is a `T0002` type error.
 Writing through `*place` requires an `&var T` reference; a shared `&T` never grants
 write access.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
@@ -352,14 +352,14 @@ another, the two reference types do not substitute for each other.
 > returning `&T` is expected, nor is a function taking `&T` inside a generic type argument
 > where one taking `&var T` is expected.
 
-<!-- rfc.py:last_reviewed cc3b875fffc349c9302da1bc7b15ca335436e4e1 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 ##### Dynamic Semantics {#spec.expressions.references.dynamics-7}
 
 Evaluating `*reference` reads its referent. Explicit dereference is available in every
 expression position, while selector operations retain their ordinary auto-dereference.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
@@ -378,7 +378,7 @@ expression position, while selector operations retain their ordinary auto-derefe
 Each leading `*` reads or writes through exactly one reference layer. A bare assignment
 to a reference-typed binding instead rebinds that binding when it is mutable.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
@@ -397,7 +397,7 @@ to a reference-typed binding instead rebinds that binding when it is mutable.
 An assignment through a dereference writes the referenced storage; after a mutable
 reference binding is rebound, a later dereference writes the new referent.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
@@ -417,7 +417,7 @@ Field and index assignment through a reference remains implicit because those ta
 are unambiguous selectors; `*(object.field) := value` and `object.field = value` have the
 same write effect.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
@@ -436,7 +436,7 @@ same write effect.
 Taking `&*reference` or `&var *reference` reborrows the storage named by the dereference;
 an exclusive reborrow may write that same storage.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>

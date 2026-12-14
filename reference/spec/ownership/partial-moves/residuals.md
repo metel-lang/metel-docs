@@ -39,7 +39,7 @@ the caller to narrow itself first; the call never silently discards `name`.
 A function parameter may name a struct's own projected type; a caller's argument must
 match that row exactly, with no implicit narrowing at the call site.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0137](../../../../rfcs/4-implemented/rfc-0137-nominal-types-as-branded-rows.md)_</span>
@@ -94,7 +94,7 @@ A residual `T.{ .fields }` of a nominal type `T` is `Copy` exactly when `T`'s de
 fields: for `struct W<T> derives Clone(..), Copy(..) { n: i64, value: T }`, `W<String>.{ .n }` is `Copy`. An empty residual `T.{}` of such a brand is `Copy`: the condition
 holds when no field is present, and a copy of it copies no field.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0211](../../../../rfcs/4-implemented/rfc-0211-aspects-on-residuals.md), [rfc-0234](../../../../rfcs/4-implemented/rfc-0234-super-aspect-derivation-is-an-obligation.md)_</span>
@@ -119,7 +119,7 @@ holds when no field is present, and a copy of it copies no field.
 A residual does not satisfy an aspect `A` through a hand-written impl of `A` for `T` (an `extend T: A { … }`), because the body
 may read a field the residual no longer has. A bound `T: A` on a residual is `T0012` unless legality-1 or legality-5 applies.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -132,7 +132,7 @@ A residual does not satisfy an aspect through a **derived** impl either: the der
 to residuals. The use-site diagnostic says the derived template is unavailable and does not
 name a written impl.
 
-<!-- rfc.py:last_reviewed 3f16a69509d7d1be74c6f1e9d7525eaecc9f3cbe -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -143,7 +143,7 @@ name a written impl.
 
 A residual of a type whose declaration grants nothing satisfies nothing for marker and derivable aspects, as the brand does.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -187,14 +187,14 @@ class is recomputed from the surviving components.
 The error for an aspect a residual does not satisfy is `T0012` at the use site. When a written whole-type impl exists, the note
 names it as the cause; when the aspect is derived, the note says the derived template is unavailable.
 
-<!-- rfc.py:last_reviewed 3f16a69509d7d1be74c6f1e9d7525eaecc9f3cbe -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 
 ##### Dynamic Semantics Rule {#spec.ownership.aspects-on-a-residual.dynamics-1}
 
 A copy of a `Copy` residual copies its present fields. No absent field is read.
 
-<!-- rfc.py:last_reviewed e2c4f1a81fc5ecffc0944d5212b96f75ac81eb40 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>

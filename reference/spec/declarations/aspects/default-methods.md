@@ -46,7 +46,7 @@ is a compile-time error.
 An aspect method with a body is a default implementation. An implementing `extend` block
 that omits it inherits and dispatches to that body.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -107,7 +107,7 @@ extend Point {
 Within an aspect declaration, `Self` denotes the type implementing that aspect. Within an
 `extend` block, it denotes the block's target type.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

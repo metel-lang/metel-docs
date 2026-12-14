@@ -63,7 +63,7 @@ only where
 [privileged representation construction](structs/instantiation-and-field-access.md#spec.declarations.structs.privileged-representation-construction.legality-1)
 allows one.
 
-<!-- rfc.py:last_reviewed 9bb187e16530b2ba42c35db4377c71025e38b9bf -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0106](../../../rfcs/4-implemented/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
@@ -79,7 +79,7 @@ allows one.
 For a zero-field enum variant, the bare and empty-brace constructor forms evaluate to the
 same variant value.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0106](../../../rfcs/4-implemented/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
@@ -202,7 +202,7 @@ field-visibility rules as struct construction applied to the variant's payload. 
 unqualified enum type name does not identify a variant; `Enum(args)` is not a variant
 construction.
 
-<!-- rfc.py:last_reviewed c1d7564c1383c97c13f70c3279b79a2d93742a22 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0100](../../../rfcs/4-implemented/rfc-0100-constructor-call-construction.md)_</span>
@@ -226,7 +226,7 @@ construction.
 `Enum::Variant(args)` and the existing struct-style brace construction of the same
 variant with the same arguments produce the same variant value.
 
-<!-- rfc.py:last_reviewed c1d7564c1383c97c13f70c3279b79a2d93742a22 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

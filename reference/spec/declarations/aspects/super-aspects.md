@@ -42,7 +42,7 @@ and a user aspect's entry is always an ordinary obligation.
 
 An aspect lists its direct super-aspects after `requires`, each a visible aspect. The relation is transitive: if `A requires B` and `B requires C`, a proof of `T: A` proves `T: C`. A cycle, direct or indirect, is an error.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/4-implemented/rfc-0213-super-aspects.md), [rfc-0235](../../../../rfcs/4-implemented/rfc-0235-super-aspects-written-with-requires.md)_</span>
@@ -65,7 +65,7 @@ An aspect lists its direct super-aspects after `requires`, each a visible aspect
 
 Through a bound `T: A`, the methods of every direct and transitive super-aspect of `A` are callable on `T`, and the abstract analysis of a generic body treats `T: A` as proving each of them.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -81,7 +81,7 @@ Through a bound `T: A`, the methods of every direct and transitive super-aspect 
 
 An explicit `extend T: A` requires a coherent impl of every direct and transitive super-aspect for `T`, written or derived. A missing one is an error naming it. The compiler does not manufacture it from the impl of `A`.
 
-<!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/4-implemented/rfc-0213-super-aspects.md)_</span>
@@ -103,7 +103,7 @@ An explicit `extend T: A` requires a coherent impl of every direct and transitiv
 
 If an aspect lists a negative entry `!C`, no type may be granted both that aspect and `C`. A grant of the second is a coherence error at that grant, naming both aspects. The exclusion is symmetric and need be declared on one side only. It is checked at the grant only: it does not make two conditional impls disjoint, and `T: !A` does not imply `T: !B` for a super-aspect `B` of `A`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/4-implemented/rfc-0213-super-aspects.md), [rfc-0235](../../../../rfcs/4-implemented/rfc-0235-super-aspects-written-with-requires.md)_</span>

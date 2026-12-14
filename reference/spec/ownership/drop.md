@@ -33,7 +33,7 @@ its fields.
 An `extend Type: Deinit` declaration gives its type `Deinit` status even when its `deinit` body is
 empty; that status participates in ownership restrictions.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0284](../../../rfcs/4-implemented/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md)_</span>
@@ -95,7 +95,7 @@ point at which a destructor should run.
 No concrete type instantiation may implement both `Copy` and `Deinit`; overlapping conditional
 implementations are rejected only when an instantiation would receive both aspects.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>
