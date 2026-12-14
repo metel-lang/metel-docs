@@ -1910,6 +1910,11 @@ generated file as the exact source of truth.
   brands (RFC-0076), beside the refinements of RFC-0202.
 - **RFC-0280** *(draft 2026-12-04, exploratory)* — Calling Rust through generated bindings. A tool over RFC-0027 and RFC-0026.
 - **RFC-0281** *(draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises.
+- **RFC-0291** *(draft 2026-12-14, core)* — Brand introduction by binding and rest-of-block `with`. A function that makes
+  something fresh returns a brand existential; `let` opens it and names the brand after the binding. `with x := f(..);`
+  passes the rest of the block to `f`, with non-local exits, covering domains, handlers, context values, locks and cleanup.
+  Replaces RFC-0076's allocation-site rule; its brand block and function form stay as meaning. RFC-0287 to 0290 were taken
+  by docs PRs #885, #886, #910 and #911.
 - **RFC-0286** *(under review 2026-12-10, #2441, core, metel-core#2370)* — Added aspects on aspect objects. `dyn P + A…`: markers and
   `Copy` after a principal, identity by set, coercion (behind `&` too), bounds, ownership, widening by forgetting additions
   (never through `&var`), representation; kept within what a future `Dynamic<B>` existential (RFC-0274, RFC-0237) gives.

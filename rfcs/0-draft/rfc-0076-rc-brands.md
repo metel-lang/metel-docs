@@ -134,6 +134,9 @@ struct Rc<T, brand 'b> { inner: @[Heap] RcInner<T>, _brand: PhantomBrand<'b> }
 
 ### Brand introduction — explicit form
 
+> **Surface proposed in RFC-0291 (2026-12-14).** Ordinary code would introduce brands by opening a brand existential at
+> `let` (named after the binding) and with a rest-of-block `with` statement; the forms below stay as what those mean.
+
 The `brand` block introduces a fresh brand into a lexical scope:
 
 ```metel
