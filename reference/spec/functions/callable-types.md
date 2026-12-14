@@ -61,7 +61,7 @@ The parameter list of a callable type is a record with integer labels, whether o
 passed by keyword. A call through a callable value is positional. The call `f(a, b)` passes the row
 `.{ .0 = a, .1 = b }`. The return type is the second argument of the callable aspect.
 
-<!-- rfc.py:last_reviewed d424bc0498f82e4025c284e6b1f0c2374ce33d77 -->
+<!-- rfc.py:last_reviewed 6942baddc64d6a1b3e52dc6329d39002e9b422bc -->
 
 ##### Legality Rule {#spec.functions.callable-types.legality-3}
 
@@ -101,7 +101,7 @@ against them: `once` gives `CallOnce`, otherwise `var` gives `CallMut`, otherwis
 signature. Each written type implements its aspect and the ones that aspect requires. `Copy` follows the rules for
 function values.
 
-<!-- rfc.py:last_reviewed d424bc0498f82e4025c284e6b1f0c2374ce33d77 -->
+<!-- rfc.py:last_reviewed 6942baddc64d6a1b3e52dc6329d39002e9b422bc -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>
