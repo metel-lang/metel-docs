@@ -21,8 +21,8 @@ Reproduced against current `develop`:
 ```metel repro=T0005
 struct P { x: i64 }
 fun main() {
-    let a := P { x = 1 };
-    let b := P { x = 1 };
+    let a := P(x = 1);
+    let b := P(x = 1);
     assert(a == b);
 }
 ```

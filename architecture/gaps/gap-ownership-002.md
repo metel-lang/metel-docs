@@ -23,19 +23,19 @@ holds; narrowing a field of a field in place is RFC-0150's."
 
 Reproduced against current `develop`:
 
-```metel repro=ok
+```metel repro=T0019
 struct Inner { b: String, c: String }
 struct Outer { a: Inner, d: String }
 fun take(o: Outer) -> i64 { 1 }
 fun main() {
-    let o := Outer { a = Inner { b = "b", c = "c" }, d = "d" };
+    let o := Outer(a = Inner(b = "b", c = "c"), d = "d");
     let x := o.a.b;      // deeper move
     take(o);             // whole use after the partial move
 }
 ```
 
-Without flags this type-checks (exit 0). With `--move-check` it is rejected
-(`T0019 use of partially moved value o`). For contrast, a depth-1 move
+The move check, on by default since v0.17.0, rejects it (`T0019 use of partially moved value o`);
+the type checker alone accepts it (`--no-move-check` exits 0). For contrast, a depth-1 move
 (`let x := o.a;` then `take(o)`) is always a type error: "a partially-moved
 `Outer` (now `Outer.{ .d }`) cannot be used where the whole `Outer` is required".
 
