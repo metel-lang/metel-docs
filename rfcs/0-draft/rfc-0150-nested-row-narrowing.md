@@ -163,7 +163,7 @@ so the tree is finite.
 
 - RFC-0117 (Row Narrowing) — the flat rule this extends; its Open Question 3 and §3
   name this RFC as the recursive follow-up
-- RFC-0137 (Nominal Types as Branded Rows, `3-integrated`) — the `(brand, row)`
+- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — the `(brand, row)`
   representation and §5 row-bounded `Drop` dispatch this must make recursive
 - RFC-0147 / RFC-0148 — narrowed `drop` receiver forms; §4's recursive receiver shape
   is declared in their syntax, so this RFC is scheduled after them

@@ -423,7 +423,7 @@ above it are.
   `(brand, field-map)` identity, tuple-field residuals (RFC-0071 §9a tracks tuple
   elements like struct fields), **recursive `Drop` receiver shapes** rather than a flat
   required-field set, and control-flow-join rules for path-dependent nested residuals.
-  Depends on RFC-0117, RFC-0137 (`3-integrated`), and **RFC-0147/0148**'s narrowed
+  Depends on RFC-0117, RFC-0137 (`4-implemented`), and **RFC-0147/0148**'s narrowed
   `drop`-receiver syntax, so it is scheduled after them (provisionally v0.18.1,
   metel-core#900).
 - **RFC-0151** *(implemented 2026-11-15, #1956; opened 2026-08-29)* — Tuples as Numeric-Label Rows — make

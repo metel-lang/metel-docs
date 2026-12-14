@@ -16,6 +16,10 @@ impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2406'
 impl_status: in-progress
 ---
 
+> **Dependent part transferred (2026-12-14, PROCESS.md "Dependent parts").** The condition in closures
+> legality-36 that an initializer which can exit may not follow an item holding a value that is not `Discard` is
+> RFC-0089's to build (metel-core#1831): no value is outside `Discard` before it. This RFC's exit is metel-core#2406.
+
 > **Status — draft (2026-12-04).** Split from [RFC-0262](../3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md),
 > formerly its section 2. Not planned for a release.
 >

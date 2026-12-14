@@ -393,7 +393,7 @@ All resolved as of 2026-11-14.
 - RFC-0150 (Nested Row Narrowing) — its §3 tuple-residual open question is
   resolved by this RFC
 - RFC-0118 (Row Bounds, `4-implemented`) — bound targets; Open Question 3
-- RFC-0137 (Nominal Types as Branded Rows, `3-integrated`) — tuples stay
+- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — tuples stay
   brandless, like anonymous records
 - RFC-0071 (Ownership and Move Semantics, `3-integrated`) — §9a already tracks
   tuple elements as struct-like fields; `Copy` derivation

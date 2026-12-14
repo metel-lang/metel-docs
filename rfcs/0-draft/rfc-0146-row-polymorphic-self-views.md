@@ -41,7 +41,7 @@ bucket: extended
 >   (`&self` / `&var self`) this RFC's row-parametric receiver slots into.
 > - **RFC-0118 (Row Bounds, implemented)** — `{ a, .. }` open-bound spelling, reused
 >   verbatim for the `where` clause here.
-> - **RFC-0137 (Nominal Types as Branded Rows, `3-integrated`)** — the `(brand, row)`
+> - **RFC-0137 (Nominal Types as Branded Rows, `4-implemented`)** — the `(brand, row)`
 >   representation and the narrowing lattice, now in `reference/spec/ownership/index.md`
 >   ("Partial moves", "Narrowing", "Passing a residual to a function", "Drop dispatch
 >   against a narrowed residual"). Cited as normative spec, with RFC-0137 as design
@@ -79,7 +79,7 @@ exactly one shape (a lower bound). It is the enabling mechanism behind
 
 ## Motivation
 
-RFC-0137 (integrated) makes every struct value carry a `(brand, row)`, and a partial
+RFC-0137 (implemented) makes every struct value carry a `(brand, row)`, and a partial
 move or a field projection narrows a value's static type to a residual of the same brand
 (`Handle` → `Handle.{ .fd }`). RFC-0109 lets a method name a *fixed* residual —
 `view FdView for Handle { fd }` — and take it as `self: &FdView`, defined there as
@@ -346,7 +346,7 @@ In a generic `Drop` impl (`extend<T> Pair<T>: Drop`) the bound is a fixed set of
 - `reference/spec/ownership/index.md` — "Partial moves", "Narrowing", "Passing a residual to
   a function", "Drop dispatch against a narrowed residual" (RFC-0137, integrated); the
   normative rules this RFC's receiver types and use-site checks build on
-- RFC-0137 (Nominal Types as Branded Rows, `3-integrated`) — design history for the
+- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — design history for the
   above; §7 (generic structs), §8 (cost)
 - RFC-0121 (Open Rows, `4-implemented`, `metel-core#792`) — owns `<row R>`, `..R`, row
   algebra and unification; this RFC is a scoped consumer (see §6, Open Question 1)

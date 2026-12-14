@@ -142,7 +142,7 @@ formed. An `&var` argument is reborrowed there, as for a parameter of that type
 If the callable implementations or bounds known for `e` have more than one signature, `e(args)` is an ambiguity error
 (`T0013`), and a qualified call names the method (RFC-0259).
 
-Use of a consumed callable is reported by the move checker, which is not yet on by default (metel-core#267). A `var`
+Use of a consumed callable is reported by the move checker, which is on by default (metel-core#267, #2464). A `var`
 closure keeps its guard against reentrant calls.
 
 ### 5. Bounds

@@ -105,7 +105,7 @@ tracking.
 <!-- rfc.py:last_reviewed 7ff6bac2f3c159c0d57a74f61abbe3fcb3000089 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0117](../../../../rfcs/4-implemented/rfc-0117-row-narrowing.md), [rfc-0137](../../../../rfcs/3-integrated/rfc-0137-nominal-types-as-branded-rows.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0117](../../../../rfcs/4-implemented/rfc-0117-row-narrowing.md), [rfc-0137](../../../../rfcs/4-implemented/rfc-0137-nominal-types-as-branded-rows.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -136,7 +136,7 @@ declaration, determines eligibility, regardless of how narrow or wide the curren
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0117](../../../../rfcs/4-implemented/rfc-0117-row-narrowing.md), [rfc-0137](../../../../rfcs/3-integrated/rfc-0137-nominal-types-as-branded-rows.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0117](../../../../rfcs/4-implemented/rfc-0117-row-narrowing.md), [rfc-0137](../../../../rfcs/4-implemented/rfc-0137-nominal-types-as-branded-rows.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

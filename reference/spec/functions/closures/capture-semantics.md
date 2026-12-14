@@ -697,7 +697,7 @@ out of a type with a destructor is an error. A move of a value whose type is a t
 `Copy` bound is in force at the definition, and a later instantiation does not change it. A bare `&var` argument is a
 reborrow: it is not a move, and it is a write use of what the capture refers to.
 
-> **Pending** metel-core#2389 the checker still reads the uses of a capture syntactically to infer `once` and `var`, apart from the move check. The move check judges them on typed trees and reports `T0027` and `T0028` when it runs; without it the checker reports what its own scan found.
+> **Pending** metel-core#2389 the checker still reads the uses of a capture syntactically, beside the move check's analysis of the typed tree. The move check is on by default and decides `T0027` and `T0028`; under `--no-move-check` the checker reports what its own scan found.
 
 <!-- rfc.py:last_reviewed 39aaf69acb6b564010259ff9ac4459e9012d23e6 -->
 
@@ -828,7 +828,7 @@ whichever argument is visited first. Signature equations are solved while types 
 capability, the operation that a call through it selects, and the proof that a capture is `Copy` wait for the analysis;
 a selection that cannot wait is an error that asks for a written type.
 
-> **Pending** metel-core#2389 the checker joins the function arguments that flow into one bare generic parameter of a call, and takes the capability from the expected type everywhere else; a slot that asks for less is reported as a type mismatch. In a generic function the capability of a function value is compared at its arguments, returns and `let` ascriptions by the move check, which is not on by default.
+> **Pending** metel-core#2389 a capability above the bound of a written callable type is reported as a type mismatch at the literal, not at the evidence; and the join through a bare generic parameter depends on the order of the arguments (metel-core#2508).
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 

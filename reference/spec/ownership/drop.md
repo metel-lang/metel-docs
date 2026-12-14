@@ -36,7 +36,7 @@ empty; that status participates in ownership restrictions.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0284](../../../rfcs/3-integrated/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0284](../../../rfcs/4-implemented/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -57,7 +57,7 @@ has not moved out end after the body.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#261" reason="deinit is declared with a by-value receiver, but a non-empty deinit body is rejected until destructor invocation lands, so what a body may do with self cannot be observed." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0284](../../../rfcs/3-integrated/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0284](../../../rfcs/4-implemented/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

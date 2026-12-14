@@ -247,7 +247,7 @@ accepts is a genuinely different capability and belongs to RFC-0121.
   completing a row fires `construct` rather than a bare write
 - `reports/substructural-types/nominal-types-as-branded-rows.md` §4 — the `Drop`-dispatch
   leak that arises when narrowing is extended to nominal types
-- RFC-0137 (Nominal Types as Branded Rows, `3-integrated`) — supplies nominal-type
+- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — supplies nominal-type
   narrowing directly and the branded `(brand, row)` representation; §3's own stated
   dependency folded in 2026-08-27 (§1's nominal-type worked example); its §5 row-bounded
   `Drop` dispatch resolves Open Questions 1 and 2

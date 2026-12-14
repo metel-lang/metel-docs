@@ -383,6 +383,20 @@ may ship with some parts missing. The parts that exist work together with the ot
 yet is rejected with an error that says so. The missing parts keep their `Pending` marker or record, and the RFC stays
 at `3-integrated` with `impl_status: in-progress` until the last part lands.
 
+**Dependent parts *(2026-12-14, language owner)*.** An integrated RFC's exit is its own work. A part that cannot be
+built until another RFC or milestone lands is transferred to that dependency, so that the RFC does not wait at
+`3-integrated` on work it does not own:
+
+- The spec rule stays where it is. Its `Pending` marker, or its fixture exemption, cites the dependency's
+  implementation issue.
+- That issue lists the rule in its checklist, and the dependency RFC names the rule in its text as one it takes over.
+- The RFC's `coverage` entry for the section becomes `kind: elsewhere`, with `ref` naming the dependency RFC, as
+  RFC-0151 section 3 did for RFC-0011.
+- The RFC's status note records the transfer. It then moves to `4-implemented` when its own parts land.
+
+Every integrated RFC has a stated exit: the open issues of its own work, each in a milestone with a planned release.
+An issue that is unscheduled (`Backlog`, or a milestone with no planned release) is either scheduled or transferred.
+
 **4-implemented.** Built against the integrated spec, not against the accepted RFC text
 directly — by the time something reaches this stage, "the spec" and "the RFC" should
 agree, because §3-integrated is what makes them agree.
