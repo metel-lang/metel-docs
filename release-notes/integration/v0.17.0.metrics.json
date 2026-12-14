@@ -1,0 +1,231 @@
+{
+  "release": "v0.17.0",
+  "features": 16,
+  "registry_features": 117,
+  "fixtures": 2348,
+  "new_by_new": {
+    "A": {
+      "pairs": 41,
+      "covered": 1,
+      "partial": 40,
+      "open": 0,
+      "n/a": 0,
+      "deferred": 0,
+      "with_evidence": 41,
+      "mean_rule_coverage": 0.4621
+    },
+    "B": {
+      "pairs": 7,
+      "covered": 0,
+      "partial": 7,
+      "open": 0,
+      "n/a": 0,
+      "deferred": 0,
+      "with_evidence": 7,
+      "mean_rule_coverage": 0.6111
+    },
+    "C": {
+      "pairs": 72,
+      "covered": 2,
+      "partial": 27,
+      "open": 43,
+      "n/a": 0,
+      "deferred": 0,
+      "with_evidence": 29,
+      "mean_rule_coverage": 0.1879
+    },
+    "all": {
+      "pairs": 120,
+      "covered": 3,
+      "partial": 74,
+      "open": 43,
+      "n/a": 0,
+      "deferred": 0,
+      "with_evidence": 77,
+      "mean_rule_coverage": 0.3063
+    }
+  },
+  "new_by_older": {
+    "A": {
+      "pairs": 282,
+      "covered": 18,
+      "partial": 260,
+      "open": 0,
+      "n/a": 4,
+      "deferred": 0,
+      "with_evidence": 278,
+      "mean_rule_coverage": 0.5353
+    },
+    "B": {
+      "pairs": 240,
+      "covered": 3,
+      "partial": 41,
+      "open": 196,
+      "n/a": 0,
+      "deferred": 0,
+      "with_evidence": 44,
+      "mean_rule_coverage": 0.0758
+    },
+    "C": {
+      "pairs": 1094,
+      "covered": 9,
+      "partial": 221,
+      "open": 864,
+      "n/a": 0,
+      "deferred": 0,
+      "with_evidence": 230,
+      "mean_rule_coverage": 0.0887
+    },
+    "all": {
+      "pairs": 1616,
+      "covered": 30,
+      "partial": 522,
+      "open": 1060,
+      "n/a": 4,
+      "deferred": 0,
+      "with_evidence": 552,
+      "mean_rule_coverage": 0.1638
+    }
+  },
+  "rules": {
+    "owned": 83,
+    "cited": 83
+  },
+  "gate": {
+    "verdict": "PASS",
+    "violations": {},
+    "tier_a_open": 0,
+    "tier_a_partial": 300,
+    "tier_a_bulk_deferred": 0
+  },
+  "per_feature": [
+    {
+      "id": "deinit",
+      "name": "Deinit: the destructor aspect renamed from Drop, taking self by value",
+      "rules_owned": 2,
+      "rules_cited": 2,
+      "tier_a_pairs": 25,
+      "tier_a_with_evidence": 25
+    },
+    {
+      "id": "free-functions-not-overloaded",
+      "name": "Free functions are not overloaded",
+      "rules_owned": 1,
+      "rules_cited": 1,
+      "tier_a_pairs": 16,
+      "tier_a_with_evidence": 15
+    },
+    {
+      "id": "rfc-0204",
+      "name": "The pipeline operator |>",
+      "rules_owned": 4,
+      "rules_cited": 4,
+      "tier_a_pairs": 15,
+      "tier_a_with_evidence": 14
+    },
+    {
+      "id": "rfc-0208",
+      "name": "Row binders <..R> (RFC-0208's shared slice)",
+      "rules_owned": 6,
+      "rules_cited": 6,
+      "tier_a_pairs": 18,
+      "tier_a_with_evidence": 18
+    },
+    {
+      "id": "rfc-0228",
+      "name": "Aspects with type arguments: instantiated identities",
+      "rules_owned": 3,
+      "rules_cited": 3,
+      "tier_a_pairs": 25,
+      "tier_a_with_evidence": 25
+    },
+    {
+      "id": "rfc-0232",
+      "name": "Written function types are objects over the callable aspects",
+      "rules_owned": 14,
+      "rules_cited": 14,
+      "tier_a_pairs": 51,
+      "tier_a_with_evidence": 51
+    },
+    {
+      "id": "rfc-0243",
+      "name": "Row visibility follows field visibility; the named record kind is retired",
+      "rules_owned": 2,
+      "rules_cited": 2,
+      "tier_a_pairs": 21,
+      "tier_a_with_evidence": 21
+    },
+    {
+      "id": "rfc-0244",
+      "name": "Unconditional derivation and the computed flow",
+      "rules_owned": 4,
+      "rules_cited": 4,
+      "tier_a_pairs": 26,
+      "tier_a_with_evidence": 26
+    },
+    {
+      "id": "rfc-0248",
+      "name": "Default parameter values",
+      "rules_owned": 6,
+      "rules_cited": 6,
+      "tier_a_pairs": 15,
+      "tier_a_with_evidence": 15
+    },
+    {
+      "id": "rfc-0253",
+      "name": "Generic targets in residual type projections",
+      "rules_owned": 1,
+      "rules_cited": 1,
+      "tier_a_pairs": 12,
+      "tier_a_with_evidence": 12
+    },
+    {
+      "id": "rfc-0254",
+      "name": "Universal row extraction; record parameters retired",
+      "rules_owned": 6,
+      "rules_cited": 6,
+      "tier_a_pairs": 18,
+      "tier_a_with_evidence": 18
+    },
+    {
+      "id": "rfc-0258",
+      "name": "Function composition with >->",
+      "rules_owned": 8,
+      "rules_cited": 8,
+      "tier_a_pairs": 27,
+      "tier_a_with_evidence": 26
+    },
+    {
+      "id": "rfc-0262",
+      "name": "Inferred closure capabilities and named capture initializers",
+      "rules_owned": 9,
+      "rules_cited": 9,
+      "tier_a_pairs": 16,
+      "tier_a_with_evidence": 16
+    },
+    {
+      "id": "rfc-0282",
+      "name": "Calls through Self and type parameters",
+      "rules_owned": 14,
+      "rules_cited": 14,
+      "tier_a_pairs": 39,
+      "tier_a_with_evidence": 39
+    },
+    {
+      "id": "rfc-0285",
+      "name": "By-value receivers on aspect objects",
+      "rules_owned": 2,
+      "rules_cited": 2,
+      "tier_a_pairs": 25,
+      "tier_a_with_evidence": 25
+    },
+    {
+      "id": "type-path-names-associated-functions",
+      "name": "A type path names only an associated function",
+      "rules_owned": 1,
+      "rules_cited": 1,
+      "tier_a_pairs": 15,
+      "tier_a_with_evidence": 14
+    }
+  ]
+}
