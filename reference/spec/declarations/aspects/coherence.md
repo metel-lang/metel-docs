@@ -81,7 +81,7 @@ while `extend<T> L: Conv<T>` conflicts with `extend L: Conv<i64>`.
 <!-- rfc.py:last_reviewed e4fd7119 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/4-implemented/rfc-0060-aspect-impl-coherence.md), [rfc-0228](../../../../rfcs/4-implemented/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/4-implemented/rfc-0060-aspect-impl-coherence.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

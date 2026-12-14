@@ -22,6 +22,8 @@ fun print_pair<T: Printable>(a: T, b: T) {
 
 ##### Legality Rule {#spec.declarations.aspects.aspect-bounds-on-function-type-parameters.legality-7}
 
+> **Pending** metel-core#2510 a struct or enum constructed inside a generic body is not checked against the type's bounds: a missing bound is reported as an internal error (`I0010`) when the function is called, and a bound naming other arguments is accepted.
+
 At a generic-function call, each concrete type argument must satisfy every declared
 aspect bound, including the type arguments a bound names (`X: Conv<i64>` is not satisfied by
 a type that implements only `Conv<String>`); inferred type arguments are checked by the same rule.
@@ -36,7 +38,7 @@ arguments (`T: Conv<boolean>` does not satisfy `T: Conv<i64>`), else `T0012`.
 <!-- rfc.py:last_reviewed e34bb5cd439d3f8050c34322aecc6ca98a362ad4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md), [rfc-0228](../../../../rfcs/4-implemented/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -498,7 +500,7 @@ two such impls at different arguments both provide is ambiguous (`T0013`).
 <!-- rfc.py:last_reviewed 1c8d11be6c71ad11d1b3b5f4b7d03fdc6c4c916a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0228](../../../../rfcs/4-implemented/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
