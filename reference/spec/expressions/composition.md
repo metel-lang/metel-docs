@@ -203,7 +203,7 @@ an open rest parameter is an error.
 
 A diagnostic arising from a stage's call is reported at that stage's operand.
 
-<!-- rfc.py:last_reviewed 13b4af330b7ef0e1289a3b6ab377c006ec89b613 -->
+<!-- rfc.py:last_reviewed 6942baddc64d6a1b3e52dc6329d39002e9b422bc -->
 
 ##### Dynamic Semantics {#spec.expressions.composition.dynamics-1}
 
