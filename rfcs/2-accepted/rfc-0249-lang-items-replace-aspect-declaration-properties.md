@@ -131,8 +131,13 @@ pub aspect Copy requires derived Clone, !Deinit { }
 ### 2. `@native`
 
 ```metel
-@native pub fun println<T: Display>(x: T);                          // binds std::core::println
-extend i64: Display { @native fun to_string(&self) -> String; }    // binds std::core::i64::to_string
+@native pub fun println<T: Display>(x: T);                     // binds std::core::println
+extend String { @native pub fun len(&self) -> u64; }           // binds std::core::String::len
+extend u32: From<i64> { @native fun from(value: i64) -> u32; }  // binds std::core::u32::From<i64>::from
+extend u32: From<Char> { @native fun from(value: Char) -> u32; } // binds std::core::u32::From<Char>::from
+extend<T: Display> List<T>: Display {
+    @native fun to_string(&self) -> String;                    // binds std::core::List<_0>::Display::to_string
+}
 ```
 
 - **Declared** in `std::attr` as `@std_only pub comptime fun native<I: meta::Native>(self: &I);`, where the aspect
@@ -141,15 +146,25 @@ extend i64: Display { @native fun to_string(&self) -> String; }    // binds std:
   comptime function without a body, which is how std declares the compile-time operations the host provides
   (`@native pub comptime fun size_of(T: type) -> u64;`, invoked `@size_of(i64)`). A `@native` item with a body is an
   error.
-- **No key.** The binding is the declaration's own path: `std::core::println`, and `Type::method` for a method in an
-  `extend` block (`std::core::i64::to_string`). Nothing is spelled twice, so a binding cannot be misspelled. This is the
-  lang items' principle, identity rather than spelling, applied to an open set: the native set is the host's, not the
-  spec's, so it is not a set of declared attributes.
+- **No key.** The binding is the declaration's identity, spelled as a path. Nothing is spelled twice, so a binding cannot
+  be misspelled. This is the lang items' principle, identity rather than spelling, applied to an open set: the native set
+  is the host's, not the spec's, so it is not a set of declared attributes.
+  - **A free function or opaque type:** its path, `std::core::println`.
+  - **A method of an inherent `extend`:** the target type's path and the method, `std::core::String::len`.
+  - **A method of an aspect impl:** the impl's identity (RFC-0228), meaning the target type and the aspect instance with
+    their type arguments as the impl header writes them, then the method: `std::core::u32::From<i64>::from` and
+    `std::core::u32::From<Char>::from` are two bindings. This is the path an aspect-qualified call names (RFC-0259).
+  - **A generic impl's own type parameters** are named by position, `_0`, `_1`, .., so renaming one does not change the
+    binding: `extend<T: Display> List<T>: Display` binds `std::core::List<_0>::Display::to_string`.
+
+  Coherence allows one impl per target and aspect instance, so every binding is unique and has one signature. Keying an
+  aspect method by its target type and method name alone (`std::core::u32::from`) would give the impls of `From<i64>` and
+  `From<Char>` one key with two signatures (found in review, 2026-12-15).
 - **The host checks signatures.** The host's table gives each binding's signature. When std is loaded, a `@native`
   declaration with no host entry, or whose signature differs from the entry's, is an error; a host entry that no
   declaration binds is a warning for the host.
-- **Sharing is the host's.** One host implementation may serve several declarations (`to_string` for each primitive,
-  `from` for each source type) by being registered under each path.
+- **Sharing is the host's.** One host routine may serve several bindings (`to_string` for each primitive, the numeric
+  `from` conversions) by being registered under each binding, each with its own signature.
 - **Moving or renaming** a native declaration changes its path, so the host's table changes with it. Std and the host are
   one repository, so this is one change.
 - **The rules of today's native declarations carry over:** every parameter is annotated, an omitted return type is `()`,
