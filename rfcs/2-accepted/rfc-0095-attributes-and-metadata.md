@@ -118,19 +118,12 @@ pub comptime fun doc<I: meta::Any>(self: &I, text: String);
   `&meta::Fun`. A receiver bounded by an aspect accepts every kind that implements it, and the inferred type parameter is
   determined by the receiver (RFC-0293).
 - **A comptime function without an item receiver is not an attribute.** It can only be invoked in an expression.
-- **Without a body**, an attribute only records metadata. A comptime function may have no body only if it has an item
-  receiver, or is host-provided (`@native`, RFC-0249).
-- **With a body** (once comptime exists, v0.19.0), it runs when the item is compiled, reads `self` and may reject the item
-  with a compile-time error. It returns `()` and cannot change, replace or add to the item:
-
-  ```metel
-  pub comptime fun must_use(self: &meta::Fun) {
-      if self.return_type() == () { @compile_error("`@must_use` on a function that returns ()"); }
-  }
-  ```
-
-- **The value.** An attribute use is recorded as a record of its non-receiver arguments: `@deprecated("use x")` is
-  `.{ .note: "use x", .since: None }`. A body checks; it does not compute a different value.
+- **Without a body.** A comptime function may have no body only if it has an item receiver or is host-provided
+  (`@native`, RFC-0249). The compiler's attributes (section 6) are bodyless; their meaning is the one their spec row
+  gives.
+- **What a library attribute records, and how it is read, is open** (section 8). This RFC fixes how an attribute is
+  declared, where it may be written and how it is invoked; the value model is decided with comptime evaluation in
+  v0.19.0.
 - **Repetition.** An attribute may be used once per item unless its declaration is marked `@repeatable`, itself an
   attribute in `std.attr` whose receiver is a comptime function's declaration.
 
@@ -225,20 +218,10 @@ Conditional compilation is not part of this RFC (language owner, 2026-12-15). It
 names are resolved, so it cannot be an ordinary comptime function, and a compile-time `if` at item level (Future
 directions) may serve instead of an attribute. `cfg` is not reserved.
 
-### 8. Values and reflection
+### 8. Values and reflection: open, decided in v0.19.0
 
-Once reflection exists (RFC-0092), each item carries its attribute values, and the attribute's declaration is what a
-derivation queries with:
-
-```metel
-comptime fun derive_display(T: type) {
-    for field in @typeinfo(T).fields() {
-        if field.has(display.skip) { continue; }
-        let label := field.get(display.rename).map(|r| r.name).unwrap_or(field.name());
-        ..
-    }
-}
-```
+What a library attribute leaves on its item, and how a derivation reads it, needs comptime evaluation (RFC-0132) and
+reflection (RFC-0092). It is decided with them in v0.19.0. Fixed now, whatever model is chosen:
 
 - **Arguments do not mention the annotated item's generic parameters.** An attribute is evaluated once per declaration:
   `@repr(align = @size_of(T))` on `struct S<T>` is an error, and reflection sees one value for every instantiation.
@@ -246,14 +229,71 @@ comptime fun derive_display(T: type) {
   comptime expression.
 - **A derivation reads attributes; an attribute never triggers one.** That is `derives` (RFC-0207). A derivation's own
   attributes are declared, so `@serde.renam` is an error, not ignored.
-- **Generated code may carry attributes** (`emit`, RFC-0094). Comptime code cannot add an attribute to an existing item.
+- **Generated code may carry attributes** (`emit`, RFC-0094).
+
+#### 8a. Leading direction: attributes attach typed metadata
+
+Recorded 2026-12-15 by the language owner as the direction to investigate:
+
+**An attribute attaches metadata of a declared type and returns the item.** Its body decides what to attach, and
+reflection reads metadata by type:
+
+```metel
+pub struct Rename { name: String }
+
+pub comptime fun rename(self: &meta::Field, name: String) -> &meta::Field {
+    self.with(Rename(name = name))          // attach a value of the library's own type
+}
+
+field.get::<Rename>()                         // reflection reads by type
+```
+
+- **Metadata is keyed by type,** so an attribute does not have to be named without being called, and every metadata value
+  has a declared type.
+- **The value may differ from the arguments.** An attribute may normalise its arguments, attach several values, or attach
+  none, as a check-only attribute does:
+
+  ```metel
+  pub comptime fun must_use(self: &meta::Fun) -> &meta::Fun {
+      if self.return_type() == () { @compile_error("`@must_use` on a function that returns ()"); }
+      self
+  }
+  ```
+
+- **Only metadata changes.** The returned item is the item received: the `std.meta` API offers no operation that changes
+  anything but metadata. Returning the item keeps room to widen this later (decorators that wrap a function) without
+  changing the signature's shape; that widening would be code generation and needs its own design.
+
+**A derivable `Attribute` aspect skips the ceremony** when the metadata is just the arguments. The metadata type is the
+attribute:
+
+```metel
+pub struct Rename derives Attribute<meta::Field> { name: String }
+
+@Rename("full name")         // constructs a Rename at compile time and calls Attribute::apply on the field
+name: String,
+```
+
+- `@T(args)`, where `T: Attribute<K>`, constructs `T` at compile time and invokes `Attribute::apply(self, target: &K) -> &K`.
+- The derived `apply` attaches the value. A written impl may check the target or normalise the value first.
+- `K` gives the positions; a `std.meta` aspect covers several kinds.
+
+Questions for that review:
+
+1. **Naming.** Data attributes would be types (`@Rename`), behaviour attributes functions (`@must_use`). Whether the
+   compiler's attributes become types (`@Deprecated`, `@Doc`) to match.
+2. **Metadata storage.** The API (`with`, `get::<T>`), whether values of one type stack, and how `@repeatable` reads:
+   "may attach several values of `T`".
+3. **Aspects with type arguments in `derives`.** `derives Attribute<meta::Field>` needs the `derives` clause to accept them.
+4. **Returning the item or `&var self`.** If only metadata ever changes, `self: &var meta::Field` with `self.attach(..)`
+   says the same with no return.
 
 ### 9. What attributes cannot do
 
 - **Generate code.** Code generation is comptime's (`emit`) or a derivation's. `@derive` does not exist.
 - **Change types or ownership**, except where their spec row says so (`@repr`, the lang items, `@native`). A hint
   can be removed without changing what a program does.
-- **Act as macros.** An attribute receives its item read-only and returns `()`.
+- **Act as macros.** An attribute cannot replace its item or add to it; at most it attaches metadata (section 8a).
 
 ---
 
@@ -277,7 +317,7 @@ compile-time blocks, with item-level generation. Together they would retire the 
 | `#name` (this RFC from 2026-08-23 to 2026-12-15) | Chosen only because the allocator RFCs had claimed `@`; that claim was refused (#2116). |
 | `#[name]` (Rust) | Brackets add nothing when attributes stack before an item. |
 | Free-form attributes | A typo is silent, and two libraries can use one name with different meanings. |
-| Attributes as types (Java `@interface`, C# attribute classes, Kotlin `annotation class`) | The value is a record either way; a function also gives the attribute a body that checks its target. |
+| Attributes as types only (Java `@interface`, C# attribute classes, Kotlin `annotation class`) | Types carry data but no behaviour; section 8a's direction keeps both: a type that derives `Attribute`, or a function. |
 | Keywords per directive (`inline fun`, `native(..)`) | Each one is a grammar change; the aspect properties RFC-0249 retires show where that leads. |
 | `@doc` only, or `///` only | Long text in string arguments is awkward; generated documentation needs `@doc`. |
 | Lints in this RFC | Nothing would implement them (section 6a). |
@@ -314,10 +354,15 @@ Decided 2026-12-15 (language owner; proposals applied where noted):
 6. ~~`@cfg`.~~ Excluded; conditional compilation needs its own design (section 7).
 7. ~~Name resolution.~~ Ordinary scope (section 5; proposal).
 
+Open, for v0.19.0:
+
+8. **The value model** (section 8): what a library attribute records and how it is read. Leading direction: attributes
+   attach typed metadata and return the item, with a derivable `Attribute` aspect (section 8a).
+
 ---
 
 ## Decision
 
 **Outcome:** accepted, 2026-12-15 (language owner), as revised before integration: `@f(args)` invokes a comptime
 function, and an attribute is a comptime function with an item receiver from `std.meta`. Conditional compilation is
-excluded.
+excluded. The value model of library attributes is open for v0.19.0 (open question 8).
