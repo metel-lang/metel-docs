@@ -17,7 +17,7 @@ bucket: extended
 
 > **Revised before integration (language owner, 2026-12-15).** Attributes are not a declaration form of their own:
 > `@f(args)` invokes a comptime function, and an attribute is a comptime function whose receiver is the item it
-> annotates. This replaces the `attribute` declaration and its `on` clause. Lints are deferred. `///` comments are read
+> annotates. This replaces the `attribute` declaration and its `on` clause. Lints and `@cfg` are deferred. `///` comments are read
 > as `@doc`, and module attributes end with `;`, as decided earlier the same day.
 >
 > **Path separator.** An attribute path uses the module path separator: `@display::skip` today, `@display.skip` once
@@ -49,19 +49,16 @@ struct User {
 @deprecated("use `Point::origin()`")
 pub fun zero() -> Point { Point(x = 0, y = 0) }
 
-@cfg(target.os == "linux")
-fun platform_init() { .. }
-
 let n: u64 := @bits_for(1000);       // a comptime function invoked in an expression
 ```
 
-- **One syntax** for compiler hints, deprecation, conditional compilation, representation, std's lang items and native
+- **One syntax** for compiler hints, deprecation, representation, std's lang items and native
   bindings, metadata that derivations read, and compile-time calls.
 - **No new declaration form.** Attributes are comptime functions, declared, imported and resolved like functions. An
   unknown attribute is an unresolved name.
 - **Positions are types.** An attribute used where its receiver type does not fit is a type error.
-- **Attributes do not change what a program means**, except the compiler's own whose spec rows say they do (`@cfg`,
-  `@repr`, the lang items, `@native`).
+- **Attributes do not change what a program means**, except the compiler's own whose spec rows say they do (`@repr`,
+  the lang items, `@native`).
 
 ---
 
@@ -169,7 +166,7 @@ for the kinds it accepts.
 | Items inside `extend` and `aspect` blocks | `Fun`, `Type` | `@native fun to_string(&self) -> String;` |
 | Fields and variants | `Field`, `Variant` | `@display.skip password_hash: String` |
 | Function parameters | `Param` | `fun run(@cli.flag("verbose") verbose: boolean)` |
-| `let` and `var` statements | `Let` | `@cfg(debug) let trace := Trace::new();` |
+| `let` and `var` statements | `Let` | `@doc("cached for the whole run") let table := build();` |
 | The module: at the top of the file, before its imports, each ending with `;` | `Module` | `@doc("Parsing utilities.");` |
 
 - **Before the item.** Several attributes may stack, on one line or one per line; their order does not matter.
@@ -188,7 +185,6 @@ for the kinds it accepts.
   so.
 - **Shadowing.** A local declaration named like a prelude attribute shadows it; `@inline` then names the local declaration
   and, if that is not a comptime function, is an error. The full path still works: `@std.attr.inline`.
-- **Exception:** `@cfg` (section 7).
 
 ### 6. The compiler's attributes
 
@@ -197,7 +193,6 @@ for the kinds it accepts.
 | `@inline`, `@inline(never)`, `@cold` | `Fun` | A hint; never changes behaviour | this RFC |
 | `@must_use(note?)` | `Fun`, `Struct`, `Enum` | Warns when a result is discarded | this RFC |
 | `@deprecated(note, since?)` | `Item`, `Member` | Warns at each use outside the declaring module | this RFC |
-| `@cfg(predicate)` | `Any` | Section 7 | this RFC |
 | `@doc(text)` | `Any` | Documentation; `///` comments are read as it (section 6b) | this RFC |
 | `@repeatable` | `ComptimeFun` | The attribute may be used more than once per item | this RFC |
 | `@std_only` | `ComptimeFun` | The attribute may be used only in std (`T0045` elsewhere) | this RFC |
@@ -224,30 +219,11 @@ A comment starting with `///` documents the item, field or variant that follows.
 read as `@doc("..")` with that text. `@doc` stays available for documentation that generated code carries; both on one
 item is an error. Ordinary `//` comments are unchanged.
 
-### 7. Conditional compilation: `@cfg`
+### 7. Conditional compilation is excluded
 
-`@cfg(predicate)` removes its target before name resolution when the predicate is false:
-
-```metel
-@cfg(target.os == "windows")
-fun open_console() { .. }
-
-@cfg(!(target.os == "windows"))
-fun open_console() { .. }
-```
-
-`@cfg` runs before names are resolved, so it is the one attribute the compiler evaluates itself:
-
-- **A fixed evaluator.** The predicate compares `std.build` values (`target.os`, `target.arch`, `target.pointer_width`,
-  `feature("name")`, `debug`) with literals, combined with `!`, `&&` and `||`. It never calls a comptime function.
-- **Resolved from the prelude only.** `@cfg` cannot be shadowed, renamed or imported under another name, because it runs
-  before imports are resolved and imports may carry it.
-- **Targets.** Items, imports, fields, variants, `let`/`var` statements and, at the top of a file, the module itself. A type's row can therefore differ between
-  platforms, and derivations and reflection see the row of the configuration being compiled.
-
-Inside a body, a comptime `if` (RFC-0132) is the conditional, and both of its branches are checked. `@cfg` is the only way
-to remove code that does not compile on a platform. Whether a compile-time `@if` later replaces `@cfg` is left to
-RFC-0132 (see Future directions).
+Conditional compilation is not part of this RFC (language owner, 2026-12-15). It needs its own design: it runs before
+names are resolved, so it cannot be an ordinary comptime function, and a compile-time `if` at item level (Future
+directions) may serve instead of an attribute. `cfg` is not reserved.
 
 ### 8. Values and reflection
 
@@ -275,7 +251,7 @@ comptime fun derive_display(T: type) {
 ### 9. What attributes cannot do
 
 - **Generate code.** Code generation is comptime's (`emit`) or a derivation's. `@derive` does not exist.
-- **Change types or ownership**, except where their spec row says so (`@cfg`, `@repr`, the lang items, `@native`). A hint
+- **Change types or ownership**, except where their spec row says so (`@repr`, the lang items, `@native`). A hint
   can be removed without changing what a program does.
 - **Act as macros.** An attribute receives its item read-only and returns `()`.
 
@@ -284,7 +260,8 @@ comptime fun derive_display(T: type) {
 ## Future directions
 
 Recorded for RFC-0132's review, not part of this RFC: `@` as the compile-time prefix of other constructs. `@if` and `@match`
-(which could replace `@cfg`, dropping an untaken branch when its condition is known where the code is checked), `@for`
+(which could serve as conditional compilation, dropping an untaken branch when its condition is known where the code
+is checked), `@for`
 over a static sequence (RFC-0174), `@let` for static bindings, `@n: u64` for static value parameters, and `@{ .. }` for
 compile-time blocks, with item-level generation. Together they would retire the `comptime` keyword.
 
@@ -334,7 +311,7 @@ Decided 2026-12-15 (language owner; proposals applied where noted):
 3. ~~Documentation.~~ `///` comments, read as `@doc` (section 6b).
 4. ~~Lint names.~~ Deferred with lints (section 6a).
 5. ~~Attributes on expressions.~~ Excluded (proposal).
-6. ~~`@cfg` on fields and variants.~~ Allowed (proposal).
+6. ~~`@cfg`.~~ Excluded; conditional compilation needs its own design (section 7).
 7. ~~Name resolution.~~ Ordinary scope (section 5; proposal).
 
 ---
@@ -342,4 +319,5 @@ Decided 2026-12-15 (language owner; proposals applied where noted):
 ## Decision
 
 **Outcome:** accepted, 2026-12-15 (language owner), as revised before integration: `@f(args)` invokes a comptime
-function, and an attribute is a comptime function with an item receiver from `std.meta`.
+function, and an attribute is a comptime function with an item receiver from `std.meta`. Conditional compilation is
+excluded.
