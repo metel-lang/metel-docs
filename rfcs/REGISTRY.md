@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-14'
+generated_on: '2026-12-15'
 ---
 
 # RFC Registry
@@ -47,7 +47,7 @@ Open RFCs by bucket: 26 core, 40 extended, 21 addition, 18 undecided.
 - **RFC-0125** — Variadic Generics (`0-draft` ; rfcs/0-draft/rfc-0125-variadic-generics.md ; bucket extended ; date 2026-07-25 ; updated 2026-12-04)
 - **RFC-0127** — Associated Functions on Generic Types (`0-draft` ; rfcs/0-draft/rfc-0127-associated-functions-on-generic-types.md ; bucket addition ; date 2026-08-01 ; updated 2026-12-04)
 - **RFC-0131** — Hoist let/var Bindings to the Top of Their Containing Block (`0-draft` ; rfcs/0-draft/rfc-0131-hoist-let-var-bindings-to-the-top-of-their-containing-block.md ; bucket undecided ; date 2026-08-09 ; updated 2026-12-04)
-- **RFC-0139** — Garbage-Collected Allocators and Allocator-Determined Pointer Types (`0-draft` ; rfcs/0-draft/rfc-0139-garbage-collected-allocators-and-allocator-determined-pointer-types.md ; bucket extended ; date 2026-08-24 ; updated 2026-12-04)
+- **RFC-0139** — Garbage-Collected Arenas (`0-draft` ; rfcs/0-draft/rfc-0139-garbage-collected-allocators-and-allocator-determined-pointer-types.md ; bucket extended ; date 2026-08-24 ; updated 2026-12-15)
 - **RFC-0140** — Algebraic Effects (`0-draft` ; rfcs/0-draft/rfc-0140-algebraic-effects.md ; bucket core ; date 2026-08-25 ; updated 2026-12-09)
 - **RFC-0142** — Division by Zero and Checked Arithmetic Ergonomics (`0-draft` ; rfcs/0-draft/rfc-0142-division-by-zero-and-checked-arithmetic-ergonomics.md ; bucket undecided ; date 2026-08-25 ; updated 2026-12-04)
 - **RFC-0143** — Allocator Storage Resources and Custody-Aware Typed Allocation (`0-draft` ; rfcs/0-draft/rfc-0143-allocator-placement-storage-identity-and-allocator-selected-handles.md ; bucket extended ; date 2026-08-26 ; updated 2026-12-04)
@@ -86,7 +86,7 @@ Open RFCs by bucket: 26 core, 40 extended, 21 addition, 18 undecided.
 - **RFC-0236** — Inline Implementations in a Declaration (`0-draft` ; rfcs/0-draft/rfc-0236-inline-implementations-in-a-declaration.md ; bucket undecided ; date 2026-11-16)
 - **RFC-0237** — Aspects as Comptime Values (`0-draft` ; rfcs/0-draft/rfc-0237-aspects-as-comptime-values.md ; bucket extended ; date 2026-11-16)
 - **RFC-0238** — Derivation Registration (`0-draft` ; rfcs/0-draft/rfc-0238-derivation-registration.md ; bucket extended ; date 2026-11-16 ; updated 2026-12-04)
-- **RFC-0242** — Library-Defined References and Generalized Place Access (`0-draft` ; rfcs/0-draft/rfc-0242-library-defined-references-and-generalized-place-access.md ; bucket extended ; date 2026-11-17 ; updated 2026-11-18)
+- **RFC-0242** — Library-Defined References: Lending and Anchors (`0-draft` ; rfcs/0-draft/rfc-0242-library-defined-references-and-generalized-place-access.md ; bucket extended ; date 2026-11-17 ; updated 2026-12-15)
 - **RFC-0245** — Effect Rows and Marker Effects (`0-draft` ; rfcs/0-draft/rfc-0245-effect-rows-and-marker-effects.md ; bucket core ; date 2026-11-22)
 - **RFC-0246** — Derivation arguments: the flow parameter, mixed arguments and the computed rest (`0-draft` ; rfcs/0-draft/rfc-0246-derivation-arguments-the-flow-parameter-mixed-arguments-and-the-computed-rest.md ; bucket addition ; date 2026-11-23 ; updated 2026-12-04)
 - **RFC-0249** — Lang items replace aspect declaration properties (`0-draft` ; rfcs/0-draft/rfc-0249-lang-items-replace-aspect-declaration-properties.md ; bucket extended ; date 2026-11-23)

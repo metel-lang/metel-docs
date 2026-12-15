@@ -212,6 +212,10 @@ program may still write it. Ordinary code should not need to.
 - **RFC-0245.** Rows of the body and of the callee (section 4, rule 3).
 - **RFC-0232, RFC-0164.** The body is call-once; a propagating `?` inside it is section 5.
 - **RFC-0289, RFC-0143.** Arena boxes are branded by the arena's binding.
+- **RFC-0139, RFC-0242.** Garbage-collected arenas and brand anchors: an operation that invalidates a brand's storage
+  takes the anchor exclusively, and no value live after the call may depend on the brand. Both need the rule that a
+  closure, a function type or an existential that hides a value mentioning a brand cannot drop the brand from its type;
+  otherwise a brand could leave its block, and a handle its anchor, through one.
 - **RFC-0159.** Brands as one role of the region index; nothing here depends on which channel they use.
 - **B0.** The body is a closure that may capture references to locals; it is called before the block ends, so the borrows
   are block-scoped, as B0 allows.

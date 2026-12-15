@@ -840,27 +840,7 @@ number, a backwards RFC-0067a split direction).
   dropped.
 - **RFC-0077** *(refused 2026-12-02)* — Allocator Generics — `<A: Alloc>` impl headers, variance
   for `@a T`.
-- **RFC-0139** *(draft again 2026-12-04, was under review, opened 2026-08-24 — not ready for acceptance, see its own
-  Questions)* — Garbage-Collected Allocators and Allocator-Determined Pointer Types —
-  a GC allocator (global/thread-local singletons + instantiable local arenas) as a case
-  of the existing `Alloc` interface, not a new primitive, via a second, generic,
-  defaulted associated type (`Alloc::Pointer<T>`) letting each allocator determine what
-  `@a expr` produces. Addresses Rust's cyclic-data-structure/`Weak`-discipline
-  shortcoming directly — a genuinely different problem from RFC-0074's shared-mutation
-  concern, easy to conflate since both involve `Rc`-shaped values. Needs two extensions
-  RFC-0082 explicitly declined (defaulted + generic associated types); this RFC's own
-  investigation into RFC-0060's coherence rules suggests that's more tractable than
-  RFC-0082's one-line dismissal implied, but doesn't claim to have resolved it. Formalizes
-  `reports/substructural-types/gc-allocator-and-cyclic-structures.md`
-  (metel-docs-internal) at the same, still-exploratory maturity — drafted for a tracked,
-  numbered home and a milestoned issue, not because the design is settled. Its
-  2026-08-27 soundness review makes four matters explicit blockers before review:
-  complete root-location discovery beyond borrow liveness, cross-arena-edge handling
-  for subset collection, affine-content/finalization rules, and a concurrency contract
-  before `GlobalGc` can be `Send`/`Sync`. Tracked by
-  metel-core#831, now a design-settlement issue in v0.23.0 after RFC-0143's v0.21.0
-  allocator foundation. Its first implementation target is local, non-moving and
-  non-sendable; `GlobalGc` remains downstream of the concurrency contract.
+- **RFC-0139** *(draft, opened 2026-08-24, rewritten 2026-12-15; metel-core#831)* — Garbage-collected arenas. A branded arena (`GcArena<'g>`, brand opened at its binding, RFC-0291) holds values reached through `Gc<'g, T>`, a `Copy` handle with no owner; cycles are collected. Collection needs exclusive access to the arena, and at every call that passes it no other argument and no value live after the call may expose `'g`, so the collector finds roots without stack maps, may move objects and needs no write barrier; survivors are registered `Root<'g, T>`. `Trace<'g>` keeps edges within one arena, so each arena is collected alone; destructors run at sweep only for types that do not expose `'g`. No process-wide heap. Compares root strategies (gc-arena sessions, counted roots, stack maps, conservative) and reclamation (tracing, counting with a cycle collector, regions). Replaces the `Alloc::Pointer<T>` draft, which needed the refused `@a T`.
 - **RFC-0074** *(draft)* — Shared Pointers (Rc/Arc) — blocked on RFC-0076 (brand
   introduction mechanism unresolved).
 - **RFC-0075** *(refused 2026-12-04)* — Region Inference — deliberately deferred until
@@ -1867,7 +1847,7 @@ generated file as the exact source of truth.
 - **RFC-0239** *(implemented, #2072; tracker metel-core#2071, v0.16.0)* — Arguments on the `copy` class keyword. `copy(T) struct Foo<T>` is `derives Clone(T), Copy(T)`: the class keyword takes the flow of the declaration it stands for, so a `pub` generic copyable type keeps the one-word form. `copy struct` with no list is unchanged; an explicit entry beside it replaces the keyword's, and a list plus an explicit entry is an error. Depends on RFC-0227 and RFC-0234 (implemented).
 - **RFC-0240** *(accepted, #2134)* — Surface function type syntax. Writes `fun(T): R`, preserving grouping and prefix qualifiers. Declarations and closure result annotations keep their arrow. RFC-0232 owns the callable semantics and generic alias.
 - **RFC-0241** *(under-review 2026-11-19 — metel-core#2095, theme Core representation; drafted 2026-11-17)* — Metel-Core: a formal semantic foundation for Metel. Direction-setting, not syntax. Proposes a minimal explicitly typed core language and abstract machine defining ownership, borrowing and memory-access semantics independently of the surface syntax and the compiler, formalized incrementally in Lean 4 (declarative judgments, executable checkers, preservation/progress/memory safety). Four staged scopes (ownership, borrowing, origins, brands and access witnesses), the arena case study, differential testing against the compiler, Metel-Core as the compiler's typed representation layer (section 7: layers L0-L5, design rules, staging, generics options left open; checks as a filter so compiled code need not wait on the borrow checker; refinement as a later Core extension, section 7.9, read with RFC-0202). Adjacent to RFC-0122, RFC-0159, RFC-0076, RFC-0143.
-- **RFC-0242** *(draft 2026-11-17, replaced 2026-11-18)* — Library-defined references and generalized place access. Replacement draft under the same ID: an integrated model separating value ownership, storage custody and validity, location stability and access authority. Compiler-tracked access witnesses (acquire, project, reborrow, split, establish), first-class custodians, `@s` storage identity with `depends valid(@s)` and a checked `revokes @s` effect, `'b` brands, `&r` borrow regions. Case studies: arena boxes and keys, `Rc`, branded cells, tracing GC. Proposes `[T]` as an unsized payload with `&[T]`/`&var [T]` views, revising RFC-0126 and RFC-0171. Interaction table with 25 RFCs; overlaps RFC-0143 (`T@a`) and RFC-0159. Companion of RFC-0241.
+- **RFC-0242** *(draft 2026-11-17, replaced 2026-11-18, rewritten 2026-12-15)* — Library-defined references: lending and anchors. Lending functions (`fun deref(&self) lend &T`) give the caller a reference for a fixed extent and resume afterwards; a lending function takes the rest of the extent as a call-once body, as RFC-0291's `with`, so guards and auto-dereference work under B0. Brand anchors replace `@s`, `depends valid` and `revokes`: dependents mention the anchor's brand, and a call that passes exclusive access to the anchor may have no other dependent argument and no dependent live after it. `&T` and `&var T` stay the only reference types (#2117 option A proposed). Access witnesses deferred (#2116); slices, shared mutation, GC and raw storage moved to their own RFCs.
 - **RFC-0254** *(integrated 2026-11-30; metel-core#2195)* — Universal row extraction and retiring record parameters. Gives every type an extractable row and replaces the record generic parameter kind.
 - **RFC-0253** *(integrated 2026-11-30; metel-core#2194)* — Generic targets in residual type projections. Proposes instantiated nominal projection bases and generic transparent aliases, retaining brands and visibility.
 - **RFC-0257** *(superseded 2026-12-04 by RFC-0255)* — Whole-row construction arguments. Split from RFC-0100 section 6: the constructor's own exact-label, sole-argument whole-row binding rule, now consuming RFC-0255's shared `..value`/`..{ entries }` section grammar instead of a narrower, construction-specific version. Blocked on RFC-0255 (and, by extension, RFC-0256 as a sibling consumer) reaching at least `2-accepted`.
