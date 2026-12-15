@@ -2,9 +2,9 @@
 id: rfc-0124
 title: "Sequence Types: Fixed Arrays, Slices, and the Growable List"
 date: '2026-07-25'
-status: draft
-updated: '2026-12-04'
-tracking: 'https://github.com/metel-lang/metel-core/issues/932'
+status: under-review
+updated: '2026-12-15'
+tracking: 'https://github.com/metel-lang/metel-core/issues/1292'
 bucket: core
 ---
 
@@ -80,6 +80,8 @@ bucket: core
 > `GAP-OWNERSHIP-001`. See Open Question 2 below.
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

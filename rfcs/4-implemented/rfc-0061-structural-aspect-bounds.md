@@ -12,7 +12,7 @@ coverage:
   "2": { spec: "spec.declarations.structural-aspect-bounds.legality-2" }
   "3": { spec: "spec.declarations.structural-aspect-bounds.legality-3" }
   "4": { spec: "spec.declarations.structural-aspect-bounds.legality-4" }
-  "4.1": { kind: blocked, reason: "The Ord array impl is blocked on draft RFC-0062; the Hash half is likewise deferred but has no dedicated RFC yet.", ref: "docs/public/rfcs/0-draft/rfc-0062-ord-comparison-aspect.md" }
+  "4.1": { kind: blocked, reason: "The Ord array impl is blocked on draft RFC-0062; the Hash half is likewise deferred but has no dedicated RFC yet.", ref: "docs/public/rfcs/1-under-review/rfc-0062-ord-comparison-aspect.md" }
   "5": { spec: "spec.declarations.structural-aspect-bounds.legality-5" }
   "6": { spec: "spec.declarations.structural-aspect-bounds.legality-6" }
   "7": { spec: "spec.declarations.structural-aspect-bounds.legality-7" }
@@ -234,7 +234,7 @@ The following blanket impls are natural but deferred pending their aspect defini
 
 | Impl | Blocked on |
 |---|---|
-| `extend<T: Ord> T[]: Ord` — lexicographic ordering | RFC-0062 (Ord Comparison Aspect, draft) |
+| `extend<T: Ord> T[]: Ord` — lexicographic ordering | RFC-0062 (Ord Comparison Aspect, under review) |
 | `extend<T: Hash> T[]: Hash` — element-wise hashing | No Hash RFC yet |
 
 Until RFC-0062 is accepted, `T[]` does not implement `Ord`. Until a Hash RFC is
@@ -382,7 +382,7 @@ aspect impls are specified in RFC-0050.
   their aspect impls; distinct from function pointer types.
 - RFC-0060 (Aspect Impl Coherence) — orphan rule; structural constructors owned by
   `std::core`; overlap detection.
-- RFC-0062 (Ord Comparison Aspect, draft) — prerequisite for `extend<T: Ord> T[]: Ord`.
+- RFC-0062 (Ord Comparison Aspect, under review) — prerequisite for `extend<T: Ord> T[]: Ord`.
 - RFC-0066 (Region Pointer Extraction) — §2.2 move-out constraint requires `T: !Drop`;
   array `!Drop` propagation now belongs to RFC-0096.
 - RFC-0071 (Ownership and Move Semantics) — `Copy`/`Drop` mutual exclusion; function

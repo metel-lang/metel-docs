@@ -24,4 +24,4 @@ A user callable that must be mutated through a function-typed parameter is moved
 
 ## Resolution
 
-No design is accepted. RFC-0274 (draft) section 5 proposes a separate type for a borrow of one hidden type.
+No design is accepted. RFC-0274 (under review) section 5 proposes a separate type for a borrow of one hidden type.

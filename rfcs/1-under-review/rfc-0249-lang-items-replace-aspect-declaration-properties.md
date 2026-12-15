@@ -2,9 +2,13 @@
 id: rfc-0249
 title: "Lang items replace aspect declaration properties"
 date: '2026-11-23'
-status: draft
+status: under-review
 bucket: extended
+updated: '2026-12-15'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2451'
 ---
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 
@@ -83,7 +87,7 @@ Whether `Option` has a special `?` rule, `Range` a literal syntax, `Display` a u
 #lang_item("<key>")        // before an aspect, struct, enum or record declaration in std
 ```
 
-- **Spelling.** `#` is the attribute sigil of RFC-0095 (draft). `@` is not available: RFC-0242 and RFC-0143 use `@s` for storage identities.
+- **Spelling.** `#` is the attribute sigil of RFC-0095 (under review). `@` is not available: RFC-0242 and RFC-0143 use `@s` for storage identities.
 - **Std only.** The loader records that a declaration comes from the embedded standard library, as RFC-0212 §3 already does ("provenance is a property of the declaration"). `#lang_item` on a user declaration is an error (`T0045`).
 - **The key set is closed and defined by the compiler**, not by std. An unknown key is an error.
 - **One declaration per key per program.** A second declaration with the same key is an error at the second declaration.

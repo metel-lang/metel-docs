@@ -2,9 +2,13 @@
 id: rfc-0172
 title: "Sized and Unsized Kinds, and a Generalized Unsizing Coercion"
 date: '2026-10-01'
-status: draft
+status: under-review
 bucket: extended
+updated: '2026-12-15'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2452'
 ---
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

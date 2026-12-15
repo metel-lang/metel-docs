@@ -2,9 +2,13 @@
 id: rfc-0290
 title: "Shared Mutation as an Effect"
 date: '2026-12-14'
-status: draft
+status: under-review
 bucket: core
+updated: '2026-12-15'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 ---
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

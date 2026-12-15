@@ -2,9 +2,13 @@
 id: rfc-0176
 title: "Hash Aspect and Structural Hashing"
 date: '2026-10-06'
-status: draft
+status: under-review
 bucket: addition
+updated: '2026-12-15'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2460'
 ---
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

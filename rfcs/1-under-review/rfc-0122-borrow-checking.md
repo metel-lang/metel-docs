@@ -2,9 +2,9 @@
 id: rfc-0122
 title: "Borrow Checking"
 date: '2026-07-24'
-status: draft
-updated: '2026-12-04'
-tracking: 'https://github.com/metel-lang/metel-core/issues/847'
+status: under-review
+updated: '2026-12-15'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
 ---
 
@@ -102,6 +102,8 @@ bucket: core
 > constraint — worth stating so a later reshuffle does not silently break it.
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

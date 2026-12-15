@@ -2,13 +2,16 @@
 id: rfc-0062
 title: "Ord Comparison Aspect"
 date: '2026-06-11'
-status: draft
-updated: '2026-12-04'
+status: under-review
+updated: '2026-12-15'
 bucket: addition
+tracking: 'https://github.com/metel-lang/metel-core/issues/2460'
 ---
 
 > **Reduced to ordering (2026-12-04).** The first version also proposed `Eq`. RFC-0168 owns equality (`PartialEq`, `Eq` and the
 > equality operators) and left ordering to this RFC. The survey of 2026-07-21 that led to the split is in the git history.
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

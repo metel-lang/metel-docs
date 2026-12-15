@@ -2,9 +2,9 @@
 id: rfc-0142
 title: "Division by Zero and Checked Arithmetic Ergonomics"
 date: '2026-08-25'
-status: draft
-updated: '2026-12-04'
-tracking: 'https://github.com/metel-lang/metel-core/issues/841'
+status: under-review
+updated: '2026-12-15'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2558'
 bucket: undecided
 ---
 
@@ -27,6 +27,8 @@ bucket: undecided
 > **Status — under review (2026-08-27).** Committed to v0.21.0 (issue #841, milestoned 2026-08-27, moved 2026-08-27 from v0.13.0 to a further, emptier milestone); RFC-0142 must be accepted, integrated, and implemented before std::math (#254, also moved to v0.21.0) is implemented.
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

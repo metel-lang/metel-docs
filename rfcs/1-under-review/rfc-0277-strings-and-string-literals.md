@@ -2,8 +2,8 @@
 id: rfc-0277
 title: "Strings and String Literals"
 date: '2026-12-04'
-updated: '2026-12-14'
-status: draft
+updated: '2026-12-15'
+status: under-review
 bucket: extended
 tracking: 'https://github.com/metel-lang/metel-core/issues/2113'
 ---
@@ -12,6 +12,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2113'
 > non-growable text is `Box<str>`, the spelling of `str` follows RFC-0124's answer for slices, what the borrowed text can do
 > under B0 is stated (section 6), and the change to today's programs is listed (section 8). The literal now takes its type
 > through an aspect (section 3, option D), which generalizes the first draft's option C, and prior art is compared.
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

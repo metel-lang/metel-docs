@@ -2,8 +2,8 @@
 id: rfc-0095
 title: "Attributes and Metadata"
 date: '2026-07-09'
-status: draft
-updated: '2026-12-04'
+status: under-review
+updated: '2026-12-15'
 tracking: 'https://github.com/metel-lang/metel-core/issues/934'
 bucket: extended
 ---
@@ -42,6 +42,8 @@ bucket: extended
 > **Status — under review (2026-09-01).** Split from RFC-0012; the compiler-hint attribute surface is independent of the comptime cluster and ready for review.
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — under review (2026-12-15).** pulled into [v0.18.0] Lang items and metadata whole (language owner 2026-12-15)
 
 ## Summary
 

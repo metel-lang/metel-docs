@@ -2,9 +2,9 @@
 id: rfc-0067
 title: "Lifetime Anchors"
 date: '2026-06-28'
-updated: '2026-12-04'
-status: draft
-tracking: 'https://github.com/metel-lang/metel-core/issues/848'
+updated: '2026-12-15'
+status: under-review
+tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
 ---
 
@@ -141,6 +141,8 @@ bucket: core
 > loans that make those views valid.
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 
