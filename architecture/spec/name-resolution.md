@@ -36,7 +36,7 @@ Every top-level declaration gets a `SymbolId` from one `SymbolTable` keyed by (m
 
 ##### Requirement {#arch.name-resolution.requirement-2}
 
-An explicit `import` beats a glob, and two explicit imports of one local name in one namespace are an error. A user glob silently beats the auto-inserted std glob; `T0011` fires only when two globs of the same tier export one name.
+An explicit `import` beats a glob, and two explicit imports of one local name are an error (`T0011`), whichever namespace each is in: a type and a value may not share a local name (RFC-0100). A user glob silently beats the auto-inserted std glob; between globs, `T0011` fires only when two globs of the same tier export one name.
 
 | Field | Value |
 |---|---|
@@ -45,7 +45,7 @@ An explicit `import` beats a glob, and two explicit imports of one local name in
 | `specified by` | `#name-resolution` |
 | `implements` | [`metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs::add_explicit`](https://github.com/metel-lang/metel-core/blob/8c1ea1466ae0621184adba0d01ce4dfde1ae1604/metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs#L998); [`metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs::resolve_module`](https://github.com/metel-lang/metel-core/blob/8119c1cd82e2a8bffccdf0bbf8df39d93e20e720/metel-frontend/src/pipeline/name_resolution/name_resolver/mod.rs#L644) |
 | `verified by` | [`metel-frontend/src/pipeline/name_resolution/name_resolver/tests.rs::resolves_explicit_item_import`](https://github.com/metel-lang/metel-core/blob/7605f111964ad23992af57dfc3f639852f73e451/metel-frontend/src/pipeline/name_resolution/name_resolver/tests.rs#L76); [`metel-interpreter/tests/integration/sources/module_semantics/explicit_import_wins_over_glob_same_name/test.toml`](https://github.com/metel-lang/metel-core/blob/282f563360390f6648e81bc9d3974bcb8070c496/metel-interpreter/tests/integration/sources/module_semantics/explicit_import_wins_over_glob_same_name/test.toml#L1); [`metel-interpreter/tests/integration/sources/module_semantics/two_explicit_imports_same_local_name_is_t0011/test.toml`](https://github.com/metel-lang/metel-core/blob/282f563360390f6648e81bc9d3974bcb8070c496/metel-interpreter/tests/integration/sources/module_semantics/two_explicit_imports_same_local_name_is_t0011/test.toml#L1); [`metel-interpreter/tests/integration/sources/module_semantics/two_glob_imports_same_name_is_t0011/test.toml`](https://github.com/metel-lang/metel-core/blob/282f563360390f6648e81bc9d3974bcb8070c496/metel-interpreter/tests/integration/sources/module_semantics/two_glob_imports_same_name_is_t0011/test.toml#L1); [`metel-interpreter/tests/integration/sources/module_semantics/two_glob_imports_same_name_unused_no_t0011/test.toml`](https://github.com/metel-lang/metel-core/blob/282f563360390f6648e81bc9d3974bcb8070c496/metel-interpreter/tests/integration/sources/module_semantics/two_glob_imports_same_name_unused_no_t0011/test.toml#L1); [`metel-interpreter/tests/integration/sources/module_semantics/user_glob_wins_over_std_glob_same_name_no_t0011/test.toml`](https://github.com/metel-lang/metel-core/blob/282f563360390f6648e81bc9d3974bcb8070c496/metel-interpreter/tests/integration/sources/module_semantics/user_glob_wins_over_std_glob_same_name_no_t0011/test.toml#L1) |
-| `last_reviewed` | 91cd3a168e82ef3c9b318f55b2e56a7dd0f88714 |
+| `last_reviewed` | 9121c84fc9ab00af112c9cbe77c7fa6f715c231f |
 | `related` | `T0011`, ADR-0026 |
 
 ##### Requirement {#arch.name-resolution.requirement-3}

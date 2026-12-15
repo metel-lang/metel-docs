@@ -102,7 +102,7 @@ String interpolation is lowered while parsing: each hole becomes a `to_string` m
 | `specified by` | `#parsing` |
 | `implements` | [`metel-frontend/src/pipeline/parsing/parser/mod.rs::parse_string_literal_expr`](https://github.com/metel-lang/metel-core/blob/b6da9de5e04fa20579901b0bfe2de46962d11dca/metel-frontend/src/pipeline/parsing/parser/mod.rs#L1927) |
 | `verified by` | [`metel-frontend/src/pipeline/parsing/parser/mod.rs::interpolation_lowers_to_add_of_to_string_calls`](https://github.com/metel-lang/metel-core/blob/7de56e3de9a7841d926b5c185ff95b6c7bf03b22/metel-frontend/src/pipeline/parsing/parser/mod.rs#L5657); [`metel-frontend/src/pipeline/parsing/parser/mod.rs::the_ast_has_no_interpolation_node`](https://github.com/metel-lang/metel-core/blob/de72649a95a5c947ac985069b692008b76a82f7e/metel-frontend/src/pipeline/parsing/parser/mod.rs#L5676) |
-| `last_reviewed` | de72649a95a5c947ac985069b692008b76a82f7e |
+| `last_reviewed` | 9121c84fc9ab00af112c9cbe77c7fa6f715c231f |
 | `related` | ADR-0033 |
 
 </details>
