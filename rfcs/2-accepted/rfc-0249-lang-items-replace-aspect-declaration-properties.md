@@ -12,7 +12,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2451'
 > the language owner's decisions: attributes use `@` (RFC-0095), and `native(@..)` becomes the `@native` attribute in the
 > same batch (metel-core#2559). Decisions 3 to 5 of the stage's review (aspect properties, built-in types, key ownership)
 > follow the recommendations the language owner was given; they are marked where they apply. **Keys are attributes**
-> (language owner, 2026-12-15): each lang item is its own std-only attribute in `std.lang` (`@lang.copy`), replacing the
+> (language owner, 2026-12-15): each lang item is its own std-only attribute in `std.lang` (`@lang.copy`), declared as a
+> comptime function with an item receiver (RFC-0095 as revised the same day), replacing the
 > string-keyed `@lang.copy` of the first revision.
 >
 > **`@native` takes no key** (language owner, 2026-12-15, before integration): the host binding is identified by the
@@ -99,15 +100,16 @@ A host binding is metadata about a declaration, which is what attributes are for
 
 ### 1. Lang items are attributes in `std.lang`
 
-Each key is a std-only attribute declared in the module `std.lang`, with the positions that key accepts:
+Each key is a std-only attribute declared in the module `std.lang`: a comptime function without a body whose receiver is
+the kind of item the key accepts (RFC-0095 section 2):
 
 ```metel
 // std.lang
-pub std_only attribute copy on aspect;
-pub std_only attribute deinit on aspect;
-pub std_only attribute display on aspect;
-pub std_only attribute option on enum;
-pub std_only attribute i64 on type;
+@std_only pub comptime fun copy(self: &meta::Aspect);
+@std_only pub comptime fun deinit(self: &meta::Aspect);
+@std_only pub comptime fun display(self: &meta::Aspect);
+@std_only pub comptime fun option(self: &meta::Enum);
+@std_only pub comptime fun i64(self: &meta::Type);
 ..
 ```
 
@@ -116,10 +118,10 @@ pub std_only attribute i64 on type;
 pub aspect Copy requires derived Clone, !Deinit { }
 ```
 
-- **A key is a resolved name.** `@lang.copy` resolves like any attribute (RFC-0095 section 3), so a misspelled key is an
-  unresolved name (`T0003`), and a key in a position its declaration does not list (`@lang.copy` on a struct) is a
-  position error.
-- **Std only.** Each attribute is `std_only` (RFC-0095 section 5); used outside std it is `T0045`.
+- **A key is a resolved name.** `@lang.copy` resolves like any attribute (RFC-0095 section 5), so a misspelled key is an
+  unresolved name (`T0003`), and a key on the wrong kind of item (`@lang.copy` on a struct) is a type error on its
+  receiver.
+- **Std only.** Each key is marked `@std_only` (RFC-0095 section 6); used outside std it is `T0045`.
 - **The key set is closed and defined by the spec.** The compiler finds the module `std.lang` by its path, the one fixed
   name it relies on, and maps each attribute declared there to the spec's rule for that key. When std is loaded, a key
   the spec does not define, or a spec key that `std.lang` does not declare, is an error.
@@ -136,8 +138,12 @@ pub aspect Copy requires derived Clone, !Deinit { }
 extend i64: Display { @native fun to_string(&self) -> String; }    // binds std::core::i64::to_string
 ```
 
-- **Std only**, like the lang-item attributes.
-- **Positions:** a function or method declared without a body (ending with `;`), and an opaque type (section 3).
+- **Declared** in `std.attr` as `@std_only pub comptime fun native<I: meta::Native>(self: &I);`, where the aspect
+  `meta::Native` is implemented by `Fun`, `Type` and `ComptimeFun` (RFC-0095 sections 2 and 3).
+- **Positions:** a function or method declared without a body (ending with `;`), an opaque type (section 3), and a
+  comptime function without a body, which is how std declares the compile-time operations the host provides
+  (`@native pub comptime fun size_of(T: type) -> u64;`, invoked `@size_of(i64)`). A `@native` item with a body is an
+  error.
 - **No key.** The binding is the declaration's own path: `std::core::println`, and `Type::method` for a method in an
   `extend` block (`std::core::i64::to_string`). Nothing is spelled twice, so a binding cannot be misspelled. This is the
   lang items' principle, identity rather than spelling, applied to an open set: the native set is the host's, not the

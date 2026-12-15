@@ -1,6 +1,6 @@
 ---
 id: rfc-0095
-title: "Attributes and Metadata"
+title: "Attributes: @ Invocation of Comptime Functions with Item Receivers"
 date: '2026-07-09'
 status: accepted
 updated: '2026-12-15'
@@ -12,27 +12,30 @@ bucket: extended
 > Rewritten the same day: the sigil is `@` (decided 2026-12-15), and the text follows the current language. The
 > 2026-08-23 move from `@` to `#` was made because the allocator RFCs had claimed `@`; that claim was refused on
 > 2026-11-20 (metel-core#2116), and `@` is now free once native bindings become an attribute (RFC-0249, metel-core#2559).
->
-> **Accepted 2026-12-15** with the language owner's decisions: `attribute` declarations, `///` comments as `@doc`, lang
-> items as one attribute per key (`@lang.copy`, RFC-0249). The other open questions follow the proposals. Revised the
-> same day before integration: **lints are deferred** (`@allow`, `@warn` and `@deny` are reserved for a lint RFC), an
-> attribute is a comptime function without a body (section 4), and `@cfg` has a fixed evaluator (section 6).
+
+> **Status — accepted (2026-12-15).** v0.18.0 Lang items and metadata: language owner's decisions recorded 2026-12-15
+
+> **Revised before integration (language owner, 2026-12-15).** Attributes are not a declaration form of their own:
+> `@f(args)` invokes a comptime function, and an attribute is a comptime function whose receiver is the item it
+> annotates. This replaces the `attribute` declaration and its `on` clause. Lints are deferred. `///` comments are read
+> as `@doc`, and module attributes end with `;`, as decided earlier the same day.
 >
 > **Path separator.** An attribute path uses the module path separator: `@display::skip` today, `@display.skip` once
 > RFC-0099 is integrated. Examples here use `.`.
 
-> **Status — accepted (2026-12-15).** v0.18.0 Lang items and metadata: language owner's decisions recorded 2026-12-15
-
 ## Summary
 
-An **attribute** is metadata attached to a declaration, written `@name` or `@name(arguments)` directly before it:
+Two rules:
+
+1. **`@f(args)` invokes a comptime function** (RFC-0132). The call is evaluated when the program is compiled.
+2. **An attribute is a comptime function whose receiver is the item it annotates.** Written before an item, `@f(args)`
+   invokes `f` with that item as `self`. The receiver's type, a kind of item from `std.meta`, says where the attribute may
+   appear.
 
 ```metel
-@inline
-fun fast_path(n: i64) -> i64 { n * 2 }
-
-@deprecated("use `Point::origin()`")
-pub fun zero() -> Point { Point(x = 0, y = 0) }
+// a library declares its attributes as comptime functions with an item receiver
+pub comptime fun skip(self: &meta::Field);
+pub comptime fun rename(self: &meta::Field, name: String);
 
 struct User {
     id: i64,
@@ -42,21 +45,23 @@ struct User {
     name: String,
 }
 
+/// Returns the origin.
+@deprecated("use `Point::origin()`")
+pub fun zero() -> Point { Point(x = 0, y = 0) }
+
 @cfg(target.os == "linux")
 fun platform_init() { .. }
+
+let n: u64 := @bits_for(1000);       // a comptime function invoked in an expression
 ```
 
-1. **One syntax** for compiler hints, deprecation, conditional compilation, representation, std's lang items and
-   native bindings, and metadata that derivations read.
-2. **Attributes are declared.** An attribute name resolves like any other name. The compiler's attributes are declared in
-   std (`std.attr`); a library declares its own with `attribute` and they are imported like other items. An unknown
-   attribute is an unresolved name, not a silent typo.
-3. **Arguments are checked.** An attribute declares its parameters, and an argument list is checked like a call's, with
-   values known when the program is compiled.
-4. **Attributes are visible to comptime** once reflection exists (RFC-0092): a derivation reads `@display.skip` from the
-   field it is attached to.
-5. **Attributes do not change what a program means**, except the compiler attributes whose rows in the spec say they do
-   (`@cfg`, `@repr`, the lang items `@lang.*`, `@native`).
+- **One syntax** for compiler hints, deprecation, conditional compilation, representation, std's lang items and native
+  bindings, metadata that derivations read, and compile-time calls.
+- **No new declaration form.** Attributes are comptime functions, declared, imported and resolved like functions. An
+  unknown attribute is an unresolved name.
+- **Positions are types.** An attribute used where its receiver type does not fit is a type error.
+- **Attributes do not change what a program means**, except the compiler's own whose spec rows say they do (`@cfg`,
+  `@repr`, the lang items, `@native`).
 
 ---
 
@@ -64,162 +69,164 @@ fun platform_init() { .. }
 
 Directives accumulate as keywords (`native(@..)`, the aspect properties `declared`, `derivable`, `implicit`), as magic
 names that the compiler matches by spelling (RFC-0249 motivation 2), or as comments. Each new one is a grammar change and an
-exception. One attribute form gives them a single place in the grammar, a single rule for where they may appear, and a
-single way to be looked up.
+exception.
 
 Derivations need metadata. A `derives Display` that should skip a field, or a serializer that should rename one, needs
 per-field configuration next to the field. Rust's derive macros read sibling attributes (`#[serde(rename = "..")]`); Java,
-C# and Kotlin read annotations by reflection. Metel's derivations (RFC-0207's `derives` clause, RFC-0238's registration)
-will do the same through comptime reflection, so the attribute surface should be designed for that reader from the start.
+C# and Kotlin read annotations by reflection. Metel's derivations (RFC-0207, RFC-0238) will read them through comptime
+reflection.
+
+An attribute declaration would be a second kind of compile-time function: typed parameters, arguments known at compile
+time, a value. Metel already has comptime functions (RFC-0132). Making an attribute one of them leaves one mechanism, and
+the item it annotates becomes an ordinary parameter, the receiver, which is what lets a later attribute body check the
+item it is attached to.
 
 ---
 
 ## Proposal
 
-### 1. Syntax
+### 1. `@f(args)` invokes a comptime function
 
 ```text
-Attribute      → "@" AttrPath ( "(" AttrArguments? ")" )?
-AttrPath       → IDENT ( "." IDENT )*
-AttrArguments  → AttrArgument ( "," AttrArgument )* ","?
-AttrArgument   → ( IDENT "=" )? Expression          // checked as a comptime-known value (section 4)
+ComptimeCall   → "@" Path ( "(" Arguments? ")" )?
 ```
 
-- **Before the item.** Attributes are written directly before what they annotate and apply to it. Several may stack, on
-  one line or one per line; their order does not matter unless an attribute's row says it does.
-- **No brackets.** `@inline`, not `@[inline]`: the sigil marks the start and the item that follows marks the end.
-- **Arguments** follow call syntax: positional, then named (`@deprecated("use x", since = "0.19")`).
-- **`@` has no other meaning.** After `native(@..)` becomes `@native` (RFC-0249), `@` appears only in attributes. The
+- **A comptime function is always invoked with `@`.** A call without `@` to a `comptime fun` is an error that suggests
+  the `@`. Compile-time evaluation is visible at every call site, and a comptime function has one way to be called.
+- **Arguments** follow call syntax: positional, then named. Every parameter of a comptime function is static
+  (RFC-0293), so an argument may be a value, a label (`@index(.id)`) or a type (`@size_of(i64)`). The parentheses may be
+  left out when no argument is written (`@inline`).
+- **In an expression**, `@f(args)` is evaluated at compile time and its result is a constant. This needs comptime
+  evaluation (RFC-0132, v0.19.0); until then only the attribute uses of section 2 and host-provided comptime functions
+  exist.
+- **`@` has no other meaning.** After `native(@..)` becomes `@native` (RFC-0249), `@` appears only in these calls. The
   grammar's `NativeBinding` rule is removed.
 
-### 2. Where attributes may appear
+### 2. Attributes are comptime functions with an item receiver
 
-| Position | Example |
-|---|---|
-| Item declarations: `fun`, `struct`, `enum`, `aspect`, `type`, `extend`, `import` | `@inline fun f() { .. }` |
-| Items inside `extend` and `aspect` blocks | `@native fun to_string(&self) -> String;` |
-| Struct and record fields, enum variants and their fields | `@display.skip password_hash: String` |
-| Function parameters | `fun run(@cli.flag("verbose") verbose: boolean)` |
-| A module: at the top of the file, before its imports, each ending with `;` | `@doc("Parsing utilities.");` |
-| `let` and `var` statements | `@cfg(debug) let trace := Trace::new();` |
-
-A module attribute ends with `;` because it annotates no item: the `;` is what tells it apart from an attribute on the
-first declaration. Not on expressions or blocks. An attribute that makes no sense in a position is rejected there: each attribute declares the
-positions it accepts (section 3).
-
-### 3. Declaring an attribute
-
-An attribute is declared, and its name is resolved, imported and made public like any other item:
+An attribute is a comptime function whose first parameter is `self: &K`, where `K` is a kind of item from `std.meta`, or
+a type parameter bounded by one of `std.meta`'s aspects:
 
 ```metel
-// std.attr, the compiler's attributes
-pub attribute inline on fun;
-pub attribute deprecated(note: String, since: Option<String> = None) on fun, struct, enum, aspect, type, field, variant;
-
-// a library's own
-pub attribute skip on field;
-pub attribute rename(name: String) on field, variant;
+// std.attr
+pub comptime fun inline(self: &meta::Fun);
+pub comptime fun cold(self: &meta::Fun);
+pub comptime fun deprecated<I: meta::Item + meta::Member>(self: &I, note: String, since: Option<String> = None);
+pub comptime fun doc<I: meta::Any>(self: &I, text: String);
 ```
 
-- **`on`** lists the positions the attribute accepts (`fun`, `struct`, `field`, `variant`, `param`, `let`, `module`,
-  `any`, ...).
-- **Parameters** are typed, may have defaults (RFC-0248) and may be variadic (RFC-0247). An argument must be known when the
-  program is compiled: a literal, a path to a `comptime` value, an enum variant, or, once comptime exists, any comptime
-  expression (RFC-0132).
-- **Repetition.** An attribute may be written once per item unless it is declared `repeatable`.
-- **Namespaces.** `@display.skip` is the attribute `skip` from the module that `display` names in scope. A derivation usually declares its attributes in its own module, so
-  `@serde.rename(..)` cannot collide with `@display.rename(..)`. Attributes are imported with `import`, like functions.
-- **Compiler attributes** are declared in `std.attr` and in scope everywhere (the prelude). Their meaning is the compiler's:
-  each one has a row in the spec (section 5). A user declaration with the same name shadows the prelude's only where it is
-  imported explicitly, as for any prelude name.
-- **Unknown names** are `T0003` (an unresolved name). Tools that want their own attributes (a formatter, a linter) declare them in a module of their own, so the compiler checks their spelling too.
+- **Written before an item**, `@f(args)` invokes `f` with that item as `self`, and the item is the attribute's target. The
+  use writes only the other arguments: `@deprecated("use x")`.
+- **The receiver type is the position check.** `@inline` before a struct is a type error: `&meta::Struct` is not
+  `&meta::Fun`. A receiver bounded by an aspect accepts every kind that implements it, and the inferred type parameter is
+  determined by the receiver (RFC-0293).
+- **A comptime function without an item receiver is not an attribute.** It can only be invoked in an expression.
+- **Without a body**, an attribute only records metadata. A comptime function may have no body only if it has an item
+  receiver, or is host-provided (`@native`, RFC-0249).
+- **With a body** (once comptime exists, v0.19.0), it runs when the item is compiled, reads `self` and may reject the item
+  with a compile-time error. It returns `()` and cannot change, replace or add to the item:
 
-### 4. What an attribute is at comptime
+  ```metel
+  pub comptime fun must_use(self: &meta::Fun) {
+      if self.return_type() == () { @compile_error("`@must_use` on a function that returns ()"); }
+  }
+  ```
 
-**An attribute is a comptime function without a body.** `attribute rename(name: String) on field` behaves as
-`comptime fun rename(name: String) -> .{ .name: String }`, and a use, `@display.rename("x")`, is a call evaluated when the
-program is compiled, whose result is attached to the annotated item. So:
+- **The value.** An attribute use is recorded as a record of its non-receiver arguments: `@deprecated("use x")` is
+  `.{ .note: "use x", .since: None }`. A body checks; it does not compute a different value.
+- **Repetition.** An attribute may be used once per item unless its declaration is marked `@repeatable`, itself an
+  attribute in `std.attr` whose receiver is a comptime function's declaration.
 
-- **Parameters are written static parameters** (RFC-0293). Every parameter of an attribute is supplied by the use and
-  known at compile time, whatever its sort: a value (`@deprecated("use x")`), a label (`@index(.id)`) or a type
-  (`@repr(u8)`).
-- **Arguments.** Until comptime exists (v0.19.0), an argument is a literal, an enum variant or a path to a constant. Once
-  it exists, any comptime expression.
-- **Arguments do not mention the annotated item's generic parameters.** An attribute is evaluated once per declaration,
-  not once per instantiation: `@repr(align = size_of(T))` on `struct S<T>` is an error. Reflection therefore sees one
-  value for every instantiation.
-- **The value.** A use is a record with the parameters as fields: `@deprecated("use x")` is
-  `.{ .note: "use x", .since: None }`.
+### 3. `std.meta`: the kinds of item
 
-Once reflection exists (RFC-0092's `typeinfo`), each item and field carries its attribute values, and the attribute's
-declaration is the key a derivation queries with:
+`std.meta` declares one compile-time-only type per kind of item, and aspects for the usual groups:
 
-```metel
-comptime fun derive_display(T: type) {
-    for field in typeinfo(T).fields {
-        if field.has(display.skip) { continue; }
-        let label := field.get(display.rename).map(|r| r.name).unwrap_or(field.name);
-        ..
-    }
-}
-```
-
-- **A derivation reads attributes; an attribute never triggers one.** That is `derives` (RFC-0207). Because attributes
-  are declared, a derivation's own attributes are checked at every use: `@serde.renam` is an error, not ignored.
-- **Generated code may carry attributes.** Declarations that `emit` (RFC-0094) produces may have attributes (a generated
-  `@doc`). Comptime code cannot add an attribute to an existing item: attributes are fixed where the item is declared.
-
-Until reflection exists, only the compiler reads attributes. The rules above are what make that later step need no
-change to the attribute surface.
-
-### 5. The compiler's attributes
-
-The initial set, each with its row in the spec:
-
-| Attribute | Positions | Meaning | Owner |
+| Type | The item | Type | The item |
 |---|---|---|---|
-| `@inline`, `@inline(never)`, `@cold` | `fun` | A hint; never changes behaviour | this RFC |
-| `@must_use(note?)` | `fun`, `struct`, `enum` | Warns when a result is discarded | this RFC |
-| `@deprecated(note, since?)` | declarations, fields, variants | Warns at each use outside the declaring module | this RFC |
-| `@allow`, `@warn`, `@deny` | any | Lint levels; reserved | A lint RFC (deferred, section 5a) |
-| `@cfg(predicate)` | declarations, fields, variants, `import`, statements | Section 6 | this RFC |
-| `@doc(text)` | declarations, fields, variants | Documentation; `///` comments are written for it (section 5b) | this RFC |
-| `@repr(..)` | `struct`, `enum` | Representation | Layout and representation (#2515) |
-| `@lang.copy`, `@lang.option`, .. | declarations in std only, each key its own positions | The compiler knows the item as that lang item | RFC-0249 |
-| `@native` | functions, methods and opaque types in std only | The item's implementation is provided by the host | RFC-0249 |
-| `@extern(abi)` | `fun` | Foreign function interface | Interop (RFC-0027, v0.20.0) |
-| `@test` | `fun` | A test function | Later; reserved |
+| `Module` | a module (section 4) | `Extend` | an `extend` block |
+| `Import` | an `import` | `Field` | a struct or record field, or a variant's field |
+| `Fun` | a function or method | `Variant` | an enum variant |
+| `Struct`, `Record`, `Enum` | a type declaration | `Param` | a function parameter |
+| `Aspect` | an aspect | `Let` | a `let` or `var` statement |
+| `Type` | a type alias or opaque type | `ComptimeFun` | a comptime function, for attributes on attributes |
 
-Attributes that only std may use (the lang items in `std.lang`, `@native`) are declared `std_only`; using one elsewhere is
-`T0045`, as RFC-0212 section 3 rules for std-only features today.
+| Aspect | Implemented by |
+|---|---|
+| `Item` | `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Extend`, `Import`, `ComptimeFun` |
+| `Member` | `Field`, `Variant` |
+| `Any` | every kind |
 
-#### 5a. Lints are deferred
+The types are static by sort (RFC-0293): they exist only at compile time. This RFC needs only their names and the
+aspects. Their methods (`self.return_type()`, `self.fields()`) are the reflection API that RFC-0092 defines, so reflection
+and attributes share one model of an item. A library that needs another group declares its own aspect and implements it
+for the kinds it accepts.
+
+### 4. Where attributes are written
+
+| Position | Receiver | Example |
+|---|---|---|
+| Item declarations | `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Extend`, `Import`, `ComptimeFun` | `@inline fun f() { .. }` |
+| Items inside `extend` and `aspect` blocks | `Fun`, `Type` | `@native fun to_string(&self) -> String;` |
+| Fields and variants | `Field`, `Variant` | `@display.skip password_hash: String` |
+| Function parameters | `Param` | `fun run(@cli.flag("verbose") verbose: boolean)` |
+| `let` and `var` statements | `Let` | `@cfg(debug) let trace := Trace::new();` |
+| The module: at the top of the file, before its imports, each ending with `;` | `Module` | `@doc("Parsing utilities.");` |
+
+- **Before the item.** Several attributes may stack, on one line or one per line; their order does not matter.
+- **No brackets.** `@inline`, not `@[inline]`.
+- **Attribute or expression.** In a block, `@path(args)` followed by `let`, `var` or another attribute is an attribute;
+  anywhere else in a block it is an expression. Attributes are not written on expressions or expression statements, so
+  the two never overlap.
+- **A module attribute ends with `;`** because it annotates no following item; the `;` tells it apart from an attribute on
+  the first declaration.
+
+### 5. Names
+
+- **Ordinary resolution.** `@name` resolves `name` as a path in scope, like a function name. `std.attr` is in the prelude.
+  A library's attributes are imported with `import`, and `@display.skip` is `skip` from the module that `display` names.
+- **Unknown names** are `T0003`. A name that resolves to something other than a comptime function is an error that says
+  so.
+- **Shadowing.** A local declaration named like a prelude attribute shadows it; `@inline` then names the local declaration
+  and, if that is not a comptime function, is an error. The full path still works: `@std.attr.inline`.
+- **Exception:** `@cfg` (section 7).
+
+### 6. The compiler's attributes
+
+| Attribute | Receiver | Meaning | Owner |
+|---|---|---|---|
+| `@inline`, `@inline(never)`, `@cold` | `Fun` | A hint; never changes behaviour | this RFC |
+| `@must_use(note?)` | `Fun`, `Struct`, `Enum` | Warns when a result is discarded | this RFC |
+| `@deprecated(note, since?)` | `Item`, `Member` | Warns at each use outside the declaring module | this RFC |
+| `@cfg(predicate)` | `Any` | Section 7 | this RFC |
+| `@doc(text)` | `Any` | Documentation; `///` comments are read as it (section 6b) | this RFC |
+| `@repeatable` | `ComptimeFun` | The attribute may be used more than once per item | this RFC |
+| `@std_only` | `ComptimeFun` | The attribute may be used only in std (`T0045` elsewhere) | this RFC |
+| `@allow`, `@warn`, `@deny` | | Reserved; lints are deferred (section 6a) | a lint RFC |
+| `@repr(..)` | `Struct`, `Enum` | Representation | Layout and representation (#2515) |
+| `@lang.copy`, `@lang.option`, .. | per key | The compiler knows the item as that lang item | RFC-0249 |
+| `@native` | `Fun`, `Type`, `ComptimeFun` | The host provides the item | RFC-0249 |
+| `@extern(abi)` | `Fun` | Foreign function interface | Interop (RFC-0027, v0.20.0) |
+| `@test` | `Fun` | A test function | reserved |
+
+Attributes only std may use (the lang items, `@native`) are marked `@std_only`; using one outside std is `T0045`, as
+RFC-0212 section 3 rules for std-only features today.
+
+#### 6a. Lints are deferred
 
 Metel has no lint mechanism and none is designed, so this RFC does not specify lints. `@allow`, `@warn` and `@deny` are
-reserved names in `std.attr`, and using one is an error until a lint RFC defines them. The planned direction, decided
-2026-12-15, is that lints are declared in std and resolved as names, so a misspelled lint is an error.
+reserved in `std.attr`, and using one is an error until a lint RFC defines them. The planned direction, decided
+2026-12-15, is that lints are declared in std and resolved as names, so a misspelled lint is an error. `@deprecated` and
+`@must_use` produce warnings, which cannot be silenced until lints exist.
 
-`@deprecated` and `@must_use` produce warnings, which cannot be silenced until lints exist.
+#### 6b. Documentation comments
 
-#### 5b. Documentation comments
+A comment starting with `///` documents the item, field or variant that follows. Consecutive `///` lines form one text,
+read as `@doc("..")` with that text. `@doc` stays available for documentation that generated code carries; both on one
+item is an error. Ordinary `//` comments are unchanged.
 
-A comment starting with `///` is documentation for the declaration, field or variant that follows. Consecutive `///`
-lines form one text, and the compiler reads them as `@doc("..")` with that text:
+### 7. Conditional compilation: `@cfg`
 
-```metel
-/// Returns the origin.
-/// The result is always `Point(x = 0, y = 0)`.
-pub fun origin() -> Point { .. }
-```
-
-`@doc` itself stays available, for documentation that comptime code generates. Both on one declaration is an error.
-Ordinary `//` comments are unchanged.
-
-### 6. Conditional compilation
-
-`@cfg(predicate)` removes the annotated item before name resolution when the predicate is false. The predicate is a
-boolean expression over the build configuration, std's `comptime` values in `std.build` (`target.os`, `target.arch`,
-`target.pointer_width`, `feature("name")`, `debug`):
+`@cfg(predicate)` removes its target before name resolution when the predicate is false:
 
 ```metel
 @cfg(target.os == "windows")
@@ -229,30 +236,57 @@ fun open_console() { .. }
 fun open_console() { .. }
 ```
 
-| Option | For | Against |
-|---|---|---|
-| **A. `@cfg` on items and statements, comptime `if` inside bodies** (proposed) | An item can vanish before name resolution, so two platform versions of one function, and imports that exist only on one platform, are allowed; inside a body comptime `if` is the one mechanism | Two forms over one set of values |
-| **B. Comptime `if` only** (Zig) | One mechanism | Cannot remove a declaration or an import; every platform's version must type-check everywhere |
-| **C. `@cfg` only** (Rust) | One form | Bodies fill with attributed blocks; duplicates comptime `if` |
+`@cfg` runs before names are resolved, so it is the one attribute the compiler evaluates itself:
 
-`@cfg` runs before name resolution, and evaluating a comptime expression needs resolved names, so two rules hold
-permanently, not only until comptime exists:
+- **A fixed evaluator.** The predicate compares `std.build` values (`target.os`, `target.arch`, `target.pointer_width`,
+  `feature("name")`, `debug`) with literals, combined with `!`, `&&` and `||`. It never calls a comptime function.
+- **Resolved from the prelude only.** `@cfg` cannot be shadowed, renamed or imported under another name, because it runs
+  before imports are resolved and imports may carry it.
+- **Targets.** Items, imports, fields, variants, `let`/`var` statements and, at the top of a file, the module itself. A type's row can therefore differ between
+  platforms, and derivations and reflection see the row of the configuration being compiled.
 
-- **A fixed evaluator.** The predicate is a comparison of `std.build` values with literals, combined with `!`, `&&` and
-  `||`, evaluated by the compiler directly. It never calls a comptime function.
-- **`@cfg` is resolved from the prelude only.** It cannot be shadowed, renamed or imported under another name, because it
-  runs before imports are resolved and imports may carry it.
+Inside a body, a comptime `if` (RFC-0132) is the conditional, and both of its branches are checked. `@cfg` is the only way
+to remove code that does not compile on a platform. Whether a compile-time `@if` later replaces `@cfg` is left to
+RFC-0132 (see Future directions).
 
-Comptime `if` inside a body runs after type checking, and both branches are checked. `@cfg` is therefore the only way to
-make code that does not compile on a platform disappear.
+### 8. Values and reflection
 
-### 7. What attributes cannot do
+Once reflection exists (RFC-0092), each item carries its attribute values, and the attribute's declaration is what a
+derivation queries with:
 
-- **They do not generate code.** Code generation is comptime's (`emit`, RFC-0094) or a derivation's. `@derive` does not
-  exist; derivation is requested with `derives` (RFC-0207).
-- **They do not change types or ownership** unless their row says so (`@cfg` removes items, `@repr` fixes layout,
-  the lang items and `@native` are std's). A hint can be removed without changing what a program does.
-- **They are not macros.** An attribute cannot take the item it annotates as input and replace it.
+```metel
+comptime fun derive_display(T: type) {
+    for field in @typeinfo(T).fields() {
+        if field.has(display.skip) { continue; }
+        let label := field.get(display.rename).map(|r| r.name).unwrap_or(field.name());
+        ..
+    }
+}
+```
+
+- **Arguments do not mention the annotated item's generic parameters.** An attribute is evaluated once per declaration:
+  `@repr(align = @size_of(T))` on `struct S<T>` is an error, and reflection sees one value for every instantiation.
+- **Arguments until comptime exists** are literals, enum variants, labels, types and paths to constants. Afterwards, any
+  comptime expression.
+- **A derivation reads attributes; an attribute never triggers one.** That is `derives` (RFC-0207). A derivation's own
+  attributes are declared, so `@serde.renam` is an error, not ignored.
+- **Generated code may carry attributes** (`emit`, RFC-0094). Comptime code cannot add an attribute to an existing item.
+
+### 9. What attributes cannot do
+
+- **Generate code.** Code generation is comptime's (`emit`) or a derivation's. `@derive` does not exist.
+- **Change types or ownership**, except where their spec row says so (`@cfg`, `@repr`, the lang items, `@native`). A hint
+  can be removed without changing what a program does.
+- **Act as macros.** An attribute receives its item read-only and returns `()`.
+
+---
+
+## Future directions
+
+Recorded for RFC-0132's review, not part of this RFC: `@` as the compile-time prefix of other constructs. `@if` and `@match`
+(which could replace `@cfg`, dropping an untaken branch when its condition is known where the code is checked), `@for`
+over a static sequence (RFC-0174), `@let` for static bindings, `@n: u64` for static value parameters, and `@{ .. }` for
+compile-time blocks, with item-level generation. Together they would retire the `comptime` keyword.
 
 ---
 
@@ -260,50 +294,52 @@ make code that does not compile on a platform disappear.
 
 | Alternative | Why not |
 |---|---|
-| `#name` (this RFC from 2026-08-23 to 2026-12-15) | Chosen only because the allocator RFCs had claimed `@`; that claim was refused (#2116). `#` reads as a comment to users of Python, shell and Ruby. |
+| An `attribute` declaration with an `on` clause (this RFC until 2026-12-15) | A second kind of compile-time function; `on` duplicates what a receiver type expresses, and a later attribute body would need the item handed over separately. |
+| `@fun` as a separate declaration form for comptime functions and attributes | Replaces `comptime fun` and is part of a larger `@` family; deferred to RFC-0132 (Future directions). |
+| A separate namespace for comptime functions | No collisions between `@test` and a user's `test`, but a second kind of name lookup; collisions are rare and the error is clear. |
+| `#name` (this RFC from 2026-08-23 to 2026-12-15) | Chosen only because the allocator RFCs had claimed `@`; that claim was refused (#2116). |
 | `#[name]` (Rust) | Brackets add nothing when attributes stack before an item. |
-| Free-form attributes (Rust before tool attributes; Python decorators taking anything) | A typo is silent, and two libraries can use one name with different meanings. Declared attributes catch both. |
-| Attributes as ordinary types (Java's `@interface`, C# attribute classes, Kotlin `annotation class`) | Close to the proposal. A separate `attribute` declaration keeps positions (`on ..`) and std-only rules out of the type system, and its value is a plain record. |
+| Free-form attributes | A typo is silent, and two libraries can use one name with different meanings. |
+| Attributes as types (Java `@interface`, C# attribute classes, Kotlin `annotation class`) | The value is a record either way; a function also gives the attribute a body that checks its target. |
 | Keywords per directive (`inline fun`, `native(..)`) | Each one is a grammar change; the aspect properties RFC-0249 retires show where that leads. |
-| Doc comments (`///`) only, no `@doc` | Generated documentation would have no form. |
-| `@doc` only, no `///` | Long documentation inside string arguments is awkward to write and read. |
-| Lints in this RFC (`lint` declarations, `std.lint`) | Nothing would implement them; deferred to a lint RFC (section 5a). |
+| `@doc` only, or `///` only | Long text in string arguments is awkward; generated documentation needs `@doc`. |
+| Lints in this RFC | Nothing would implement them (section 6a). |
 | Module attributes with their own form (Rust's `#![..]`) | A second attribute syntax; a trailing `;` is enough. |
 
 ---
 
 ## Interactions
 
-- **RFC-0249.** The lang-item attributes (`std.lang`) and `@native` are std-only attributes; RFC-0249 defines them and
-  retires `native(@..)` and the aspect properties.
-- **RFC-0207, RFC-0238.** `derives` requests a derivation; derivations read field attributes (section 4).
-- **RFC-0092, RFC-0094, RFC-0132.** Reflection, code generation and comptime values; attribute values are comptime
-  records.
-- **RFC-0293.** Attribute parameters are written static parameters (section 4).
-- **RFC-0248, RFC-0247.** Default and variadic parameters of attribute declarations.
-- **RFC-0099.** Attribute paths (`@display.skip`) use the module path separator RFC-0099 settles.
-- **Layout and representation (#2515).** `@repr`.
-- **RFC-0026, RFC-0027.** `@extern` for foreign functions.
+- **RFC-0132.** Comptime functions; this RFC makes `@` their invocation form, and allows a body to be absent for
+  attributes and host-provided functions.
+- **RFC-0293.** Every parameter of a comptime function is a written static parameter; a generic receiver's type
+  parameter is inferred from the receiver.
+- **RFC-0092.** `std.meta`'s kinds are what reflection returns; `typeinfo` is invoked as `@typeinfo`.
+- **RFC-0249.** Lang items and `@native` are std-only attributes of this form.
+- **RFC-0207, RFC-0238, RFC-0094.** Derivations read attributes; generated code may carry them.
+- **RFC-0248, RFC-0247.** Default and variadic parameters of attributes.
+- **RFC-0099.** The path separator in attribute paths.
+- **Layout and representation (#2515)**, **RFC-0027.** `@repr` and `@extern`.
 - **RFC-0212.** `T0045` for std-only attributes.
 
 ---
 
 ## Open questions
 
-Decided 2026-12-15 (language owner, with the proposals applied where noted):
+Decided 2026-12-15 (language owner; proposals applied where noted):
 
-1. ~~`attribute` declarations or attribute types.~~ `attribute` declarations (section 3).
-2. ~~Inner attributes.~~ At the top of the file, ending with `;` (section 2; proposal, refined because Metel has no module
-   declaration to put them on).
-3. ~~Documentation.~~ `///` comments, read as `@doc` (section 5b).
-4. ~~Lint names.~~ Deferred with lints to a lint RFC; the direction is declared names (section 5a).
-5. ~~Attributes on expressions and blocks.~~ Excluded (proposal).
-6. ~~`@cfg` on fields and variants.~~ Allowed (proposal); a type's row can differ between platforms.
-
-Conditional compilation follows option A of section 6 (proposal).
+1. ~~Attribute declarations.~~ Comptime functions with an item receiver (section 2), replacing the `attribute`
+   declaration decided earlier the same day.
+2. ~~Inner attributes.~~ At the top of the file, ending with `;` (section 4; proposal).
+3. ~~Documentation.~~ `///` comments, read as `@doc` (section 6b).
+4. ~~Lint names.~~ Deferred with lints (section 6a).
+5. ~~Attributes on expressions.~~ Excluded (proposal).
+6. ~~`@cfg` on fields and variants.~~ Allowed (proposal).
+7. ~~Name resolution.~~ Ordinary scope (section 5; proposal).
 
 ---
 
 ## Decision
 
-**Outcome:** accepted, 2026-12-15 (language owner). Sections 1 to 7 as written, with the decisions above.
+**Outcome:** accepted, 2026-12-15 (language owner), as revised before integration: `@f(args)` invokes a comptime
+function, and an attribute is a comptime function with an item receiver from `std.meta`.
