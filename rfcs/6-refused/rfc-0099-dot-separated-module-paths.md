@@ -2,7 +2,7 @@
 id: rfc-0099
 title: "Dot-Separated Module Paths"
 date: '2026-07-13'
-status: under-review
+status: refused
 updated: '2026-12-15'
 tracking: 'https://github.com/metel-lang/metel-core/issues/806'
 bucket: undecided
@@ -19,6 +19,8 @@ bucket: undecided
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 Surface settlement (gap analysis, language owner 2026-12-15); the review may refuse it
+
+> **Status — refused (2026-12-15).** v0.18.0 Surface settlement: :: now separates static members (modules, types, aspects) from value members; full-dot paths clash with projections on type values, aspect-qualified calls, the self root and shadowing
 
 ## Summary
 
@@ -207,5 +209,23 @@ forward-reference/hoisting-order interaction with the module loader should be ve
 
 ## Decision
 
-**Outcome:** Under review
-**Target:** *(set when accepted)*
+**Outcome:** refused, 2026-12-15 (language owner), in the v0.18.0 Surface settlement review.
+
+**Reason.** When this RFC was written (2026-07), `::` was a spelling choice. Features added since give the split between
+`::` and `.` a meaning: `::` reaches a static member of a module, type or aspect, and `.` a member of a value. Full-dot
+paths clash with each of them:
+
+- **Associated-type projections on types that are also compile-time values.** `T::Item` is a projection; with types as
+  static values (RFC-0293's `size_of(T: type)`, RFC-0092's reflection), `T.Item` could be the projection or a member of
+  the type value, and section 3's name-resolution rule cannot tell them apart, since `T` resolves to the same thing in
+  both readings.
+- **Aspect-qualified calls** (RFC-0259, integrated): `item.conversions::Conv<i64>::conv()` puts a path after a value.
+  With dots, whether `item.conversions` is a field or a module and `item.Conv` a field or an aspect depends on `item`'s
+  type, which section 3 does not consult.
+- **Calls through type parameters** (RFC-0282): `T::zero()` against a method of a type value, as for projections.
+- **The `self` root**: `self.lexer` would be both a field of the receiver and a path in the current module.
+- **Shadowing**: a local named like a module would silently turn a module path into a field access.
+
+Keeping full dots would have needed a type-dependent rule for `.` on types, a new current-module root, a new form for
+aspect-qualified calls (reopening RFC-0259), a shadowing rule, and `.<..>` generic arguments in expression paths. The
+narrower option, dots in `import` and `export` only, would give one path two spellings. Paths keep `::`.

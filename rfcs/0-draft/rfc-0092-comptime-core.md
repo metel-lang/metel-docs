@@ -3,10 +3,15 @@ id: rfc-0092
 title: "Comptime Core — Type-as-Value, Reflection, and Emit"
 date: '2026-07-09'
 status: draft
-updated: '2026-12-04'
+updated: '2026-12-15'
 tracking: 'https://github.com/metel-lang/metel-core/issues/800'
 bucket: extended
 ---
+
+> **Item model shared with attributes (RFC-0095, accepted 2026-12-15).** `typeinfo` is a host-provided comptime function
+> invoked as `@typeinfo(T)`, and the kinds of item it describes are `std::meta`'s types (`Fun`, `Struct`, `Field`,
+> `Variant`, ..), the same types attributes take as their receiver. This RFC defines their methods. Examples below that
+> write `typeinfo(T)` predate this.
 
 > **New RFC, split out 2026-07-09** from RFC-0012 (Attributes, Metadata, Macros, and
 > Derived Aspects), as part of decomposing that RFC into smaller, independently
