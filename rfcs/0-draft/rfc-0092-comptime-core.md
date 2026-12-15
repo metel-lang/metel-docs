@@ -9,7 +9,7 @@ bucket: extended
 ---
 
 > **Item model shared with attributes (RFC-0095, accepted 2026-12-15).** `typeinfo` is a host-provided comptime function
-> invoked as `@typeinfo(T)`, and the kinds of item it describes are `std.meta`'s types (`Fun`, `Struct`, `Field`,
+> invoked as `@typeinfo(T)`, and the kinds of item it describes are `std::meta`'s types (`Fun`, `Struct`, `Field`,
 > `Variant`, ..), the same types attributes take as their receiver. This RFC defines their methods. Examples below that
 > write `typeinfo(T)` predate this.
 

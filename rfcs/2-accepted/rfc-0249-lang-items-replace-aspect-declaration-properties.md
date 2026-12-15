@@ -12,15 +12,12 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2451'
 > the language owner's decisions: attributes use `@` (RFC-0095), and `native(@..)` becomes the `@native` attribute in the
 > same batch (metel-core#2559). Decisions 3 to 5 of the stage's review (aspect properties, built-in types, key ownership)
 > follow the recommendations the language owner was given; they are marked where they apply. **Keys are attributes**
-> (language owner, 2026-12-15): each lang item is its own std-only attribute in `std.lang` (`@lang.copy`), declared as a
+> (language owner, 2026-12-15): each lang item is its own std-only attribute in `std::lang` (`@lang::copy`), declared as a
 > comptime function with an item receiver (RFC-0095 as revised the same day), replacing the
-> string-keyed `@lang.copy` of the first revision.
+> string-keyed `@lang::copy` of the first revision.
 >
 > **`@native` takes no key** (language owner, 2026-12-15, before integration): the host binding is identified by the
 > declaration's own path, as a lang item is by its declaration, and the host checks signatures (section 2).
->
-> **Path separator.** Attribute paths use the module path separator: `@lang::copy` today, `@lang.copy` once RFC-0099 is
-> integrated. Examples here use `.`.
 
 > **Status — accepted (2026-12-15).** v0.18.0 Lang items and metadata: language owner's decisions recorded 2026-12-15
 
@@ -28,21 +25,21 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2451'
 
 Std marks the items the compiler depends on with two std-only attributes (RFC-0095):
 
-- **`@lang.key`**: the compiler knows this declaration as the lang item `key`, not by its name or module. Each key is an
-  attribute of its own, declared in `std.lang`.
+- **`@lang::key`**: the compiler knows this declaration as the lang item `key`, not by its name or module. Each key is an
+  attribute of its own, declared in `std::lang`.
 - **`@native`**: the host provides this function, method or type; the binding is the declaration's own path.
 
 ```metel
-@lang.copy
+@lang::copy
 pub aspect Copy requires derived Clone, !Deinit { }
 
-@lang.deinit
+@lang::deinit
 pub aspect Deinit { fun deinit(self); }
 
-@lang.option
+@lang::option
 pub enum Option<T> derives Clone(T), Copy(T) { Some { value: T }, None }
 
-@lang.i64 @native
+@lang::i64 @native
 pub type i64;                                        // an opaque host type
 
 @native
@@ -87,7 +84,7 @@ from identity.
 ### 3. No list of what the compiler assumes
 
 Whether `Option` has a special `?` rule, `Range` a literal syntax, `Display` a use in string interpolation: those
-assumptions are spread across the checker. A reader of `core.mtl` cannot tell which declarations the compiler depends on.
+assumptions are spread across the checker. A reader of `core::mtl` cannot tell which declarations the compiler depends on.
 
 ### 4. `native(@..)` uses the attribute sigil
 
@@ -98,13 +95,13 @@ A host binding is metadata about a declaration, which is what attributes are for
 
 ## Proposal
 
-### 1. Lang items are attributes in `std.lang`
+### 1. Lang items are attributes in `std::lang`
 
-Each key is a std-only attribute declared in the module `std.lang`: a comptime function without a body whose receiver is
+Each key is a std-only attribute declared in the module `std::lang`: a comptime function without a body whose receiver is
 the kind of item the key accepts (RFC-0095 section 2):
 
 ```metel
-// std.lang
+// std::lang
 @std_only pub comptime fun copy(self: &meta::Aspect);
 @std_only pub comptime fun deinit(self: &meta::Aspect);
 @std_only pub comptime fun display(self: &meta::Aspect);
@@ -114,21 +111,21 @@ the kind of item the key accepts (RFC-0095 section 2):
 ```
 
 ```metel
-@lang.copy
+@lang::copy
 pub aspect Copy requires derived Clone, !Deinit { }
 ```
 
-- **A key is a resolved name.** `@lang.copy` resolves like any attribute (RFC-0095 section 5), so a misspelled key is an
-  unresolved name (`T0003`), and a key on the wrong kind of item (`@lang.copy` on a struct) is a type error on its
+- **A key is a resolved name.** `@lang::copy` resolves like any attribute (RFC-0095 section 5), so a misspelled key is an
+  unresolved name (`T0003`), and a key on the wrong kind of item (`@lang::copy` on a struct) is a type error on its
   receiver.
 - **Std only.** Each key is marked `@std_only` (RFC-0095 section 6); used outside std it is `T0045`.
-- **The key set is closed and defined by the spec.** The compiler finds the module `std.lang` by its path, the one fixed
+- **The key set is closed and defined by the spec.** The compiler finds the module `std::lang` by its path, the one fixed
   name it relies on, and maps each attribute declared there to the spec's rule for that key. When std is loaded, a key
-  the spec does not define, or a spec key that `std.lang` does not declare, is an error.
+  the spec does not define, or a spec key that `std::lang` does not declare, is an error.
 - **One declaration per key per program.** A second item with the same key is an error at the second.
-- **Unused keys need no item.** Using a lang item that no item carries (the `copy` keyword with no `@lang.copy` aspect) is
+- **Unused keys need no item.** Using a lang item that no item carries (the `copy` keyword with no `@lang::copy` aspect) is
   an error at the use.
-- **The keys are not in the prelude.** `std.lang` is imported by the std modules that attach keys; user code never needs
+- **The keys are not in the prelude.** `std::lang` is imported by the std modules that attach keys; user code never needs
   it.
 
 ### 2. `@native`
@@ -138,7 +135,7 @@ pub aspect Copy requires derived Clone, !Deinit { }
 extend i64: Display { @native fun to_string(&self) -> String; }    // binds std::core::i64::to_string
 ```
 
-- **Declared** in `std.attr` as `@std_only pub comptime fun native<I: meta::Native>(self: &I);`, where the aspect
+- **Declared** in `std::attr` as `@std_only pub comptime fun native<I: meta::Native>(self: &I);`, where the aspect
   `meta::Native` is implemented by `Fun`, `Type` and `ComptimeFun` (RFC-0095 sections 2 and 3).
 - **Positions:** a function or method declared without a body (ending with `;`), an opaque type (section 3), and a
   comptime function without a body, which is how std declares the compile-time operations the host provides
@@ -163,10 +160,10 @@ extend i64: Display { @native fun to_string(&self) -> String; }    // binds std:
 ### 3. Opaque host types
 
 ```metel
-@lang.u8 @native
+@lang::u8 @native
 pub type u8;
 
-@lang.string @native
+@lang::string @native
 pub type String;
 ```
 
@@ -265,7 +262,7 @@ host bindings. A property only one aspect could hold was itself the exception.
 
 ## Interactions
 
-- **RFC-0095.** The attribute syntax, `std.attr` and `T0045` for std-only attributes.
+- **RFC-0095.** The attribute syntax, `std::attr` and `T0045` for std-only attributes.
 - **RFC-0212** (implemented). Superseded when this RFC is accepted, except `declared` and `derivable` (section 5). Its
   provenance rule and `T0045` carry over.
 - **RFC-0206** (implemented). Section 8's rejection of the lang-item form is reopened (see above); section 2 is unchanged.
@@ -284,14 +281,14 @@ host bindings. A property only one aspect could hold was itself the exception.
   when std is loaded.
 - **Std is coupled to the compiler.** Moving a lang item is no longer a free edit. That is already true for the built-ins;
   the attribute makes it visible.
-- **Migration.** `core.mtl`'s properties, every `native(@..)`, and the spec's aspect-property and native-function
+- **Migration.** `core::mtl`'s properties, every `native(@..)`, and the spec's aspect-property and native-function
   chapters change. The implementation is in the new pipeline (#2553, #2559).
 
 ---
 
 ## Open questions
 
-1. ~~Keys as strings or identifiers.~~ Decided 2026-12-15: one attribute per key in `std.lang` (section 1).
+1. ~~Keys as strings or identifiers.~~ Decided 2026-12-15: one attribute per key in `std::lang` (section 1).
 2. **Separate compilation.** Provenance and the lang-item table are carried in compiled artifacts (RFC-0212 open
    question 6). Deferred to the separate-compilation design; it does not block acceptance.
 3. **User lang items.** Out of scope: a second std is not a supported configuration.
@@ -302,9 +299,9 @@ host bindings. A property only one aspect could hold was itself the exception.
 
 **Outcome:** accepted, 2026-12-15 (language owner).
 
-- Lang items are std-only attributes, one per key, declared in `std.lang` (`@lang.copy`); the spec defines the key set.
+- Lang items are std-only attributes, one per key, declared in `std::lang` (`@lang::copy`); the spec defines the key set.
 - Native bindings are a bare `@native`, identified by the declaration's path, with signatures checked against the host
   (revised before integration, 2026-12-15); the `native` keyword and `NativeBinding` are retired (#2559).
-- Opaque host types (`@lang.i64 @native pub type i64;`) are part of this RFC.
+- Opaque host types (`@lang::i64 @native pub type i64;`) are part of this RFC.
 - `implicit` and `auto` are removed; `declared` and `derivable` stay until meta-aspects are decided.
 - Each RFC that adds a compiler dependency on a std item adds its key.

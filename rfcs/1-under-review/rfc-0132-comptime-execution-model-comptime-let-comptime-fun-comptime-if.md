@@ -9,7 +9,7 @@ bucket: core
 ---
 
 > **Invocation with `@` (RFC-0095, accepted 2026-12-15).** A `comptime fun` is invoked as `@f(args)`, never as a plain
-> call, and a comptime function may have no body when it is an attribute (an item receiver from `std.meta`) or is
+> call, and a comptime function may have no body when it is an attribute (an item receiver from `std::meta`) or is
 > host-provided (`@native`, RFC-0249). Examples below that call a comptime function without `@` predate this. Recorded for
 > this RFC's review as a direction, not decided: `@` as the compile-time prefix of other constructs (`@if`, `@match`,
 > `@for`, `@let`, `@n: u64`, `@{ .. }`), which would retire the `comptime` keyword (RFC-0095, Future directions).

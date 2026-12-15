@@ -19,9 +19,6 @@ bucket: extended
 > `@f(args)` invokes a comptime function, and an attribute is a comptime function whose receiver is the item it
 > annotates. This replaces the `attribute` declaration and its `on` clause. Lints and `@cfg` are deferred. `///` comments are read
 > as `@doc`, and module attributes end with `;`, as decided earlier the same day.
->
-> **Path separator.** An attribute path uses the module path separator: `@display::skip` today, `@display.skip` once
-> RFC-0099 is integrated. Examples here use `.`.
 
 ## Summary
 
@@ -29,7 +26,7 @@ Two rules:
 
 1. **`@f(args)` invokes a comptime function** (RFC-0132). The call is evaluated when the program is compiled.
 2. **An attribute is a comptime function whose receiver is the item it annotates.** Written before an item, `@f(args)`
-   invokes `f` with that item as `self`. The receiver's type, a kind of item from `std.meta`, says where the attribute may
+   invokes `f` with that item as `self`. The receiver's type, a kind of item from `std::meta`, says where the attribute may
    appear.
 
 ```metel
@@ -39,9 +36,9 @@ pub comptime fun rename(self: &meta::Field, name: String);
 
 struct User {
     id: i64,
-    @display.skip
+    @display::skip
     password_hash: String,
-    @display.rename("full name")
+    @display::rename("full name")
     name: String,
 }
 
@@ -101,11 +98,11 @@ ComptimeCall   → "@" Path ( "(" Arguments? ")" )?
 
 ### 2. Attributes are comptime functions with an item receiver
 
-An attribute is a comptime function whose first parameter is `self: &K`, where `K` is a kind of item from `std.meta`, or
-a type parameter bounded by one of `std.meta`'s aspects:
+An attribute is a comptime function whose first parameter is `self: &K`, where `K` is a kind of item from `std::meta`, or
+a type parameter bounded by one of `std::meta`'s aspects:
 
 ```metel
-// std.attr
+// std::attr
 pub comptime fun inline(self: &meta::Fun);
 pub comptime fun cold(self: &meta::Fun);
 pub comptime fun deprecated<I: meta::Item + meta::Member>(self: &I, note: String, since: Option<String> = None);
@@ -125,11 +122,11 @@ pub comptime fun doc<I: meta::Any>(self: &I, text: String);
   declared, where it may be written and how it is invoked; the value model is decided with comptime evaluation in
   v0.19.0.
 - **Repetition.** An attribute may be used once per item unless its declaration is marked `@repeatable`, itself an
-  attribute in `std.attr` whose receiver is a comptime function's declaration.
+  attribute in `std::attr` whose receiver is a comptime function's declaration.
 
-### 3. `std.meta`: the kinds of item
+### 3. `std::meta`: the kinds of item
 
-`std.meta` declares one compile-time-only type per kind of item, and aspects for the usual groups:
+`std::meta` declares one compile-time-only type per kind of item, and aspects for the usual groups:
 
 | Type | The item | Type | The item |
 |---|---|---|---|
@@ -157,8 +154,8 @@ for the kinds it accepts.
 |---|---|---|
 | Item declarations | `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Extend`, `Import`, `ComptimeFun` | `@inline fun f() { .. }` |
 | Items inside `extend` and `aspect` blocks | `Fun`, `Type` | `@native fun to_string(&self) -> String;` |
-| Fields and variants | `Field`, `Variant` | `@display.skip password_hash: String` |
-| Function parameters | `Param` | `fun run(@cli.flag("verbose") verbose: boolean)` |
+| Fields and variants | `Field`, `Variant` | `@display::skip password_hash: String` |
+| Function parameters | `Param` | `fun run(@cli::flag("verbose") verbose: boolean)` |
 | `let` and `var` statements | `Let` | `@doc("cached for the whole run") let table := build();` |
 | The module: at the top of the file, before its imports, each ending with `;` | `Module` | `@doc("Parsing utilities.");` |
 
@@ -172,12 +169,12 @@ for the kinds it accepts.
 
 ### 5. Names
 
-- **Ordinary resolution.** `@name` resolves `name` as a path in scope, like a function name. `std.attr` is in the prelude.
-  A library's attributes are imported with `import`, and `@display.skip` is `skip` from the module that `display` names.
+- **Ordinary resolution.** `@name` resolves `name` as a path in scope, like a function name. `std::attr` is in the prelude.
+  A library's attributes are imported with `import`, and `@display::skip` is `skip` from the module that `display` names.
 - **Unknown names** are `T0003`. A name that resolves to something other than a comptime function is an error that says
   so.
 - **Shadowing.** A local declaration named like a prelude attribute shadows it; `@inline` then names the local declaration
-  and, if that is not a comptime function, is an error. The full path still works: `@std.attr.inline`.
+  and, if that is not a comptime function, is an error. The full path still works: `@std::attr::inline`.
 
 ### 6. The compiler's attributes
 
@@ -191,7 +188,7 @@ for the kinds it accepts.
 | `@std_only` | `ComptimeFun` | The attribute may be used only in std (`T0045` elsewhere) | this RFC |
 | `@allow`, `@warn`, `@deny` | | Reserved; lints are deferred (section 6a) | a lint RFC |
 | `@repr(..)` | `Struct`, `Enum` | Representation | Layout and representation (#2515) |
-| `@lang.copy`, `@lang.option`, .. | per key | The compiler knows the item as that lang item | RFC-0249 |
+| `@lang::copy`, `@lang::option`, .. | per key | The compiler knows the item as that lang item | RFC-0249 |
 | `@native` | `Fun`, `Type`, `ComptimeFun` | The host provides the item | RFC-0249 |
 | `@extern(abi)` | `Fun` | Foreign function interface | Interop (RFC-0027, v0.20.0) |
 | `@test` | `Fun` | A test function | reserved |
@@ -202,7 +199,7 @@ RFC-0212 section 3 rules for std-only features today.
 #### 6a. Lints are deferred
 
 Metel has no lint mechanism and none is designed, so this RFC does not specify lints. `@allow`, `@warn` and `@deny` are
-reserved in `std.attr`, and using one is an error until a lint RFC defines them. The planned direction, decided
+reserved in `std::attr`, and using one is an error until a lint RFC defines them. The planned direction, decided
 2026-12-15, is that lints are declared in std and resolved as names, so a misspelled lint is an error. `@deprecated` and
 `@must_use` produce warnings, which cannot be silenced until lints exist.
 
@@ -228,7 +225,7 @@ reflection (RFC-0092). It is decided with them in v0.19.0. Fixed now, whatever m
 - **Arguments until comptime exists** are literals, enum variants, labels, types and paths to constants. Afterwards, any
   comptime expression.
 - **A derivation reads attributes; an attribute never triggers one.** That is `derives` (RFC-0207). A derivation's own
-  attributes are declared, so `@serde.renam` is an error, not ignored.
+  attributes are declared, so `@serde::renam` is an error, not ignored.
 - **Generated code may carry attributes** (`emit`, RFC-0094).
 
 #### 8a. Leading direction: attributes attach typed metadata
@@ -260,7 +257,7 @@ field.get::<Rename>()                         // reflection reads by type
   }
   ```
 
-- **Only metadata changes.** The returned item is the item received: the `std.meta` API offers no operation that changes
+- **Only metadata changes.** The returned item is the item received: the `std::meta` API offers no operation that changes
   anything but metadata. Returning the item keeps room to widen this later (decorators that wrap a function) without
   changing the signature's shape; that widening would be code generation and needs its own design.
 
@@ -276,7 +273,7 @@ name: String,
 
 - `@T(args)`, where `T: Attribute<K>`, constructs `T` at compile time and invokes `Attribute::apply(self, target: &K) -> &K`.
 - The derived `apply` attaches the value. A written impl may check the target or normalise the value first.
-- `K` gives the positions; a `std.meta` aspect covers several kinds.
+- `K` gives the positions; a `std::meta` aspect covers several kinds.
 
 Questions for that review:
 
@@ -331,11 +328,12 @@ compile-time blocks, with item-level generation. Together they would retire the 
   attributes and host-provided functions.
 - **RFC-0293.** Every parameter of a comptime function is a written static parameter; a generic receiver's type
   parameter is inferred from the receiver.
-- **RFC-0092.** `std.meta`'s kinds are what reflection returns; `typeinfo` is invoked as `@typeinfo`.
+- **RFC-0092.** `std::meta`'s kinds are what reflection returns; `typeinfo` is invoked as `@typeinfo`.
 - **RFC-0249.** Lang items and `@native` are std-only attributes of this form.
 - **RFC-0207, RFC-0238, RFC-0094.** Derivations read attributes; generated code may carry them.
 - **RFC-0248, RFC-0247.** Default and variadic parameters of attributes.
-- **RFC-0099.** The path separator in attribute paths.
+- **RFC-0099** (refused 2026-12-15). Attribute paths use `::`, the separator for static members of modules, types and
+  aspects: `@display::skip`, `@lang::copy`.
 - **Layout and representation (#2515)**, **RFC-0027.** `@repr` and `@extern`.
 - **RFC-0212.** `T0045` for std-only attributes.
 
@@ -364,5 +362,5 @@ Open, for v0.19.0:
 ## Decision
 
 **Outcome:** accepted, 2026-12-15 (language owner), as revised before integration: `@f(args)` invokes a comptime
-function, and an attribute is a comptime function with an item receiver from `std.meta`. Conditional compilation is
+function, and an attribute is a comptime function with an item receiver from `std::meta`. Conditional compilation is
 excluded. The value model of library attributes is open for v0.19.0 (open question 8).
