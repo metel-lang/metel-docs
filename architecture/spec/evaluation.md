@@ -48,7 +48,7 @@ fallbacks ([generic calls](#arch.evaluation.requirement-7), [dynamic aspects](#a
 | `specified by` | `#evaluation` |
 | `implements` | [`metel-interpreter/src/evaluator/pattern/mod.rs::match_pattern`](https://github.com/metel-lang/metel-core/blob/c6acbcd28bd81e7450bccf13f0c9a1a830a9f0ca/metel-interpreter/src/evaluator/pattern/mod.rs#L24) |
 | `verified by` | [`metel-interpreter/src/evaluator/mod.rs::option_and_result_have_no_dedicated_value_variants`](https://github.com/metel-lang/metel-core/blob/306e6c322d828799aefcc460aa2b8129fa6a8b09/metel-interpreter/src/evaluator/mod.rs#L5395); [`metel-interpreter/tests/integration/sources/evaluator/builtins/83_perhaps_result_methods.toml`](https://github.com/metel-lang/metel-core/blob/8b844c9117d5c6a730882aeaf521184c3055eb2f/metel-interpreter/tests/integration/sources/evaluator/builtins/83_perhaps_result_methods.toml#L1) |
-| `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
+| `last_reviewed` | 9121c84fc9ab00af112c9cbe77c7fa6f715c231f |
 | `related` | ADR-0028, `arch.evaluation.requirement-2` |
 
 ##### Requirement {#arch.evaluation.requirement-4}
@@ -104,7 +104,7 @@ Generic functions and let-polymorphic closures retain an untyped body plus typec
 | `specified by` | `#evaluation` |
 | `implements` | [`metel-interpreter/src/evaluator/call.rs::call_runtime_callable`](https://github.com/metel-lang/metel-core/blob/582edb8421b150cef447fda02f30dcfbd1e71d68/metel-interpreter/src/evaluator/call.rs#L175) |
 | `verified by` | [`metel-interpreter/tests/integration/sources/evaluator/aspects/79_generic_body_empty_collection_args.toml`](https://github.com/metel-lang/metel-core/blob/c5619cae663b522b9c41aaa04f5a82788394dbbe/metel-interpreter/tests/integration/sources/evaluator/aspects/79_generic_body_empty_collection_args.toml#L1); [`metel-interpreter/tests/integration/sources/evaluator/generics/80_generic_construction_at_calltime.toml`](https://github.com/metel-lang/metel-core/blob/b709fee2babd7b8e859dee816eab60a6056c8bd5/metel-interpreter/tests/integration/sources/evaluator/generics/80_generic_construction_at_calltime.toml#L1) |
-| `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
+| `last_reviewed` | 9121c84fc9ab00af112c9cbe77c7fa6f715c231f |
 | `related` | ADR-0010, ADR-0011, `LIMIT-EVALUATION-001` |
 
 ##### Requirement {#arch.evaluation.requirement-8}
@@ -118,7 +118,7 @@ Generic functions and let-polymorphic closures retain an untyped body plus typec
 | `specified by` | `#evaluation` |
 | `implements` | [`metel-interpreter/src/evaluator/type_of.rs::value_to_type`](https://github.com/metel-lang/metel-core/blob/9c323d5eddfd53dd668fbe0c8d47987dfe5feeb6/metel-interpreter/src/evaluator/type_of.rs#L24) |
 | `verified by` | [`metel-interpreter/src/evaluator/mod.rs::dyn_aspect_value_rebuilds_its_dyn_type_without_exposing_the_concrete_value`](https://github.com/metel-lang/metel-core/blob/a843050c610e24b6ced27cad7c5ca00f3619d55d/metel-interpreter/src/evaluator/mod.rs#L5422); [`metel-interpreter/tests/integration/sources/evaluator/aspects/91_dyn_aspect_borrowed_reference_dispatch.toml`](https://github.com/metel-lang/metel-core/blob/8b844c9117d5c6a730882aeaf521184c3055eb2f/metel-interpreter/tests/integration/sources/evaluator/aspects/91_dyn_aspect_borrowed_reference_dispatch.toml#L1) |
-| `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
+| `last_reviewed` | 9121c84fc9ab00af112c9cbe77c7fa6f715c231f |
 | `related` | ADR-0053, RFC-0008 |
 
 ##### Requirement {#arch.evaluation.requirement-2}
@@ -132,7 +132,7 @@ Generic functions and let-polymorphic closures retain an untyped body plus typec
 | `specified by` | `#evaluation` |
 | `implements` | [`metel-interpreter/src/evaluator/mod.rs::get_type_value_by_id`](https://github.com/metel-lang/metel-core/blob/5a985cae79415666960fa67e7ff1115683058fd9/metel-interpreter/src/evaluator/mod.rs#L987) |
 | `verified by` | [`metel-interpreter/src/evaluator/mod.rs::same_named_types_dispatch_by_symbol_id_not_name`](https://github.com/metel-lang/metel-core/blob/7108945ba39dc4d74aabed7bd0d9b329302d80e0/metel-interpreter/src/evaluator/mod.rs#L5377); [`metel-interpreter/tests/integration/sources/evaluator/functions/toplevel_let_mut_bound_function_dispatch.toml`](https://github.com/metel-lang/metel-core/blob/cdc2656c1da09bc2b0457bb685da7f69db075ac8/metel-interpreter/tests/integration/sources/evaluator/functions/toplevel_let_mut_bound_function_dispatch.toml#L1) |
-| `last_reviewed` | d05bbfd47ae51437f565e0142a58f8e8a950d114 |
+| `last_reviewed` | 9121c84fc9ab00af112c9cbe77c7fa6f715c231f |
 | `related` | `arch.resolution.requirement-1`, `tools/check_no_semantic_name_lookup.py` |
 
 </details>

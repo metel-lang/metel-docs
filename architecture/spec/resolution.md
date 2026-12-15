@@ -39,7 +39,7 @@ Once inference has solved a body and the frontend has frozen its resolution, no 
 | `specified by` | `#resolution` |
 | `implements` | [`metel-frontend/src/identity/allocate.rs::allocate_module`](https://github.com/metel-lang/metel-core/blob/1c4ed7a9c5c4d3c706519da201ee98a2f8e495d7/metel-frontend/src/identity/allocate.rs#L428) |
 | `verified by` | [`metel-frontend/src/identity/tests.rs::a_body_with_only_bound_names_has_no_unresolved_references`](https://github.com/metel-lang/metel-core/blob/534002297dfd1dfc78547baf852ab5cb93d4634f/metel-frontend/src/identity/tests.rs#L376); [`metel-frontend/src/identity/tests.rs::a_use_of_a_global_declaration_is_classified_as_global`](https://github.com/metel-lang/metel-core/blob/7605f111964ad23992af57dfc3f639852f73e451/metel-frontend/src/identity/tests.rs#L389); [`metel-frontend/src/identity/tests.rs::reference_table_is_total_and_unknown_names_are_explicit`](https://github.com/metel-lang/metel-core/blob/534002297dfd1dfc78547baf852ab5cb93d4634f/metel-frontend/src/identity/tests.rs#L364) |
-| `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
+| `last_reviewed` | 9121c84fc9ab00af112c9cbe77c7fa6f715c231f |
 | `related` | ADR-0054, ADR-0041, ADR-0042 |
 
 ##### Requirement {#arch.resolution.requirement-2}
@@ -53,7 +53,7 @@ Bindings and value references get structural identities (`LocalId`, `RefId`) fro
 | `specified by` | `#resolution` |
 | `implements` | [`metel-frontend/src/identity/allocate.rs::allocate_module`](https://github.com/metel-lang/metel-core/blob/1c4ed7a9c5c4d3c706519da201ee98a2f8e495d7/metel-frontend/src/identity/allocate.rs#L429) |
 | `verified by` | [`metel-frontend/src/identity/tests.rs::blank_lines_and_reformatting_change_no_identity`](https://github.com/metel-lang/metel-core/blob/534002297dfd1dfc78547baf852ab5cb93d4634f/metel-frontend/src/identity/tests.rs#L164); [`metel-frontend/src/identity/tests.rs::editing_one_body_leaves_another_bodys_identities_untouched`](https://github.com/metel-lang/metel-core/blob/534002297dfd1dfc78547baf852ab5cb93d4634f/metel-frontend/src/identity/tests.rs#L215); [`metel-frontend/src/identity/tests.rs::inserting_an_earlier_binding_does_not_renumber_a_later_one`](https://github.com/metel-lang/metel-core/blob/534002297dfd1dfc78547baf852ab5cb93d4634f/metel-frontend/src/identity/tests.rs#L202) |
-| `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
+| `last_reviewed` | 9121c84fc9ab00af112c9cbe77c7fa6f715c231f |
 | `related` | ADR-0054 (2026-09-10 amendment) |
 
 ##### Requirement {#arch.resolution.requirement-3}
@@ -95,7 +95,7 @@ The identity walk covers every body of code, including a module's bare top-level
 | `specified by` | `#resolution` |
 | `implements` | [`metel-frontend/src/identity/allocate.rs::allocate_module`](https://github.com/metel-lang/metel-core/blob/1c4ed7a9c5c4d3c706519da201ee98a2f8e495d7/metel-frontend/src/identity/allocate.rs#L430) |
 | `verified by` | [`metel-frontend/src/identity/tests.rs::bindings_in_top_level_statements_have_distinct_identities`](https://github.com/metel-lang/metel-core/blob/3cbbbfbf1e46b15046e65391227099060900ba12/metel-frontend/src/identity/tests.rs#L188) |
-| `last_reviewed` | 1c891f6d20f329b56274dc40ab6c27c879cc5e04 |
+| `last_reviewed` | 9121c84fc9ab00af112c9cbe77c7fa6f715c231f |
 | `related` | ADR-0054, `#1570` |
 
 </details>
