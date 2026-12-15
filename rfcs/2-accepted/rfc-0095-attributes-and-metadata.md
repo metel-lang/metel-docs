@@ -2,7 +2,7 @@
 id: rfc-0095
 title: "Attributes and Metadata"
 date: '2026-07-09'
-status: under-review
+status: accepted
 updated: '2026-12-15'
 tracking: 'https://github.com/metel-lang/metel-core/issues/934'
 bucket: extended
@@ -12,6 +12,15 @@ bucket: extended
 > Rewritten the same day: the sigil is `@` (decided 2026-12-15), and the text follows the current language. The
 > 2026-08-23 move from `@` to `#` was made because the allocator RFCs had claimed `@`; that claim was refused on
 > 2026-11-20 (metel-core#2116), and `@` is now free once native bindings become an attribute (RFC-0249, metel-core#2559).
+>
+> **Accepted 2026-12-15** with the language owner's decisions: `attribute` declarations, `///` comments as `@doc`, lints
+> declared in std, lang items as one attribute per key (`@lang.copy`, RFC-0249). The other open questions follow the
+> proposals.
+>
+> **Path separator.** An attribute path uses the module path separator: `@display::skip` today, `@display.skip` once
+> RFC-0099 is integrated. Examples here use `.`.
+
+> **Status — accepted (2026-12-15).** v0.18.0 Lang items and metadata: language owner's decisions recorded 2026-12-15
 
 ## Summary
 
@@ -46,7 +55,7 @@ fun platform_init() { .. }
 4. **Attributes are visible to comptime** once reflection exists (RFC-0092): a derivation reads `@display.skip` from the
    field it is attached to.
 5. **Attributes do not change what a program means**, except the compiler attributes whose rows in the spec say they do
-   (`@cfg`, `@repr`, `@lang_item`, `@native`).
+   (`@cfg`, `@repr`, the lang items `@lang.*`, `@native`).
 
 ---
 
@@ -86,14 +95,15 @@ AttrArgument   → ( IDENT "=" )? Expression          // checked as a comptime-k
 
 | Position | Example |
 |---|---|
-| Item declarations: `fun`, `struct`, `enum`, `aspect`, `type`, `extend`, `use`, a module | `@inline fun f() { .. }` |
+| Item declarations: `fun`, `struct`, `enum`, `aspect`, `type`, `extend`, `import` | `@inline fun f() { .. }` |
 | Items inside `extend` and `aspect` blocks | `@native("std.core.to_string") fun to_string(&self) -> String;` |
 | Struct and record fields, enum variants and their fields | `@display.skip password_hash: String` |
 | Function parameters | `fun f(@allow(unused) x: i64)` |
-| A module, as its first item, applying to the module | `@module.allow(unused)` at the top of a file |
+| A module: at the top of the file, before its imports, each ending with `;` | `@allow(unused);` |
 | `let` and `var` statements | `@allow(unused) let x := compute();` |
 
-Not on expressions. An attribute that makes no sense in a position is rejected there: each attribute declares the
+A module attribute ends with `;` because it annotates no item: the `;` is what tells it apart from an attribute on the
+first declaration. Not on expressions or blocks. An attribute that makes no sense in a position is rejected there: each attribute declares the
 positions it accepts (section 3).
 
 ### 3. Declaring an attribute
@@ -117,9 +127,8 @@ pub attribute rename(name: String) on field, variant;
   program is compiled: a literal, a path to a `comptime` value, an enum variant, or, once comptime exists, any comptime
   expression (RFC-0132).
 - **Repetition.** An attribute may be written once per item unless it is declared `repeatable`.
-- **Namespaces.** `@display.skip` is the attribute `skip` from the module that `display` names in scope; attributes are
-  imported with `use` like functions. A derivation usually declares its attributes in its own module, so
-  `@serde.rename(..)` cannot collide with `@display.rename(..)`.
+- **Namespaces.** `@display.skip` is the attribute `skip` from the module that `display` names in scope. A derivation usually declares its attributes in its own module, so
+  `@serde.rename(..)` cannot collide with `@display.rename(..)`. Attributes are imported with `import`, like functions.
 - **Compiler attributes** are declared in `std.attr` and in scope everywhere (the prelude). Their meaning is the compiler's:
   each one has a row in the spec (section 5). A user declaration with the same name shadows the prelude's only where it is
   imported explicitly, as for any prelude name.
@@ -154,17 +163,55 @@ The initial set, each with its row in the spec:
 | `@inline`, `@inline(never)`, `@cold` | `fun` | A hint; never changes behaviour | this RFC |
 | `@must_use(note?)` | `fun`, `struct`, `enum` | Warns when a result is discarded | this RFC |
 | `@deprecated(note, since?)` | declarations, fields, variants | Warns at each use outside the declaring module | this RFC |
-| `@allow`, `@warn`, `@deny` | any | Lint levels for the annotated item | this RFC; lint names are listed by the compiler |
-| `@cfg(predicate)` | declarations, fields, variants, `use`, statements | Section 6 | this RFC |
-| `@doc(text)` | declarations, fields, variants | Documentation; see open question 3 | this RFC |
+| `@allow`, `@warn`, `@deny` | any | Lint levels for the annotated item | this RFC; lints are declared (section 5a) |
+| `@cfg(predicate)` | declarations, fields, variants, `import`, statements | Section 6 | this RFC |
+| `@doc(text)` | declarations, fields, variants | Documentation; `///` comments are written for it (section 5b) | this RFC |
 | `@repr(..)` | `struct`, `enum` | Representation | Layout and representation (#2515) |
-| `@lang_item(key)` | declarations in std only | The compiler knows the item by `key` | RFC-0249 |
+| `@lang.copy`, `@lang.option`, .. | declarations in std only, each key its own positions | The compiler knows the item as that lang item | RFC-0249 |
 | `@native(key)` | functions, methods and opaque types in std only | The item's implementation is provided by the host | RFC-0249 |
 | `@extern(abi)` | `fun` | Foreign function interface | Interop (RFC-0027, v0.20.0) |
 | `@test` | `fun` | A test function | Later; reserved |
 
-Attributes that only std may use (`@lang_item`, `@native`) are declared `std_only` in `std.attr`; using one elsewhere is
+Attributes that only std may use (the lang items in `std.lang`, `@native`) are declared `std_only`; using one elsewhere is
 `T0045`, as RFC-0212 section 3 rules for std-only features today.
+
+#### 5a. Lints are declared
+
+A lint is declared with `lint`, and `@allow`, `@warn` and `@deny` take lint names, resolved like other names:
+
+```metel
+// std.lint, in the prelude
+pub lint unused;
+pub lint unreachable;
+pub lint deprecated;
+
+// a tool's own
+pub lint too_long;
+```
+
+```metel
+@allow(unused) let x := compute();
+@deny(lint_tool.too_long)
+fun parse() { .. }
+```
+
+A declared lint is a comptime value of the std type `Lint`, which is what `allow(lints: ..Lint)` takes. A misspelled lint is `T0003`. A tool outside the compiler declares its lints in its own module and reads the levels the
+program sets; the compiler only checks that the names resolve. `lint` is a declaration form with no other content: a lint
+has no parameters, and its default level is the declaring tool's.
+
+#### 5b. Documentation comments
+
+A comment starting with `///` is documentation for the declaration, field or variant that follows. Consecutive `///`
+lines form one text, and the compiler reads them as `@doc("..")` with that text:
+
+```metel
+/// Returns the origin.
+/// The result is always `Point(x = 0, y = 0)`.
+pub fun origin() -> Point { .. }
+```
+
+`@doc` itself stays available, for documentation that comptime code generates. Both on one declaration is an error.
+Ordinary `//` comments are unchanged.
 
 ### 6. Conditional compilation
 
@@ -195,7 +242,7 @@ with literals, `!`, `&&` and `||`.
 - **They do not generate code.** Code generation is comptime's (`emit`, RFC-0094) or a derivation's. `@derive` does not
   exist; derivation is requested with `derives` (RFC-0207).
 - **They do not change types or ownership** unless their row says so (`@cfg` removes items, `@repr` fixes layout,
-  `@lang_item` and `@native` are std's). A hint can be removed without changing what a program does.
+  the lang items and `@native` are std's). A hint can be removed without changing what a program does.
 - **They are not macros.** An attribute cannot take the item it annotates as input and replace it.
 
 ---
@@ -209,14 +256,17 @@ with literals, `!`, `&&` and `||`.
 | Free-form attributes (Rust before tool attributes; Python decorators taking anything) | A typo is silent, and two libraries can use one name with different meanings. Declared attributes catch both. |
 | Attributes as ordinary types (Java's `@interface`, C# attribute classes, Kotlin `annotation class`) | Close to the proposal. A separate `attribute` declaration keeps positions (`on ..`) and std-only rules out of the type system, and its value is a plain record. |
 | Keywords per directive (`inline fun`, `native(..)`) | Each one is a grammar change; the aspect properties RFC-0249 retires show where that leads. |
-| Doc comments (`///`) only, no `@doc` | Open question 3. |
+| Doc comments (`///`) only, no `@doc` | Generated documentation would have no form. |
+| `@doc` only, no `///` | Long documentation inside string arguments is awkward to write and read. |
+| Lint names as strings (`@allow("unused")`) | A misspelled lint silently does nothing. |
+| Module attributes with their own form (Rust's `#![..]`) | A second attribute syntax; a trailing `;` is enough. |
 
 ---
 
 ## Interactions
 
-- **RFC-0249.** `@lang_item` and `@native` are std-only attributes declared here; RFC-0249 defines them and retires
-  `native(@..)` and the aspect properties.
+- **RFC-0249.** The lang-item attributes (`std.lang`) and `@native` are std-only attributes; RFC-0249 defines them and
+  retires `native(@..)` and the aspect properties.
 - **RFC-0207, RFC-0238.** `derives` requests a derivation; derivations read field attributes (section 4).
 - **RFC-0092, RFC-0094, RFC-0132.** Reflection, code generation and comptime values; attribute values are comptime
   records.
@@ -230,18 +280,20 @@ with literals, `!`, `&&` and `||`.
 
 ## Open questions
 
-1. **`attribute` declarations or attribute types.** A separate declaration (proposed) or an ordinary record type marked
-   as usable as an attribute.
-2. **Inner attributes.** Whether a module-wide attribute is written as the module's first item (proposed) or with a
-   separate form (Rust's `#![..]`).
-3. **Documentation.** `@doc("..")` only, or `///` comments that mean `@doc`. Metel has no doc comments today.
-4. **Lint names.** Whether lints are declared in std like attributes, so `@allow(unused)` resolves `unused` as a name.
-5. **Attributes on expressions and blocks.** Excluded; a statement-level `@cfg` covers the common case.
-6. **`@cfg` on fields and variants.** Allowed (proposed); a type then has a different row on different platforms, which
-   derivations and reflection see.
+Decided 2026-12-15 (language owner, with the proposals applied where noted):
+
+1. ~~`attribute` declarations or attribute types.~~ `attribute` declarations (section 3).
+2. ~~Inner attributes.~~ At the top of the file, ending with `;` (section 2; proposal, refined because Metel has no module
+   declaration to put them on).
+3. ~~Documentation.~~ `///` comments, read as `@doc` (section 5b).
+4. ~~Lint names.~~ Declared with `lint` (section 5a).
+5. ~~Attributes on expressions and blocks.~~ Excluded (proposal).
+6. ~~`@cfg` on fields and variants.~~ Allowed (proposal); a type's row can differ between platforms.
+
+Conditional compilation follows option A of section 6 (proposal).
 
 ---
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** accepted, 2026-12-15 (language owner). Sections 1 to 7 as written, with the decisions above.
