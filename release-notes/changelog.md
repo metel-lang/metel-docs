@@ -6,7 +6,12 @@ title: "Metel Language Changelog"
 
 ## v0.17.0
 
-**Unreleased.** This section collects the release's changes as they land; it is finalized when v0.17.0 is cut.
+**Released 2026-12-15.** A staged release of five stages: Row visibility and named records, Function types, Unconditional
+derivation, Move check default-on and Pipelines. Structs are the one named record type, and their rows are what row bounds see. A
+written function type is a callable object over the aspects `Call`, `CallMut` and `CallOnce`. A closure literal infers `once` and
+`var`. Free functions are no longer overloaded, and calls gain default parameters, construction by call, `Self::f` and `T::f`,
+pipelines and composition. `derives` is unconditional unless it asks for a computed condition, and the move check is on by default,
+as an analysis. Most changes are breaking; each entry below names its migration.
 
 **Breaking changes:**
 
@@ -47,18 +52,17 @@ title: "Metel Language Changelog"
 
   Otherwise give the functions two names, such as `area_of_rectangle` and `area_of_square`.
 
-- A closure that calls a method taking `self` on a non-`Copy` capture, or binds such a capture or part of it in a
-  `match`, must be `once` (metel-core#2300). Such closures were accepted without it.
-
-- A closure that moves a non-`Copy` field out of a capture, passes a capture as a keyword argument, or lists it by
-  value in a nested closure must be `once` (metel-core#2295). Such closures were accepted without it.
+- A closure literal that consumes a capture is `once`, and one that writes a capture is `var`, whether or not the
+  qualifier is written (RFC-0262, metel-core#2389). Consuming covers calling a method that takes `self` on a non-`Copy`
+  capture, binding one in a `match`, moving a field out of one, passing one as a keyword argument, listing one by value
+  in a nested closure (metel-core#2300, #2295) and calling a captured `once` function; writing covers calling a captured
+  `var` function (metel-core#2293) and a `[&var x]` capture. Such closures were accepted as reusable before. Calling a
+  `once` closure twice is now `T0019`, and passing it where a reusable `fun(..)` is expected is `T0001`, naming the
+  capture it consumes: write the slot as `once fun(..)`, or stop consuming the capture. `once` and `var` on a literal are
+  still accepted and assert the capability.
 
 - A `once` function cannot be called through `&` or `&var`, or while captured by reference (metel-core#2294). Such
   calls were accepted any number of times. Pass or capture the function by value.
-
-- Calling a captured `once` function makes the closure `once`, and calling a captured `var` function makes it `var`
-  (metel-core#2293). A closure written without the qualifier was accepted, so a `once` function wrapped in it could be
-  called again. Write the qualifier, or give the closure an expected type that has it.
 
 - Write function types as `fun(T): U` (RFC-0240, metel-core#2272). Prefix qualifiers
   precede `fun`, as in `copy fun(i64): i64`. Write `()` for a unit result. Function
@@ -88,10 +92,49 @@ title: "Metel Language Changelog"
   A record pattern decomposes a struct only where every field is accessible (`T0009` outside its module otherwise).
 - `pub` on a field of a private struct is no longer reported as inert: it puts the field in the struct's row.
 
-- Under `--move-check`, a closure that is not `once` may not move anything out of a capture it holds by value, whatever
-  expression moves it (metel-core#2303). Applying `?` to a capture was accepted before.
+- A closure that moves anything out of a capture it holds by value is `once`, whatever expression moves it, including `?`
+  on a capture (metel-core#2303).
+- A module's types and values share one namespace (RFC-0100, metel-core#2198). A struct, enum, aspect or type alias and a
+  function or module-level binding of one name are a duplicate declaration (`T0037`), and two explicit imports of one name
+  conflict (`T0011`) whichever namespace each is in. Rename one of them.
+- A struct or enum variant is built by call outside its type's own `extend` blocks (RFC-0100, metel-core#2199, #2200,
+  #2201): `Point(x = 1, y = 2)` or `Point(1, 2)`, and `Shape::Circle(r = 2.0)`, with the argument rules of a function
+  call. The brace literal `Point { x = 1, y = 2 }` is legal only inside `extend Point` blocks; elsewhere it is `T0048`,
+  and a field-less one (`Empty {}`, `Flag::On {}`) too (metel-core#2218). A zero-field struct is `Empty()`: its bare name
+  builds nothing and is `T0003` (metel-core#2220). A bare unit variant (`Flag::On`) is unchanged.
+- The `record` generic parameter kind is retired (RFC-0254, metel-core#2224). A parameter's kind follows its use:
+  `<T: .{ .x: i64, .. }>` for a row bound, `..T` for the row of an ordinary parameter, and the row binder `<..R>` for a
+  row (RFC-0208, metel-core#2167). `record T` is a parse error that names these forms.
+- A bare `derives A` is unconditional: it is `T0046` when a field lacks `A` for some instantiation (RFC-0244,
+  metel-core#2153). Write `derives A(..)` to compute the condition from the fields, or `derives A(T)` to state it. The
+  `copy` keyword is `derives Clone, Copy` with no condition; `copy?`, `copy(T)` and `copy()` are parse errors that name
+  `derives Clone(..), Copy(..)`.
 
-**Features**
+**Features:**
+
+- Row binders and universal row extraction (RFC-0208, RFC-0254, metel-core#2167, #2224). `<..R>` binds a row, and
+  `.{ R }`, `.{ .x: f64, R }` and `Handle.{ .fd, R }` use it. `..T` extracts the public row of any type parameter, a
+  field-wise bound is written `where ..T: Display`, and a row argument may name a type's row, `Packet<..Point>`
+  (metel-core#2472). A struct or residual value is spread into an anonymous record with `.{ ..s }`.
+- Residuals of instantiated generic types (RFC-0253, metel-core#2225): `Box<String>.{ .value }` keeps the type
+  arguments, a generic alias such as `type Value<T> := Box<T>.{ .value }` expands to one, and an inferred residual may
+  be elided.
+- A user type that implements a callable aspect is stored in a slot of a written function type by the ordinary `dyn`
+  coercion (RFC-0232, metel-core#2287), including over a row parameter (metel-core#2364). A nested function type widens
+  by variance (metel-core#2159).
+- `copy` in a closure literal's prefix, `[x] copy |y| ...`, asserts that every capture is `Copy` (metel-core#2175).
+- Named capture initializers (RFC-0273, metel-core#2406): `[n = items.len()]` captures the value of an expression,
+  evaluated once when the closure is created, in the order written.
+- Function composition (RFC-0258, metel-core#2346): `f >-> g` is a function that calls `f` and passes its result to
+  `g`; a `?` after a stage unwraps its result first. A chain is one closure, so its operands evaluate once, when the
+  chain is.
+- Calls through `Self` and type parameters (RFC-0282, metel-core#2358): `Self::make(..)` in an aspect's default body
+  and `T::make(..)` in a generic function call the function the implementing type provides, with the bound's
+  associated types substituted (metel-core#2535).
+- Aspects with type arguments (RFC-0228): a path call through several implementations of one aspect picks the one its
+  arguments fit (metel-core#2276), a negative implementation removes only the instance it names (metel-core#2061), a
+  projection through a bound resolves in the implementation the bound names (metel-core#2063), and an aspect object
+  dispatches through the exact instance it was made from (metel-core#2062).
 
 - A method that takes `self` by value no longer keeps its aspect from being used as `dyn Aspect` (RFC-0285,
   metel-core#2418). On an owned object the call consumes it; through `&dyn Aspect` or `&var dyn Aspect` it moves out of
@@ -200,6 +243,79 @@ title: "Metel Language Changelog"
 - A method's type or row parameter can shadow an enclosing generic of the same name.
   Its signature and body use the method binder, while `Self` and the receiver keep the enclosing
   target's arguments (`metel-core#2254`).
+
+- Std passes its own move check, without an exemption (metel-core#2345).
+- A `match` in a generic body is checked for exhaustiveness at the definition, not at each instantiation
+  (metel-core#2429).
+- An inherent function is found before an aspect's function of the same name, in the checker and at run time
+  (metel-core#2478, #2479). A bound restated on an inherent `extend` is one bound, not an ambiguity (metel-core#2533).
+- A method through a bound on a generic target runs the implementation the bound names (metel-core#2488). A negative
+  implementation conflicts with a super-aspect requirement only at the arguments it names (metel-core#2531).
+- Associated-type equalities are checked at a method call and in a generic body at its definition, and one may fix a
+  type parameter at a call (metel-core#2288, #2504, #2505).
+- A `for` loop over a parameter bounded by `Iterable<T>` iterates its `T` (metel-core#2449), and a native method reads
+  through a borrow of an element (metel-core#2448).
+- An imported struct keeps its row parameters (metel-core#2495); spreading a row parameter with named fields keeps them
+  (metel-core#2473); `where R: Copy` on an open-row tail survives generalization (metel-core#2469); moving a
+  type-parameter field out of an instantiated generic struct narrows it (metel-core#2470).
+- `Self` in a nested function or closure annotation is the implementing type (metel-core#2483), and a call passes a
+  type parameter that carries evidence into the rebuilt generic body (metel-core#2482).
+- A capture held by reference cannot be moved out of or written through, and a conditional of closures joins its
+  arms' capabilities (metel-core#2386, #2387, #2388). A reference into an enclosing closure's environment held in an
+  aggregate is rejected (metel-core#2506). A module-level name in a capture list is `T0026` instead of `I0003` at run
+  time (metel-core#2397).
+
+**Known limits:**
+
+- Inside a generic function, a closure parameter must have a written type (`T0002`, metel-core#2513); inferring it is
+  metel-core#2528. For the same reason a `>->` chain inside an `extend` method or a generic function whose first
+  operand's parameter types are not written is `T0002` (metel-core#2409).
+- `Self` under a generic target is not usable in a nested local function (metel-core#2498).
+- A generic associated function used as a value (`apply(Meter::of)`) type-checks and then fails with `I0001`
+  (metel-core#2543), as in v0.16.0.
+- Aspect-qualified calls (RFC-0259) are specified but not implemented (metel-core#2278).
+- The move check is an analysis: values are still copied at run time, and its gaps are listed in `LIMIT-MOVE-CHECK-003`.
+  A non-empty `deinit` body is rejected until destructors run (metel-core#261).
+
+**Feature-interaction coverage:**
+
+<!-- feature-matrix:start -->
+**Feature-interaction coverage for v0.17.0** (16 new features, a registry of 117). A pair has evidence when a fixture cites a rule of each feature.
+
+*New features against each other*
+
+| Tier | Pairs | With evidence | Covered | Partial | Open | Mean rule coverage |
+|---|---:|---:|---:|---:|---:|---:|
+| A (same subsystem) | 41 | 41 (100%) | 1 | 40 | 0 | 46.2% |
+| B (adjacent) | 7 | 7 (100%) | 0 | 7 | 0 | 61.1% |
+| C (other) | 72 | 29 (40%) | 2 | 27 | 43 | 18.8% |
+| **All** | 120 | 77 (64%) | 3 | 74 | 43 | 30.6% |
+
+*New features against older ones*
+
+| Tier | Pairs | With evidence | Covered | Partial | Open | Mean rule coverage |
+|---|---:|---:|---:|---:|---:|---:|
+| A (same subsystem) | 282 | 278 (99%) | 18 | 260 | 0 | 53.5% |
+| B (adjacent) | 240 | 44 (18%) | 3 | 41 | 196 | 7.6% |
+| C (other) | 1094 | 230 (21%) | 9 | 221 | 864 | 8.9% |
+| **All** | 1616 | 552 (34%) | 30 | 522 | 1060 | 16.4% |
+
+Rules owned by the new features: 83, cited by at least one fixture: 83 (100%).
+Release gate: **PASS**. Open Tier A cells: 0, partial: 300, bulk-deferred: 0. No gate violations.
+<!-- feature-matrix:end -->
+
+**Conformance:**
+
+How much of the spec the implementation runs: 589 rules.
+
+| State | Rules | Meaning |
+|---|---:|---|
+| runs | 564 | a fixture that runs cites it |
+| pending | 24 | not yet; an issue tracks it (a Pending marker or a `pending:` fixture) |
+| limited | 1 | a Gap or Limitation record says why not |
+| unrouted | 0 | no fixture and no marker |
+
+Rules new since v0.16.0: 90, of which 0 unrouted.
 
 ## v0.16.0
 
