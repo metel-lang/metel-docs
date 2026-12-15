@@ -41,7 +41,7 @@ Open RFCs by bucket: 27 core, 40 extended, 21 addition, 18 undecided.
 - **RFC-0127** — Associated Functions on Generic Types (`0-draft` ; rfcs/0-draft/rfc-0127-associated-functions-on-generic-types.md ; bucket addition ; date 2026-08-01 ; updated 2026-12-04)
 - **RFC-0139** — Garbage-Collected Arenas (`0-draft` ; rfcs/0-draft/rfc-0139-garbage-collected-allocators-and-allocator-determined-pointer-types.md ; bucket extended ; date 2026-08-24 ; updated 2026-12-15)
 - **RFC-0140** — Algebraic Effects (`0-draft` ; rfcs/0-draft/rfc-0140-algebraic-effects.md ; bucket core ; date 2026-08-25 ; updated 2026-12-09)
-- **RFC-0143** — Allocator Storage Resources and Custody-Aware Typed Allocation (`0-draft` ; rfcs/0-draft/rfc-0143-allocator-placement-storage-identity-and-allocator-selected-handles.md ; bucket extended ; date 2026-08-26 ; updated 2026-12-04)
+- **RFC-0143** — Allocator Storage Resources and Custody-Aware Typed Allocation (`0-draft` ; rfcs/0-draft/rfc-0143-allocator-placement-storage-identity-and-allocator-selected-handles.md ; bucket extended ; date 2026-08-26 ; updated 2026-12-15)
 - **RFC-0144** — Reference-Destructuring Patterns (`0-draft` ; rfcs/0-draft/rfc-0144-reference-destructuring-patterns.md ; bucket extended ; date 2026-08-27 ; updated 2026-12-04)
 - **RFC-0145** — Static Storage Duration (`0-draft` ; rfcs/0-draft/rfc-0145-static-storage-duration.md ; bucket extended ; date 2026-08-27)
 - **RFC-0146** — Row-Polymorphic Self-Views (`0-draft` ; rfcs/0-draft/rfc-0146-row-polymorphic-self-views.md ; bucket extended ; date 2026-08-28 ; updated 2026-12-04)

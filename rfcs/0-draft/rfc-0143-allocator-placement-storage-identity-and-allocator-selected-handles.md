@@ -2,7 +2,7 @@
 id: rfc-0143
 title: "Allocator Storage Resources and Custody-Aware Typed Allocation"
 date: '2026-08-26'
-updated: '2026-12-04'
+updated: '2026-12-15'
 status: draft
 tracking: 'https://github.com/metel-lang/metel-core/issues/850'
 bucket: extended
@@ -15,6 +15,15 @@ bucket: extended
 > **Syntax convention.** Ordinary examples follow Metel 0.16.0 `develop` conventions where possible: `fun`, `struct`, `extend`, `&T`, `&var T`, `let`/`var ... :=`, and assignment with `=`. Storage parameters `@s`, brands `'b`, explicit borrow regions `&r`, `depends valid(@s)`, `revokes @s`, `unsafe aspect`, and the library APIs here are **proposed extensions**. Comments labeled *schematic* describe semantic contracts, not compiler-accepted declarations. The planned `[T]` unsized payload and `&[T]` / `&var [T]` views are likewise proposed changes to current collection semantics.
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Direction for the rewrite (language owner, 2026-12-15).** Typed owners in an allocator are one `Box<T, A>`, not a
+> family of handle types: the `ArenaBox`, `Unique<T, A::Block, @s>` and `alloc_box` forms below are superseded, as is
+> `@s` itself (metel-core#2116; brands and origins, RFC-0159). The rewrite specifies, as RFC-0289 section 10.1 sets out:
+> the allocator type `A` carries any brand and origin (`ArenaRef<'b>`); allocation (`Alloc`) is separate from freeing
+> (`Dealloc`), and a box stores only the free capability, zero-sized for the global heap and arenas; an elided `A` in a
+> parameter means any allocator (RFC-0293); the constructing allocator is resolved from scope, decided with effects; and
+> allocation failure is handled where the allocator is installed, with no `try_` forms. Sections 7 (custody and
+> revocation), 8 (allocator families) and 6 (runtime-sized buffers) carry over in substance.
 
 ## Summary
 
