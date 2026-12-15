@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**288 RFCs total.** 71 draft, 34 under review, 0 accepted, 8 integrated (113 live), 112 implemented, 36 superseded, 27 refused (175 settled).
+**289 RFCs total.** 72 draft, 34 under review, 0 accepted, 8 integrated (114 live), 112 implemented, 36 superseded, 27 refused (175 settled).
 
-Open RFCs by bucket: 26 core, 40 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 27 core, 40 extended, 21 addition, 18 undecided.
 
-## Draft (71)
+## Draft (72)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-09)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -90,6 +90,7 @@ Open RFCs by bucket: 26 core, 40 extended, 21 addition, 18 undecided.
 - **RFC-0280** — Calling Rust Through Generated Bindings (`0-draft` ; rfcs/0-draft/rfc-0280-calling-rust-through-generated-bindings.md ; bucket addition ; date 2026-12-04)
 - **RFC-0291** — Brand Introduction by Binding and Rest-of-Block With (`0-draft` ; rfcs/0-draft/rfc-0291-brand-introduction-by-binding-and-rest-of-block-with.md ; bucket core ; date 2026-12-14)
 - **RFC-0292** — Function Contracts: Preconditions and Postconditions (`0-draft` ; rfcs/0-draft/rfc-0292-function-contracts-preconditions-and-postconditions.md ; bucket extended ; date 2026-12-14)
+- **RFC-0293** — Parameters by Stage and Supply (`0-draft` ; rfcs/0-draft/rfc-0293-parameters-by-stage-and-supply.md ; bucket core ; date 2026-12-15)
 
 ## Under Review (34)
 

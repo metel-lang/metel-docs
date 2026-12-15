@@ -1891,6 +1891,7 @@ generated file as the exact source of truth.
   `ensures |r| (Q)` clauses, with `old(e)`, on functions and aspect methods. Clauses are RFC-0202 predicates; an obligation
   its discharger cannot decide is checked at run time in the callee, and a violation panics with blame on the caller or the
   function. Aspect implementations inherit contracts and may only add `ensures`. Not part of function types.
+- **RFC-0293** *(draft 2026-12-15, core; metel-core#2560)* — Parameters by stage and supply. No separate generic-parameter concept: a parameter's stage (static or dynamic) follows from its sort (types, rows, labels, brands, origins are static; values are dynamic unless `comptime`), and its supply is part of the signature: written `( )`, inferred `< >`, or resolved (bounds and context parameters). A determinacy rule, checked at the declaration, allows inference only where unification recovers the parameter uniquely, so `get(.id, user)` and `size_of(i64)` take written static parameters while `first<T>(xs: &List<T>)` infers. Supersedes RFC-0132 section 3.6d's two equivalent spellings; Core gets one function form with staged parameters.
 - **RFC-0286** *(under review 2026-12-10, #2441, core, metel-core#2370)* — Added aspects on aspect objects. `dyn P + A…`: markers and
   `Copy` after a principal, identity by set, coercion (behind `&` too), bounds, ownership, widening by forgetting additions
   (never through `&var`), representation; kept within what a future `Dynamic<B>` existential (RFC-0274, RFC-0237) gives.
