@@ -2,9 +2,13 @@
 id: rfc-0274
 title: "Existential Types"
 date: '2026-12-04'
-status: draft
+status: under-review
 bucket: core
+updated: '2026-12-15'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 ---
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

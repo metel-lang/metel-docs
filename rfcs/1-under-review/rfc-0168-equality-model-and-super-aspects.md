@@ -2,15 +2,17 @@
 id: rfc-0168
 title: "Equality Model and Super-Aspects"
 date: '2026-09-09'
-status: draft
-updated: '2026-12-04'
-tracking: metel-core#1793
+status: under-review
+updated: '2026-12-15'
+tracking: 'https://github.com/metel-lang/metel-core/issues/1793'
 bucket: extended
 ---
 
 > **Status — under review (2026-11-20).** Open milestoned tracking issue; PROCESS.md requires review
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

@@ -3,9 +3,12 @@ id: rfc-0242
 title: "Library-Defined References: Dereference, Guards and Anchors"
 date: '2026-11-17'
 updated: '2026-12-15'
-status: draft
+status: under-review
 bucket: extended
+tracking: 'https://github.com/metel-lang/metel-core/issues/2556'
 ---
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

@@ -2,9 +2,13 @@
 id: rfc-0281
 title: "Shared Values That Can Change"
 date: '2026-12-04'
-status: draft
+status: under-review
 bucket: extended
+updated: '2026-12-15'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 ---
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

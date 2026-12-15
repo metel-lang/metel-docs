@@ -24,4 +24,4 @@ An object of any aspect but a callable one cannot be narrowed to a super-aspect 
 
 ## Resolution
 
-No design is accepted. RFC-0274 (draft), on existential types, owns the general form.
+No design is accepted. RFC-0274 (under review), on existential types, owns the general form.

@@ -2,9 +2,9 @@
 id: rfc-0159
 title: "Abstract Regions and a Dedicated Identity Channel"
 date: '2026-09-01'
-status: draft
-updated: '2026-12-04'
-tracking: 'https://github.com/metel-lang/metel-core/issues/920'
+status: under-review
+updated: '2026-12-15'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
 ---
 
@@ -20,6 +20,8 @@ bucket: core
 > **Status — under review (2026-09-01).** promoted from internal exploration; direction-setting cross-RFC RFC with acceptance gates
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 
@@ -204,7 +206,7 @@ RFC-0050's Resolved Question 4 is updated in parallel to record this contention.
 
 ## Relationship to existing RFCs
 
-- **RFC-0067 (Lifetime Anchors, `draft`)** — this RFC **contradicts its
+- **RFC-0067 (Lifetime Anchors, `under review`)** — this RFC **contradicts its
   binding-specific premise**, not only its spelling. Adopting the direction requires a
   replacement or substantial rewrite covering abstract-region inference, subtyping,
   variance, higher ranks, existential escape, and diagnostics. RFC-0067a's implemented

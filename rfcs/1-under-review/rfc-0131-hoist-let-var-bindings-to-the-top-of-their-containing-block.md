@@ -2,8 +2,8 @@
 id: rfc-0131
 title: "Hoist let/var Bindings to the Top of Their Containing Block"
 date: '2026-08-09'
-status: draft
-updated: '2026-12-04'
+status: under-review
+updated: '2026-12-15'
 tracking: 'https://github.com/metel-lang/metel-core/issues/933'
 bucket: undecided
 ---
@@ -11,6 +11,8 @@ bucket: undecided
 > **Status — under review (2026-09-01).** Self-contained scope-visibility change surfaced by metel-core#656; ready for review.
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 Surface settlement (gap analysis, language owner 2026-12-15); the review may refuse it
 
 ## Summary
 

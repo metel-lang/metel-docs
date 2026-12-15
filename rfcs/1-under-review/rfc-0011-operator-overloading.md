@@ -2,8 +2,8 @@
 id: rfc-0011
 title: "Operator Overloading Aspects"
 date: '2026-05-21'
-status: draft
-updated: '2026-12-04'
+status: under-review
+updated: '2026-12-15'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2046'
 bucket: extended
 ---
@@ -11,6 +11,8 @@ bucket: extended
 > **Status — under review (2026-11-15).**
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

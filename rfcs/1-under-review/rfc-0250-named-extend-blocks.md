@@ -2,8 +2,8 @@
 id: rfc-0250
 title: "Named Extend Blocks"
 date: '2026-11-25'
-status: draft
-updated: '2026-12-04'
+status: under-review
+updated: '2026-12-15'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2196'
 bucket: extended
 ---
@@ -11,6 +11,8 @@ bucket: extended
 > **Status — under review (2026-11-26).** Section 0's migration-naming slice is decided. It was committed to closing RFC-0243's migration gap in v0.17.0, then deferred (language owner, 2026-11-28): v0.17.0 retires the `record` kind without it, and the slice moves to the Surface settlement theme with no release commitment
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 ## Summary
 

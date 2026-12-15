@@ -195,7 +195,7 @@ above it are.
   for RFC-0124's still-open "is there a mutable slice" question (Open Question 1), not just
   a theoretical one.
 
-- **RFC-0124** *(draft again 2026-12-04, was under review 2026-09-01, #932; opened 2026-07-25, narrowed 2026-07-27, OQ6 split out 2026-08-13)*
+- **RFC-0124** *(under review 2026-12-15 for v0.18.0, metel-core#1292; was draft again 2026-12-04, was under review 2026-09-01, #932; opened 2026-07-25, narrowed 2026-07-27, OQ6 split out 2026-08-13)*
   — Sequence Types: Fixed Arrays, Slices, and the Growable List — **now the slice half
   only.** Covers: whether a mutable slice exists and how it is spelled (OQ1), and the exact
   dependency on RFC-0067's lifetime anchors (OQ2 — a stated precondition for this RFC's own
@@ -222,7 +222,7 @@ above it are.
   Its OQ1 asks the question nothing else does: whether a from-Metel `List` is actually
   *wanted*.
 
-- **RFC-0172** *(draft, opened 2026-10-01, split out of RFC-0124 OQ7)* — Sized and Unsized
+- **RFC-0172** *(under review 2026-12-15 for v0.18.0, metel-core#2452; was draft, opened 2026-10-01, split out of RFC-0124 OQ7)* — Sized and Unsized
   Kinds, and a Generalized Unsizing Coercion. No `Sized`/`?Sized`-equivalent kind
   distinction exists anywhere in the type checker today (confirmed absent 2026-09-28); this
   proposes one, scoped to exactly `[T]` as the one built-in unsized payload type, plus a
@@ -308,7 +308,7 @@ above it are.
   instance induction, and Haskell `row-types`' `Forall r c`; both derive it rather than
   making it primitive, which is open question 2.
 
-- **RFC-0122** *(draft again 2026-12-04, was under review — accepted and reverted 2026-08-01; opened 2026-07-24)* — Borrow Checking — **headline rule: shared XOR
+- **RFC-0122** *(under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review — accepted and reverted 2026-08-01; opened 2026-07-24)* — Borrow Checking — **headline rule: shared XOR
   exclusive** (any number of `&T` to a place, or exactly one `&var T`, never both), plus the
   outlives rule. Neither is stated anywhere in the corpus today, and `&var T` is called
   "exclusive" by the spec and RFC-0067a with nothing defining or enforcing it. **Depends only
@@ -709,16 +709,16 @@ part of the same records/views substrate review):
   of RFC-0093. §1.1 (proposed 2026-12-04) says when emitted names and expressions become visible.
 - **RFC-0095** *(draft again 2026-12-04, was under review 2026-09-01, #934)* — Attributes and Metadata — `@` syntax, attributes as comptime-visible
   metadata. Mostly independent; only §2 depends on RFC-0092.
-- **RFC-0062** *(draft, reduced to ordering 2026-12-04)* — Ord comparison aspect. `Ord: Eq` and `Ordering` in `std::core`. Equality is RFC-0168's.
-- **RFC-0168** *(draft, opened 2026-09-09)* — Equality Model and Super-Aspects — splits
+- **RFC-0062** *(under review 2026-12-15 for v0.18.0, metel-core#2460; was draft, reduced to ordering 2026-12-04)* — Ord comparison aspect. `Ord: Eq` and `Ordering` in `std::core`. Equality is RFC-0168's.
+- **RFC-0168** *(under review 2026-12-15 for v0.18.0, metel-core#1793; was draft, opened 2026-09-09)* — Equality Model and Super-Aspects — splits
   equality into operation-bearing `PartialEq` and reflexivity-marker `Eq: PartialEq`,
   introduces nominal transitive super-aspect refinement, and lowers `==`/`!=` through
   `PartialEq`. Floats are `PartialEq` but not `Eq`; references compare referents rather
   than identity. Reconciles RFC-0062's equality half with RFC-0011 while leaving ordering
   and general operator overloading to their respective RFCs.
-- **RFC-0011** — Operator Overloading Aspects — operator desugaring. RFC-0093 notes
+- **RFC-0011** *(under review 2026-12-15 for v0.18.0, metel-core#2046)* — Operator Overloading Aspects — operator desugaring. RFC-0093 notes
   derived `Eq`/`Ord` depend on this.
-- **RFC-0176** *(draft, opened 2026-10-06)* — Hash Aspect and Structural Hashing —
+- **RFC-0176** *(under review 2026-12-15 for v0.18.0, metel-core#2460; was draft, opened 2026-10-06)* — Hash Aspect and Structural Hashing —
   defines the public `Hash` aspect, equality-consistent hashing, and conditional
   structural hashing without deciding the unresolved equality or ordering APIs.
 - **RFC-0177** *(implemented 2026-11-01; #1296)* — Coercion-Aware Structural Aspect Lookup —
@@ -793,7 +793,7 @@ number, a backwards RFC-0067a split direction).
   RFC that triggered the whole cluster-wide split. Renamed from "Region Pointer
   Extraction" 2026-07-10 to match how every other RFC already referred to it. RFC-0185
   amended extraction to use `*ptr` on 2026-10-26. Re-accepted on 2026-10-30.
-- **RFC-0067** *(draft again 2026-12-04, was under review — reverted from accepted 2026-08-02)* — Lifetime Anchors — the narrowed remainder after RFC-0067a
+- **RFC-0067** *(under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review — reverted from accepted 2026-08-02)* — Lifetime Anchors — the narrowed remainder after RFC-0067a
   was split out and accepted separately. Renamed 2026-07-10 from "Lifetime Anchors and
   Allocator-Pointer References" (`rfc-0067-lifetime-anchors.md`) — the dropped half of
   the title duplicated RFC-0063/RFC-0066's own naming.
@@ -807,7 +807,7 @@ number, a backwards RFC-0067a split direction).
   has never had, a bare `mut` in prose, two retired `:` separators, and a self-staleness
   note that was itself obsolete. See `OBJECTIVES.md` Trigger 29 (staleness in place —
   distinct from Trigger 14's premature acceptance).
-- **RFC-0159** *(draft again 2026-12-04, was under review, opened 2026-09-01; #920)* — Abstract Regions and a
+- **RFC-0159** *(under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review, opened 2026-09-01; #920)* — Abstract Regions and a
   Dedicated Identity Channel — the tracked form of the internal exploration
   `abstract-regions-and-identity-channel.md`. **Direction-setting, not syntax.** Proposes:
   (1) replace RFC-0067's binding-specific lifetime anchors with **abstract lifetime
@@ -1358,7 +1358,7 @@ implementation).
   above. Tracked by metel-core#834, milestoned v0.21.1 (new milestone, created
   specifically for this RFC — the furthest-out existing milestone was v0.17.0).
 - **RFC-0245** *(draft, opened 2026-11-22)* — Effect Rows and Marker Effects — a checked
-- **RFC-0249** *(draft 2026-11-24)* — Lang items replace aspect declaration properties. A std-only `#lang_item("key")` attribute marks the types and aspects the compiler knows by identity (`Copy`, `Clone`, `Drop`, `Display`, `Iterable`, `From`, the primitives, `Option`, `Result`, ...), replacing the closed `builtins!` table and the string-keyed special cases (`"Drop"` about 17 sites, `"Clone"` about 11). Retires the `implicit` and `auto` aspect properties; `declared` and `derivable` become meta-aspects identified by lang items. Supersedes RFC-0212 and reopens the lang-item alternative that RFC-0206 §8 rejected. Stage 1 (identity lookups, no syntax) is independent of the rest.
+- **RFC-0249** *(under review 2026-12-15 for v0.18.0, metel-core#2451; was draft 2026-11-24)* — Lang items replace aspect declaration properties. A std-only `#lang_item("key")` attribute marks the types and aspects the compiler knows by identity (`Copy`, `Clone`, `Drop`, `Display`, `Iterable`, `From`, the primitives, `Option`, `Result`, ...), replacing the closed `builtins!` table and the string-keyed special cases (`"Drop"` about 17 sites, `"Clone"` about 11). Retires the `implicit` and `auto` aspect properties; `declared` and `derivable` become meta-aspects identified by lang items. Supersedes RFC-0212 and reopens the lang-item alternative that RFC-0206 §8 rejected. Stage 1 (identity lookups, no syntax) is independent of the rest.
   row of effects on functions, closures and callable types, in one calculus with two entry
   kinds: marker entries (declared labels such as `FileRead`, `Network`, `Diverge`, never
   erased by a handler) and operation entries (RFC-0140's interfaces, with the Koka
@@ -1453,7 +1453,7 @@ implementation).
 - **RFC-0005** *(refused 2026-12-04, tracked as an issue)* — Warn on unreachable match arms — **empty stub, no content written.**
 - **RFC-0014** *(draft again 2026-12-04, was under review 2026-11-20, #2122; panic is a non-resumable effect with handlers, arriving with effects; Drop runs during recovery)* — Panic Recovery. General, reactive question: can a running program
   catch a panic after it fires. See RFC-0142, its proactive sibling.
-- **RFC-0142** — Division by Zero and Checked Arithmetic Ergonomics. Written
+- **RFC-0142** *(under review 2026-12-15 for v0.18.0, metel-core#2558)* — Division by Zero and Checked Arithmetic Ergonomics. Written
   retroactively 2026-08-25, expanded 2026-08-27: division/remainder by zero and
   integer overflow both panic unconditionally today
   (metel-interpreter/src/evaluator/lvalue.rs), and neither has a type-safe or
@@ -1484,7 +1484,7 @@ implementation).
 - **RFC-0027** — C FFI.
 - **RFC-0033** — Field-Level Mutability — additive `let` field annotation.
 - **RFC-0038** *(superseded 2026-12-04 by RFC-0008 and RFC-0252)* — `impl Aspect` in Struct Fields / Existential Types.
-- **RFC-0131** *(draft again 2026-12-04, was under review 2026-09-01, #933; opened 2026-08-09)* — Hoist `let`/`var` Bindings to the Top of
+- **RFC-0131** *(under review 2026-12-15 for v0.18.0, metel-core#933; was draft again 2026-12-04, was under review 2026-09-01, #933; opened 2026-08-09)* — Hoist `let`/`var` Bindings to the Top of
   Their Containing Block — `fun` declarations are already hoisted (visible regardless of
   declaration order); `let`/`var` are explicitly sequential-only, an asymmetry that
   became a real constraint fixing metel-core#656/#658 (a nested `fun`'s eager,
@@ -1570,7 +1570,7 @@ implementation).
   already-implemented RFC's actual semantics (field-visibility enforcement, binding
   mutability, reference/auto-deref behavior, receiver dispatch) are untouched. Opened
   2026-07-13, accepted and integrated 2026-07-14.
-- **RFC-0099** *(draft again 2026-12-04, was under review again, reopened 2026-07-14)* — Dot-Separated Module Paths — `::` → `.` for import/export,
+- **RFC-0099** *(under review 2026-12-15 for v0.18.0, metel-core#806; was draft again 2026-12-04, was under review again, reopened 2026-07-14)* — Dot-Separated Module Paths — `::` → `.` for import/export,
   static/module, and enum-variant paths, and `::<` → `.<` for turbofish. Not a pure
   rename: `.` already means field/method access (RFC-0045), so this RFC has to settle a
   real disambiguation rule before the grammar change is well-formed. Capitalization-
@@ -1847,7 +1847,7 @@ generated file as the exact source of truth.
 - **RFC-0239** *(implemented, #2072; tracker metel-core#2071, v0.16.0)* — Arguments on the `copy` class keyword. `copy(T) struct Foo<T>` is `derives Clone(T), Copy(T)`: the class keyword takes the flow of the declaration it stands for, so a `pub` generic copyable type keeps the one-word form. `copy struct` with no list is unchanged; an explicit entry beside it replaces the keyword's, and a list plus an explicit entry is an error. Depends on RFC-0227 and RFC-0234 (implemented).
 - **RFC-0240** *(accepted, #2134)* — Surface function type syntax. Writes `fun(T): R`, preserving grouping and prefix qualifiers. Declarations and closure result annotations keep their arrow. RFC-0232 owns the callable semantics and generic alias.
 - **RFC-0241** *(under-review 2026-11-19 — metel-core#2095, theme Core representation; drafted 2026-11-17)* — Metel-Core: a formal semantic foundation for Metel. Direction-setting, not syntax. Proposes a minimal explicitly typed core language and abstract machine defining ownership, borrowing and memory-access semantics independently of the surface syntax and the compiler, formalized incrementally in Lean 4 (declarative judgments, executable checkers, preservation/progress/memory safety). Four staged scopes (ownership, borrowing, origins, brands and access witnesses), the arena case study, differential testing against the compiler, Metel-Core as the compiler's typed representation layer (section 7: layers L0-L5, design rules, staging, generics options left open; checks as a filter so compiled code need not wait on the borrow checker; refinement as a later Core extension, section 7.9, read with RFC-0202). Adjacent to RFC-0122, RFC-0159, RFC-0076, RFC-0143.
-- **RFC-0242** *(draft 2026-11-17, replaced 2026-11-18, rewritten 2026-12-15)* — Library-defined references: dereference, guards and anchors. Written for the target model with origins, not B0. `Deref` returns `&T` with `self`'s origin and drives auto-dereference and indexing; guards are values holding a reference and releasing in their destructor, linear where a leak would break the library's invariant. Anchors replace `@s`, `depends valid` and `revokes`: a dependent (arena box) holds a shared loan of its anchor, so freeing or resetting, which take it exclusively, conflict under the ordinary borrow rules. Where identity matters (GC arenas, branded cells), the anchor's brand is an invariant origin (RFC-0159). `&T` and `&var T` stay the only reference types (#2117 option A proposed). Lending functions are kept as an alternative and as the B0 stopgap; access witnesses deferred (#2116).
+- **RFC-0242** *(under review 2026-12-15 for v0.18.0, metel-core#2556; was draft 2026-11-17, replaced 2026-11-18, rewritten 2026-12-15)* — Library-defined references: dereference, guards and anchors. Written for the target model with origins, not B0. `Deref` returns `&T` with `self`'s origin and drives auto-dereference and indexing; guards are values holding a reference and releasing in their destructor, linear where a leak would break the library's invariant. Anchors replace `@s`, `depends valid` and `revokes`: a dependent (arena box) holds a shared loan of its anchor, so freeing or resetting, which take it exclusively, conflict under the ordinary borrow rules. Where identity matters (GC arenas, branded cells), the anchor's brand is an invariant origin (RFC-0159). `&T` and `&var T` stay the only reference types (#2117 option A proposed). Lending functions are kept as an alternative and as the B0 stopgap; access witnesses deferred (#2116).
 - **RFC-0254** *(integrated 2026-11-30; metel-core#2195)* — Universal row extraction and retiring record parameters. Gives every type an extractable row and replaces the record generic parameter kind.
 - **RFC-0253** *(integrated 2026-11-30; metel-core#2194)* — Generic targets in residual type projections. Proposes instantiated nominal projection bases and generic transparent aliases, retaining brands and visibility.
 - **RFC-0257** *(superseded 2026-12-04 by RFC-0255)* — Whole-row construction arguments. Split from RFC-0100 section 6: the constructor's own exact-label, sole-argument whole-row binding rule, now consuming RFC-0255's shared `..value`/`..{ entries }` section grammar instead of a narrower, construction-specific version. Blocked on RFC-0255 (and, by extension, RFC-0256 as a sibling consumer) reaching at least `2-accepted`.
@@ -1855,7 +1855,7 @@ generated file as the exact source of truth.
 - **RFC-0255** *(draft again 2026-12-04, was under review 2026-11-27, #2206)* — Row sections: shared extraction and contextual field assembly. Contextual field sources use ordinary records as their storable form; proposes borrowed extraction through ordinary auto-dereference and symbolic generic rows. Ordinary call expansion is split to RFC-0256. Preserves consumer-specific update and construction rules; records compatibility changes and deferred ownership/derivation work.
 - **RFC-0252** *(draft 2026-11-25)* — Opaque types and borrowable projections. Explores shared abstract-type machinery, projection origins, disjointness, and composition with existential packages.
 - **RFC-0251** *(superseded 2026-12-04 by RFC-0252)* — Opaque views for private state. Explores abstract borrowable views and explicit disjointness contracts, deferred from the row-visibility settlement.
-- **RFC-0250** *(draft again 2026-12-04, was under review 2026-11-26, metel-core#2196, section 0 only)* — Named extend blocks. Explores naming reusable row-conditional aspect implementations and explicit nominal selection, including coherence, privacy, anonymous records, residuals and comptime interactions. Section 0 is decided: `extend T: A using Name;`, always named, for a by-reference-only aspect backed by an existing row-conditional impl — RFC-0243's migration bridge, deferred from v0.17.0 (2026-11-28) to the Surface settlement theme. The rest (multiple providers, label mapping, comptime values, residual selection) stays open design work.
+- **RFC-0250** *(under review 2026-12-15 for v0.18.0, metel-core#2196; was draft again 2026-12-04, was under review 2026-11-26, metel-core#2196, section 0 only)* — Named extend blocks. Explores naming reusable row-conditional aspect implementations and explicit nominal selection, including coherence, privacy, anonymous records, residuals and comptime interactions. Section 0 is decided: `extend T: A using Name;`, always named, for a by-reference-only aspect backed by an existing row-conditional impl — RFC-0243's migration bridge, deferred from v0.17.0 (2026-11-28) to the Surface settlement theme. The rest (multiple providers, label mapping, comptime values, residual selection) stays open design work.
 - **RFC-0243** *(integrated 2026-11-30 — metel-core#2099; stage Row visibility and named records)* — Row visibility follows field visibility: retiring the named record kind. A struct and a `record` differ by one bit (the row is visible to structural matching, which forces every field public). After views (RFC-0109, RFC-0144, RFC-0146 to RFC-0148), asks whether that bit needs a declaration kind. Core questions decided (2026-11-25): bounds see the public row, the `record` kind is retired, a nominal type explicitly opts in to a row-based impl — the narrow opt-in case through RFC-0202 section 6 (a predicate fact) and RFC-0250 section 0 (adopted behavior, always named); the general case stays open in RFC-0250. Every opt-in grant is deferred from v0.17.0 (2026-11-28): the stage retires `record` and accepts the loss of migrated records' blanket matches as a documented break, with no migration tool. RFC-0209, which this RFC originally built its per-aspect framing on, is now superseded. Options-listing draft with worked examples: keep `record` (O1); public row ambient (O2); public row for bounds with nominal granting for impls (O3, the settled direction); per-field `derives Exposed` (O4); hybrid (O5); `ToRecord` as the mechanism (O6); label namespacing (O7); opaque views for private parts with four disjointness policies. Adjacent to RFC-0120, RFC-0137, RFC-0109, RFC-0119, RFC-0202, RFC-0241.
 - **RFC-0244** *(implemented 2026-11-23, #2150, #2153)* — Unconditional derivation and the conditional marker. A bare `derives A` and the `copy` keyword are unconditional (empty flow); `derives A?` and `copy?` compute the flow from the fields; `copy(T)` and `copy()` of RFC-0239 are removed. One rule for every field-wise derivation. Amends the default of RFC-0227, is the rule RFC-0238 section 2 applies to a derivation's `Flow` parameters, and supersedes the argument list of RFC-0239. Cost: a bare `copy` on a generic type whose fields need a parameter becomes an error (fix-it: `?`), and `pub` conditionally-Copy types write `derives Clone(T), Copy(T)`. The keyword's computed form `copy?` was later removed: a conditional type writes `derives Clone(..), Copy(..)` (RFC-0246 question 6).
 - **RFC-0246** *(draft again 2026-12-04, was under review 2026-11-23, #2172)* — Derivation arguments. Owns the target-dependent flow type, lowering through an ordered comptime parameter list with a positional rest and explicit defaults, and visibility of computed public flows.
@@ -1874,7 +1874,7 @@ generated file as the exact source of truth.
 - **RFC-0269** *(draft 2026-12-03)* — Determined aspect parameters. A standard-library aspect may mark parameters that the
   implementing type and the other arguments determine; the callable aspects would mark their result, so it can be
   inferred (GAP-FUNCTIONS-014). Rewritten from a version in which the type determined every parameter.
-- **RFC-0274** *(draft 2026-12-04, core)* — Existential types. A value with a type that only its creator knows, and the facts
+- **RFC-0274** *(under review 2026-12-15 for v0.18.0, metel-core#2453; was draft 2026-12-04, core)* — Existential types. A value with a type that only its creator knows, and the facts
   about it. General rules for what `dyn` (RFC-0008, RFC-0266) and function types (RFC-0232) do one by one. Took over the
   existential packages of RFC-0252. Owns GAP-DECLARATIONS-008 and GAP-FUNCTIONS-013.
 - **RFC-0275** *(draft 2026-12-04, core)* — Closure environments. Every closure has a type whose fields are its captures, and is
@@ -1882,7 +1882,7 @@ generated file as the exact source of truth.
   GAP-FUNCTIONS-012.
 - **RFC-0276** *(draft 2026-12-04, core, metel-core#1357)* — Packages and identity. What a package is, how it is named, and which
   package may implement an aspect. Extends RFC-0030 and RFC-0060.
-- **RFC-0277** *(draft 2026-12-04, revised 2026-12-14, metel-core#2113)* — Strings and string literals. `String`, `str` used
+- **RFC-0277** *(under review 2026-12-15 for v0.18.0, metel-core#2113; was draft 2026-12-04, revised 2026-12-14, metel-core#2113)* — Strings and string literals. `String`, `str` used
   as `&str` and `Box<str>`, the type of a literal (any type through a `FromStringLiteral` aspect, `&str` by default), and what
   a length counts. Follows RFC-0124's slice model and RFC-0172; the revision adds what text can do under B0, the change to
   today's programs and prior art.
@@ -1891,13 +1891,13 @@ generated file as the exact source of truth.
 - **RFC-0279** *(draft 2026-12-04, exploratory)* — Proofs about run-time values. Erased proofs about values that are named by
   brands (RFC-0076), beside the refinements of RFC-0202.
 - **RFC-0280** *(draft 2026-12-04, exploratory)* — Calling Rust through generated bindings. A tool over RFC-0027 and RFC-0026.
-- **RFC-0281** *(draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises. RFC-0290 is
+- **RFC-0281** *(under review 2026-12-15 for v0.18.0, metel-core#2518; was draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises. RFC-0290 is
   its alternative.
-- **RFC-0289** *(draft 2026-12-14, core)* — Owning pointer: `Box<T>`. One owned value in its own heap allocation: places through
+- **RFC-0289** *(under review 2026-12-15 for v0.18.0, metel-core#2516; was draft 2026-12-14, core)* — Owning pointer: `Box<T>`. One owned value in its own heap allocation: places through
   it, drop, unsized contents, recursive types and the primitive `own T` of Metel-Core. Replaces the single-owner use of the
   refused `@a T` (RFC-0063, metel-core#2116) in RFC-0067, 0076, 0113, 0122, 0124, 0139 and 0172. RFC-0287 and RFC-0288 were
   taken by docs PRs #885 and #886.
-- **RFC-0290** *(draft 2026-12-14, core)* — Shared mutation as an effect. Cells `Cell<'d, T>` in a branded mutation domain,
+- **RFC-0290** *(under review 2026-12-15 for v0.18.0, metel-core#2518; was draft 2026-12-14, core)* — Shared mutation as an effect. Cells `Cell<'d, T>` in a branded mutation domain,
   read and written through a `Mutate<'d>` effect that a `domain 'd { }` block handles. Restores what `&T` promises outside
   the effect and checks content borrows at compile time. An alternative to RFC-0281, not an addition (its section 7). Needs
   RFC-0076, RFC-0245 and RFC-0140. RFC-0287 to 0289 were taken by docs PRs #885, #886 and #910.
