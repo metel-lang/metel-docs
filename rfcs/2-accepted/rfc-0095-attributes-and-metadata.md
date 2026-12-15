@@ -228,62 +228,53 @@ reflection (RFC-0092). It is decided with them in v0.19.0. Fixed now, whatever m
   attributes are declared, so `@serde::renam` is an error, not ignored.
 - **Generated code may carry attributes** (`emit`, RFC-0094).
 
-#### 8a. Leading direction: attributes attach typed metadata
+#### 8a. Leading direction: an attribute returns its metadata
 
-Recorded 2026-12-15 by the language owner as the direction to investigate:
+Recorded 2026-12-15 by the language owner. An earlier direction the same day, in which an attribute attached metadata of
+a declared type and returned the item, with a derivable `Attribute` aspect making the metadata type itself the attribute
+(`@Rename(..)`), was set aside: it gave attributes two styles, types for data and functions for behaviour.
 
-**An attribute attaches metadata of a declared type and returns the item.** Its body decides what to attach, and
-reflection reads metadata by type:
+**An attribute's return value is its metadata, and metadata is looked up by the attribute function.** Every attribute
+stays a comptime function, in one style:
 
 ```metel
-pub struct Rename { name: String }
+// No body: the metadata is the record of the non-receiver arguments
+pub comptime fun rename(self: &meta::Field, name: String);
+//   @display::rename("Full Name") attaches .{ .name = "Full Name" }
 
-pub comptime fun rename(self: &meta::Field, name: String) -> &meta::Field {
-    self.with(Rename(name = name))          // attach a value of the library's own type
+// A body computes the metadata; the return type is its type
+pub comptime fun rename(self: &meta::Field, name: String) -> .{ .name: String } {
+    .{ .name = name.to_lowercase() }
 }
 
-field.get::<Rename>()                         // reflection reads by type
+// A check: returns (); the attribute's presence is still recorded
+pub comptime fun must_use(self: &meta::Fun) {
+    if self.return_type() == () { @compile_error("`@must_use` on a function that returns ()"); }
+}
 ```
-
-- **Metadata is keyed by type,** so an attribute does not have to be named without being called, and every metadata value
-  has a declared type.
-- **The value may differ from the arguments.** An attribute may normalise its arguments, attach several values, or attach
-  none, as a check-only attribute does:
-
-  ```metel
-  pub comptime fun must_use(self: &meta::Fun) -> &meta::Fun {
-      if self.return_type() == () { @compile_error("`@must_use` on a function that returns ()"); }
-      self
-  }
-  ```
-
-- **Only metadata changes.** The returned item is the item received: the `std::meta` API offers no operation that changes
-  anything but metadata. Returning the item keeps room to widen this later (decorators that wrap a function) without
-  changing the signature's shape; that widening would be code generation and needs its own design.
-
-**A derivable `Attribute` aspect skips the ceremony** when the metadata is just the arguments. The metadata type is the
-attribute:
 
 ```metel
-pub struct Rename derives Attribute<meta::Field> { name: String }
-
-@Rename("full name")         // constructs a Rename at compile time and calls Attribute::apply on the field
-name: String,
+field.get(display::rename)       // Option<.{ .name: String }>, typed by rename's return type
+field.has(must_use)              // whether the attribute is on the item
 ```
 
-- `@T(args)`, where `T: Attribute<K>`, constructs `T` at compile time and invokes `Attribute::apply(self, target: &K) -> &K`.
-- The derived `apply` attaches the value. A written impl may check the target or normalise the value first.
-- `K` gives the positions; a `std::meta` aspect covers several kinds.
+- **The function is the key.** A comptime function is invoked only with `@` (section 1), so a bare `display::rename` is
+  a reference to the function, not a call. `get` is typed by the function's return type, through function types
+  (RFC-0232).
+- **No ceremony.** When the metadata is the arguments, the attribute has no body. A body is written only to check the
+  item or compute the value.
+- **Nominal metadata is optional.** An attribute that wants a named metadata type returns a struct (`-> RenameInfo`).
+  Two attributes returning one type do not conflict, since the key is the function.
+- **Only metadata changes, by construction.** An attribute does not return the item, so it cannot replace it.
+- **The compiler's attributes are read the same way:** `item.get(deprecated)` is `Option<.{ .note: String, .since: Option<String> }>`.
 
 Questions for that review:
 
-1. **Naming.** Data attributes would be types (`@Rename`), behaviour attributes functions (`@must_use`). Whether the
-   compiler's attributes become types (`@Deprecated`, `@Doc`) to match.
-2. **Metadata storage.** The API (`with`, `get::<T>`), whether values of one type stack, and how `@repeatable` reads:
-   "may attach several values of `T`".
-3. **Aspects with type arguments in `derives`.** `derives Attribute<meta::Field>` needs the `derives` clause to accept them.
-4. **Returning the item or `&var self`.** If only metadata ever changes, `self: &var meta::Field` with `self.attach(..)`
-   says the same with no return.
+1. **Repeatable attributes.** `field.get_all(display::tag)` returning every value in source order.
+2. **Composite attributes.** An attribute that implies others (one option setting several) cannot attach them under this
+   model. Either a later metadata-only `self.also(@other(..))`, or not supported.
+3. **Generic receivers.** The return type of an attribute with a generic receiver (`deprecated<I: ..>`) may not mention
+   `I`, so `get` has one type for every kind of item.
 
 ### 9. What attributes cannot do
 
@@ -314,7 +305,8 @@ compile-time blocks, with item-level generation. Together they would retire the 
 | `#name` (this RFC from 2026-08-23 to 2026-12-15) | Chosen only because the allocator RFCs had claimed `@`; that claim was refused (#2116). |
 | `#[name]` (Rust) | Brackets add nothing when attributes stack before an item. |
 | Free-form attributes | A typo is silent, and two libraries can use one name with different meanings. |
-| Attributes as types only (Java `@interface`, C# attribute classes, Kotlin `annotation class`) | Types carry data but no behaviour; section 8a's direction keeps both: a type that derives `Attribute`, or a function. |
+| Attributes as types (Java `@interface`, C# attribute classes, Kotlin `annotation class`) | Types carry data but no behaviour; a comptime function carries both, and its return type is the data (section 8a). |
+| A metadata type as the attribute, through a derivable `Attribute<K>` (`@Rename(..)`, section 8a's earlier direction) | Two styles of attribute, types and functions; returning the metadata from the function removes the need. |
 | Keywords per directive (`inline fun`, `native(..)`) | Each one is a grammar change; the aspect properties RFC-0249 retires show where that leads. |
 | `@doc` only, or `///` only | Long text in string arguments is awkward; generated documentation needs `@doc`. |
 | Lints in this RFC | Nothing would implement them (section 6a). |
@@ -354,8 +346,8 @@ Decided 2026-12-15 (language owner; proposals applied where noted):
 
 Open, for v0.19.0:
 
-8. **The value model** (section 8): what a library attribute records and how it is read. Leading direction: attributes
-   attach typed metadata and return the item, with a derivable `Attribute` aspect (section 8a).
+8. **The value model** (section 8): what a library attribute records and how it is read. Leading direction: an attribute
+   returns its metadata, looked up by the attribute function (section 8a).
 
 ---
 
