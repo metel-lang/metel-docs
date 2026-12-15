@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**288 RFCs total.** 72 draft, 33 under review, 0 accepted, 8 integrated (113 live), 112 implemented, 36 superseded, 27 refused (175 settled).
+**288 RFCs total.** 71 draft, 34 under review, 0 accepted, 8 integrated (113 live), 112 implemented, 36 superseded, 27 refused (175 settled).
 
 Open RFCs by bucket: 26 core, 40 extended, 21 addition, 18 undecided.
 
-## Draft (72)
+## Draft (71)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-09)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -32,7 +32,6 @@ Open RFCs by bucket: 26 core, 40 extended, 21 addition, 18 undecided.
 - **RFC-0080** — Standard Library Aspects — Deref, Send, Sync (`0-draft` ; rfcs/0-draft/rfc-0080-stdlib-aspects.md ; bucket extended ; date 2026-07-01 ; updated 2026-12-04)
 - **RFC-0092** — Comptime Core — Type-as-Value, Reflection, and Emit (`0-draft` ; rfcs/0-draft/rfc-0092-comptime-core.md ; bucket extended ; date 2026-07-09 ; updated 2026-12-04)
 - **RFC-0094** — Comptime Metaprogramming — Generalized Emit, Comptime-Callable Parsing, Diagnostics (`0-draft` ; rfcs/0-draft/rfc-0094-comptime-metaprogramming.md ; bucket extended ; date 2026-07-09 ; updated 2026-12-04)
-- **RFC-0095** — Attributes and Metadata (`0-draft` ; rfcs/0-draft/rfc-0095-attributes-and-metadata.md ; bucket extended ; date 2026-07-09 ; updated 2026-12-04)
 - **RFC-0101** — Grammar-Enforced Naming Case Conventions (`0-draft` ; rfcs/0-draft/rfc-0101-grammar-enforced-naming-case-conventions.md ; bucket undecided ; date 2026-07-14 ; updated 2026-07-17)
 - **RFC-0109** — Self-View Narrowing (`0-draft` ; rfcs/0-draft/rfc-0109-self-view-narrowing-and-reference-destructuring-patterns.md ; bucket core ; date 2026-07-18 ; updated 2026-12-09)
 - **RFC-0113** — Context Parameters (`0-draft` ; rfcs/0-draft/rfc-0113-context-parameters.md ; bucket extended ; date 2026-07-21 ; updated 2026-12-04)
@@ -92,12 +91,13 @@ Open RFCs by bucket: 26 core, 40 extended, 21 addition, 18 undecided.
 - **RFC-0291** — Brand Introduction by Binding and Rest-of-Block With (`0-draft` ; rfcs/0-draft/rfc-0291-brand-introduction-by-binding-and-rest-of-block-with.md ; bucket core ; date 2026-12-14)
 - **RFC-0292** — Function Contracts: Preconditions and Postconditions (`0-draft` ; rfcs/0-draft/rfc-0292-function-contracts-preconditions-and-postconditions.md ; bucket extended ; date 2026-12-14)
 
-## Under Review (33)
+## Under Review (34)
 
 - **RFC-0011** — Operator Overloading Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0011-operator-overloading.md ; bucket extended ; date 2026-05-21 ; updated 2026-12-15)
 - **RFC-0062** — Ord Comparison Aspect (`1-under-review` ; rfcs/1-under-review/rfc-0062-ord-comparison-aspect.md ; bucket addition ; date 2026-06-11 ; updated 2026-12-15)
 - **RFC-0067** — Lifetime Anchors (`1-under-review` ; rfcs/1-under-review/rfc-0067-lifetime-anchors.md ; bucket core ; date 2026-06-28 ; updated 2026-12-15)
 - **RFC-0089** — Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0089-linear-types.md ; bucket core ; date 2026-07-09 ; updated 2026-12-08)
+- **RFC-0095** — Attributes and Metadata (`1-under-review` ; rfcs/1-under-review/rfc-0095-attributes-and-metadata.md ; bucket extended ; date 2026-07-09 ; updated 2026-12-15)
 - **RFC-0099** — Dot-Separated Module Paths (`1-under-review` ; rfcs/1-under-review/rfc-0099-dot-separated-module-paths.md ; bucket undecided ; date 2026-07-13 ; updated 2026-12-15)
 - **RFC-0122** — Borrow Checking (`1-under-review` ; rfcs/1-under-review/rfc-0122-borrow-checking.md ; bucket core ; date 2026-07-24 ; updated 2026-12-15)
 - **RFC-0124** — Sequence Types: Fixed Arrays, Slices, and the Growable List (`1-under-review` ; rfcs/1-under-review/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md ; bucket core ; date 2026-07-25 ; updated 2026-12-15)

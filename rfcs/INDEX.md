@@ -707,7 +707,7 @@ part of the same records/views substrate review):
 - **RFC-0094** — Comptime Metaprogramming — generalized `emit`, comptime-callable
   parsing, diagnostics, body-reflection scoping. Depends on RFC-0092 only; independent
   of RFC-0093. §1.1 (proposed 2026-12-04) says when emitted names and expressions become visible.
-- **RFC-0095** *(draft again 2026-12-04, was under review 2026-09-01, #934)* — Attributes and Metadata — `@` syntax, attributes as comptime-visible
+- **RFC-0095** *(under review 2026-12-15 for v0.18.0, metel-core#934; was draft again 2026-12-04, was under review 2026-09-01, #934)* — Attributes and Metadata — `@` syntax, attributes as comptime-visible
   metadata. Mostly independent; only §2 depends on RFC-0092.
 - **RFC-0062** *(under review 2026-12-15 for v0.18.0, metel-core#2460; was draft, reduced to ordering 2026-12-04)* — Ord comparison aspect. `Ord: Eq` and `Ordering` in `std::core`. Equality is RFC-0168's.
 - **RFC-0168** *(under review 2026-12-15 for v0.18.0, metel-core#1793; was draft, opened 2026-09-09)* — Equality Model and Super-Aspects — splits
