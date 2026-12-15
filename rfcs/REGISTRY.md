@@ -86,7 +86,7 @@ Open RFCs by bucket: 26 core, 40 extended, 21 addition, 18 undecided.
 - **RFC-0236** — Inline Implementations in a Declaration (`0-draft` ; rfcs/0-draft/rfc-0236-inline-implementations-in-a-declaration.md ; bucket undecided ; date 2026-11-16)
 - **RFC-0237** — Aspects as Comptime Values (`0-draft` ; rfcs/0-draft/rfc-0237-aspects-as-comptime-values.md ; bucket extended ; date 2026-11-16)
 - **RFC-0238** — Derivation Registration (`0-draft` ; rfcs/0-draft/rfc-0238-derivation-registration.md ; bucket extended ; date 2026-11-16 ; updated 2026-12-04)
-- **RFC-0242** — Library-Defined References: Lending and Anchors (`0-draft` ; rfcs/0-draft/rfc-0242-library-defined-references-and-generalized-place-access.md ; bucket extended ; date 2026-11-17 ; updated 2026-12-15)
+- **RFC-0242** — Library-Defined References: Dereference, Guards and Anchors (`0-draft` ; rfcs/0-draft/rfc-0242-library-defined-references-and-generalized-place-access.md ; bucket extended ; date 2026-11-17 ; updated 2026-12-15)
 - **RFC-0245** — Effect Rows and Marker Effects (`0-draft` ; rfcs/0-draft/rfc-0245-effect-rows-and-marker-effects.md ; bucket core ; date 2026-11-22)
 - **RFC-0246** — Derivation arguments: the flow parameter, mixed arguments and the computed rest (`0-draft` ; rfcs/0-draft/rfc-0246-derivation-arguments-the-flow-parameter-mixed-arguments-and-the-computed-rest.md ; bucket addition ; date 2026-11-23 ; updated 2026-12-04)
 - **RFC-0249** — Lang items replace aspect declaration properties (`0-draft` ; rfcs/0-draft/rfc-0249-lang-items-replace-aspect-declaration-properties.md ; bucket extended ; date 2026-11-23)

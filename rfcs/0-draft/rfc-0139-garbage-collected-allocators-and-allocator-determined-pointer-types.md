@@ -151,10 +151,18 @@ fun step<brand 'g>(heap: &var GcArena<'g>, ring: &Root<'g, Node<'g>>) {
 }
 ```
 
-Liveness is the move check's, so a handle in a local that is not used again does not block a call. B0 keeps references
-lexical (#1361), so rule 1's reference case is a fact local to the function. The arena and its roots are reached through
-values that do not expose `'g`, so a program that keeps its long-lived state in roots can collect wherever it holds
-`&var` to the arena.
+Liveness is the borrow checker's, so a handle in a local that is not used again does not block a call. The arena and its
+roots are reached through values that do not expose `'g`, so a program that keeps its long-lived state in roots can collect
+wherever it holds `&var` to the arena.
+
+**This is the borrow rule.** With origins (RFC-0067, RFC-0122, RFC-0159), the rule needs no checker of its own. The brand
+`'g` is an origin that cannot be shortened or unified with another (RFC-0242 section 4), `Gc<'g, T>` holds a shared loan of
+the arena under it, and `collect` takes the arena exclusively. A live handle, a reference obtained through one, a value
+that stores either, and a closure or existential that hides one (which must carry the origin in its type, as
+`dyn A + 'a` does) are live loans, and an exclusive borrow conflicts with them; "exposes `'g`" is "holds a loan under `'g`".
+Values inside the arena's objects are not tracked as loans, which is what lets handles point at each other, and `Root`
+and `GcArena` hold no loan. The rule is stated directly above so that it can be checked before origins exist, under the
+second-class references of the first release (B0, #1349), where it is a fact local to each function.
 
 ### 3. Roots
 
@@ -258,7 +266,7 @@ is done once.
 1. Brand existentials and opening at `let` (RFC-0291), and the brand-hiding rule of section 2, which RFC-0291
    needs anyway.
 2. Decide #2518 (shared mutation), which fixes how section 6 is written.
-3. Review this RFC with RFC-0242's anchor rule (section 2 here is its instance for arenas that collect).
+3. Review this RFC with RFC-0242's anchors (section 2 here is a brand anchor whose invalidation is a collection).
 4. Implementation follows the rewrite: a non-moving collector in the Core evaluator first.
 
 ---
@@ -320,8 +328,9 @@ handle into another, which is why its subset collection was blocked. Brands and 
 
 - **RFC-0291.** Brand existentials, opening at `let`, and `with`. The brand-hiding rule of section 2 ("Exposing") is a rule
   RFC-0291 needs for its own brands.
-- **RFC-0242.** The anchor rule: an operation that invalidates a brand's storage needs exclusive access to its anchor and
-  no live exposing value. Collection is the case where the invalidation reclaims only unreachable values.
+- **RFC-0242.** Anchors: dependents hold loans of their anchor, and a brand is an invariant origin. A collected arena is
+  a brand anchor whose invalidation reclaims only unreachable values.
+- **RFC-0067, RFC-0122, RFC-0159.** Origins: with them, section 2 is the ordinary borrow rule.
 - **RFC-0274.** Existentials and function types must expose the brands they hide (section 2).
 - **RFC-0281, RFC-0290 (#2518).** How collected values change (section 6).
 - **RFC-0289.** `Box<T>` inside a collected value is dropped when the value is swept; dereferencing works the same way.
@@ -330,7 +339,8 @@ handle into another, which is why its subset collection was blocked. Brands and 
 - **RFC-0143.** Arenas that are not collected, and raw storage. A collecting arena is one of its typed layers, not a case
   of `Alloc`.
 - **RFC-0003.** Arenas do not cross fibers (section 7).
-- **B0 (#1349).** References obtained through a handle are lexical, which keeps section 2's rule 1 local to a function.
+- **B0 (#1349).** Before origins exist, section 2's rule is checked directly; references obtained through a handle are
+  then lexical, which keeps it local to a function.
 
 ---
 
