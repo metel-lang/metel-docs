@@ -15,6 +15,9 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2451'
 > (language owner, 2026-12-15): each lang item is its own std-only attribute in `std.lang` (`@lang.copy`), replacing the
 > string-keyed `@lang.copy` of the first revision.
 >
+> **`@native` takes no key** (language owner, 2026-12-15, before integration): the host binding is identified by the
+> declaration's own path, as a lang item is by its declaration, and the host checks signatures (section 2).
+>
 > **Path separator.** Attribute paths use the module path separator: `@lang::copy` today, `@lang.copy` once RFC-0099 is
 > integrated. Examples here use `.`.
 
@@ -26,7 +29,7 @@ Std marks the items the compiler depends on with two std-only attributes (RFC-00
 
 - **`@lang.key`**: the compiler knows this declaration as the lang item `key`, not by its name or module. Each key is an
   attribute of its own, declared in `std.lang`.
-- **`@native(key)`**: the host provides this function, method or type, under `key`.
+- **`@native`**: the host provides this function, method or type; the binding is the declaration's own path.
 
 ```metel
 @lang.copy
@@ -38,14 +41,14 @@ pub aspect Deinit { fun deinit(self); }
 @lang.option
 pub enum Option<T> derives Clone(T), Copy(T) { Some { value: T }, None }
 
-@lang.i64 @native("std.core.i64")
+@lang.i64 @native
 pub type i64;                                        // an opaque host type
 
-@native("std.core.println")
+@native
 pub fun println<T: Display>(x: T);
 
 extend i64: Display {
-    @native("std.core.to_string") fun to_string(&self) -> String;
+    @native fun to_string(&self) -> String;
 }
 ```
 
@@ -126,13 +129,26 @@ pub aspect Copy requires derived Clone, !Deinit { }
 - **The keys are not in the prelude.** `std.lang` is imported by the std modules that attach keys; user code never needs
   it.
 
-### 2. `@native(key)`
+### 2. `@native`
+
+```metel
+@native pub fun println<T: Display>(x: T);                          // binds std::core::println
+extend i64: Display { @native fun to_string(&self) -> String; }    // binds std::core::i64::to_string
+```
 
 - **Std only**, like the lang-item attributes.
 - **Positions:** a function or method declared without a body (ending with `;`), and an opaque type (section 3).
-- **The key is a string** naming the host implementation (`"std.core.println"`). It is not derived from the declaration's
-  path, for the reason a lang item's key is not: std can rename, move or re-export an item without breaking the binding. Several
-  declarations may share a key when the host dispatches on the receiver (`to_string` for each primitive).
+- **No key.** The binding is the declaration's own path: `std::core::println`, and `Type::method` for a method in an
+  `extend` block (`std::core::i64::to_string`). Nothing is spelled twice, so a binding cannot be misspelled. This is the
+  lang items' principle, identity rather than spelling, applied to an open set: the native set is the host's, not the
+  spec's, so it is not a set of declared attributes.
+- **The host checks signatures.** The host's table gives each binding's signature. When std is loaded, a `@native`
+  declaration with no host entry, or whose signature differs from the entry's, is an error; a host entry that no
+  declaration binds is a warning for the host.
+- **Sharing is the host's.** One host implementation may serve several declarations (`to_string` for each primitive,
+  `from` for each source type) by being registered under each path.
+- **Moving or renaming** a native declaration changes its path, so the host's table changes with it. Std and the host are
+  one repository, so this is one change.
 - **The rules of today's native declarations carry over:** every parameter is annotated, an omitted return type is `()`,
   and from the caller's side a native function is an ordinary function.
 - **The `native` keyword is retired.** The grammar's `NativeBinding` rule is removed. Std's sources and the spec's examples
@@ -141,10 +157,10 @@ pub aspect Copy requires derived Clone, !Deinit { }
 ### 3. Opaque host types
 
 ```metel
-@lang.u8 @native("std.core.u8")
+@lang.u8 @native
 pub type u8;
 
-@lang.string @native("std.core.string")
+@lang.string @native
 pub type String;
 ```
 
@@ -235,7 +251,8 @@ host bindings. A property only one aspect could hold was itself the exception.
 | A `lang` keyword, a `native` keyword | Keywords for std-only features; attributes exist for this (RFC-0095). |
 | `@lang_item("copy")`, a string key (this RFC's first revision) | A typo is caught only by a check against the spec's table, and one generic attribute cannot restrict each key's positions. |
 | `@lang_item(LangKey::Copy)`, an enum of keys | A name error for typos, but Metel has no short form for a variant, so every use names the enum; positions still cannot be restricted per key. |
-| `@native` with the key derived from the declaration path | Breaks when std moves an item, and cannot share one host function between impls. |
+| `@native("std.core.println")`, a string key (this RFC until 2026-12-15) | The key repeats the declaration and can be misspelled; sharing one key between impls hides a dispatch the host can do by registration. |
+| One attribute per native binding, as for lang items | The native set is the host's and changes with every host function; declaring each copies the host's table into Metel and adds no check that the signature check does not. |
 | `native type` as its own declaration form (#2463) | A keyword for one std-only form; an attribute on `type` says the same. |
 
 ---
@@ -280,7 +297,8 @@ host bindings. A property only one aspect could hold was itself the exception.
 **Outcome:** accepted, 2026-12-15 (language owner).
 
 - Lang items are std-only attributes, one per key, declared in `std.lang` (`@lang.copy`); the spec defines the key set.
-- Native bindings are `@native("key")` with a string key; the `native` keyword and `NativeBinding` are retired (#2559).
-- Opaque host types (`@lang.i64 @native("std.core.i64") pub type i64;`) are part of this RFC.
+- Native bindings are a bare `@native`, identified by the declaration's path, with signatures checked against the host
+  (revised before integration, 2026-12-15); the `native` keyword and `NativeBinding` are retired (#2559).
+- Opaque host types (`@lang.i64 @native pub type i64;`) are part of this RFC.
 - `implicit` and `auto` are removed; `declared` and `derivable` stay until meta-aspects are decided.
 - Each RFC that adds a compiler dependency on a std item adds its key.
