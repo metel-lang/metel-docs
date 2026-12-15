@@ -8,319 +8,240 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/934'
 bucket: extended
 ---
 
-> **New RFC, split out 2026-07-09** from RFC-0012 (Attributes, Metadata, Macros, and
-> Derived Aspects), as part of decomposing that RFC into smaller, independently
-> reviewable pieces. Mostly independent of the comptime cluster (RFC-0092/0093/0094):
-> pure compiler hints (`#inline`, `#cfg`, `#allow`) need nothing from comptime and could
-> ship first. Only the "attributes as comptime-visible metadata" piece (§2) depends on
-> RFC-0092's `typeinfo`.
->
-> **Sigil changed from `@` to `#`, 2026-08-23 — real collision found, not a taste
-> change.** This RFC's original §1 claimed `@` was "already unused in Metel's grammar
-> (outside allocators, which use it in a different grammatical position)" — asserted,
-> not demonstrated. It doesn't hold: `@` is the sigil of the *accepted*
-> allocator/region cluster (RFC-0063, RFC-0065, RFC-0073 — all `2-accepted`), used
-> across roughly 400 lines in 42 RFC files, in at least seven distinct grammatical
-> positions (`@a T` type-prefix, `@a Node .{...}` literal-prefix, `(@a: A)` parameter,
-> `<@a>` generic tag, `(@a) -> .{...}` closure parameter, `wrap(@a, ...)` call argument,
-> bare `@a val`). `@a T` is also cited as a stable scoping boundary inside
-> already-*implemented* RFCs (e.g. RFC-0067a: "This RFC does not include ... any
-> allocator-pointer (`@a T`)"), and RFC-0063 §4 gives `@` a real mnemonic rationale for
-> allocators specifically ("mirrors the address-of sigil — `@` means 'this is about
-> allocation'"). No hard PEG ambiguity was found between the two proposed uses —
-> attributes always require a following declaration keyword, which no allocator form
-> occupies — but the readability cost of two unrelated sub-languages sharing the
-> language's most visible sigil was judged real regardless. Moving the allocator sigil
-> instead was considered and set aside: its surface is roughly 3-4x this RFC's (42 files
-> / ~400 lines vs. 14 files / ~105 lines), it is further along in the process
-> (`2-accepted` vs. this RFC's `0-draft`), and it is genuinely cheaper to move the
-> sigil that has shipped zero lines of implementation (`grammar.pest` has no allocator
-> rule at all yet) than the one other already-implemented RFCs cite as a boundary
-> marker. `#` was chosen over `~`, `^`, backtick, `$`, and a keyword-based alternative
-> (`attr ...`) — see Alternatives Considered.
-
-> **Status — under review (2026-09-01).** Split from RFC-0012; the compiler-hint attribute surface is independent of the comptime cluster and ready for review.
-
-> **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
-
-> **Status — under review (2026-12-15).** pulled into [v0.18.0] Lang items and metadata whole (language owner 2026-12-15)
+> **Status — under review (2026-12-15).** Pulled whole into `[v0.18.0] Lang items and metadata` by the language owner.
+> Rewritten the same day: the sigil is `@` (decided 2026-12-15), and the text follows the current language. The
+> 2026-08-23 move from `@` to `#` was made because the allocator RFCs had claimed `@`; that claim was refused on
+> 2026-11-20 (metel-core#2116), and `@` is now free once native bindings become an attribute (RFC-0249, metel-core#2559).
 
 ## Summary
 
-Specifies `#` as the single grammar symbol for attributes and metadata: compiler hints
-(`#inline`, `#cold`, `#must_use`), conditional compilation (`#cfg(...)`), FFI
-annotations (`#extern("C")`), lints (`#allow(...)`, `#deny(...)`), and documentation
-(`#doc(...)`). Also specifies that field- and type-level attributes are not independent
-of the comptime derive mechanism (RFC-0093) the way pure compiler hints are — they are
-exactly the kind of metadata a comptime derive function needs to read to customize its
-output (skip a field, rename it), matching how nearly every language with both a
-metadata layer and a reflection/codegen layer actually uses them.
+An **attribute** is metadata attached to a declaration, written `@name` or `@name(arguments)` directly before it:
+
+```metel
+@inline
+fun fast_path(n: i64) -> i64 { n * 2 }
+
+@deprecated("use `Point::origin()`")
+pub fun zero() -> Point { Point(x = 0, y = 0) }
+
+struct User {
+    id: i64,
+    @display.skip
+    password_hash: String,
+    @display.rename("full name")
+    name: String,
+}
+
+@cfg(target.os == "linux")
+fun platform_init() { .. }
+```
+
+1. **One syntax** for compiler hints, lints, deprecation, conditional compilation, representation, std's lang items and
+   native bindings, and metadata that derivations read.
+2. **Attributes are declared.** An attribute name resolves like any other name. The compiler's attributes are declared in
+   std (`std.attr`); a library declares its own with `attribute` and they are imported like other items. An unknown
+   attribute is an unresolved name, not a silent typo.
+3. **Arguments are checked.** An attribute declares its parameters, and an argument list is checked like a call's, with
+   values known when the program is compiled.
+4. **Attributes are visible to comptime** once reflection exists (RFC-0092): a derivation reads `@display.skip` from the
+   field it is attached to.
+5. **Attributes do not change what a program means**, except the compiler attributes whose rows in the spec say they do
+   (`@cfg`, `@repr`, `@lang_item`, `@native`).
 
 ---
 
 ## Motivation
 
-Without a principled attribute syntax, compiler directives accumulate as ad-hoc
-keywords or magic comments. A single syntax form (`#`) handles all of them uniformly.
+Directives accumulate as keywords (`native(@..)`, the aspect properties `declared`, `derivable`, `implicit`), as magic
+names that the compiler matches by spelling (RFC-0249 motivation 2), or as comments. Each new one is a grammar change and an
+exception. One attribute form gives them a single place in the grammar, a single rule for where they may appear, and a
+single way to be looked up.
 
-Whether this is independent of the derive mechanism depends on which attribute. Pure
-compiler hints (`#inline`, `#cold`, `#must_use`, `#allow`, `#deny`) are: nothing about
-RFC-0093 changes what they mean or how they're checked. Field- and type-level
-attributes are not — they are exactly the kind of metadata a comptime derive function
-needs to read to customize its output, and treating them as unrelated to comptime, as
-an earlier revision of this thread's design did, doesn't match how nearly every
-language with both a metadata layer and a reflection/codegen layer actually uses them:
-Rust's derive macros read sibling attributes (`#[serde(rename = "...")]`,
-`#[serde(skip)]`) to customize their generated code; C#/Java's serialization and ORM
-frameworks reflect over annotations precisely to decide field-by-field behavior. §2
-works this out concretely.
+Derivations need metadata. A `derives Display` that should skip a field, or a serializer that should rename one, needs
+per-field configuration next to the field. Rust's derive macros read sibling attributes (`#[serde(rename = "..")]`); Java,
+C# and Kotlin read annotations by reflection. Metel's derivations (RFC-0207's `derives` clause, RFC-0238's registration)
+will do the same through comptime reflection, so the attribute surface should be designed for that reader from the start.
 
 ---
 
-## 1. Preferred Syntax: `#`
+## Proposal
 
-The preferred grammar symbol for attributes and metadata, derive included, is `#`,
-written bare — no brackets — directly before the item it annotates.
+### 1. Syntax
 
-```metel
-#derive(Clone, Eq)
-struct Point {
-    x: Float,
-    y: Float,
-}
-
-#inline
-fun fast_path(n: Int) -> Int { n * 2 }
-
-#cfg(target = "linux")
-fun platform_init() { ... }
-
-#allow(unused)
-let _debug_value = compute();
+```text
+Attribute      → "@" AttrPath ( "(" AttrArguments? ")" )?
+AttrPath       → IDENT ( "." IDENT )*
+AttrArguments  → AttrArgument ( "," AttrArgument )* ","?
+AttrArgument   → ( IDENT "=" )? Expression          // checked as a comptime-known value (section 4)
 ```
 
-Multiple attributes stack vertically, one per line, before the item they annotate.
-Attributes apply to the next declaration or binding — they do not apply to
-expressions. Derive uses `#derive(Aspect, ...)`, both to request derivation (attached
-to a struct/enum) and to register an implementation (attached to a comptime
-function) — see RFC-0093.
+- **Before the item.** Attributes are written directly before what they annotate and apply to it. Several may stack, on
+  one line or one per line; their order does not matter unless an attribute's row says it does.
+- **No brackets.** `@inline`, not `@[inline]`: the sigil marks the start and the item that follows marks the end.
+- **Arguments** follow call syntax: positional, then named (`@deprecated("use x", since = "0.19")`).
+- **`@` has no other meaning.** After `native(@..)` becomes `@native(..)` (RFC-0249), `@` appears only in attributes. The
+  grammar's `NativeBinding` rule is removed.
 
-The `#` form (bare, no brackets) is preferred because:
-- it is genuinely unclaimed in Metel's own grammar — checked directly against
-  `grammar.pest`, not assumed. Unlike `@` (allocators, `2-accepted`), `$` (string
-  interpolation, `${...}`, *implemented*), `!` (negation and the bottom type), and `?`
-  (error propagation), `#` has no existing meaning anywhere in the language;
-- it is the closest match to prior art for exactly this concept: Rust's
-  `#[derive(...)]` / `#[inline]` / `#[cfg(...)]` map almost one-to-one onto this RFC's
-  own headline examples;
-- `#(...)` is unambiguous as a prefix — no bracket/brace confusion with other
-  constructs, the same property Rust's bracketed `#[...]` has, without needing the
-  brackets (see Alternatives Considered for why bare is preferred over bracketed).
+### 2. Where attributes may appear
 
-The honest cost, stated plainly: `#` is associated with comments in several widely-used
-languages (Python, shell, Ruby, PHP) that Metel programmers are likely to have used.
-Metel itself never uses `#` for comments (`//` and `/* */` are the only comment forms),
-so there is no actual in-language collision — but a reader's first-glance expectation
-from those other languages is a real, if soft, cost. See the status note above for why
-`#` was chosen over the alternatives that avoid this cost in exchange for a different
-one.
+| Position | Example |
+|---|---|
+| Item declarations: `fun`, `struct`, `enum`, `aspect`, `type`, `extend`, `use`, a module | `@inline fun f() { .. }` |
+| Items inside `extend` and `aspect` blocks | `@native("std.core.to_string") fun to_string(&self) -> String;` |
+| Struct and record fields, enum variants and their fields | `@display.skip password_hash: String` |
+| Function parameters | `fun f(@allow(unused) x: i64)` |
+| A module, as its first item, applying to the module | `@module.allow(unused)` at the top of a file |
+| `let` and `var` statements | `@allow(unused) let x := compute();` |
 
----
+Not on expressions. An attribute that makes no sense in a position is rejected there: each attribute declares the
+positions it accepts (section 3).
 
-## 2. Attributes as comptime-visible metadata
+### 3. Declaring an attribute
 
-Not every `#` attribute interacts with comptime. Pure compiler hints — `#inline`,
-`#cold`, `#must_use`, `#allow`, `#deny` — are directives the compiler reads directly;
-comptime derive code has no reason to see them, and nothing else in this section
-applies to them.
-
-Field- and type-level attributes are different. In nearly every language with both a
-metadata layer and a reflection/codegen layer, the two are tightly coupled: Rust's
-derive macros read sibling attributes to customize their generated code; C#/Java's
-serialization and ORM frameworks reflect over annotations precisely to decide
-field-by-field behavior.
-
-Concretely: for a comptime derive function to honor `#skip` or `#rename(...)`,
-`typeinfo(T)`'s row (RFC-0092 §2) needs to carry each field's attributes, not just its
-name and type — a gap in RFC-0092's row-metadata question (Open Question 1), alongside
-declaration order and visibility.
+An attribute is declared, and its name is resolved, imported and made public like any other item:
 
 ```metel
-struct User {
-    id: i64,
-    #skip
-    password_hash: String,
-    #rename("full_name")
-    name: String,
-}
+// std.attr, the compiler's attributes
+pub attribute inline on fun;
+pub attribute deprecated(note: String, since: Option<String> = None) on fun, struct, enum, aspect, type, field, variant;
+pub attribute allow(lints: ..Lint) on any;
 
+// a library's own
+pub attribute skip on field;
+pub attribute rename(name: String) on field, variant;
+```
+
+- **`on`** lists the positions the attribute accepts (`fun`, `struct`, `field`, `variant`, `param`, `let`, `module`,
+  `any`, ...).
+- **Parameters** are typed, may have defaults (RFC-0248) and may be variadic (RFC-0247). An argument must be known when the
+  program is compiled: a literal, a path to a `comptime` value, an enum variant, or, once comptime exists, any comptime
+  expression (RFC-0132).
+- **Repetition.** An attribute may be written once per item unless it is declared `repeatable`.
+- **Namespaces.** `@display.skip` is the attribute `skip` from the module that `display` names in scope; attributes are
+  imported with `use` like functions. A derivation usually declares its attributes in its own module, so
+  `@serde.rename(..)` cannot collide with `@display.rename(..)`.
+- **Compiler attributes** are declared in `std.attr` and in scope everywhere (the prelude). Their meaning is the compiler's:
+  each one has a row in the spec (section 5). A user declaration with the same name shadows the prelude's only where it is
+  imported explicitly, as for any prelude name.
+- **Unknown names** are `T0003` (an unresolved name). Tools that want their own attributes (a formatter, a linter outside
+  the compiler) declare them in a module of their own, so the compiler checks their spelling too.
+
+### 4. What an attribute is at comptime
+
+An attribute use is a value of a record type with the attribute's parameters as fields:
+`@deprecated("use x")` is `.{ .note: "use x", .since: None }`. Once reflection exists (RFC-0092's `typeinfo`), the row of
+a type carries each field's attributes as these values, and a derivation reads them:
+
+```metel
 comptime fun derive_display(comptime T: type) {
-    let fields = typeinfo(T).row;   // now carrying each field's # attributes too
-    emit extend T: Display {
-        fun to_string(self: &T) -> String {
-            // ordinary comptime code: skip fields tagged #skip, and use
-            // #rename's argument in place of the field's own name
-        }
+    for field in typeinfo(T).fields {
+        if field.has(display.skip) { continue; }
+        let label := field.get(display.rename).map(|r| r.name).unwrap_or(field.name);
+        ..
     }
 }
 ```
 
-**`#cfg` deserves its own note**, because Zig doesn't have a separate attribute for
-conditional compilation at all — it's ordinary `comptime if`, branching on a
-comptime-known value, the same mechanism as everything else in the comptime cluster.
-Whether Metel's `#cfg` should stay its own attribute or collapse into comptime `if` the
-way macros collapsed into generalized `emit` (RFC-0094) is folded into Open Question 4
-rather than treated as settled here.
+Until reflection exists (v0.19.0, Comptime), only the compiler reads attributes. The rule that arguments are comptime-known
+values is what makes this later step need no change to the attribute surface.
 
-**One open design fork this raises, not resolved here:** should a derive function's own
-configuration travel as arguments nested inside `#derive(...)` itself
-(`#derive(Serialize(rename_all = "camelCase"))`), or always as separate per-field/
-per-type `#` attributes read via `typeinfo`, as sketched above? Rust does the latter —
-configuration lives beside the derive, not inside its invocation. Recorded as RFC-0093
-Open Question 5 rather than decided here.
+### 5. The compiler's attributes
 
----
+The initial set, each with its row in the spec:
 
-## Alternatives Considered
+| Attribute | Positions | Meaning | Owner |
+|---|---|---|---|
+| `@inline`, `@inline(never)`, `@cold` | `fun` | A hint; never changes behaviour | this RFC |
+| `@must_use(note?)` | `fun`, `struct`, `enum` | Warns when a result is discarded | this RFC |
+| `@deprecated(note, since?)` | declarations, fields, variants | Warns at each use outside the declaring module | this RFC |
+| `@allow`, `@warn`, `@deny` | any | Lint levels for the annotated item | this RFC; lint names are listed by the compiler |
+| `@cfg(predicate)` | declarations, fields, variants, `use`, statements | Section 6 | this RFC |
+| `@doc(text)` | declarations, fields, variants | Documentation; see open question 3 | this RFC |
+| `@repr(..)` | `struct`, `enum` | Representation | Layout and representation (#2515) |
+| `@lang_item(key)` | declarations in std only | The compiler knows the item by `key` | RFC-0249 |
+| `@native(key)` | functions, methods and opaque types in std only | The item's implementation is provided by the host | RFC-0249 |
+| `@extern(abi)` | `fun` | Foreign function interface | Interop (RFC-0027, v0.20.0) |
+| `@test` | `fun` | A test function | Later; reserved |
 
-### `@` (original preferred choice, reversed 2026-08-23)
+Attributes that only std may use (`@lang_item`, `@native`) are declared `std_only` in `std.attr`; using one elsewhere is
+`T0045`, as RFC-0212 section 3 rules for std-only features today.
 
-The original preference, for the reasons the pre-reversal text of this section gave:
-distinct from all current Metel operators (as understood at the time) and consistent
-with annotation syntax in several modern languages (Java, Python decorators, Zig's
-`@builtins`). Reversed on finding it was not, in fact, unclaimed — see the status note
-at the top of this document for the full accounting. The `@` sigil stays with the
-allocator cluster (RFC-0063/0065/0073, `2-accepted`), which has both more surface
-already written against it and a real mnemonic rationale ("mirrors the address-of
-sigil") specific to allocation that wouldn't transfer to metadata.
+### 6. Conditional compilation
 
-### `#[...]` Rust-style, bracketed
+`@cfg(predicate)` removes the annotated item before name resolution when the predicate is false. The predicate is a
+boolean expression over the build configuration, std's `comptime` values in `std.build` (`target.os`, `target.arch`,
+`target.pointer_width`, `feature("name")`, `debug`):
 
-The literal Rust form. Rejected in favour of bare `#name(...)` (no brackets): the
-brackets exist in Rust to delimit a list of attributes and their arguments from
-surrounding tokens, but Metel's attributes already stack one per line with no
-surrounding ambiguity to resolve (see §1's third bullet), so the brackets add visual
-noise without adding disambiguation power here. Both share the `#` sigil and its
-comment-association cost; bracketing was independent of that choice and evaluated
-separately.
+```metel
+@cfg(target.os == "windows")
+fun open_console() { .. }
 
-### `~`, `^`, backtick, `$`
+@cfg(!(target.os == "windows"))
+fun open_console() { .. }
+```
 
-Each checked directly against `grammar.pest` for whether it is genuinely free:
-- **`~` and `^`** are both unclaimed, but neither carries meaningful attribute
-  precedent. `~` reads as Elixir's sigils, a different concept (transforming a literal,
-  not declaring metadata); `^` has no attribute precedent at all and pulls a reader's
-  expectation toward pointers/types (Odin's dereference operator, F#'s statically
-  resolved type parameters) — actively the wrong association for this feature.
-- **Backtick** is unclaimed but structurally wrong: it is almost universally a *paired*
-  delimiter (Markdown code spans, JS template literals, SQL identifiers), not a leading
-  single-character sigil. Unpaired use here would read as a typo more than an
-  annotation.
-- **`$`** is *not* free — it is live, implemented syntax for string interpolation
-  (`${expr}` inside string literals, checked against both `grammar.pest` and
-  `public/reference/spec/lexical.md`). A bare `$name` outside a string literal would not
-  be a hard parsing collision (different lexical context), but it would be a real
-  in-language habit collision: every Metel programmer already reads `$` as "string
-  interpolation is happening," from writing ordinary string literals, not from some
-  other language's convention. That cost is sharper than `#`'s, because it's already
-  true of Metel itself rather than being a maybe-true-if-you-came-from-elsewhere cost.
+| Option | For | Against |
+|---|---|---|
+| **A. `@cfg` on items and statements, comptime `if` inside bodies** (proposed) | An item can vanish before name resolution, so two platform versions of one function, and imports that exist only on one platform, are allowed; inside a body comptime `if` is the one mechanism | Two forms over one set of values |
+| **B. Comptime `if` only** (Zig) | One mechanism | Cannot remove a declaration or an import; every platform's version must type-check everywhere |
+| **C. `@cfg` only** (Rust) | One form | Bodies fill with attributed blocks; duplicates comptime `if` |
 
-### No attribute syntax — ad-hoc keywords only
+Under A the predicate language is the comptime expression language restricted to `std.build` values, so it is the same
+condition a comptime `if` would test. Until comptime exists, the predicate is limited to comparisons of `std.build` values
+with literals, `!`, `&&` and `||`.
 
-Each compiler directive is its own keyword or syntax form. Avoids designing a general
-system but leads to keyword proliferation and inconsistency. Rejected as a long-term
-position; acceptable only before v0.5 when no attribute-dependent features have
-shipped. A keyword-based prefix (e.g. `attr derive(Clone, Eq)`) was also considered as
-a middle ground — it sidesteps the punctuation question entirely, at the cost of the
-scannability a single leading symbol gives: attributes are meant to visually jump out
-as "not the code path" at a glance, and a keyword blends into ordinary syntax more than
-a sigil does.
+### 7. What attributes cannot do
+
+- **They do not generate code.** Code generation is comptime's (`emit`, RFC-0094) or a derivation's. `@derive` does not
+  exist; derivation is requested with `derives` (RFC-0207).
+- **They do not change types or ownership** unless their row says so (`@cfg` removes items, `@repr` fixes layout,
+  `@lang_item` and `@native` are std's). A hint can be removed without changing what a program does.
+- **They are not macros.** An attribute cannot take the item it annotates as input and replace it.
 
 ---
 
-## Interaction with Other RFCs
+## Alternatives considered
 
-### RFC-0001 (Pointers) and RFC-0026 (Unsafe Blocks)
-
-`#extern("C")` for FFI function signatures (RFC-0026 open question 4) uses the `#`
-attribute syntax defined here. The attribute system is a soft prerequisite for a clean
-FFI story; unaffected by the comptime cluster.
-
-### RFC-0009 (Module System)
-
-`#pub`, `#cfg`, and documentation attributes interact with the module system's
-visibility model. Also relevant to §2 directly: reflection's need for per-field
-visibility (RFC-0092 Open Question 1) means `typeinfo` and the module system's privacy
-rules are not fully independent.
+| Alternative | Why not |
+|---|---|
+| `#name` (this RFC from 2026-08-23 to 2026-12-15) | Chosen only because the allocator RFCs had claimed `@`; that claim was refused (#2116). `#` reads as a comment to users of Python, shell and Ruby. |
+| `#[name]` (Rust) | Brackets add nothing when attributes stack before an item. |
+| Free-form attributes (Rust before tool attributes; Python decorators taking anything) | A typo is silent, and two libraries can use one name with different meanings. Declared attributes catch both. |
+| Attributes as ordinary types (Java's `@interface`, C# attribute classes, Kotlin `annotation class`) | Close to the proposal. A separate `attribute` declaration keeps positions (`on ..`) and std-only rules out of the type system, and its value is a plain record. |
+| Keywords per directive (`inline fun`, `native(..)`) | Each one is a grammar change; the aspect properties RFC-0249 retires show where that leads. |
+| Doc comments (`///`) only, no `@doc` | Open question 3. |
 
 ---
 
-## Open Questions
+## Interactions
 
-1. **`#` attribute scope.** What items can be annotated — struct/enum declarations,
-   function declarations, `let` bindings, individual fields? Field-level attributes
-   (e.g. `#skip` on a field to exclude it from `Display`) are no longer just "useful
-   but add parsing complexity" — §2 gives them a concrete consumer (comptime derive
-   functions reading them via `typeinfo`), so this question is load-bearing for
-   RFC-0092 Open Question 1, not merely nice-to-have.
-
-2. **Compiler-known attribute registry.** The compiler needs a fixed set of recognised
-   `#` attributes (e.g. `#inline`, `#cfg`, `#allow`). Should unknown `#` attributes be a
-   compile error, a warning, or silently ignored (for forward compatibility)?
-
-3. **`#cfg` and conditional compilation.** Conditional compilation is a significant
-   feature in its own right (platform-specific code, feature flags). Should `#cfg` be
-   in scope for this RFC or a separate one?
-
-4. **Does `#cfg` collapse into comptime `if`?** §2 adds a sharper version of Open
-   Question 3: Zig has no `#cfg`-equivalent attribute at all, using ordinary
-   `comptime if` instead — should Metel's `#cfg` similarly collapse into comptime `if`,
-   the way general macros collapsed into generalized `emit` (RFC-0094), rather than
-   staying a bespoke directive? Independently corroborated after the fact: RFC-0055
-   (Comptime, superseded by RFC-0092), discovered 2026-07-09 via `INDEX.md` after this
-   question was already written, reached the same conclusion from its own motivation
-   section ("conditional boolean conditions fold cleanly into the generated code with
-   no overhead") without knowing this RFC existed. Two independent routes reaching the
-   same answer is worth reading as added confidence, not as work needing reconciling.
+- **RFC-0249.** `@lang_item` and `@native` are std-only attributes declared here; RFC-0249 defines them and retires
+  `native(@..)` and the aspect properties.
+- **RFC-0207, RFC-0238.** `derives` requests a derivation; derivations read field attributes (section 4).
+- **RFC-0092, RFC-0094, RFC-0132.** Reflection, code generation and comptime values; attribute values are comptime
+  records.
+- **RFC-0248, RFC-0247.** Default and variadic parameters of attribute declarations.
+- **RFC-0099.** Attribute paths (`@display.skip`) use the module path separator RFC-0099 settles.
+- **Layout and representation (#2515).** `@repr`.
+- **RFC-0026, RFC-0027.** `@extern` for foreign functions.
+- **RFC-0212.** `T0045` for std-only attributes.
 
 ---
 
-## Timing Recommendation
+## Open questions
 
-Pure compiler-hint attributes (`#inline`, `#allow`, `#cfg` as a bespoke directive) need
-nothing from the comptime cluster and could ship independently, before v0.5. §2's
-attributes-as-comptime-visible-metadata piece is gated on RFC-0092's `typeinfo` and
-therefore shares RFC-0092/0093's v0.5+ timeline.
-
-Minimum action before v0.5: reserve `#` as a grammar token so it cannot be used for
-other purposes. This prevents a breaking change when the attribute system and comptime
-derive land. Unlike the pre-2026-08-23 text this replaces, this is not a claim
-resting on an unchecked assumption — `#` is confirmed unclaimed by anything else in the
-grammar as of this revision (see §1).
-
----
-
-## References
-
-- RFC-0092 (Comptime Core) — `typeinfo`'s row-metadata question (Open Question 1),
-  which §2's field-attribute reflection need feeds into
-- RFC-0093 (Derive Registration) — Open Question 5's derive-configuration fork, which
-  §2 raises but does not resolve
-- RFC-0094 (Comptime Metaprogramming) — the `emit`-generalization precedent §2's `#cfg`
-  question is modeled on
-- RFC-0009 (Module System) — visibility and `#cfg` interaction; also field-visibility
-  for reflection
-- RFC-0026 (Unsafe Blocks) — `#extern` for FFI uses this RFC's attribute syntax
-- RFC-0063 (Allocator Handles), RFC-0065 (Allocator Ergonomics) — the `@` sigil's prior
-  claim (`2-accepted`), the reason this RFC's own sigil moved to `#`
-- Prior art: Rust `#[serde(...)]` sibling-attribute pattern; Java annotations; Python
-  decorators; Zig `@builtins`
+1. **`attribute` declarations or attribute types.** A separate declaration (proposed) or an ordinary record type marked
+   as usable as an attribute.
+2. **Inner attributes.** Whether a module-wide attribute is written as the module's first item (proposed) or with a
+   separate form (Rust's `#![..]`).
+3. **Documentation.** `@doc("..")` only, or `///` comments that mean `@doc`. Metel has no doc comments today.
+4. **Lint names.** Whether lints are declared in std like attributes, so `@allow(unused)` resolves `unused` as a name.
+5. **Attributes on expressions and blocks.** Excluded; a statement-level `@cfg` covers the common case.
+6. **`@cfg` on fields and variants.** Allowed (proposed); a type then has a different row on different platforms, which
+   derivations and reflection see.
 
 ---
 
 ## Decision
 
 **Outcome:** *(pending)*
-**Target:** v0.5+ for §2; pure compiler-hint attributes could ship earlier
-
-*(Decision rationale goes here when the RFC is evaluated.)*

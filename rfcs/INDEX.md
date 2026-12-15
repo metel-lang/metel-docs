@@ -707,8 +707,7 @@ part of the same records/views substrate review):
 - **RFC-0094** — Comptime Metaprogramming — generalized `emit`, comptime-callable
   parsing, diagnostics, body-reflection scoping. Depends on RFC-0092 only; independent
   of RFC-0093. §1.1 (proposed 2026-12-04) says when emitted names and expressions become visible.
-- **RFC-0095** *(under review 2026-12-15 for v0.18.0, metel-core#934; was draft again 2026-12-04, was under review 2026-09-01, #934)* — Attributes and Metadata — `@` syntax, attributes as comptime-visible
-  metadata. Mostly independent; only §2 depends on RFC-0092.
+- **RFC-0095** *(under review 2026-12-15 for v0.18.0, metel-core#934; rewritten 2026-12-15)* — Attributes and metadata. `@name` or `@name(args)` before a declaration, field, variant, parameter, module or `let`; the sigil is `@` again (the allocator claim behind `#` was refused, #2116). Attributes are declared (`attribute rename(name: String) on field`), resolved and imported like other names, so an unknown attribute is `T0003`; arguments are comptime-known values, and an attribute use is a record value that comptime reflection (RFC-0092) will read for derivations. Compiler attributes live in `std.attr` (`@inline`, `@cold`, `@must_use`, `@deprecated`, lint levels, `@cfg`, `@doc`, `@repr`, std-only `@lang_item` and `@native`). `@cfg` removes items before name resolution; comptime `if` works inside bodies. Attributes never generate code; `@derive` does not exist (RFC-0207's `derives`).
 - **RFC-0062** *(under review 2026-12-15 for v0.18.0, metel-core#2460; was draft, reduced to ordering 2026-12-04)* — Ord comparison aspect. `Ord: Eq` and `Ordering` in `std::core`. Equality is RFC-0168's.
 - **RFC-0168** *(under review 2026-12-15 for v0.18.0, metel-core#1793; was draft, opened 2026-09-09)* — Equality Model and Super-Aspects — splits
   equality into operation-bearing `PartialEq` and reflexivity-marker `Eq: PartialEq`,
@@ -1358,25 +1357,7 @@ implementation).
   above. Tracked by metel-core#834, milestoned v0.21.1 (new milestone, created
   specifically for this RFC — the furthest-out existing milestone was v0.17.0).
 - **RFC-0245** *(draft, opened 2026-11-22)* — Effect Rows and Marker Effects — a checked
-- **RFC-0249** *(under review 2026-12-15 for v0.18.0, metel-core#2451; was draft 2026-11-24)* — Lang items replace aspect declaration properties. A std-only `#lang_item("key")` attribute marks the types and aspects the compiler knows by identity (`Copy`, `Clone`, `Drop`, `Display`, `Iterable`, `From`, the primitives, `Option`, `Result`, ...), replacing the closed `builtins!` table and the string-keyed special cases (`"Drop"` about 17 sites, `"Clone"` about 11). Retires the `implicit` and `auto` aspect properties; `declared` and `derivable` become meta-aspects identified by lang items. Supersedes RFC-0212 and reopens the lang-item alternative that RFC-0206 §8 rejected. Stage 1 (identity lookups, no syntax) is independent of the rest.
-  row of effects on functions, closures and callable types, in one calculus with two entry
-  kinds: marker entries (declared labels such as `FileRead`, `Network`, `Diverge`, never
-  erased by a handler) and operation entries (RFC-0140's interfaces, with the Koka
-  `fun`/`ctl`/`final ctl` classification, which decides RFC-0140's open question 4, and at
-  most one handler per interface, which decides its open question 6). The keywords `effect`
-  and `effects` replace RFC-0140's `^`, and a row is written as an ordinary Metel row,
-  `effects .{ .FileRead, ..E }`, an ordinary row type (RFC-0121) with one general change (a
-  label-only field means `.x: ()`), the open tail and the row binder `<..E>` of RFC-0208, a
-  dependency, since a row is not a value (labels are structural, RFC-0221). Rows are upper bounds, inferred on closures and
-  private functions, kept through generics, aspect dispatch and `dyn`, with a subset
-  coercion that reuses RFC-0232's marker mechanism; a named function with no row is
-  unrestricted, so existing programs keep their meaning. Whether `Panic` is
-  tracked in rows or ambient is left open (working position for v0.17.0: ambient, with an
-  opt-in no-panic guarantee whose spelling is also open, a callable marker or a negative entry) and the
-  guarantee cannot use plain integer arithmetic until RFC-0142 exists. Native effect metadata on std's roughly 160
-  `native` declarations. Design tracked by metel-core#1672 (theme "Effects
-  design settlement"; implementation is the theme "Effect rows and markers"). It carries no
-  `tracking:` field while it is a draft (a draft may not), so the tracker is named here.
+- **RFC-0249** *(under review 2026-12-15 for v0.18.0, metel-core#2451; revised 2026-12-15)* — Lang items and native bindings. Std-only attributes `@lang_item(key)` (the compiler knows a declaration by key, not by spelling) and `@native(key)` (host-provided function, method or opaque type), replacing the `implicit` and `auto` aspect properties, the `native(@path)` modifier (#2559), spelling-keyed special cases and the `builtins!` table. Opaque host types (`@lang_item("i64") @native("std.core.i64") pub type i64;`) declare the primitives and `String` in std (#2463). The spec defines the key set; each RFC that adds a compiler dependency adds its key. `declared` and `derivable` stay properties until meta-aspects (RFC-0237, RFC-0238) are decided. No Metel-Core change.
 
 ## Small, mostly standalone syntax/ergonomics items
 
