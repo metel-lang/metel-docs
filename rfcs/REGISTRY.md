@@ -115,7 +115,7 @@ Open RFCs by bucket: 26 core, 40 extended, 21 addition, 18 undecided.
 - **RFC-0241** — Metel-Core: A Formal Semantic Foundation for Metel (`1-under-review` ; rfcs/1-under-review/rfc-0241-metel-core-a-formal-semantic-foundation-for-metel.md ; bucket core ; date 2026-11-17 ; updated 2026-12-14)
 - **RFC-0242** — Library-Defined References: Dereference, Guards and Anchors (`1-under-review` ; rfcs/1-under-review/rfc-0242-library-defined-references-and-generalized-place-access.md ; bucket extended ; date 2026-11-17 ; updated 2026-12-15)
 - **RFC-0247** — Variadic parameters (`1-under-review` ; rfcs/1-under-review/rfc-0247-variadic-parameters.md ; bucket addition ; date 2026-11-23 ; updated 2026-12-07)
-- **RFC-0249** — Lang items replace aspect declaration properties (`1-under-review` ; rfcs/1-under-review/rfc-0249-lang-items-replace-aspect-declaration-properties.md ; bucket extended ; date 2026-11-23 ; updated 2026-12-15)
+- **RFC-0249** — Lang Items and Native Bindings (`1-under-review` ; rfcs/1-under-review/rfc-0249-lang-items-replace-aspect-declaration-properties.md ; bucket extended ; date 2026-11-23 ; updated 2026-12-15)
 - **RFC-0250** — Named Extend Blocks (`1-under-review` ; rfcs/1-under-review/rfc-0250-named-extend-blocks.md ; bucket extended ; date 2026-11-25 ; updated 2026-12-15)
 - **RFC-0260** — Terminal Operations for Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0260-terminal-operations-for-linear-types.md ; bucket extended ; date 2026-11-30 ; updated 2026-12-09)
 - **RFC-0261** — Explicit Destructor Suppression (`1-under-review` ; rfcs/1-under-review/rfc-0261-explicit-destructor-suppression.md ; bucket core ; date 2026-11-30 ; updated 2026-12-09)

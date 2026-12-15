@@ -1,6 +1,6 @@
 ---
 id: rfc-0249
-title: "Lang items replace aspect declaration properties"
+title: "Lang Items and Native Bindings"
 date: '2026-11-23'
 status: under-review
 bucket: extended
@@ -8,35 +8,50 @@ updated: '2026-12-15'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2451'
 ---
 
-> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
+> **Status — under review (2026-12-15).** Scheduled into `[v0.18.0] Lang items and metadata`. Revised the same day for
+> the language owner's decisions: attributes use `@` (RFC-0095), and `native(@..)` becomes the `@native` attribute in the
+> same batch (metel-core#2559). Decisions 3 to 5 of the stage's review (aspect properties, built-in types, key ownership)
+> follow the recommendations the language owner was given; they are marked where they apply.
 
 ## Summary
 
-Std marks the types and aspects the compiler knows by identity with a **lang item** attribute, and the compiler resolves them by that key:
+Std marks the items the compiler depends on with two std-only attributes (RFC-0095):
+
+- **`@lang_item(key)`**: the compiler knows this declaration by `key`, not by its name or module.
+- **`@native(key)`**: the host provides this function, method or type, under `key`.
 
 ```metel
-#lang_item("copy")
-pub aspect Copy requires derived Clone, !Drop { }
+@lang_item("copy")
+pub aspect Copy requires derived Clone, !Deinit { }
 
-#lang_item("clone")
-pub aspect Clone { fun clone(&self) -> Self; }
+@lang_item("deinit")
+pub aspect Deinit { fun deinit(self); }
 
-#lang_item("drop")
-pub aspect Drop { fun drop(&var self); }
-
-#lang_item("option")
+@lang_item("option")
 pub enum Option<T> derives Clone(T), Copy(T) { Some { value: T }, None }
+
+@lang_item("i64") @native("std.core.i64")
+pub type i64;                                        // an opaque host type
+
+@native("std.core.println")
+pub fun println<T: Display>(x: T);
+
+extend i64: Display {
+    @native("std.core.to_string") fun to_string(&self) -> String;
+}
 ```
 
-This replaces three things:
+This replaces:
 
-1. **The `implicit` aspect property** (RFC-0212 §3). The compiler asks "which aspect is the `copy` lang item?", and the spec states what the `copy` lang item does in the ownership chapter. No abstract property says "satisfying this aspect copies".
-2. **The string-keyed special cases.** `aspect_name == "Drop"` and its siblings become identity lookups of a lang item.
-3. **The closed `builtins!` table in `identity/symbols.rs`**, which is a Rust macro listing 21 std items, becomes a list that std declares in its own source.
+1. **The `implicit` and `auto` aspect properties** (RFC-0212). `implicit` is the definition of `Copy` under another
+   name; the spec states what the `copy` lang item does in the ownership chapter. `auto` has no semantics.
+2. **The `native(@path)` modifier** (`spec.functions.native-functions`, grammar `NativeBinding`), which is the only other
+   use of `@` in the grammar.
+3. **The string-keyed special cases** (`aspect_name == "Drop"` and its siblings) and the closed `builtins!` table of the
+   current compiler. The new pipeline reads its lang items from std and has neither.
+4. **Built-in types the compiler declares itself.** The primitives and `String` become std declarations (#2463).
 
-The remaining aspect properties are retired in the same change. `declared` and `derivable` become **meta-aspects** (RFC-0237, RFC-0238) that the compiler itself identifies by a lang item. `auto` is removed; it has no semantics today. After this RFC, no property keyword precedes `aspect`; only `pub` does.
-
-This is a design draft. Nothing here is accepted. It would supersede RFC-0212 and reopen an alternative that RFC-0206 §8 and RFC-0212 §7 rejected; section "The reversal" explains why.
+`declared` and `derivable` stay aspect properties until meta-aspects are decided (section 5).
 
 ---
 
@@ -44,125 +59,137 @@ This is a design draft. Nothing here is accepted. It would supersede RFC-0212 an
 
 ### 1. `implicit` is the definition of `Copy` under another name
 
-RFC-0212 §3 defines `implicit` as "a by-value use of a type satisfying the aspect copies its representation instead of moving it".
-That is what `Copy` means. The constraints on the property (it must refine `Clone` through a `deriving` super-aspect, std only, at most one per program) are the constraints of one aspect. The property is a compiler lang item for `Copy`, written as if it were a feature other aspects could use. RFC-0212 says as much: it "organises and exposes the compiler's privileged operation" and "does not make it ordinary library semantics".
+RFC-0212 section 3 defines `implicit` as "a by-value use of a type satisfying the aspect copies its representation instead
+of moving it". That is what `Copy` means. The constraints on the property (it must refine `Clone` through a `deriving`
+super-aspect, std only, at most one per program) are the constraints of one aspect. A property that only one aspect can
+have, in one crate, once, is a lang item.
 
-A property that only one aspect can have, in one crate, once, is not a property. Calling it a lang item is more honest and leaves the semantic in the ownership chapter where it belongs.
+### 2. The compiler identifies std items by spelling
 
-### 2. The compiler still identifies std items by spelling
+The current compiler holds a closed table of 21 std items known by identity (`metel-frontend/src/identity/symbols.rs`) and
+matches the rest by spelling: `"Drop"` (now `Deinit`) at about 17 sites, `"Clone"` at about 11, `"Send"` and `"Sync"`
+although std declares neither, and about 164 type names such as `"i64"` and `"String"` (#2463). RFC-0206 rejected
+spelling-keyed special cases against ADR-0054, ADR-0066 and ADR-0067 (resolution by identity). The rewrite should start
+from identity.
 
-`metel-frontend/src/identity/symbols.rs` already holds a closed table of std items that the compiler knows by identity: 18 types (`boolean`, `String`, `Char`, the integers and floats, `List`, `Option`, `Result`, `Range`, `RangeInclusive`) and three aspects (`Display`, `Iterable`, `From`). The rest are matched by their spelling:
+### 3. No list of what the compiler assumes
 
-| Name | String-keyed sites (non-test, `metel-frontend` and `metel-interpreter`) |
-|---|---|
-| `"Drop"` | about 17: `declarations.rs`, `calls.rs`, `type_engine/mod.rs`, `abstract_bodies.rs`, `move_check/mod.rs`, `coherence/mod.rs`, others |
-| `"Clone"` | about 11: `declarations.rs`, `expressions.rs`, `type_engine/mod.rs`, `coherence/properties.rs`, `clause_expansion/mod.rs` |
-| `"Send"`, `"Sync"` | 7 in `type_engine/mod.rs`, although std declares neither |
-| `"From"`, `"Iterable"` | look-ups by `(target_id, "From".to_string())` at `type_engine/mod.rs:6940-6950`, although both are in the identity table |
+Whether `Option` has a special `?` rule, `Range` a literal syntax, `Display` a use in string interpolation: those
+assumptions are spread across the checker. A reader of `core.mtl` cannot tell which declarations the compiler depends on.
 
-RFC-0206 listed "about 38 sites test the spelling `Copy`" and rejected the string-keyed case against ADR-0054, ADR-0066 and ADR-0067 (resolution by identity). `Copy` has since moved to the `implicit` property, but `Drop` and `Clone` have not.
+### 4. `native(@..)` uses the attribute sigil
 
-### 3. The property mechanism has one live user and two others in waiting
-
-| Property | State today |
-|---|---|
-| `implicit` | One user (`Copy`), std only (see 1). |
-| `declared` | Live: `Copy`, `Linear`, and user markers. Needed as a general feature. |
-| `derivable` | Std only. RFC-0238 already replaces it with a `Derivable` meta-aspect impl. |
-| `auto` | Parses, std only, no semantics, no user. Deferred with the `Send`/`Sync` revision. |
-
-So the mechanism's remaining general use is `declared`, and a meta-aspect covers it (RFC-0237).
-
-### 4. The language has no list of what the compiler assumes about each std item
-
-Whether `Option` has a special `?` rule, `Range` a literal syntax, `Display` a use in string interpolation: those assumptions are spread across the type checker. A reader of `core.mtl` cannot tell which declarations the compiler depends on and which are free to change.
+With `@` as the attribute sigil (RFC-0095), `native(@std.core.println)` would put an attribute-like token inside a modifier.
+A host binding is metadata about a declaration, which is what attributes are for.
 
 ---
 
 ## Proposal
 
-### 1. The attribute
+### 1. `@lang_item(key)`
 
-```
-#lang_item("<key>")        // before an aspect, struct, enum or record declaration in std
-```
+- **Std only.** Declared `std_only` in `std.attr` (RFC-0095 section 5); elsewhere it is `T0045`.
+- **The key set is closed and defined by the spec**, not by std. An unknown key is an error.
+- **One declaration per key per program.** A second one is an error at the second declaration.
+- **Unused keys need no declaration.** Using a lang item that is not declared (the `copy` keyword with no `copy` item) is
+  an error at the use.
+- **Positions:** aspects, structs, enums, records, opaque types (section 3) and functions.
 
-- **Spelling.** `#` is the attribute sigil of RFC-0095 (under review). `@` is not available: RFC-0242 and RFC-0143 use `@s` for storage identities.
-- **Std only.** The loader records that a declaration comes from the embedded standard library, as RFC-0212 §3 already does ("provenance is a property of the declaration"). `#lang_item` on a user declaration is an error (`T0045`).
-- **The key set is closed and defined by the compiler**, not by std. An unknown key is an error.
-- **One declaration per key per program.** A second declaration with the same key is an error at the second declaration.
-- **A lang item the program does not use** need not be declared. Using one that has not been declared (a `copy` keyword with no `copy` lang item) is an error at the use, with the message that RFC-0212 gives today.
+### 2. `@native(key)`
 
-### 2. The initial key set
+- **Std only**, like `@lang_item`.
+- **Positions:** a function or method declared without a body (ending with `;`), and an opaque type (section 3).
+- **The key is a string** naming the host implementation (`"std.core.println"`). It is not derived from the declaration's
+  path, for the reason `@lang_item` is not: std can rename, move or re-export an item without breaking the binding. Several
+  declarations may share a key when the host dispatches on the receiver (`to_string` for each primitive).
+- **The rules of today's native declarations carry over:** every parameter is annotated, an omitted return type is `()`,
+  and from the caller's side a native function is an ordinary function.
+- **The `native` keyword is retired.** The grammar's `NativeBinding` rule is removed. Std's sources and the spec's examples
+  are migrated when the new pipeline parses the attribute (#2559); the current interpreter keeps the old form.
 
-| Key | Declaration | What the compiler relies on (specified where) |
-|---|---|---|
-| `copy` | `Copy` | By-value use duplicates; the `copy` class keyword; sealed `Copy` (ownership chapter, RFC-0206 §2) |
-| `clone` | `Clone` | The provided `Clone` for `Copy` types; derivation (RFC-0227, RFC-0234) |
-| `drop` | `Drop` | Drop checks and exclusion from `Copy` (move check, RFC-0213) |
-| `display` | `Display` | The bound of `print` and `println`, and the string conversion (existing builtin; rule to be listed in the spec row) |
-| `iterable` | `Iterable` | Iteration, including `Range` (existing builtin; rule to be listed in the spec row) |
-| `from` | `From` | Conversions between types, including the numeric ones (existing builtin; rule to be listed in the spec row) |
-| `declared` | `Declared` (new, meta-aspect) | Section 4 |
-| `derivable` | `Derivable` (meta-aspect, RFC-0238) | RFC-0238 |
-| `boolean`, `string`, `char`, `i8`..`u64`, `f32`, `f64` | The primitive types | Literals and operators (existing builtins; rules to be listed in the spec rows) |
-| `list`, `option`, `result`, `range`, `range_inclusive` | The std types | Literals and the special forms the checker gives them (existing builtins; rules to be listed in the spec rows) |
-| `send`, `sync`, `linear` | Not declared | Reserved. Their special cases in `type_engine/mod.rs` and the `linear` keyword wait for the RFCs that specify them. |
-
-The first two groups are the compiler's current knowledge, so no row adds an assumption. The table is the new thing: it is in std source and the spec, and each row cites the rule the compiler uses.
-
-### 3. What each lang item fixes in the spec
-
-For each row the spec states, once, what the compiler assumes: the ownership chapter for `copy`, `clone` and `drop`, and the relevant chapter for the others. The aspect's own declaration is no longer the place where a semantic is encoded. This is the answer to motivation 1: "a by-value use copies" is stated for the `copy` lang item and is not a property any aspect could claim.
-
-### 4. `declared` and `derivable` as meta-aspects
-
-`declared` is available to user aspects (`declared aspect Validated` is a legal marker today), so it needs a general form. Under RFC-0237 a **meta-aspect** is an aspect whose `Self` is an aspect:
+### 3. Opaque host types
 
 ```metel
-#lang_item("declared")
-pub aspect Declared for Aspect { }        // granted to an aspect, not a type
+@lang_item("u8") @native("std.core.u8")
+pub type u8;
 
-aspect Validated;
-extend Validated: Declared { }             // Validated is satisfied only by a type's declaration clause
+@lang_item("string") @native("std.core.string")
+pub type String;
 ```
 
-`Declared` is a std meta-aspect that the compiler identifies by the `declared` lang item. A user crate opts its own aspect in with an ordinary impl, which the orphan rule (RFC-0060, RFC-0237 §3) allows in the aspect's crate. Two impls for one aspect are `T0015`. `Derivable` is the same shape (RFC-0238 §7, which this RFC adopts unchanged).
+A `type` declaration with no definition and a `@native` attribute declares an **opaque type**: its values exist, its
+representation belongs to the host, and Metel code reaches them only through std's functions and aspect impls. Its kind
+is `Sized` unless it says otherwise (RFC-0172, Storage contract), and its size and alignment are given by the Layout and
+representation stage (#2515), which may let std see the layout of the primitives. Aspect impls stay ordinary std impls
+(`extend i64: Copy;`); the operator impls come with Operators through aspects.
 
-`auto` is removed. If the `Send`/`Sync` revision of RFC-0096 needs a structural grant, it adds an `Auto` meta-aspect with its own lang item.
+*(Decision 4 of the review, recommendation applied: this form is part of this RFC rather than a separate one.)*
 
-### 5. `Copy` declared in std
+### 4. The key set
 
-```metel
-#lang_item("copy")
-pub aspect Copy requires derived Clone, !Drop { }
-extend Copy: Declared { }
-extend Copy: Derivable { /* RFC-0238 section 3 */ }
-```
+Each key names what the compiler relies on, and the spec states that rule once, in the chapter it belongs to. This RFC
+defines the mechanism and the keys the language has today. **An RFC that adds a compiler dependency on a std item adds
+its key**, with the rule, in the same change. *(Decision 5, recommendation applied.)*
 
-RFC-0236 lets these impls sit inside the declaration. The `copy` class keyword resolves to the `copy` lang item and the keyword's `derives Clone, Copy` expansion to the `clone` and `copy` items. Nothing in the clause expansion refers to a property.
+| Key | Declaration | What the compiler relies on | Owner |
+|---|---|---|---|
+| `copy` | `Copy` | By-value use duplicates; the `copy` class keyword; sealed `Copy` | ownership chapter, RFC-0206 |
+| `clone` | `Clone` | The provided `Clone` for `Copy` types; derivation | RFC-0227, RFC-0234 |
+| `deinit` | `Deinit` | Runs when a value ends; excluded from `Copy` | RFC-0284, RFC-0213 |
+| `display` | `Display` | The bound of `print` and `println`; string interpolation | this RFC |
+| `iterable` | `Iterable` | `for` loops | this RFC; RFC-0288 (#2455) |
+| `from` | `From` | Conversions, including the numeric ones | this RFC |
+| `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | Literals and their types | this RFC, #2463 |
+| `list`, `option`, `result`, `range`, `range_inclusive` | The std types | Literals and the forms the checker gives them (`?` on `Option` and `Result`, range syntax) | this RFC |
+
+Keys that v0.18.0's other RFCs are expected to add, listed so the set is reviewed as one:
+
+| Keys | Owner |
+|---|---|
+| `box` | RFC-0289 |
+| `deref`, `deref_var`, `index`, `index_var` | RFC-0242 |
+| `ref`, `ref_var` (naming `&T` and `&var T` for std's impls) | RFC-0242, #2117 |
+| `sized`, `unsized`, `str`, `slice` | RFC-0172, RFC-0124, RFC-0277 |
+| `add`, `sub`, `mul`, `div`, `rem`, `neg`, `not`, the bit operators, `eq`, `partial_eq`, `ord`, `partial_ord`, `hash` | RFC-0011, RFC-0168, RFC-0062, RFC-0176 |
+| `try` | the `Try` aspect RFC (#1637) |
+| `discard`, `linear` | RFC-0089 |
+
+`send` and `sync` are reserved for the concurrency RFCs.
+
+### 5. Aspect properties
+
+| Property | After this RFC |
+|---|---|
+| `implicit` | Removed: the `copy` lang item |
+| `auto` | Removed: it has no semantics. A structural grant, if `Send`/`Sync` need one, comes with its own lang item |
+| `declared` | Stays a property for now |
+| `derivable` | Stays a property for now |
+
+`declared` is available to user aspects (`declared aspect Validated`), so it needs a general form, and RFC-0237 (aspects as
+comptime values) and RFC-0238 (derivation registration) propose meta-aspects for both. Those RFCs are drafts outside
+v0.18.0, so the two properties stay until they are decided; replacing them then is a change of spelling, not of meaning.
+*(Decision 3, recommendation applied.)*
 
 ### 6. Resolution
 
-After name resolution the compiler builds its lang-item table: key to `SymbolId`. Every use that now compares a spelling (`"Drop"`, `"Clone"`) or reads a property (`implicit`) reads the table. This makes resolution by identity (ADR-0054, ADR-0066, ADR-0067) the only way the compiler names a std item, with no exceptions.
+After name resolution the compiler builds its lang-item table, from key to declaration. Every rule that depends on a std
+item reads the table; no rule names a std item by spelling or module path. This completes resolution by identity (ADR-0054,
+ADR-0066, ADR-0067) for std items.
 
----
+### 7. In Metel-Core
 
-## Staging
-
-The three stages are independent. The first has no language-visible effect.
-
-1. **Identity, now.** Replace the string-keyed sites with `Builtin` ids by extending the `builtins!` table with `Copy`, `Clone`, `Drop` (and `Declared`, `Derivable` when they exist). No attribute, no syntax. It deletes the 17 and 11 string sites and retires `implicit`'s lookup. This is the refactor ADR-0054 already asks for, and it is valuable even if the later stages never land.
-2. **The attribute, with RFC-0095.** `#lang_item` replaces the `builtins!` macro: the table is read from `core.mtl`. Needs attributes to be implemented.
-3. **Meta-aspects, with RFC-0237 and comptime.** `declared` and `derivable` become impls, and the property keywords are removed from the grammar.
+Lang items and native bindings name things; they change no rule of Metel-Core. Opaque host types are Core types whose
+operations are host functions, which Core already has for `native` functions. No formal sketch is needed.
 
 ---
 
 ## The reversal
 
-RFC-0206 §8 and RFC-0212 §7 rejected "a lang-item attribute for one aspect, or a compiler-known marker" as "an exception keyed to a name", and chose declaration properties because the language owner prefers a general feature to an exception.
-
-What this RFC changes is the generality, not the position. The rejected form was **one** attribute for **one** aspect. This is one registry for every std item the compiler depends on, and it removes exceptions: `Drop`, `Clone`, `From`, `Iterable`, the primitives and `Option` all take the same form. A property that only one aspect could hold was itself the exception; this RFC replaces it with the rule the compiler's other dependencies already follow. The language owner's reason (avoid special cases keyed to a name) is the reason for this RFC.
+RFC-0206 section 8 and RFC-0212 section 7 rejected "a lang-item attribute for one aspect, or a compiler-known marker" as "an
+exception keyed to a name", and chose declaration properties because the language owner prefers a general feature to an
+exception. What changes is the generality: this is one registry for every std item the compiler depends on, and it removes
+exceptions. `Deinit`, `Clone`, `From`, `Iterable`, the primitives and `Option` all take the same form, and so do the
+host bindings. A property only one aspect could hold was itself the exception.
 
 ---
 
@@ -170,47 +197,49 @@ What this RFC changes is the generality, not the position. The rejected form was
 
 | Alternative | Why not |
 |---|---|
-| Keep the properties (status quo) | `implicit` is a one-user property whose definition duplicates `Copy`'s. `auto` has no semantics. The string-keyed sites for `Drop` and `Clone` are unaffected by properties. |
-| Lang item for `Copy` only | It would remove `implicit` and leave 28 string sites and the `builtins!` macro as separate exceptions. |
-| Only stage 1 (extend `builtins!`, no attribute) | Fixes the identity problem but leaves the set of compiler-known items in Rust source, not in std, and does not retire the properties. It is the first stage of this RFC, and a viable stopping point (question 1). |
-| `@lang_item("copy")` | Conflicts with `@s` storage identities (RFC-0242, RFC-0143). |
-| `lang` keyword before the declaration | A new keyword for a std-only feature; attributes exist for this (RFC-0095). |
-| Derive the key from the declared name (as `builtins!` does) | Ties the compiler's knowledge to a spelling and a module path (`std::core`). The attribute lets the declaration be renamed, moved or re-exported without breaking the compiler. |
-| A `std`-only boolean `#builtin` | It identifies the item but not its role, so the compiler would still need a name to know which one it is. |
+| Keep the properties | `implicit` duplicates `Copy`; `auto` has no semantics; the spelling-keyed sites are unaffected. |
+| A lang item for `Copy` only | Leaves the other spelling-keyed items and the `builtins!` table as exceptions. |
+| A closed table in the compiler (`builtins!`) | Identifies items but keeps the set in compiler source, not in std, and ties it to names. |
+| Key derived from the declared name or path | Ties the compiler to a spelling and a module path. |
+| A `lang` keyword, a `native` keyword | Keywords for std-only features; attributes exist for this (RFC-0095). |
+| `@native` with the key derived from the declaration path | Breaks when std moves an item, and cannot share one host function between impls. |
+| `native type` as its own declaration form (#2463) | A keyword for one std-only form; an attribute on `type` says the same. |
 
 ---
 
-## Interaction with other work
+## Interactions
 
-- **RFC-0212** (implemented). Superseded when this RFC is accepted: its properties are replaced as in sections 1 to 5. Its provenance rule (§3) and the T0045 error carry over.
-- **RFC-0206** (implemented). §8's rejection of the lang-item form is reopened (see above). §2 (`Copy` semantics) is unchanged.
-- **RFC-0213** and **RFC-0235**. Super-aspects (`requires`, `deriving`, negative entries) are unchanged; the `Copy` declaration keeps them.
-- **RFC-0237** and **RFC-0238** (drafts). Section 4 depends on meta-aspects and adopts `Derivable`. If they change shape, this RFC follows.
-- **RFC-0095** (under review). Supplies the attribute surface; stage 2 depends on it.
-- **RFC-0096** (under review). Its `auto` mechanism loses its property; the revision decides what replaces it.
-- **RFC-0244** (implemented, metel-core#2153). Independent. The `copy` keyword's lookup changes from "the `implicit` aspect" to "the `copy` lang item"; `copy?` (`derives Clone(..), Copy(..)`) is unaffected.
-- **RFC-0246** and **RFC-0247** (under review). Derivation arguments and variadic parameters refine RFC-0238 §1 to 3, which this RFC's section 4 adopts for `Derivable`. They don't touch the properties and need no change here.
-- **RFC-0236** (draft). Lets the std impls in section 5 sit inside the declaration.
-- **ADR-0054, ADR-0066, ADR-0067.** Resolution by identity; this RFC completes it for std items.
+- **RFC-0095.** The attribute syntax, `std.attr` and `T0045` for std-only attributes.
+- **RFC-0212** (implemented). Superseded when this RFC is accepted, except `declared` and `derivable` (section 5). Its
+  provenance rule and `T0045` carry over.
+- **RFC-0206** (implemented). Section 8's rejection of the lang-item form is reopened (see above); section 2 is unchanged.
+- **RFC-0284** (implemented). `Deinit` is the `deinit` lang item.
+- **RFC-0237, RFC-0238** (drafts). Meta-aspects would later replace `declared` and `derivable`.
+- **RFC-0172, #2515.** Kinds and layout of opaque host types.
+- **RFC-0244** (implemented). The `copy` keyword's lookup goes to the `copy` lang item.
+- **#2559.** The migration of `native(@..)`.
+- **ADR-0054, ADR-0066, ADR-0067.** Resolution by identity.
 
 ---
 
 ## Costs
 
-- **A second source of truth for the key set.** The compiler defines the keys; std attaches them. A typo in std is an error caught at startup, not at the use.
-- **Std becomes compiler-coupled.** Moving a lang item is no longer a free edit. That is already true today for the 21 builtins; the attribute makes it visible.
-- **Migration.** Stage 1 touches about 30 sites in `metel-frontend`. Stages 2 and 3 change `core.mtl`, the parser and the spec's aspect-property chapter, and remove the `AspectProperty` enum.
-- **The one that is not a cost but must be said.** The semantic RFC-0212 §3 called `implicit` does not go away; it moves to the `copy` lang item's row in the spec. Whoever edits that row owns the change.
+- **A second source of truth for the key set.** The spec defines the keys; std attaches them. A typo in std is an error
+  when std is loaded.
+- **Std is coupled to the compiler.** Moving a lang item is no longer a free edit. That is already true for the built-ins;
+  the attribute makes it visible.
+- **Migration.** `core.mtl`'s properties, every `native(@..)`, and the spec's aspect-property and native-function
+  chapters change. The implementation is in the new pipeline (#2553, #2559).
 
 ---
 
 ## Open questions
 
-1. **Is the attribute needed, or only stage 1?** Extending `builtins!` fixes identity without attributes. The attribute's gains are that the set lives in std source and the properties retire. Recommendation: do stage 1 regardless, and decide the attribute with RFC-0095.
-2. **Does the keyword-level lookup for `copy` and `linear` go through lang items?** Recommendation: yes, `copy` resolves to the `copy` item; `linear` is reserved.
-3. **Dead special cases.** The `Send` and `Sync` arms in `type_engine/mod.rs` match names that std does not declare. This RFC reserves the keys; whether the arms are reachable, and whether to remove them now, is for the issue that carries stage 1.
-4. **Should user crates get lang items?** For example a `no_std` or alternate core. Out of scope: the registry is std only, and a second std is not a supported configuration.
-5. **Separate compilation.** Provenance (RFC-0212 §3, open question 6 there) and the lang-item table must be carried in compiled artifacts.
+1. **Keys as strings or identifiers.** `@lang_item("copy")` (proposed) or `@lang_item(copy)` resolving against a std enum of
+   keys, which would make a typo a name error.
+2. **Separate compilation.** Provenance and the lang-item table are carried in compiled artifacts (RFC-0212 open
+   question 6).
+3. **User lang items.** Out of scope: a second std is not a supported configuration.
 
 ---
 
