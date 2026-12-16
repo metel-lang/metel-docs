@@ -15,7 +15,9 @@ bucket: core
 > `@for`, `@let`, `@n: u64`, `@{ .. }`), which would retire the `comptime` keyword (RFC-0095, Future directions).
 
 > **`@` marks the callee (2026-12-16).** Every call to a comptime function carries `@`, inside compile-time code too:
-> `@f(..)`, and `value.@name(..)` for a comptime method (RFC-0095 section 1). Ordinary functions called from
+> `@f(args)`, with parentheses always written in an expression, and `value.@name(args)` for a comptime method. An
+> attribute is applied by a separate form before an item, where parentheses may be left out and unwritten parameters
+> take their defaults (RFC-0095 section 1). Ordinary functions called from
 > compile-time code are written plainly.
 
 > **A comptime function runs only at compile time (language owner, 2026-12-16; adversarial review of RFC-0095).** It may

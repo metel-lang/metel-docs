@@ -43,7 +43,7 @@ struct User {
 }
 
 /// Returns the origin.
-@deprecated("use `Point::origin()`", ..)
+@deprecated("use `Point::origin()`")
 pub fun zero() -> Point { Point(x = 0, y = 0) }
 
 let n: u64 := @bits_for(1000);       // a comptime function invoked in an expression
@@ -82,8 +82,14 @@ item it is attached to.
 ### 1. `@f(args)` invokes a comptime function
 
 ```text
-ComptimeCall   → "@" Path ( "(" Arguments? ")" )?
+Attribute      → "@" Path ( "(" Arguments? ")" )?       // before an item, or a module attribute ending with `;`
+ComptimeCall   → "@" Path "(" Arguments? ")"             // in an expression
 ```
+
+- **Two forms, one per function.** An attribute (a comptime function with an item receiver, section 2) is applied only
+  in attribute position, by the `Attribute` form; any other comptime function is called only in an expression, by the
+  `ComptimeCall` form. The declaration decides which form a function takes, so each function has one spelling. Which
+  production applies at a given `@` is decided as section 4 says. *(Language owner, 2026-12-16.)*
 
 - **A comptime function is always invoked with `@`,** wherever the call is: run-time code, attribute position, or
   inside compile-time code. A call without `@` to a comptime function is an error that suggests it. `@` marks the
@@ -100,28 +106,35 @@ ComptimeCall   → "@" Path ( "(" Arguments? ")" )?
 
   *(Adversarial review, 2026-12-16: `"@" Path` alone gave no way to call a comptime method on a value. Writing calls
   plainly inside compile-time code was considered and set aside: one call would be spelled two ways by context.)*
-- **Arguments** follow call syntax: positional, then named. Defaults follow RFC-0248 as at any call: a final `..` uses
-  them, `@deprecated("use x", ..)`, and `@deprecated("use x", since = Some(value = "0.18"))` sets every argument. Attribute
-  position has no rule of its own. *(Language owner, 2026-12-16: option parameters, RFC-0295, stay an open proposal.)* Every parameter of a comptime function is static
-  (RFC-0293), so an argument may be a value, a label (`@index(.id)`) or a type (`@size_of(i64)`). The parentheses may be
-  left out when no argument is written (`@inline`).
+- **Arguments** follow call syntax: positional, then named (RFC-0223). Every parameter of a comptime function is static
+  (RFC-0293), so an argument may be a value, a label (`@index(.id)`) or a type (`@size_of(i64)`).
+- **Defaults.** A comptime call follows RFC-0248 as any call does: a final `..` uses them (`@width(..)`). An attribute
+  application is not a call expression but a form of its own, which desugars to the call of the attribute with the item
+  as receiver, the written arguments, and every unwritten parameter at its default: `@deprecated("use x")` is
+  `deprecated` with `note = "use x"` and `since` at its default, and `@deprecated("use x", since = Some(value = "0.18"))`
+  writes both. A parameter without a default must be written. `..` in an attribute is an error with a fix-it removing
+  it, so the form has one spelling. The desugared call cannot be written by hand (section 2). Defaults are evaluated as
+  RFC-0248 section 3 rules, and their reads count as in section 8a. *(Language owner, 2026-12-16; this replaces `..` in
+  attributes. Option parameters, RFC-0295, stay an open proposal for ordinary functions.)*
+- **Parentheses** may be left out only in an attribute with no written argument (`@inline`, `@must_use`). A comptime
+  call in an expression always has them (`@pow2(12)`).
 - **The first parentheses belong to the call.** A `(…)` directly after `@Path` is always the comptime call's argument
   list: `@factory(x)` passes `x` to `factory`. To call the result, write `@factory()(x)`.
 - **A comptime function runs only at compile time, and may be invoked from any code**, ordinary functions included, when
   every argument is known at compile time: `@pow2(12)`, `@size_of(T)` in a generic function (evaluated per
   instantiation). A run-time argument is an error naming the parameter; code wanted at both stages is an ordinary `fun`,
   which compile-time code may call (RFC-0132).
-- **Through a local.** `let r := display::rename;` holds a value of `rename`'s own type (section 8a), so `@r(..)` is the
-  same call as `@display::rename(..)`. A call through a value of a function's own type is a direct call of the
+- **Through a local.** `let r := display::rename;` holds a value of `rename`'s own type (section 8a), so `@r("x")` is
+  the same application as `@display::rename("x")`. A call through a value of a function's own type is a direct call of the
   declaration it names, resolved through aliases and re-exports: keyword arguments (RFC-0223), `..` for defaults
   (RFC-0248) and `@std_only` and `@repeatable` checks apply as to the declaration itself. This holds for every function,
   not only comptime ones; a value packed into a written function type stays positional (adversarial review,
-  2026-12-16). Invoking through a generic parameter (`@a(..)` with `a: A`) needs a call aspect
+  2026-12-16). Invoking through a generic parameter (`@a(x)` with `a: A`) needs a call aspect
   for comptime functions and is left to RFC-0132.
 - **In an expression**, `@f(args)` is evaluated at compile time and its result is a constant. This needs comptime
   evaluation (RFC-0132, v0.19.0); until then only the attribute uses of section 2 and host-provided comptime functions
   exist.
-- **`@` has no other meaning.** After `native(@..)` becomes `@native` (RFC-0249), `@` appears only in these calls. The
+- **`@` has no other meaning.** After `native(@..)` becomes `@native` (RFC-0249), `@` appears only in these two forms and in comptime method calls. The
   grammar's `NativeBinding` rule is removed.
 
 ### 2. Attributes are comptime functions with an item receiver
@@ -138,8 +151,8 @@ pub comptime fun deprecated<I: meta::Named>(self: &I, note: String, since: Optio
 pub comptime fun doc<I: meta::Any>(self: &I, text: String);
 ```
 
-- **Written before an item**, `@f(args)` invokes `f` with that item as `self`, and the item is the attribute's target. The
-  use writes only the other arguments: `@deprecated("use x", ..)`.
+- **Written before an item**, `@f(args)` applies `f` with that item as `self`, and the item is the attribute's target. The
+  use writes only the other arguments, and unwritten ones take their defaults (section 1): `@deprecated("use x")`.
 - **The receiver type is the position check.** `@inline` before a struct is a type error: `&meta::Struct` is not
   `&meta::Fun`. A receiver bounded by aspects accepts every kind that implements them all, and the inferred type
   parameter is determined by the receiver (RFC-0293). The bounds may be `std::meta`'s aspects or a library's own group
@@ -237,7 +250,7 @@ for the kinds it accepts.
 - **The header takes precedence.** A module may contain statements, so `@path(args);` at the top of a file could also
   be an expression statement. Every `@path(args);` before the first import or declaration is a module attribute. A
   comptime call meant as a statement there fails the receiver check, and the error says to put it after the imports or
-  write `let _ := @f(..);`. *(Adversarial review, 2026-12-16.)*
+  write `let _ := @f(x);`. *(Adversarial review, 2026-12-16.)*
 
 ### 5. Names
 
@@ -260,8 +273,8 @@ for the kinds it accepts.
 | Attribute | Receiver | Meaning | Owner |
 |---|---|---|---|
 | `@inline`, `@no_inline`, `@cold` | `Fun` | A hint; never changes behaviour. `@inline` and `@no_inline` on one function is an error | this RFC |
-| `@must_use(..)`, `@must_use(note)` | `Fun`, `AspectFun`, `Struct`, `Enum` (a group in `std::attr`, section 2) | Warns when a result is discarded | this RFC |
-| `@deprecated(note, ..)`, `@deprecated(note, since)` | `Named` | Warns at each use outside the declaring module | this RFC |
+| `@must_use`, `@must_use(note = Some(..))` | `Fun`, `AspectFun`, `Struct`, `Enum` (a group in `std::attr`, section 2) | Warns when a result is discarded | this RFC |
+| `@deprecated(note)`, `@deprecated(note, since = Some(..))` | `Named` | Warns at each use outside the declaring module | this RFC |
 | `@doc(text)` | `Any` | Documentation; `///` comments are read as it (section 6b) | this RFC |
 | `@repeatable` | `ComptimeFun` | The attribute may be used more than once per item | this RFC |
 | `@std_only` | `ComptimeFun` | The attribute may be used only in std (`T0045` elsewhere) | this RFC |
@@ -285,7 +298,7 @@ reported per instantiation. Each annotated declaration gives its own `@deprecate
 carries it, and a discarded result warns once. *(Adversarial review, 2026-12-16.)*
 
 ```metel
-aspect A { @deprecated("use new_m", ..) fun m(&self); }
+aspect A { @deprecated("use new_m") fun m(&self); }
 extend S: A { fun m(&self) { .. } }
 s.m(); s.A::m();                     // warn: the slot is deprecated
 fun g<T: A>(t: &T) { t.m(); }        // warns once, at this call

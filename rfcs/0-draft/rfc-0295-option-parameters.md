@@ -6,8 +6,9 @@ status: draft
 bucket: core
 ---
 
-> **Open proposal (language owner, 2026-12-16).** Kept as a draft; RFC-0095's attributes use RFC-0248's `..` for
-> defaults in the meantime.
+> **Open proposal (language owner, 2026-12-16).** Kept as a draft. Attributes no longer motivate it: an
+> attribute application is a form of its own in which unwritten parameters take their defaults (RFC-0095 section 1).
+> What remains is the case for ordinary functions.
 
 ## Summary
 
@@ -40,6 +41,8 @@ Parameters without `named` keep RFC-0248's rules unchanged: a defaulted paramete
    RFC-0248, `@deprecated("use origin")` is an error and must be written `@deprecated("use origin", ..)`, and `@must_use`
    with an optional note must be written `@must_use(..)`. Exempting attribute position from RFC-0248 would make one
    function bind its arguments differently in two places (adversarial review of RFC-0095, finding 14, 2026-12-16).
+   *(Superseded 2026-12-16: an attribute is applied only in attribute position, so a separate attribute form that
+   implies defaults gives each function one spelling; RFC-0095 section 1 adopts it.)*
 3. **The declaration's author knows which parameters are settings.** Letting the declaration say so solves both cases
    with one rule, for every call.
 
@@ -108,7 +111,7 @@ fun connect(
      let h: fun(i64, String): () := f;
      h(7, "x")                        // mode = 7, xs = .{ "x" }
      ```
-5. **Attributes** follow the same rules: `@deprecated("x")`, `@deprecated("x", since = Some(value = "0.18"))`, `@must_use`.
+5. **Attributes** *(no longer needed, RFC-0095 section 1)* would follow the same rules: `@deprecated("x")`, `@deprecated("x", since = Some(value = "0.18"))`, `@must_use`.
 
 ### 3. A family of supply modifiers
 
@@ -141,7 +144,7 @@ is needed.
 
 | Alternative | Why not |
 |---|---|
-| Attribute position implies `..` (RFC-0095 finding 14, option A) | One function binds its arguments differently in two positions; ordinary functions get nothing. |
+| Attribute position implies `..` (RFC-0095 finding 14, option A) | Adopted for attributes by RFC-0095 (2026-12-16) as a separate attribute form: attributes are applied only in that position, so no function binds two ways. Ordinary functions get nothing from it, which is what this RFC still addresses. |
 | Implicit defaults everywhere (revise RFC-0248) | Reverses RFC-0248's decision for data parameters; positional calls could change meaning when a defaulted parameter is inserted. |
 | A bare `..` separator in the declaration | A fourth meaning for `..` in parameter lists, next to `..rest`, `<..R>` and the call-site marker. |
 | A `;` separator (Julia) | `,` and `;` are hard to tell apart. |
@@ -170,7 +173,7 @@ is needed.
 - **RFC-0247.** Options come before a rest parameter.
 - **RFC-0113.** Proposed: `context` takes the same one-or-group form (section 3).
 - **RFC-0293.** `named` refines the written supply; `context` is the resolved supply.
-- **RFC-0095.** The compiler's attributes declare their optional arguments as options.
+- **RFC-0095.** Attributes imply their defaults by their own form (section 1 there) and do not need options.
 
 ---
 
