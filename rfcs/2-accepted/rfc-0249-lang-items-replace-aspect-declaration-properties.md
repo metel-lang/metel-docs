@@ -97,16 +97,16 @@ A host binding is metadata about a declaration, which is what attributes are for
 
 ### 1. Lang items are attributes in `std::lang`
 
-Each key is a std-only attribute declared in the module `std::lang`: a comptime function without a body whose receiver is
-the kind of item the key accepts (RFC-0095 section 2):
+Each key is a std-only attribute declared in the module `std::lang` with RFC-0095's `attribute` sugar, without a
+body, whose receiver is the kind of item the key accepts (RFC-0095 section 2):
 
 ```metel
 // std::lang
-@std_only pub comptime fun copy(self: &meta::Aspect);
-@std_only pub comptime fun deinit(self: &meta::Aspect);
-@std_only pub comptime fun display(self: &meta::Aspect);
-@std_only pub comptime fun option(self: &meta::Enum);
-@std_only pub comptime fun i64(self: &meta::Type);
+@std_only pub attribute copy(self: meta::Aspect);
+@std_only pub attribute deinit(self: meta::Aspect);
+@std_only pub attribute display(self: meta::Aspect);
+@std_only pub attribute option(self: meta::Enum);
+@std_only pub attribute i64(self: meta::Type);
 ..
 ```
 
@@ -164,7 +164,7 @@ extend<T: Display> List<T>: Display {
 }
 ```
 
-- **Declared** in `std::attr` as `@std_only pub comptime fun native<I: meta::Native>(self: &I);`, where the aspect
+- **Declared** in `std::attr` as `@std_only pub attribute native<I: meta::Native>(self: I);`, where the aspect
   `meta::Native` is implemented by `Fun`, `Type` and `ComptimeFun` (RFC-0095 sections 2 and 3).
 - **Positions:** a function, or a method in an `extend` block, declared without a body (ending with `;`), an opaque type
   (section 3), and a

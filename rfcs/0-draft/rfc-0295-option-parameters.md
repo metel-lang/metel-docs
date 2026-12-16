@@ -23,7 +23,7 @@ connect("db")                          // port = 5432, tls = true
 connect("db", port = 6000)             // an option is written by name
 connect("db", 6000)                    // error: `port` is an option; write `port = 6000`
 
-pub comptime fun deprecated<I: meta::Named>(self: &I, note: String, named since: Option<String> := None);
+pub attribute deprecated<I: meta::Named>(self: I, note: String, named since: Option<String> := None);
 @deprecated("use origin")              // since = None
 @deprecated("use origin", since = Some(value = "0.18"))
 ```

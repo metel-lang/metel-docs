@@ -20,19 +20,26 @@ bucket: extended
 > annotates. This replaces the `attribute` declaration and its `on` clause. Lints and `@cfg` are deferred. `///` comments are read
 > as `@doc`, and module attributes end with `;`, as decided earlier the same day.
 
+> **Revised (language owner, 2026-12-16).** An attribute maps the item it annotates to the same item with its metadata
+> appended: a comptime function `K -> meta::With<K, M>`. The `attribute` declaration returns as a sugar for that
+> function, with the same receiver syntax and no `on` clause; it adds computed, named metadata (`-> M`), policies
+> (`@repeatable`, `@inherited`) and composition (`= a(..), b(..)`). Attributes apply in order, from the one nearest the
+> item, and every check runs. Attributes that generate code are left to RFC-0296.
+
 ## Summary
 
 Two rules:
 
 1. **`@f(args)` invokes a comptime function** (RFC-0132). The call is evaluated when the program is compiled.
-2. **An attribute is a comptime function whose receiver is the item it annotates.** Written before an item, `@f(args)`
-   invokes `f` with that item as `self`. The receiver's type, a kind of item from `std::meta`, says where the attribute may
+2. **An attribute maps the item it annotates to the same item with its metadata appended.** It is declared with
+   `attribute`, a sugar for a comptime function whose receiver is the item. Written before an item, `@f(args)` applies
+   `f` with that item as `self`. The receiver's type, a kind of item from `std::meta`, says where the attribute may
    appear.
 
 ```metel
-// a library declares its attributes as comptime functions with an item receiver
-pub comptime fun skip(self: &meta::Field);
-pub comptime fun rename(self: &meta::Field, name: String);
+// a library declares its attributes; the metadata is the record of the arguments unless `-> M` says otherwise
+pub attribute skip(self: meta::Field);
+pub attribute rename(self: meta::Field, name: String);
 
 struct User {
     id: i64,
@@ -51,8 +58,8 @@ let n: u64 := @bits_for(1000);       // a comptime function invoked in an expres
 
 - **One syntax** for compiler hints, deprecation, representation, std's lang items and native
   bindings, metadata that derivations read, and compile-time calls.
-- **No new declaration form.** Attributes are comptime functions, declared, imported and resolved like functions. An
-  unknown attribute is an unresolved name.
+- **One model.** An attribute is a comptime function, imported and resolved like a function; `attribute` is a sugar
+  for the common shape, and the function may be written directly. An unknown attribute is an unresolved name.
 - **Positions are types.** An attribute used where its receiver type does not fit is a type error.
 - **Attributes do not change what a program means**, except the compiler's own whose spec rows say they do (`@repr`,
   the lang items, `@native`).
@@ -86,7 +93,7 @@ Attribute      → "@" Path ( "(" Arguments? ")" )?       // before an item, or 
 ComptimeCall   → "@" Path "(" Arguments? ")"             // in an expression
 ```
 
-- **Two forms, one per function.** An attribute (a comptime function with an item receiver, section 2) is applied only
+- **Two forms, one per function.** An attribute (a comptime function from an item to `meta::With<K, M>`, section 2) is applied only
   in attribute position, by the `Attribute` form; any other comptime function is called only in an expression, by the
   `ComptimeCall` form. The declaration decides which form a function takes, so each function has one spelling. Which
   production applies at a given `@` is decided as section 4 says. *(Language owner, 2026-12-16.)*
@@ -114,7 +121,7 @@ ComptimeCall   → "@" Path "(" Arguments? ")"             // in an expression
   `deprecated` with `note = "use x"` and `since` at its default, and `@deprecated("use x", since = Some(value = "0.18"))`
   writes both. A parameter without a default must be written. `..` in an attribute is an error with a fix-it removing
   it, so the form has one spelling. The desugared call cannot be written by hand (section 2). Defaults are evaluated as
-  RFC-0248 section 3 rules, and their reads count as in section 8a. *(Language owner, 2026-12-16; this replaces `..` in
+  RFC-0248 section 3 rules, when the attribute is applied (section 8a). *(Language owner, 2026-12-16; this replaces `..` in
   attributes. Option parameters, RFC-0295, stay an open proposal for ordinary functions.)*
 - **Parentheses** may be left out only in an attribute with no written argument (`@inline`, `@must_use`). A comptime
   call in an expression always has them (`@pow2(12)`).
@@ -137,24 +144,62 @@ ComptimeCall   → "@" Path "(" Arguments? ")"             // in an expression
 - **`@` has no other meaning.** After `native(@..)` becomes `@native` (RFC-0249), `@` appears only in these two forms and in comptime method calls. The
   grammar's `NativeBinding` rule is removed.
 
-### 2. Attributes are comptime functions with an item receiver
+### 2. Attributes map an item to the same item with metadata appended
 
-An attribute is a free comptime function (not a method) whose first parameter is `self: &K`, where `K` is a kind of item from `std::meta`, or
-a type parameter with any bounds; the attribute is accepted at a position whose kind satisfies them:
+An attribute is a free comptime function (not a method) whose first parameter is `self: K`, where `K` is a kind of item
+from `std::meta` or a type parameter with any bounds, and whose result is `meta::With<K, M>`: the same item with a value
+of type `M`, its metadata, appended. Items of `std::meta` are compile-time handles, so the receiver is taken by value.
+The common shape is declared with `attribute`, which is a sugar for that function:
 
 ```metel
 // std::attr
-pub comptime fun inline(self: &meta::Fun);
-pub comptime fun no_inline(self: &meta::Fun);
-pub comptime fun cold(self: &meta::Fun);
-pub comptime fun deprecated<I: meta::Named>(self: &I, note: String, since: Option<String> := None);
-pub comptime fun doc<I: meta::Any>(self: &I, text: String);
+pub attribute inline(self: meta::Fun);
+pub attribute no_inline(self: meta::Fun);
+pub attribute cold(self: meta::Fun);
+pub attribute deprecated<I: meta::Named>(self: I, note: String, since: Option<String> := None);
+pub attribute doc<I: meta::Any>(self: I, text: String);
 ```
 
+**The three forms of the sugar**, each desugaring to a comptime function:
+
+```metel
+// 1. No body: the metadata is the record of the non-receiver parameters
+pub attribute rename(self: meta::Field, name: String);
+//   comptime fun rename(self: meta::Field, name: String) -> meta::With<meta::Field, .{ .name: String }> {
+//       self.@with(.{ .name = name })
+//   }
+
+// 2. A body without `-> M` is a check; with `-> M`, it computes the metadata, of a named type if wanted
+pub attribute must_use<I: MustUseTarget>(self: I, note: Option<String> := None) {
+    if self.@return_type() == () { @compile_error("`@must_use` on a function that returns ()"); }
+}
+pub attribute range(self: meta::Field, lo: i64, hi: i64) -> Range {
+    if lo > hi { @compile_error("empty range"); }
+    Range(min = lo, max = hi)
+}
+//   comptime fun range(self: meta::Field, lo: i64, hi: i64) -> meta::With<meta::Field, Range> {
+//       if lo > hi { @compile_error("empty range"); }
+//       self.@with(Range(min = lo, max = hi))
+//   }
+
+// 3. Composition: applies other attributes, then appends its own record
+pub attribute json_field(self: meta::Field, name: String) = display::rename(name), serde::key(name);
+//   comptime fun json_field(self: meta::Field, name: String) -> meta::With<meta::Field, .{ .name: String }> {
+//       self.@apply(display::rename, name).@apply(serde::key, name).@with(.{ .name = name })
+//   }
+```
+
+- **The two primitives.** `self.@with(m)` appends the enclosing attribute's own metadata, `m: M`, and is the only way to
+  produce a `meta::With<K, M>`; it may be called only in an attribute's body, on its receiver. `self.@apply(g, args..)`
+  applies another attribute `g` to the receiver and returns the item, so `g`'s own checks run. The result of an
+  attribute must be its receiver, the same item: only its metadata changes.
+- **Written directly**, an attribute is a comptime function of that shape; the sugar is the common case of it, as
+  `derives` is of a written impl. A comptime function whose receiver is an item but whose result is not
+  `meta::With<K, M>` is not an attribute.
 - **Written before an item**, `@f(args)` applies `f` with that item as `self`, and the item is the attribute's target. The
   use writes only the other arguments, and unwritten ones take their defaults (section 1): `@deprecated("use x")`.
-- **The receiver type is the position check.** `@inline` before a struct is a type error: `&meta::Struct` is not
-  `&meta::Fun`. A receiver bounded by aspects accepts every kind that implements them all, and the inferred type
+- **The receiver type is the position check.** `@inline` before a struct is a type error: `meta::Struct` is not
+  `meta::Fun`. A receiver bounded by aspects accepts every kind that implements them all, and the inferred type
   parameter is determined by the receiver (RFC-0293). The bounds may be `std::meta`'s aspects or a library's own group
   (section 3). An attribute whose bounds no `std::meta` kind satisfies can never be used, and is warned about at its
   declaration. A bound list means every bound (`Item + Member` matches nothing); a union is a named group:
@@ -166,27 +211,25 @@ pub comptime fun doc<I: meta::Any>(self: &I, text: String);
   extend meta::Struct: MustUseTarget;
   extend meta::Enum: MustUseTarget;
   extend meta::AspectFun: MustUseTarget;
-  pub comptime fun must_use<I: MustUseTarget>(self: &I, note: Option<String> := None);
   ```
-- **A comptime function without an item receiver is not an attribute.** It can only be invoked in an expression.
-  Neither is a comptime method on a `std::meta` kind (`field.@get(..)`, `self.@fields()`): such methods are reflection
-  operations, provided by the compiler as `@native` comptime methods.
-- **An attribute is invoked only in attribute position,** before its item, which is the receiver. In an expression it may
-  be referred to (`field.@get(display::rename)`, section 8a) but not called with a receiver passed explicitly
-  (`@display::rename(f, "x")` is an error): metadata is attached only where an item is declared, so reflection does not
-  depend on evaluation order and std-only attributes have no second route. Generated items carry attributes by writing
-  them out (`emit`, section 8).
-- **Without a body.** A comptime function may have no body only if it has an item receiver and declares no result (its
-  result is then the record of its non-receiver parameters, section 8a), or is host-provided (`@native`, RFC-0249),
-  when the host computes the declared result. A bodyless function that declares a result and is not `@native`
-  (`comptime fun label(self: &meta::Field, n: i64) -> String;`) is an error suggesting either removing the result or
-  writing a body (adversarial review, 2026-12-16). The compiler's attributes (section 6) are bodyless and declare no
-  result; their spec row gives what the compiler does with the record.
-- **What a library attribute records, and how it is read, is open** (section 8). This RFC fixes how an attribute is
-  declared, where it may be written and how it is invoked; the value model is decided with comptime evaluation in
-  v0.19.0.
-- **Repetition.** An attribute may be used once per item unless its declaration is marked `@repeatable`, itself an
-  attribute in `std::attr` whose receiver is a comptime function's declaration.
+- **Other comptime functions are not attributes.** A comptime function without an item receiver can only be invoked in
+  an expression. Neither is a comptime method on a `std::meta` kind (`field.@get(..)`, `self.@fields()`): such methods
+  are reflection operations, provided by the compiler as `@native` comptime methods.
+- **An attribute is applied only in attribute position,** before its item, or by `@apply` inside another attribute. In
+  an expression it may be referred to (`field.@get(display::rename)`, section 8a) but not called
+  (`@display::rename(f, "x")` is an error): metadata is attached only where an item is declared, so std-only attributes
+  have no second route.
+- **Without a body.** The sugar's first form has no body. Written directly, a comptime function has no body only if it
+  is host-provided (`@native`, RFC-0249). The compiler's attributes (section 6) are declared with the sugar; their spec
+  row gives what the compiler does with their metadata.
+- **Policies are attributes on the declaration,** receiver `ComptimeFun`:
+  - `@repeatable`: the attribute may be used more than once per item.
+  - `@inherited`: on an aspect's method or associated type, the attribute is also seen, through `get` and `has`, on
+    each implementation's corresponding member, unless that member carries its own use (for a `@repeatable` attribute,
+    the aspect's uses come first).
+  - `@std_only` (section 6).
+  There is no retention policy: attributes exist only at compile time, and run-time reflection is not designed.
+- **What a library attribute records is the declaration's `M`;** how derivations read it is section 8.
 
 ### 3. `std::meta`: the kinds of item
 
@@ -277,6 +320,7 @@ for the kinds it accepts.
 | `@deprecated(note)`, `@deprecated(note, since = Some(..))` | `Named` | Warns at each use outside the declaring module | this RFC |
 | `@doc(text)` | `Any` | Documentation; `///` comments are read as it (section 6b) | this RFC |
 | `@repeatable` | `ComptimeFun` | The attribute may be used more than once per item | this RFC |
+| `@inherited` | `ComptimeFun` | The attribute on an aspect's member is also seen on each implementation's member (section 2) | this RFC |
 | `@std_only` | `ComptimeFun` | The attribute may be used only in std (`T0045` elsewhere) | this RFC |
 | `@allow`, `@warn`, `@deny` | | Reserved; lints are deferred (section 6a) | a lint RFC |
 | `@repr(..)` | `Struct`, `Enum` | Representation | Layout and representation (#2515) |
@@ -365,48 +409,23 @@ reflection (RFC-0092). It is decided with them in v0.19.0. Fixed now, whatever m
   attributes are declared, so `@serde::renam` is an error, not ignored.
 - **Generated code may carry attributes** (`emit`, RFC-0094).
 
-#### 8a. Leading direction: an attribute returns its metadata
+#### 8a. Leading direction: an attribute appends its metadata, looked up by the attribute function
 
-Recorded 2026-12-15 by the language owner. An earlier direction the same day, in which an attribute attached metadata of
-a declared type and returned the item, with a derivable `Attribute` aspect making the metadata type itself the attribute
-(`@Rename(..)`), was set aside: it gave attributes two styles, types for data and functions for behaviour.
-
-**An attribute's return value is its metadata, and metadata is looked up by the attribute function.** Every attribute
-stays a comptime function, in one style:
-
-```metel
-// No body: the result, and so the metadata, is the record of the non-receiver parameters
-pub comptime fun rename(self: &meta::Field, name: String);
-//   signature: (self: &meta::Field, name: String) -> .{ .name: String }
-//   @display::rename("Full Name") attaches .{ .name = "Full Name" }
-
-// A body computes the metadata; the return type is its type
-pub comptime fun rename(self: &meta::Field, name: String) -> .{ .name: String } {
-    .{ .name = name.to_lowercase() }
-}
-
-// A check: returns (); the attribute's presence is still recorded
-pub comptime fun must_use(self: &meta::Fun) {
-    if self.@return_type() == () { @compile_error("`@must_use` on a function that returns ()"); }
-}
-```
-
-- **A bodyless comptime function returns the record of its non-receiver parameters,** when it declares no result. This is
-  its signature, not a rule of lookup: `@std_only pub comptime fun copy(self: &meta::Aspect);` returns `.{}`. A
-  `@native` comptime function declares its result (RFC-0249), so the rule does not apply to it. A bodyless function
-  that is neither may not declare a result (section 2).
+Recorded 2026-12-15 and revised 2026-12-16 by the language owner. An attribute maps its item to the same item with its
+metadata appended (section 2); the declared `M` of `meta::With<K, M>` is the metadata's type. A metadata *type* as the
+attribute (`@Rename(..)`), an earlier direction, was set aside: it gave attributes two styles, types for data and
+functions for behaviour.
 
 **The function is the key: `display::rename` is a reference to that function.** A comptime function is invoked only
 with `@` (section 1), so the bare name is not a call. Used as a value it has a type of its own, unique to the
-declaration, with no fields (RFC-0275 section 3); it does not pack into a written function type, because its parameters
-are static (RFC-0293 section 8). Reflection takes it as an ordinary generic argument, bounded by an aspect the compiler
-provides:
+declaration, with no fields (RFC-0275 section 3); it does not pack into a written function type (RFC-0293 section 8).
+Reflection takes it as an ordinary generic argument, bounded by an aspect the compiler provides:
 
 ```metel
 // std::meta
-// Provided by the compiler for the own type of every comptime function whose receiver accepts K. No user impls.
+// Provided by the compiler for the own type of every attribute whose receiver accepts K. No user impls.
 pub aspect AnyAttribute<K> {
-    type Meta;                   // the function's result type
+    type Meta;                   // the M of its result meta::With<K, M>
 }
 pub aspect Attribute<K>: AnyAttribute<K> {}     // not @repeatable: at most one use per item
 pub aspect Repeatable<K>: AnyAttribute<K> {}    // @repeatable
@@ -420,59 +439,53 @@ extend<K: Any> K {
 
 ```metel
 field.@get(display::rename)                  // Option<.{ .name: String }>
+field.@get(range)                            // Option<Range>
 fun_decl.@has(must_use)                      // boolean
 
 fun_decl.@get(display::rename)               // error: rename's type implements Attribute<meta::Field>, not Attribute<meta::Fun>
 field.@get(|f, n| @display::rename(n))       // error: a closure's type does not implement Attribute
-field.@get(len)                              // error: `len` is not a comptime function
+field.@get(len)                              // error: `len` is not an attribute
 
 comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) -> List<A::Meta> {
     s.@fields().filter_map(|f| f.@get(a))      // the function, passed along by reference
 }
 ```
 
+- **Attributes apply in order,** from the one nearest the item outward: `@a @b x` is `a(b(x))`, as decorators are.
+  Within an attribute, `has` and `get` see the attributes applied before it, including those it applied with `@apply`;
+  everything else sees the item's final form. Producing that form runs every attribute, so every check runs, whether or
+  not anything reads the metadata. Order between different attributes is visible only to an attribute that reads
+  another. A query from outside the item (another declaration reading `S`) needs `S`'s final form, so a query that
+  `S`'s own attributes depend on is a checking-task cycle, reported with its chain (RFC-0294 section 2). *(This
+  replaces on-demand evaluation of metadata, 2026-12-16.)*
 - **Cardinality is in the type.** `field.@get(tag)` on a `@repeatable` `tag` is a type error ("`tag` is repeatable; use
-  `get_all`"); `get_all` returns every use in source order. The order between different attributes does not matter
-  (section 4); repeated uses of one attribute keep the order they were written in.
-- **Attributes may read each other, on demand.** Each use's metadata is evaluated the first time a value read needs it
-  (RFC-0294's on-demand tasks). What exists once the item is registered (its name, kind, declared types, fields and the
-  list of its attribute uses) is read without evaluating anything, so `self.@has(b)`, like `self.@fields()`, forces
-  nothing. `get` and `get_all` force the values of the uses they read, per use; those are the only edges, whether the
-  read is in the body or in a default selected for an omitted argument. A cycle of forced values (`@a` gets `b`, `@b`
-  gets `a`) is an evaluation cycle, reported with its chain (RFC-0294 section 3); `@a` and `@b` each asking `has` of the
-  other is not. `get_all` returns its values in source order, whatever order they were evaluated in. *(Adversarial
-  review, 2026-12-16.)*
-- **The metadata type is fixed by the declaration.** An attribute's result type, declared or synthesized from its
-  parameters, may not mention any of the attribute's type parameters: neither a generic receiver's (`I` in
-  `deprecated<I: Named>`) nor any other (`T` in `tag<T>(self: &meta::Field, value: T)`, whose uses `@tag(1)` and
-  `@tag("one")` would give two metadata types for one `Attribute<K>::Meta`, RFC-0228). It is an error at the
-  declaration. A type parameter that does not reach the result stays allowed, for a check in the body. *(Adversarial
-  review, 2026-12-16; this closes the former open question on generic receivers.)*
+  `get_all`"); `get_all` returns every use in source order.
+- **The metadata type is fixed by the declaration.** `M` may not mention any of the attribute's type parameters:
+  neither a generic receiver's (`I` in `deprecated<I: Named>`) nor any other (`T` in
+  `tag<T>(self: meta::Field, value: T)`, whose uses `@tag(1)` and `@tag("one")` would give two metadata types for one
+  `Attribute<K>::Meta`, RFC-0228). It is an error at the declaration. A type parameter that does not reach `M` stays
+  allowed, for a check in the body. *(Adversarial review, 2026-12-16.)*
 - **Identity is in the type.** Two attributes with one signature have different types; a closure or another function is
-  never confused with the attribute. A generic receiver (`deprecated<I: Item>`) gives `Attribute<K>` for every `K` its
-  bound accepts.
+  never confused with the attribute. A generic receiver (`deprecated<I: Named>`) gives `Attribute<K>` for every `K`
+  its bound accepts.
 - **No new sort and no expected-type reading.** `display::rename` means that function everywhere; `get` is an ordinary
   generic function. Treating the name as an RFC-0232 function value would lose identity (a named function used as a
   value has the erased written type, RFC-0232 rule 4) and be forbidden for static parameters (RFC-0293 section 8 before
   2026-12-16); both were changed for this, as recorded in those RFCs (adversarial review, 2026-12-16).
-- **No ceremony.** When the metadata is the arguments, the attribute has no body. A body is written only to check the
-  item or compute the value.
-- **Nominal metadata is optional.** An attribute that wants a named metadata type returns a struct (`-> RenameInfo`).
-  Two attributes returning one type do not conflict, since the key is the function.
-- **Only metadata changes, by construction.** An attribute does not return the item, so it cannot replace it.
+- **Nominal metadata is a choice.** `-> Range` names the type, with its methods; without it, the record of the
+  arguments. Two attributes with one metadata type do not conflict, since the key is the function.
+- **Only metadata changes, by construction.** An attribute returns its own receiver; it cannot replace the item or add
+  items. Generation is RFC-0296's.
 - **The compiler's attributes are read the same way:** `item.@get(deprecated)` is `Option<.{ .note: String, .since: Option<String> }>`.
-
-Questions for that review:
-
-1. **Composite attributes.** An attribute that implies others (one option setting several) cannot attach them under this
-   model. Either a later metadata-only `self.@also(@other(..))`, or not supported.
 
 ### 9. What attributes cannot do
 
-- **Generate code.** Code generation is comptime's (`emit`) or a derivation's. `@derive` does not exist.
+- **Generate code.** Code generation is comptime's (`emit`) or a derivation's, and RFC-0296 proposes generating
+  attributes. `@derive` does not exist.
 - **Change types or ownership**, except where their spec row says so (`@repr`, the lang items, `@native`). A hint
   can be removed without changing what a program does.
-- **Act as macros.** An attribute cannot replace its item or add to it; at most it attaches metadata (section 8a).
+- **Act as macros.** An attribute cannot replace its item or add items; it appends metadata and may apply other
+  attributes (section 2). Attributes that add items, in declared roles, are proposed in RFC-0296.
 
 ---
 
@@ -490,13 +503,15 @@ compile-time blocks, with item-level generation. Together they would retire the 
 
 | Alternative | Why not |
 |---|---|
-| An `attribute` declaration with an `on` clause (this RFC until 2026-12-15) | A second kind of compile-time function; `on` duplicates what a receiver type expresses, and a later attribute body would need the item handed over separately. |
+| An `attribute` declaration with an `on` clause (this RFC until 2026-12-15) | `on` duplicates what a receiver type expresses. The `attribute` keyword returned on 2026-12-16 as a sugar for a comptime function, with the receiver written as a parameter. |
+| An attribute returning only its metadata (section 8a from 2026-12-15 to 2026-12-16) | A check ran only when the metadata was read, attributes could not apply others, and reads between attributes needed on-demand evaluation; returning the item with metadata appended fixes the order. |
 | `@fun` as a separate declaration form for comptime functions and attributes | Replaces `comptime fun` and is part of a larger `@` family; deferred to RFC-0132 (Future directions). |
 | A separate namespace for comptime functions | No collisions between `@test` and a user's `test`, but a second kind of name lookup; collisions are rare and the error is clear. |
 | `#name` (this RFC from 2026-08-23 to 2026-12-15) | Chosen only because the allocator RFCs had claimed `@`; that claim was refused (#2116). |
 | `#[name]` (Rust) | Brackets add nothing when attributes stack before an item. |
 | Free-form attributes | A typo is silent, and two libraries can use one name with different meanings. |
-| Attributes as types (Java `@interface`, C# attribute classes, Kotlin `annotation class`) | Types carry data but no behaviour; a comptime function carries both, and its return type is the data (section 8a). |
+| Attributes as types (Java `@interface`, C# attribute classes, Kotlin `annotation class`) | Types carry data but no behaviour; an attribute carries both, and `-> M` gives its data a named type with methods (section 2). |
+| A retention policy (Java's `@Retention`) | Attributes exist only at compile time; run-time reflection is not designed. |
 | A metadata type as the attribute, through a derivable `Attribute<K>` (`@Rename(..)`, section 8a's earlier direction) | Two styles of attribute, types and functions; returning the metadata from the function removes the need. |
 | Keywords per directive (`inline fun`, `native(..)`) | Each one is a grammar change; the aspect properties RFC-0249 retires show where that leads. |
 | `@doc` only, or `///` only | Long text in string arguments is awkward; generated documentation needs `@doc`. |
@@ -507,8 +522,8 @@ compile-time blocks, with item-level generation. Together they would retire the 
 
 ## Interactions
 
-- **RFC-0132.** Comptime functions; this RFC makes `@` their invocation form, and allows a body to be absent for
-  attributes and host-provided functions.
+- **RFC-0132.** Comptime functions; this RFC makes `@` their invocation form, and adds the `attribute` sugar for them.
+- **RFC-0296** (draft). Attributes that generate items, in declared roles.
 - **RFC-0275.** A named function used as a value has a type of its own (section 3); section 8a's lookup depends on it.
 - **RFC-0293.** A function with static parameters is a value of its own type and does not pack into a written function
   type (section 8), which is what lets `display::rename` be passed to `get`. Every parameter of a comptime function is static, and they differ in supply: written ones
@@ -530,8 +545,8 @@ compile-time blocks, with item-level generation. Together they would retire the 
 
 Decided 2026-12-15 (language owner; proposals applied where noted):
 
-1. ~~Attribute declarations.~~ Comptime functions with an item receiver (section 2), replacing the `attribute`
-   declaration decided earlier the same day.
+1. ~~Attribute declarations.~~ Comptime functions from an item to the same item with metadata appended, declared
+   with the `attribute` sugar or directly (section 2; revised 2026-12-16).
 2. ~~Inner attributes.~~ At the top of the file, ending with `;` (section 4; proposal).
 3. ~~Documentation.~~ `///` comments, read as `@doc` (section 6b).
 4. ~~Lint names.~~ Deferred with lints (section 6a).
@@ -541,8 +556,8 @@ Decided 2026-12-15 (language owner; proposals applied where noted):
 
 Open, for v0.19.0:
 
-8. **The value model** (section 8): what a library attribute records and how it is read. Leading direction: an attribute
-   returns its metadata, looked up by the attribute function (section 8a).
+8. **The value model** (section 8): how derivations read attributes. Leading direction: metadata looked up by the
+   attribute function (section 8a).
 
 ---
 
@@ -551,3 +566,7 @@ Open, for v0.19.0:
 **Outcome:** accepted, 2026-12-15 (language owner), as revised before integration: `@f(args)` invokes a comptime
 function, and an attribute is a comptime function with an item receiver from `std::meta`. Conditional compilation is
 excluded. The value model of library attributes is open for v0.19.0 (open question 8).
+
+Revised 2026-12-16 (language owner): an attribute maps its item to the same item with its metadata appended, declared
+with the `attribute` sugar (receiver written as a parameter, no `on` clause) or directly as a comptime function;
+computed and named metadata, `@inherited`, and composition; attributes apply in order; generation is RFC-0296.
