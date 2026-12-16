@@ -11,7 +11,7 @@ bucket: core
 Modules may import each other in cycles. What must not form a cycle is evaluation: a module-level initializer, a
 compile-time evaluation (a `comptime let`, an attribute's body) or any other value computed once may not depend, directly
 or transitively, on its own result. The loader registers every declaration of the module graph before it resolves a
-name, module-level values are initialized in dependency order, and a cycle of values is an error naming the chain.
+name, module-level values are computed at compile time, on demand, and a cycle of values is an error naming the chain.
 
 ```metel
 // a.mtl                                   // b.mtl
@@ -77,16 +77,36 @@ Missing modules stay load errors, and a bare re-export still loads its target.
    components (the graph of components is acyclic). The modules of one component are checked together: all their
    signatures, then all their bodies. A module in no cycle is a component of its own, so a program without cycles is
    checked in the order RFC-0031 gives today.
-5. **Evaluate,** in dependency order (section 3).
+5. **Evaluate** module-level values and other compile-time values, on demand (sections 3 and 4).
 
-### 3. Evaluation must not cycle
+### 3. Module-level values are computed at compile time
 
-A **value computed once** is a module-level `let` or `var` initializer, a module-level statement, a `comptime let`, an
-attribute's evaluation (RFC-0095), and any other compile-time evaluation of a declaration. It **depends on** another such
-value when its evaluation reads it, directly or through the functions it calls.
+A module-level `let` or `var` initializer is evaluated by the compiler, with the compile-time evaluator (RFC-0132), as
+a `comptime let` is. There is no code before `main`. *(Language owner, 2026-12-16, adversarial review: this replaced
+run-time initialization in dependency order, which could either miss a dependency through a function value chosen at run
+time, or needed a run-time guard to catch it.)*
 
-- **A value computed once may not depend on itself.** The error is reported at the first value of the cycle in source
-  order and names the chain:
+- **The evaluator follows the actual evaluation.** A value read while another is computed is computed first, on demand.
+  Calls through function values, aspect objects and generic bounds are followed as they happen, so no dependency is
+  missed, and a branch not taken adds none.
+- **Order is not observable.** Compile-time evaluation performs no I/O and no other effect outside the compiler, so
+  computing values on demand gives the same result in any order. No initialization order is specified, and none is
+  needed.
+- **A `var`** starts with its compile-time value and is mutated at run time as today.
+- **A value that needs the run time** (a file read, the environment, the clock) is not a module-level initializer. It is
+  computed in `main`, or held in a lazily initialized cell from std, initialized on first use at run time (Rust's
+  `LazyLock`); the cell itself is a compile-time value.
+- **Module-level statements.** The root module's statements are the program's body and run at run time, as today. An
+  imported module has no module-level statements: an expression statement there is an error suggesting a function or
+  a `comptime let`.
+
+### 4. Evaluation must not cycle
+
+A **value computed once** is a module-level `let` or `var` initializer, a `comptime let`, an attribute's evaluation
+(RFC-0095), and any other compile-time evaluation of a declaration. It **depends on** another when its evaluation reads it.
+
+- **A value computed once may not depend on itself.** The evaluator meets the cycle when it reads a value whose
+  computation is in progress; the error is reported at that value and names the chain:
 
   ```text
   error[L00xx]: `a::X` depends on itself
@@ -95,21 +115,11 @@ value when its evaluation reads it, directly or through the functions it calls.
   ```
 - **The dependency is the evaluation's, not the import's.** A function that is only declared, not called while a value
   is computed, adds no dependency, so mutually recursive functions across modules are unaffected.
-- **Static check where possible.** Dependencies through direct calls and references are found when the program is
-  checked. A dependency the checker cannot see (through a function value chosen at run time) is caught when the value is
-  first read during its own initialization, as a load-time error with the same message, never as a default value.
+- **Exact.** Dependencies are the reads that happen, found by the evaluator, so there are no false cycles from untaken
+  branches and no missed ones through function values. No run-time check is needed, since nothing is initialized at
+  run time.
 - **Types containing themselves by value** (`struct A { b: B }`, `struct B { a: A }`) are a separate error, infinite
   size, and are unaffected.
-
-### 4. Module-level values are initialized in dependency order
-
-Module-level initializers and statements of every loaded module run once, before the root module's own statements, and
-each runs after every value it depends on. Values with no dependency between them run in the order modules are first
-reached from the root in phase 1, and within a module in source order, so a program's behaviour does not depend on the
-loader. The spec does not define today when an imported module's module-level code runs; this section defines it.
-
-Compile-time values (`comptime let`, attributes) are evaluated during checking, under the same rule, before any run-time
-initializer.
 
 ### 5. Std
 
@@ -122,9 +132,8 @@ it is no longer a module "seeded by the runtime" outside these rules (RFC-0249).
 ## In Metel-Core
 
 Modules and imports are surface structure; Core sees declarations and their dependencies. A Core program is a set of
-mutually recursive declarations whose module-level values are given in a dependency order, and the rule that no value
-depends on itself is what makes that order exist. No Core rule changes. RFC-0241's formal model needs a sentence that
-initialization follows that order; no further sketch is needed.
+mutually recursive declarations whose module-level values are constants, computed by the compiler; the rule that no
+value depends on itself is what makes them well defined. No Core rule changes, and Core has no initialization step.
 
 ---
 
@@ -136,7 +145,9 @@ initialization follows that order; no further sketch is needed.
 | Keep the ban; restructure std into one acyclic module | Std's layout decided by the loader, a growing module of unrelated declarations, lang keys found through re-exports. |
 | Allow cycles with Java's semantics | A value read mid-cycle has a default value: a silent wrong result instead of an error. |
 | Haskell-style boot files | A second declaration of each module's interface, kept in sync by hand. |
-| Lazy initialization on first use (Zig, Java's class init) | The order of side effects would depend on which function runs first; dependency order fixed at load time keeps it predictable. |
+| Run-time initializers in a static dependency order, with a run-time guard | The static order can miss a dependency through a function value; the guard turns it into a load error at run time. |
+| Run-time initializers ordered by a sound call graph (every function a call could reach by its type) | No guard, but false cycles grow with the program, and the analysis needs the whole program. |
+| Lazy run-time initialization on first use (Java's class init) | The order of side effects would depend on which function runs first. Compile-time evaluation is lazy too, but has no effects, so its order is unobservable. |
 
 ---
 
@@ -146,8 +157,8 @@ initialization follows that order; no further sketch is needed.
 - **RFC-0031.** Per-module checking in topological order becomes per-component checking in topological order of the
   components (section 2, phase 4).
 - **RFC-0095, RFC-0249.** Std's modules may cycle (section 5). An attribute whose evaluation reads another attribute on
-  the same item that reads it back is an evaluation cycle (section 3).
-- **RFC-0132.** `comptime let` and comptime evaluation follow section 3.
+  the same item that reads it back is an evaluation cycle (section 4).
+- **RFC-0132.** Module-level values are evaluated by its compile-time evaluator (section 3); `comptime let` follows section 4.
 - **RFC-0241.** Initialization order in the formal model.
 
 ---
@@ -156,17 +167,19 @@ initialization follows that order; no further sketch is needed.
 
 - `reference/spec/modules.md`: "Circular Imports" is replaced by section 1; "Module Graph Loading" by section 2;
   `spec.modules.module-graph-loading.legality-2` keeps missing modules and re-exports and drops circular dependencies;
-  a new section on initialization order (sections 3 and 4); the "virtual module" sentence for `std::core` (section 5).
+  a new section on module-level values and evaluation cycles (sections 3 and 4), which also removes module-level
+  statements from imported modules; the "virtual module" sentence for `std::core` (section 5).
 - `reference/error-codes.md`: the load error for circular imports is retired; a new error for evaluation cycles.
+- `reference/spec/declarations/` or `variables`: module-level `let` and `var` initializers are compile-time values.
 
 ---
 
 ## Open questions
 
-1. **Run-time dependencies the checker cannot see.** Whether section 3's load-time detection is enough, or whether a
-   module-level initializer should be restricted to what the checker can follow (no calls through function values).
-2. **Order of independent initializers.** First reached from the root (proposed), or source order of the root's imports.
-3. **Whether module-level statements in non-root modules run at all**, or only their `let` and `var` initializers.
+1. **The lazy cell in std.** Its name and API (`Lazy<T>` with an initializer closure, as Rust's `LazyLock`), and whether
+   it is a lang item.
+2. **Compile-time limits.** Module-level values inherit the compile-time evaluator's restrictions and limits
+   (RFC-0132 section 4.2); whether a module-level value may allocate, and how its result is stored in the program.
 
 ---
 
