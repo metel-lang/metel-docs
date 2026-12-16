@@ -294,11 +294,22 @@ directions) may serve instead of an attribute. `cfg` is not reserved.
 What a library attribute leaves on its item, and how a derivation reads it, needs comptime evaluation (RFC-0132) and
 reflection (RFC-0092). It is decided with them in v0.19.0. Fixed now, whatever model is chosen:
 
-- **Arguments do not mention the annotated item's generic parameters.** An attribute is evaluated once per declaration:
-  `@repr(align = @size_of(T))` on `struct S<T>` is an error, and reflection sees one value for every instantiation.
+- **Arguments do not mention a generic parameter in scope at the annotated item.** An attribute is evaluated once per
+  declaration, so neither its arguments nor the defaults they select may depend on an uninstantiated generic parameter:
+  the item's own, an enclosing declaration's (function, struct, enum, extend block, aspect), or a generic `Self`. Each of
+  these is an error naming the binder, and reflection sees one value for every instantiation:
+
+  ```metel
+  @repr(align = @size_of(T)) struct S<T> { .. }                // T of S
+  fun outer<T>(x: T) { @tag(@size_of(T)) let y := x; }          // T of outer
+  struct Box<T> { @align_hint(@size_of(T)) value: T }           // T of Box
+  aspect Shape { @doc_size(@size_of(Self)) fun area(&self) -> f64; }   // Self of Shape
+  ```
+
+  *(Adversarial review, 2026-12-16; the rule named only the item's own parameters.)*
 - **The receiver is the declaration, and its types are declared types.** A type an attribute's receiver returns
-  (`self.@type_()` of a field) is the declared type expression, in which the item's own generic parameters appear as
-  parameters, never instantiated: in `struct Box<T> { value: T }`, `value`'s type is "parameter `T` of `Box`". The body
+  (`self.@type_()` of a field) is the declared type expression, in which the generic parameters in scope (the item's own and
+  those of enclosing declarations) appear as parameters, never instantiated: in `struct Box<T> { value: T }`, `value`'s type is "parameter `T` of `Box`". The body
   may ask whether a type is a parameter, which one, and its bounds; take a type apart into its constructor and arguments;
   and compare declared types. What needs a concrete type (`@size_of`, layout, whether the type implements an aspect beyond
   its bounds) is an error when an item parameter is involved, the rule above extended to what the body computes:
