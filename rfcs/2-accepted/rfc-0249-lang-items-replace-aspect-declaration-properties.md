@@ -142,9 +142,13 @@ pub declared derivable aspect Copy requires derived Clone, !Deinit { }
   a rule that assumes the shape (`@lang::option` on an enum with no payload variant is rejected before any `?` is
   checked). Variants are matched by role, given by their shape, not by name: the compiler does not depend on `Some` or
   `None` being spelled that way. *(Adversarial review, 2026-12-16.)*
-- **One declaration per key per program.** A second item with the same key is an error at the second.
-- **Unused keys need no item.** Using a lang item that no item carries (the `copy` keyword with no `@lang::copy` aspect) is
-  an error at the use.
+- **One declaration per key, one key per declaration.** A second item with the same key is an error at the second, and
+  a declaration carrying two keys (`@lang::u8 @lang::i64 pub copy type Word;`) is an error: two roles would share one
+  type.
+- **Every key is required.** When std is loaded, each key of the set must be carried by exactly one item, whether or not
+  any code uses it. Some keys are used implicitly (`deinit` when a value ends), so a missing key would otherwise change
+  behaviour silently. Std and the compiler ship together, so no configuration lacks a key. *(Adversarial review,
+  2026-12-16; this replaces "unused keys need no item".)*
 - **The keys are not in the prelude.** `std::lang` is imported by the std modules that attach keys; user code never needs
   it.
 
@@ -316,7 +320,7 @@ its key**, with the rule, in the same change. *(Decision 5, recommendation appli
 | `display` | `Display` | `Aspect` | No type parameters; one method `to_string(&self) -> String` | The bound of `print` and `println`; string interpolation | this RFC |
 | `iterable` | `Iterable` | `Aspect` | One type parameter `T`; a method `next(&var self) -> O`, where `O` is the `option` type applied to `T` | `for` loops | this RFC; RFC-0288 (#2455) |
 | `from` | `From` | `Aspect` | One type parameter `S`; one method `from(value: S) -> Self` | Conversions, including the numeric ones | this RFC |
-| `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | `Type` | An opaque `@native` type with no type parameters; the scalar keys (all but `string`) declared `copy` | Literals and their types | this RFC, #2463 |
+| `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | `Type` | An opaque `@native` type with no type parameters; the scalar keys (all but `string`) `Copy`, with the representation the key names, which the host descriptor (section 3) must match: `boolean` two values; `char` a Unicode scalar value; `iN`/`uN` N bits, two's complement or unsigned; `f32`/`f64` IEEE 754 binary32/binary64 (sizes beyond these are the Layout and representation stage's, #2515) | Literals and their types | this RFC, #2463 |
 | `option` | `Option` | `Enum` | One type parameter `T`; exactly two variants, one with a single field of type `T` (the payload variant) and one with no fields (the empty variant) | `?` on options; the type of absent values | this RFC |
 | `result` | `Result` | `Enum` | Two type parameters `T`, `E`; exactly two variants, each with a single field, of type `T` (the success variant) and `E` (the error variant) | `?` on results | this RFC |
 | `list` | `List` | `Struct` | One type parameter | The type of list literals | this RFC |
