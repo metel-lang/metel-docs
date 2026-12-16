@@ -223,9 +223,12 @@ for the kinds it accepts.
 - **Before the item.** Several attributes may stack, on one line or one per line; their order does not matter, except that repeated uses of one
   `@repeatable` attribute keep their source order (section 8a).
 - **No brackets.** `@inline`, not `@[inline]`.
-- **Attribute or expression: decided for the whole stack.** In a block, a run of `@path(args)` is attributes when the
-  token after it starts a declaration (`let`, `var`, `fun`, `struct`, `record`, `enum`, `aspect`, `type`, `extend`,
-  `comptime`, `pub`); otherwise the first `@` begins an expression. So `@inline @doc("inner") fun inner() { .. }` in a
+- **Attribute or expression: decided for the whole stack.** In a block, a run of `@path(args)`, each taking its greedy
+  argument list, is attributes when what follows starts a declaration under the declaration grammar: its FIRST set,
+  modifiers included (`pub`, `comptime`, class keywords such as `copy` and `linear`, aspect properties such as
+  `declared`), not a list kept here. Otherwise the first `@` begins an expression. A contextual word that could also be
+  an identifier is unambiguous, since an expression is never directly followed by an identifier without `;`; so
+  `@doc("point") copy struct Point { x: i64 }` in a block is an attribute on `Point` (adversarial review, 2026-12-16). So `@inline @doc("inner") fun inner() { .. }` in a
   block is two attributes on `inner`. Two expressions cannot follow each other without `;`, so no statement is lost.
   Attributes are not written on expressions or expression statements. A parameter list has no expression statements, so
   attributes on parameters are never ambiguous.
