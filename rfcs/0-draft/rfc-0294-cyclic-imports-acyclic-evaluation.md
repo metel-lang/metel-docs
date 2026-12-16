@@ -75,6 +75,15 @@ Missing modules stay load errors, and a bare re-export still loads its target.
    exists, so the order of modules does not matter. Every reference becomes an edge to the declaration it names,
    whether written as an import, an export, a qualified path or a `root::` or `super::` path; visibility is checked on
    each as today.
+   - **A re-export resolves to a declaration.** If a re-export's path names another re-export, resolution follows the
+     chain until it reaches a declaration; every reference, visibility check and task edge goes to that declaration. A
+     chain that loops without reaching one (`a: export root::b::F;` and `b: export root::a::F;`) is a resolution error
+     at the re-export that closes the loop, naming the chain. Visibility is checked at the declaration (public in its
+     own module, `T0009`) and at each step of the chain.
+   - **Glob re-exports across a cycle** (`export m::*`) take the smallest set of names consistent with every glob, so
+     `a: export root::b::*;` and `b: export root::a::*;` export what `a` and `b` declare and nothing more.
+   - Tests at integration: a productive chain inside one cycle loads; the looping chain is an error; mutual globs add no
+     names. *(Adversarial review, 2026-12-16.)*
 4. **Check on demand, by declaration.** Each declaration has separate tasks: complete its signature, check its body, and,
    for a compile-time value, evaluate it (sections 3 and 4). A task first runs the tasks it needs:
    - a signature that mentions a compile-time value (`fun buf() -> [u8; N]`) needs that value evaluated;
