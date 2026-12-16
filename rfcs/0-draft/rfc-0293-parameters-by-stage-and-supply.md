@@ -211,9 +211,21 @@ inspecting `T`.
 
 ### 8. Functions as values
 
-A function whose written parameters include a static one is not a value until they are supplied (RFC-0132 section 3.6d,
-rule 6, kept): `|u| get(.name, u)` passes `get` with its label fixed. Inferred parameters are instantiated where the
-function is used, as today.
+**A function whose written parameters include a static one is a value of its own type, but does not pack into a written
+function type.** A named function used as a value has a type of its own, unique to the declaration and with no fields
+(RFC-0275 section 3). The type says which function it is, so a call through the value is resolved statically and its
+static arguments are checked at that call like any other. Packing into a written function type (`fun(..): R`, an erased
+callable, RFC-0232) is what cannot work: an erased call happens at run time, after the static arguments had to be known.
+
+```metel
+let r := get;                                   // a reference to `get`, of its own type
+let f: fun(Label, User): String := get;         // error: `get` has a static parameter and cannot be packed
+let g: fun(User): String := |u| get(.name, u);  // a closure fixes the label, then packs
+```
+
+Inferred parameters are instantiated where the function is used, as today. *(Narrowed 2026-12-16 from "not a value until
+they are supplied", RFC-0132 section 3.6d rule 6: the restriction only has to cover packing. RFC-0095 section 8a passes
+an attribute function by reference to reflection.)*
 
 ### 9. In Metel-Core
 
@@ -277,6 +289,9 @@ section 5.7).
 - **RFC-0159, RFC-0067, RFC-0291.** Origins and brands (section 5).
 - **RFC-0248, RFC-0247.** Defaults and variadics apply to written parameters, static or dynamic.
 - **RFC-0241.** One function form in Core; formal sketch needed.
+- **RFC-0275, RFC-0232.** A named function has a type of its own; section 8 bans only packing into a written function
+  type.
+- **RFC-0095.** Attribute lookup passes an attribute function by reference (`field.get(display::rename)`).
 
 ---
 

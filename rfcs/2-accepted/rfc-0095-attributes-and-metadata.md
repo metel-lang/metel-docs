@@ -3,7 +3,7 @@ id: rfc-0095
 title: "Attributes: @ Invocation of Comptime Functions with Item Receivers"
 date: '2026-07-09'
 status: accepted
-updated: '2026-12-15'
+updated: '2026-12-16'
 tracking: 'https://github.com/metel-lang/metel-core/issues/934'
 bucket: extended
 ---
@@ -238,8 +238,9 @@ a declared type and returned the item, with a derivable `Attribute` aspect makin
 stays a comptime function, in one style:
 
 ```metel
-// No body: the metadata is the record of the non-receiver arguments
+// No body: the result, and so the metadata, is the record of the non-receiver parameters
 pub comptime fun rename(self: &meta::Field, name: String);
+//   signature: (self: &meta::Field, name: String) -> .{ .name: String }
 //   @display::rename("Full Name") attaches .{ .name = "Full Name" }
 
 // A body computes the metadata; the return type is its type
@@ -253,14 +254,49 @@ pub comptime fun must_use(self: &meta::Fun) {
 }
 ```
 
+- **A bodyless comptime function returns the record of its non-receiver parameters,** when it declares no result. This is
+  its signature, not a rule of lookup: `@std_only pub comptime fun copy(self: &meta::Aspect);` returns `.{}`. A
+  `@native` comptime function declares its result (RFC-0249), so the rule does not apply to it.
+
+**The function is the key: `display::rename` is a reference to that function.** A comptime function is invoked only
+with `@` (section 1), so the bare name is not a call. Used as a value it has a type of its own, unique to the
+declaration, with no fields (RFC-0275 section 3); it does not pack into a written function type, because its parameters
+are static (RFC-0293 section 8). Reflection takes it as an ordinary generic argument, bounded by an aspect the compiler
+provides:
+
 ```metel
-field.get(display::rename)       // Option<.{ .name: String }>, typed by rename's return type
-field.has(must_use)              // whether the attribute is on the item
+// std::meta
+// Provided by the compiler for the own type of every comptime function whose receiver accepts K. No user impls.
+pub aspect Attribute<K> {
+    type Meta;                   // the function's result type
+}
+
+extend<K: Any> K {
+    pub comptime fun get<A: Attribute<K>>(&self, attr: A) -> Option<A::Meta>;
+    pub comptime fun has<A: Attribute<K>>(&self, attr: A) -> boolean;
+}
 ```
 
-- **The function is the key.** A comptime function is invoked only with `@` (section 1), so a bare `display::rename` is
-  a reference to the function, not a call. `get` is typed by the function's return type, through function types
-  (RFC-0232).
+```metel
+field.get(display::rename)                  // Option<.{ .name: String }>
+fun_decl.has(must_use)                      // boolean
+
+fun_decl.get(display::rename)               // error: rename's type implements Attribute<meta::Field>, not Attribute<meta::Fun>
+field.get(|f, n| @display::rename(n))       // error: a closure's type does not implement Attribute
+field.get(len)                              // error: `len` is not a comptime function
+
+comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) -> List<A::Meta> {
+    s.fields().filter_map(|f| f.get(a))      // the function, passed along by reference
+}
+```
+
+- **Identity is in the type.** Two attributes with one signature have different types; a closure or another function is
+  never confused with the attribute. A generic receiver (`deprecated<I: Item>`) gives `Attribute<K>` for every `K` its
+  bound accepts.
+- **No new sort and no expected-type reading.** `display::rename` means that function everywhere; `get` is an ordinary
+  generic function. Treating the name as an RFC-0232 function value would lose identity (a named function used as a
+  value has the erased written type, RFC-0232 rule 4) and be forbidden for static parameters (RFC-0293 section 8 before
+  2026-12-16); both were changed for this, as recorded in those RFCs (adversarial review, 2026-12-16).
 - **No ceremony.** When the metadata is the arguments, the attribute has no body. A body is written only to check the
   item or compute the value.
 - **Nominal metadata is optional.** An attribute that wants a named metadata type returns a struct (`-> RenameInfo`).
@@ -318,7 +354,9 @@ compile-time blocks, with item-level generation. Together they would retire the 
 
 - **RFC-0132.** Comptime functions; this RFC makes `@` their invocation form, and allows a body to be absent for
   attributes and host-provided functions.
-- **RFC-0293.** Every parameter of a comptime function is a written static parameter; a generic receiver's type
+- **RFC-0275.** A named function used as a value has a type of its own (section 3); section 8a's lookup depends on it.
+- **RFC-0293.** A function with static parameters is a value of its own type and does not pack into a written function
+  type (section 8), which is what lets `display::rename` be passed to `get`. Every parameter of a comptime function is a written static parameter; a generic receiver's type
   parameter is inferred from the receiver.
 - **RFC-0092.** `std::meta`'s kinds are what reflection returns; `typeinfo` is invoked as `@typeinfo`.
 - **RFC-0249.** Lang items and `@native` are std-only attributes of this form.

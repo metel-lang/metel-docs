@@ -4,7 +4,7 @@ title: "Comptime Execution Model — comptime let, comptime fun, comptime if"
 date: '2026-08-13'
 status: under-review
 tracking: 'https://github.com/metel-lang/metel-core/issues/726'
-updated: '2026-12-15'
+updated: '2026-12-16'
 bucket: core
 ---
 
@@ -569,6 +569,8 @@ get::<.name, i64, _>(user)           // the same function written with the label
    §3.5a's array-size slot resolving a name against comptime parameters of either position.
 6. **Instantiated at the call.** A function with a `comptime` parameter is called, not passed as a plain value,
    until its comptime arguments are supplied. To pass one, wrap it in a closure: `|u| get(.name, u)`.
+   *(Narrowed by RFC-0293 section 8, 2026-12-16: such a function is a value of its own type (RFC-0275), and only packing
+   it into a written function type is forbidden.)*
 
 #### 3.6e What this does not include
 
