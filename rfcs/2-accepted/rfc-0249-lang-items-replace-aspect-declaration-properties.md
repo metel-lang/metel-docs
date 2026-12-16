@@ -122,6 +122,14 @@ pub aspect Copy requires derived Clone, !Deinit { }
 - **The key set is closed and defined by the spec.** The compiler finds the module `std::lang` by its path, the one fixed
   name it relies on, and maps each attribute declared there to the spec's rule for that key. When std is loaded, a key
   the spec does not define, or a spec key that `std::lang` does not declare, is an error.
+- **Each key declaration is checked.** When std is loaded, every declaration in `std::lang` must be bodyless, marked
+  `@std_only`, and take only its receiver, of the kind section 4 gives for that key. Anything else is an error at the
+  declaration.
+- **Each tagged item is checked against its key's shape.** Section 4 states, for each key, the shape the compiler relies
+  on. When std is loaded, an item whose shape does not match is an error at the item, so a wrong item can never reach
+  a rule that assumes the shape (`@lang::option` on an enum with no payload variant is rejected before any `?` is
+  checked). Variants are matched by role, given by their shape, not by name: the compiler does not depend on `Some` or
+  `None` being spelled that way. *(Adversarial review, 2026-12-16.)*
 - **One declaration per key per program.** A second item with the same key is an error at the second.
 - **Unused keys need no item.** Using a lang item that no item carries (the `copy` keyword with no `@lang::copy` aspect) is
   an error at the use.
@@ -212,16 +220,21 @@ Each key names what the compiler relies on, and the spec states that rule once, 
 defines the mechanism and the keys the language has today. **An RFC that adds a compiler dependency on a std item adds
 its key**, with the rule, in the same change. *(Decision 5, recommendation applied.)*
 
-| Key | Declaration | What the compiler relies on | Owner |
-|---|---|---|---|
-| `copy` | `Copy` | By-value use duplicates; the `copy` class keyword; sealed `Copy` | ownership chapter, RFC-0206 |
-| `clone` | `Clone` | The provided `Clone` for `Copy` types; derivation | RFC-0227, RFC-0234 |
-| `deinit` | `Deinit` | Runs when a value ends; excluded from `Copy` | RFC-0284, RFC-0213 |
-| `display` | `Display` | The bound of `print` and `println`; string interpolation | this RFC |
-| `iterable` | `Iterable` | `for` loops | this RFC; RFC-0288 (#2455) |
-| `from` | `From` | Conversions, including the numeric ones | this RFC |
-| `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | Literals and their types | this RFC, #2463 |
-| `list`, `option`, `result`, `range`, `range_inclusive` | The std types | Literals and the forms the checker gives them (`?` on `Option` and `Result`, range syntax) | this RFC |
+| Key | Declaration | Receiver | Required shape | What the compiler relies on | Owner |
+|---|---|---|---|---|---|
+| `copy` | `Copy` | `Aspect` | No type parameters and no methods; requires the `clone` aspect, derived, and excludes the `deinit` aspect | By-value use duplicates; the `copy` class keyword; sealed `Copy` | ownership chapter, RFC-0206 |
+| `clone` | `Clone` | `Aspect` | No type parameters; one method `clone(&self) -> Self` | The provided `Clone` for `Copy` types; derivation | RFC-0227, RFC-0234 |
+| `deinit` | `Deinit` | `Aspect` | No type parameters; one method `deinit(self)` | Runs when a value ends; excluded from `Copy` | RFC-0284, RFC-0213 |
+| `display` | `Display` | `Aspect` | No type parameters; one method `to_string(&self) -> String` | The bound of `print` and `println`; string interpolation | this RFC |
+| `iterable` | `Iterable` | `Aspect` | One type parameter `T`; a method `next(&var self) -> O`, where `O` is the `option` type applied to `T` | `for` loops | this RFC; RFC-0288 (#2455) |
+| `from` | `From` | `Aspect` | One type parameter `S`; one method `from(value: S) -> Self` | Conversions, including the numeric ones | this RFC |
+| `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | `Type` | An opaque `@native` type with no type parameters | Literals and their types | this RFC, #2463 |
+| `option` | `Option` | `Enum` | One type parameter `T`; exactly two variants, one with a single field of type `T` (the payload variant) and one with no fields (the empty variant) | `?` on options; the type of absent values | this RFC |
+| `result` | `Result` | `Enum` | Two type parameters `T`, `E`; exactly two variants, each with a single field, of type `T` (the success variant) and `E` (the error variant) | `?` on results | this RFC |
+| `list` | `List` | `Struct` | One type parameter | The type of list literals | this RFC |
+| `range`, `range_inclusive` | The range types | `Struct` | One type parameter; fields for the two bounds, of that type | Range syntax | this RFC |
+
+The shapes are what the compiler checks when std is loaded (section 1). An RFC that adds a key gives its shape with it.
 
 Keys that v0.18.0's other RFCs are expected to add, listed so the set is reviewed as one:
 
