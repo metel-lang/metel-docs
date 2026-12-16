@@ -43,7 +43,7 @@ struct User {
 }
 
 /// Returns the origin.
-@deprecated("use `Point::origin()`")
+@deprecated("use `Point::origin()`", ..)
 pub fun zero() -> Point { Point(x = 0, y = 0) }
 
 let n: u64 := @bits_for(1000);       // a comptime function invoked in an expression
@@ -87,9 +87,9 @@ ComptimeCall   → "@" Path ( "(" Arguments? ")" )?
 
 - **A comptime function is always invoked with `@`.** A call without `@` to a `comptime fun` is an error that suggests
   the `@`. Compile-time evaluation is visible at every call site, and a comptime function has one way to be called.
-- **Arguments** follow call syntax: positional, then named. Optional arguments of attributes are option parameters
-  (RFC-0295): `@deprecated("use x")` leaves `since` at its default, `@deprecated("use x", since = "0.18")` sets it, with
-  no `..`. Attribute position has no rule of its own. Every parameter of a comptime function is static
+- **Arguments** follow call syntax: positional, then named. Defaults follow RFC-0248 as at any call: a final `..` uses
+  them, `@deprecated("use x", ..)`, and `@deprecated("use x", since = Some(value = "0.18"))` sets every argument. Attribute
+  position has no rule of its own. *(Language owner, 2026-12-16: option parameters, RFC-0295, stay an open proposal.)* Every parameter of a comptime function is static
   (RFC-0293), so an argument may be a value, a label (`@index(.id)`) or a type (`@size_of(i64)`). The parentheses may be
   left out when no argument is written (`@inline`).
 - **The first parentheses belong to the call.** A `(…)` directly after `@Path` is always the comptime call's argument
@@ -117,12 +117,12 @@ a type parameter with any bounds; the attribute is accepted at a position whose 
 pub comptime fun inline(self: &meta::Fun);
 pub comptime fun no_inline(self: &meta::Fun);
 pub comptime fun cold(self: &meta::Fun);
-pub comptime fun deprecated<I: meta::Named>(self: &I, note: String, named since: Option<String> := None);
+pub comptime fun deprecated<I: meta::Named>(self: &I, note: String, since: Option<String> := None);
 pub comptime fun doc<I: meta::Any>(self: &I, text: String);
 ```
 
 - **Written before an item**, `@f(args)` invokes `f` with that item as `self`, and the item is the attribute's target. The
-  use writes only the other arguments: `@deprecated("use x")`.
+  use writes only the other arguments: `@deprecated("use x", ..)`.
 - **The receiver type is the position check.** `@inline` before a struct is a type error: `&meta::Struct` is not
   `&meta::Fun`. A receiver bounded by aspects accepts every kind that implements them all, and the inferred type
   parameter is determined by the receiver (RFC-0293). The bounds may be `std::meta`'s aspects or a library's own group
@@ -136,7 +136,7 @@ pub comptime fun doc<I: meta::Any>(self: &I, text: String);
   extend meta::Struct: MustUseTarget;
   extend meta::Enum: MustUseTarget;
   extend meta::AspectFun: MustUseTarget;
-  pub comptime fun must_use<I: MustUseTarget>(self: &I, named note: Option<String> := None);
+  pub comptime fun must_use<I: MustUseTarget>(self: &I, note: Option<String> := None);
   ```
 - **A comptime function without an item receiver is not an attribute.** It can only be invoked in an expression.
 - **An attribute is invoked only in attribute position,** before its item, which is the receiver. In an expression it may
@@ -235,8 +235,8 @@ for the kinds it accepts.
 | Attribute | Receiver | Meaning | Owner |
 |---|---|---|---|
 | `@inline`, `@no_inline`, `@cold` | `Fun` | A hint; never changes behaviour. `@inline` and `@no_inline` on one function is an error | this RFC |
-| `@must_use(note = ..)` | `Fun`, `AspectFun`, `Struct`, `Enum` (a group in `std::attr`, section 2) | Warns when a result is discarded | this RFC |
-| `@deprecated(note, since = ..)` | `Named` | Warns at each use outside the declaring module | this RFC |
+| `@must_use(..)`, `@must_use(note)` | `Fun`, `AspectFun`, `Struct`, `Enum` (a group in `std::attr`, section 2) | Warns when a result is discarded | this RFC |
+| `@deprecated(note, ..)`, `@deprecated(note, since)` | `Named` | Warns at each use outside the declaring module | this RFC |
 | `@doc(text)` | `Any` | Documentation; `///` comments are read as it (section 6b) | this RFC |
 | `@repeatable` | `ComptimeFun` | The attribute may be used more than once per item | this RFC |
 | `@std_only` | `ComptimeFun` | The attribute may be used only in std (`T0045` elsewhere) | this RFC |
@@ -443,8 +443,8 @@ compile-time blocks, with item-level generation. Together they would retire the 
 - **RFC-0092.** `std::meta`'s kinds are what reflection returns; `typeinfo` is invoked as `@typeinfo`.
 - **RFC-0249.** Lang items and `@native` are std-only attributes of this form.
 - **RFC-0207, RFC-0238, RFC-0094.** Derivations read attributes; generated code may carry them.
-- **RFC-0248, RFC-0247, RFC-0295.** Default, variadic and option parameters of attributes; the compiler's attributes
-  declare their optional arguments as options.
+- **RFC-0248, RFC-0247.** Default and variadic parameters of attributes; a final `..` uses defaults.
+- **RFC-0295** (draft). Option parameters would let an attribute's optional arguments be left out without `..`; open.
 - **RFC-0099** (refused 2026-12-15). Attribute paths use `::`, the separator for static members of modules, types and
   aspects: `@display::skip`, `@lang::copy`.
 - **Layout and representation (#2515)**, **RFC-0027.** `@repr` and `@extern`.

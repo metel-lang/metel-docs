@@ -6,6 +6,9 @@ status: draft
 bucket: core
 ---
 
+> **Open proposal (language owner, 2026-12-16).** Kept as a draft; RFC-0095's attributes use RFC-0248's `..` for
+> defaults in the meantime.
+
 ## Summary
 
 A parameter marked `named` is an **option**: it has a default, it is passed only by name, and a call that does not write
