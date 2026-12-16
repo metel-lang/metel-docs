@@ -90,6 +90,8 @@ ComptimeCall   → "@" Path ( "(" Arguments? ")" )?
 - **Arguments** follow call syntax: positional, then named. Every parameter of a comptime function is static
   (RFC-0293), so an argument may be a value, a label (`@index(.id)`) or a type (`@size_of(i64)`). The parentheses may be
   left out when no argument is written (`@inline`).
+- **The first parentheses belong to the call.** A `(…)` directly after `@Path` is always the comptime call's argument
+  list: `@factory(x)` passes `x` to `factory`. To call the result, write `@factory()(x)`.
 - **In an expression**, `@f(args)` is evaluated at compile time and its result is a constant. This needs comptime
   evaluation (RFC-0132, v0.19.0); until then only the attribute uses of section 2 and host-provided comptime functions
   exist.
@@ -161,11 +163,18 @@ for the kinds it accepts.
 
 - **Before the item.** Several attributes may stack, on one line or one per line; their order does not matter.
 - **No brackets.** `@inline`, not `@[inline]`.
-- **Attribute or expression.** In a block, `@path(args)` followed by `let`, `var` or another attribute is an attribute;
-  anywhere else in a block it is an expression. Attributes are not written on expressions or expression statements, so
-  the two never overlap.
+- **Attribute or expression: decided for the whole stack.** In a block, a run of `@path(args)` is attributes when the
+  token after it starts a declaration (`let`, `var`, `fun`, `struct`, `record`, `enum`, `aspect`, `type`, `extend`,
+  `comptime`, `pub`); otherwise the first `@` begins an expression. So `@inline @doc("inner") fun inner() { .. }` in a
+  block is two attributes on `inner`. Two expressions cannot follow each other without `;`, so no statement is lost.
+  Attributes are not written on expressions or expression statements. A parameter list has no expression statements, so
+  attributes on parameters are never ambiguous.
 - **A module attribute ends with `;`** because it annotates no following item; the `;` tells it apart from an attribute on
   the first declaration.
+- **The header takes precedence.** A module may contain statements, so `@path(args);` at the top of a file could also
+  be an expression statement. Every `@path(args);` before the first import or declaration is a module attribute. A
+  comptime call meant as a statement there fails the receiver check, and the error says to put it after the imports or
+  write `let _ := @f(..);`. *(Adversarial review, 2026-12-16.)*
 
 ### 5. Names
 
