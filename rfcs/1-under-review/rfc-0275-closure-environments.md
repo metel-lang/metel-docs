@@ -214,7 +214,8 @@ What this asks of the design:
 - **RFC-0293, RFC-0095.** A named function's own type (section 3) is what lets a function with static parameters be a
   value without packing (RFC-0293 section 8), and what attribute lookup keys on (`field.@get(display::rename)`, RFC-0095
   section 8a). RFC-0232 rule 4, which gives a named function used as a value the erased written type, is superseded on
-  this point.
+  this point. A call through a value of a function's own type keeps the declaration's call rules: keyword arguments and
+  `..` for defaults, which RFC-0223 and RFC-0248 forbid only through erased values (RFC-0095 section 1, 2026-12-16).
 
 ## Alternatives considered
 

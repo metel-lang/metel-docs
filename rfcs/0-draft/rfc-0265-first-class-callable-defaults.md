@@ -287,6 +287,10 @@ still lacks the required `host`.
 
 ## 8. Interactions and scope
 
+- **RFC-0275, RFC-0095** (2026-12-16). A call through a value of a function's own type is a direct call of its
+  declaration, so `..` and keyword arguments work there statically. That is the static case of this RFC; `CallDefaults`
+  carries defaults through erased values, where the declaration is not known. A function's own type would satisfy
+  `CallDefaults` for its declared defaults.
 - **RFC-0248** owns declaration defaults, the final bare marker and the rules for evaluation,
   inference and loans. This RFC preserves its rules for ordinary declarations. The treatment of a
   redundant `..` on a plain function-value call belongs to RFC-0248.

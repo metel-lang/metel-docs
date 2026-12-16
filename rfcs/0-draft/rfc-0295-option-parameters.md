@@ -88,7 +88,7 @@ fun connect(
 3. **Evaluation.** Defaults of unwritten options are evaluated as RFC-0248 section 3 evaluates requested defaults: after
    the explicit arguments, in declaration order.
 4. **Through function values.** As for RFC-0248's defaults and RFC-0223's keyword arguments, options exist only in a
-   direct call to a named declaration. A function packed into a written function type takes every parameter, options
+   direct call to a named declaration, or a call through a value of its own type (RFC-0275), which is the same call. A function packed into a written function type takes every parameter, options
    included, positionally in declaration order.
 5. **Attributes** follow the same rules: `@deprecated("x")`, `@deprecated("x", since = "0.18")`, `@must_use`.
 

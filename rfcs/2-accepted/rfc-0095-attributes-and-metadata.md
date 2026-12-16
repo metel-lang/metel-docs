@@ -112,7 +112,11 @@ ComptimeCall   → "@" Path ( "(" Arguments? ")" )?
   instantiation). A run-time argument is an error naming the parameter; code wanted at both stages is an ordinary `fun`,
   which compile-time code may call (RFC-0132).
 - **Through a local.** `let r := display::rename;` holds a value of `rename`'s own type (section 8a), so `@r(..)` is the
-  same call as `@display::rename(..)`. Invoking through a generic parameter (`@a(..)` with `a: A`) needs a call aspect
+  same call as `@display::rename(..)`. A call through a value of a function's own type is a direct call of the
+  declaration it names, resolved through aliases and re-exports: keyword arguments (RFC-0223), `..` for defaults
+  (RFC-0248) and `@std_only` and `@repeatable` checks apply as to the declaration itself. This holds for every function,
+  not only comptime ones; a value packed into a written function type stays positional (adversarial review,
+  2026-12-16). Invoking through a generic parameter (`@a(..)` with `a: A`) needs a call aspect
   for comptime functions and is left to RFC-0132.
 - **In an expression**, `@f(args)` is evaluated at compile time and its result is a constant. This needs comptime
   evaluation (RFC-0132, v0.19.0); until then only the attribute uses of section 2 and host-provided comptime functions
