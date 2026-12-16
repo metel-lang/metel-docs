@@ -150,16 +150,32 @@ extend<T: Display> List<T>: Display {
   be misspelled. This is the lang items' principle, identity rather than spelling, applied to an open set: the native set
   is the host's, not the spec's, so it is not a set of declared attributes.
   - **A free function or opaque type:** its path, `std::core::println`.
-  - **A method of an inherent `extend`:** the target type's path and the method, `std::core::String::len`.
+  - **A method of an inherent `extend`:** the target type with its type arguments, then the method:
+    `std::core::String::len`; `std::core::W<i64>::which` and `std::core::W<String>::which` are two bindings.
   - **A method of an aspect impl:** the impl's identity (RFC-0228), meaning the target type and the aspect instance with
     their type arguments as the impl header writes them, then the method: `std::core::u32::From<i64>::from` and
     `std::core::u32::From<Char>::from` are two bindings. This is the path an aspect-qualified call names (RFC-0259).
   - **A generic impl's own type parameters** are named by position, `_0`, `_1`, .., so renaming one does not change the
     binding: `extend<T: Display> List<T>: Display` binds `std::core::List<_0>::Display::to_string`.
 
-  Coherence allows one impl per target and aspect instance, so every binding is unique and has one signature. Keying an
-  aspect method by its target type and method name alone (`std::core::u32::from`) would give the impls of `From<i64>` and
-  `From<Char>` one key with two signatures (found in review, 2026-12-15).
+  - **Resolved, not as written.** The binding is built from what the declaration means: paths resolved and type aliases
+    expanded, so respelling an impl header does not change it.
+  - **The impl's conditions are not part of the binding.** Two impls with the same target pattern and aspect instance
+    whose conditions are disjoint (`extend<T: Copy> Wrapper<T>: Serialize` and `extend<T: !Copy> Wrapper<T>: Serialize`)
+    would bind `std::core::Wrapper<_0>::Serialize::write` twice.
+
+  **Two `@native` declarations with the same binding are an error when std is loaded.** The impls stay legal; only the
+  binding is refused, and std routes such a method through a native free function, whose path is unique:
+
+  ```metel
+  extend<T: Copy> Wrapper<T>: Serialize { fun write(&self) { write_copy(self) } }
+  @native fun write_copy<T: Copy>(w: &Wrapper<T>);
+  ```
+
+  Keying an aspect method by its target type and method name alone (`std::core::u32::from`) would give the impls of
+  `From<i64>` and `From<Char>` one key with two signatures (found in review, 2026-12-15). Keying by the impl's conditions
+  as well would bind every case, but needs a canonical form for bound lists; the uniqueness rule above is chosen instead
+  (adversarial review, 2026-12-16).
 - **The host checks signatures.** The host's table gives each binding's signature. When std is loaded, a `@native`
   declaration with no host entry, or whose signature differs from the entry's, is an error; a host entry that no
   declaration binds is a warning for the host.
