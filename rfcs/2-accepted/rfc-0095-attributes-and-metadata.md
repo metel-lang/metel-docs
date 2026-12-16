@@ -399,9 +399,14 @@ comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) ->
 - **Cardinality is in the type.** `field.@get(tag)` on a `@repeatable` `tag` is a type error ("`tag` is repeatable; use
   `get_all`"); `get_all` returns every use in source order. The order between different attributes does not matter
   (section 4); repeated uses of one attribute keep the order they were written in.
-- **Attributes may read each other.** An attribute's body may read other attributes of the same item; they are evaluated
-  in dependency order, and a cycle (`@a` reads `@b`, which reads `@a`) is an evaluation cycle, reported with its chain
-  (RFC-0294 section 3). *(Adversarial review, 2026-12-16.)*
+- **Attributes may read each other, on demand.** Each use's metadata is evaluated the first time a value read needs it
+  (RFC-0294's on-demand tasks). What exists once the item is registered (its name, kind, declared types, fields and the
+  list of its attribute uses) is read without evaluating anything, so `self.@has(b)`, like `self.@fields()`, forces
+  nothing. `get` and `get_all` force the values of the uses they read, per use; those are the only edges, whether the
+  read is in the body or in a default selected for an omitted argument. A cycle of forced values (`@a` gets `b`, `@b`
+  gets `a`) is an evaluation cycle, reported with its chain (RFC-0294 section 3); `@a` and `@b` each asking `has` of the
+  other is not. `get_all` returns its values in source order, whatever order they were evaluated in. *(Adversarial
+  review, 2026-12-16.)*
 - **The metadata type is fixed by the declaration.** An attribute's result type, declared or synthesized from its
   parameters, may not mention any of the attribute's type parameters: neither a generic receiver's (`I` in
   `deprecated<I: Named>`) nor any other (`T` in `tag<T>(self: &meta::Field, value: T)`, whose uses `@tag(1)` and
