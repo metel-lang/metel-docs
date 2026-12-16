@@ -156,7 +156,7 @@ pub declared derivable aspect Copy requires derived Clone, !Deinit { }
 
 ```metel
 @native pub fun println<T: Display>(x: T);                     // binds std::core::println
-extend String { @native pub fun len(&self) -> u64; }           // binds std::core::String::len
+extend String { @native pub fun len(&self) -> i64; }           // binds std::core::String::len
 extend u32: From<i64> { @native fun from(value: i64) -> u32; }  // binds std::core::u32::From<i64>::from
 extend u32: From<Char> { @native fun from(value: Char) -> u32; } // binds std::core::u32::From<Char>::from
 extend<T: Display> List<T>: Display {
@@ -242,9 +242,10 @@ extend<T: Display> List<T>: Display {
   A host routine registered without an evidence slot, or a compile-time routine registered as a run-time one, is caught
   here rather than as misread arguments.
 - **A by-value parameter moves into the host.** The host routine owns the value; the caller does not drop it
-  afterwards. `&` and `&var` parameters are borrows, as in Metel. For a native `deinit(self)` the host routine is the
-  destructor body (RFC-0284 section 2): it releases what the value owns, and Metel's drop of the fields does not run,
-  since ownership has moved. The resource is released once.
+  afterwards. `&` and `&var` parameters are borrows, as in Metel. A native `deinit(self)` is allowed only on an opaque type,
+  which has no Metel fields, so the host never has to end a Metel value; a type with Metel fields writes its `deinit`
+  in Metel, calling native helpers through borrows, and its fields end under RFC-0284 (adversarial review,
+  2026-12-16).
 - **Native code is trusted.** These checks catch disagreements between std's declarations and the host's table. They do
   not prove the host's code correct: a host `deinit` that forgets to close a file still leaks. Native routines are
   trusted code, as library primitives are in the formal model (RFC-0241 section 5.4).
@@ -279,8 +280,11 @@ bit, and whether the host releases something when a value ends (a host destructo
 
 - a type that implements `Copy` must be bit-copyable and have no host destructor, however `Copy` was granted: the
   `copy` keyword or `derives Copy` (RFC-0206 section 2). `pub copy type String;` is rejected;
-- a type with a host destructor must not be `copy`, and must implement the `deinit` aspect with a `@native` `deinit`, so
-  the release goes through the ownership rule of section 2 and happens once;
+- a type with a host destructor must not be `Copy`. The host destructor is how the opaque representation ends: the
+  compiler runs it as the last step of the ordinary end-of-value chain, as it ends a field, and the move check makes it
+  run once. It is not a `Deinit` impl, so `String: !Deinit` still holds, as the spec's rule that `!Deinit` is a claim
+  about the type itself, not its contents, already says (adversarial review, 2026-12-16; this replaces the requirement
+  of a `@native` `deinit`);
 - size and alignment must agree with what the Layout and representation stage uses for the type.
 
 | Example | Size | Alignment | Bit-copyable | Host destructor |
@@ -403,6 +407,9 @@ Old host keys do not map one-to-one onto bindings: today one key often serves ma
 
 - **A shared routine is registered under every binding it serves,** each with its own Core signature (section 2). The
   host's table expresses this with a macro over the list of types, not one hand-written entry per binding.
+- **Signatures and behaviour do not change.** Each declaration keeps its spec signature (`String::len` returns `i64`)
+  and each type keeps its aspects: a host destructor gives no `Deinit` impl, so `String: !Deinit` still holds
+  (section 3). *(Adversarial review, 2026-12-16.)*
 - **The old key names disappear.** `string_len`, `i64_from` and the like are not bindings, and nothing maps them; the
   `NativeKey` enum and its path lowering are replaced, not renamed.
 - **One cutover.** The grammar (`NativeBinding` removed, `@native` added), std's sources, the host's table and the spec's
