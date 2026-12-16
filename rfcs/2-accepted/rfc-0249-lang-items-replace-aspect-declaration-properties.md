@@ -31,7 +31,7 @@ Std marks the items the compiler depends on with two std-only attributes (RFC-00
 
 ```metel
 @lang::copy
-pub aspect Copy requires derived Clone, !Deinit { }
+pub declared derivable aspect Copy requires derived Clone, !Deinit { }
 
 @lang::deinit
 pub aspect Deinit { fun deinit(self); }
@@ -40,7 +40,7 @@ pub aspect Deinit { fun deinit(self); }
 pub enum Option<T> derives Clone(T), Copy(T) { Some { value: T }, None }
 
 @lang::i64 @native
-pub type i64;                                        // an opaque host type
+pub copy type i64;                                   // an opaque host type; `copy` grants Copy here
 
 @native
 pub fun println<T: Display>(x: T);
@@ -112,7 +112,7 @@ the kind of item the key accepts (RFC-0095 section 2):
 
 ```metel
 @lang::copy
-pub aspect Copy requires derived Clone, !Deinit { }
+pub declared derivable aspect Copy requires derived Clone, !Deinit { }
 ```
 
 - **A key is a resolved name.** `@lang::copy` resolves like any attribute (RFC-0095 section 5), so a misspelled key is an
@@ -200,17 +200,29 @@ extend<T: Display> List<T>: Display {
 
 ```metel
 @lang::u8 @native
-pub type u8;
+pub copy type u8;
 
 @lang::string @native
 pub type String;
+
+extend u8: Display { @native fun to_string(&self) -> String; }
 ```
 
 A `type` declaration with no definition and a `@native` attribute declares an **opaque type**: its values exist, its
 representation belongs to the host, and Metel code reaches them only through std's functions and aspect impls. Its kind
 is `Sized` unless it says otherwise (RFC-0172, Storage contract), and its size and alignment are given by the Layout and
-representation stage (#2515), which may let std see the layout of the primitives. Aspect impls stay ordinary std impls
-(`extend i64: Copy;`); the operator impls come with Operators through aspects.
+representation stage (#2515), which may let std see the layout of the primitives.
+
+**An opaque type takes declaration clauses like any other named type:** a class keyword, a colon list and `derives`.
+The primitives therefore grant `Copy`, a `declared` aspect, in their declaration (`pub copy type u8;`), as a user type
+does. `copy` grants `Copy` and derived `Clone` (RFC-0206); for an opaque type the derived `Clone` is the provided `Clone`
+of `Copy` types (RFC-0227), which copies the representation and needs no host function. Aspects that need code
+(`Display`, `From`) are implemented in `extend` blocks with `@native` methods; the operator impls come with Operators
+through aspects.
+
+The exception that lets a `declared` aspect be implemented outside a declaration, in the aspect's defining module, now
+covers only types that have no declaration: tuples, arrays, references and anonymous records. The primitives leave it.
+*(Adversarial review, 2026-12-16.)*
 
 *(Decision 4 of the review, recommendation applied: this form is part of this RFC rather than a separate one.)*
 
@@ -222,13 +234,13 @@ its key**, with the rule, in the same change. *(Decision 5, recommendation appli
 
 | Key | Declaration | Receiver | Required shape | What the compiler relies on | Owner |
 |---|---|---|---|---|---|
-| `copy` | `Copy` | `Aspect` | No type parameters and no methods; requires the `clone` aspect, derived, and excludes the `deinit` aspect | By-value use duplicates; the `copy` class keyword; sealed `Copy` | ownership chapter, RFC-0206 |
+| `copy` | `Copy` | `Aspect` | `declared` and `derivable`; no type parameters and no methods; requires the `clone` aspect, derived, and excludes the `deinit` aspect | By-value use duplicates; the `copy` class keyword; sealed `Copy` | ownership chapter, RFC-0206 |
 | `clone` | `Clone` | `Aspect` | No type parameters; one method `clone(&self) -> Self` | The provided `Clone` for `Copy` types; derivation | RFC-0227, RFC-0234 |
 | `deinit` | `Deinit` | `Aspect` | No type parameters; one method `deinit(self)` | Runs when a value ends; excluded from `Copy` | RFC-0284, RFC-0213 |
 | `display` | `Display` | `Aspect` | No type parameters; one method `to_string(&self) -> String` | The bound of `print` and `println`; string interpolation | this RFC |
 | `iterable` | `Iterable` | `Aspect` | One type parameter `T`; a method `next(&var self) -> O`, where `O` is the `option` type applied to `T` | `for` loops | this RFC; RFC-0288 (#2455) |
 | `from` | `From` | `Aspect` | One type parameter `S`; one method `from(value: S) -> Self` | Conversions, including the numeric ones | this RFC |
-| `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | `Type` | An opaque `@native` type with no type parameters | Literals and their types | this RFC, #2463 |
+| `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | `Type` | An opaque `@native` type with no type parameters; the scalar keys (all but `string`) declared `copy` | Literals and their types | this RFC, #2463 |
 | `option` | `Option` | `Enum` | One type parameter `T`; exactly two variants, one with a single field of type `T` (the payload variant) and one with no fields (the empty variant) | `?` on options; the type of absent values | this RFC |
 | `result` | `Result` | `Enum` | Two type parameters `T`, `E`; exactly two variants, each with a single field, of type `T` (the success variant) and `E` (the error variant) | `?` on results | this RFC |
 | `list` | `List` | `Struct` | One type parameter | The type of list literals | this RFC |
@@ -346,6 +358,7 @@ host bindings. A property only one aspect could hold was itself the exception.
 - Lang items are std-only attributes, one per key, declared in `std::lang` (`@lang::copy`); the spec defines the key set.
 - Native bindings are a bare `@native`, identified by the declaration's path, with signatures checked against the host
   (revised before integration, 2026-12-15); the `native` keyword and `NativeBinding` are retired (#2559).
-- Opaque host types (`@lang::i64 @native pub type i64;`) are part of this RFC.
+- Opaque host types (`@lang::i64 @native pub copy type i64;`) are part of this RFC; they take declaration clauses, so
+  the primitives grant `Copy` in their declaration.
 - `implicit` and `auto` are removed; `declared` and `derivable` stay until meta-aspects are decided.
 - Each RFC that adds a compiler dependency on a std item adds its key.
