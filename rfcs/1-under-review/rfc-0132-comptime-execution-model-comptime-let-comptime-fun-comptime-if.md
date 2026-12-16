@@ -594,9 +594,10 @@ get::<.name, i64, _>(user)           // the same function written with the label
 
 *(Moved from RFC-0092 §0.)*
 
-A function evaluable at compile time. The annotation means "the compiler *can* evaluate
+A function evaluable at compile time. ~~The annotation means "the compiler *can* evaluate
 this," not "this may only be called at compile time" — an ordinary runtime call site is
-still legal:
+still legal.~~ *(Superseded 2026-12-16, see the note at the top: a comptime function runs only at compile time and is
+invoked as `@f(..)`; code wanted at both stages is an ordinary `fun`.)*
 
 ```metel
 comptime fun pow2(n: i64) -> i64 {
@@ -610,8 +611,12 @@ comptime let PAGE_SIZE: i64 := pow2(12);   // 4096, computed at compile time
 ```
 
 Restrictions, inherited from RFC-0055: no I/O builtins (`print`, `println`); no heap
-allocation via runtime allocators; no calls to non-comptime functions; no recursion
+allocation via runtime allocators; ~~no calls to non-comptime functions;~~ no recursion
 beyond a compiler-enforced depth limit.
+
+*(2026-12-16.)* The restrictions apply to what the evaluator actually runs, not to declarations. An ordinary function
+called from compile-time code is evaluated when its evaluation stays within them; breaking one is a compile-time error
+at the point of evaluation, naming the call chain.
 
 Recursion and storage, which these restrictions leave unspecified, are the subject of §4.2.
 

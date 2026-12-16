@@ -212,8 +212,10 @@ function is still opaque inside it. `size_of` is a comptime function, host-provi
 
 ### 8. Functions as values
 
-**A function whose written parameters include a static one is a value of its own type, but does not pack into a written
-function type.** A named function used as a value has a type of its own, unique to the declaration and with no fields
+**A function whose written parameters include a static one, and every comptime function whatever its parameters, is a
+value of its own type, but does not pack into a written function type.** A comptime function runs only at compile time
+(RFC-0095 section 1), so `let f: fun(): i64 := answer;` for `comptime fun answer() -> i64` is an error suggesting
+`|| @answer()`, a run-time closure holding the constant. A named function used as a value has a type of its own, unique to the declaration and with no fields
 (RFC-0275 section 3). The type says which function it is, so a call through the value is resolved statically and its
 static arguments are checked at that call like any other. Packing into a written function type (`fun(..): R`, an erased
 callable, RFC-0232) is what cannot work: an erased call happens at run time, after the static arguments had to be known.
