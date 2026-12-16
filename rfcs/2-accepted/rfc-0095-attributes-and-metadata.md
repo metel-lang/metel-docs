@@ -273,6 +273,24 @@ reflection (RFC-0092). It is decided with them in v0.19.0. Fixed now, whatever m
 
 - **Arguments do not mention the annotated item's generic parameters.** An attribute is evaluated once per declaration:
   `@repr(align = @size_of(T))` on `struct S<T>` is an error, and reflection sees one value for every instantiation.
+- **The receiver is the declaration, and its types are declared types.** A type an attribute's receiver returns
+  (`self.type_()` of a field) is the declared type expression, in which the item's own generic parameters appear as
+  parameters, never instantiated: in `struct Box<T> { value: T }`, `value`'s type is "parameter `T` of `Box`". The body
+  may ask whether a type is a parameter, which one, and its bounds; take a type apart into its constructor and arguments;
+  and compare declared types. What needs a concrete type (`@size_of`, layout, whether the type implements an aspect beyond
+  its bounds) is an error when an item parameter is involved, the rule above extended to what the body computes:
+
+  ```text
+  error: `@size_of` needs a concrete type, but `self.type_()` is `T`, a parameter of `Box`
+    note: an attribute is evaluated once for the declaration, not per instantiation
+  ```
+
+  Reflection on an instantiated type (`@typeinfo(Box<i64>)`, RFC-0092) gives concrete types (`value: i64`); the metadata
+  on its fields is the declaration's, the same for every instantiation. A per-instantiation answer is computed there, or
+  in generated code. This is C#'s model (constant arguments; an open generic type whose field types are parameters, a
+  closed one with concrete types; the same attributes on both), and that of Java's and Kotlin's annotation processors and
+  Rust's derives; Zig and C++ templates evaluate per instantiation instead, which Metel's once-checked generics rule out
+  (adversarial review, 2026-12-16).
 - **Arguments until comptime exists** are literals, enum variants, labels, types and paths to constants. Afterwards, any
   comptime expression.
 - **A derivation reads attributes; an attribute never triggers one.** That is `derives` (RFC-0207). A derivation's own
