@@ -222,8 +222,11 @@ extend<T: Display> List<T>: Display {
   as well would bind every case, but needs a canonical form for bound lists; the uniqueness rule above is chosen instead
   (adversarial review, 2026-12-16).
 - **The host checks signatures, in their Core form.** The host's table gives each binding's signature as the elaborated
-  Core signature (RFC-0293 section 9), not only its surface types. Associated types are substituted first
-  (`Self::Item` in `extend Lines: Iterable<String>` becomes `String`), and a method's own generic parameters are static
+  Core signature (RFC-0293 section 9), not only its surface types. An associated type the impl fixes is
+  substituted first (`Self::Item` in `extend Lines: Iterable<String>` becomes `String`). A projection on a type
+  parameter has no single value when std loads (`S::Item` in `@native fun first<S: Source<i64>>(s: &S) -> S::Item`), so
+  it stays abstract, written against the evidence slot of its bound ("`Item` of evidence slot 0"), and is compared by
+  slot and name; the host routine resolves it through the evidence it receives (adversarial review, 2026-12-16). And a method's own generic parameters are static
   parameters numbered after the impl's `_0, _1, ..`, in their own scope. It has these parts:
 
   | Part | `println<T: Display>(x: T)` | `size_of(T: type) -> u64` | `deinit(self)` on `Handle` |
@@ -378,7 +381,7 @@ implements this RFC; others guard a feature that must exist first, and are enfor
 | Bindings derived from identity; colliding bindings (section 2) | with this RFC |
 | Key declarations and tagged items' shapes (sections 1, 4) | with this RFC |
 | Signatures: static parameters, value parameters with passing modes, result (section 2) | with this RFC |
-| Signatures: evidence slots (section 2) | with this RFC; observable once native routines receive evidence instead of inspecting runtime values |
+| Signatures: evidence slots and projections on type parameters (section 2) | with this RFC; observable once native routines receive evidence instead of inspecting runtime values |
 | Opaque types: `copy` and host-destructor flags (section 3) | with this RFC |
 | Signatures: stage (section 2) | with compile-time evaluation (RFC-0132) and the first native comptime function |
 | Opaque types: size and alignment (section 3) | with the Layout and representation stage (#2515) |
