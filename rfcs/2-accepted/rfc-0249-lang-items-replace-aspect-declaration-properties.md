@@ -265,7 +265,8 @@ representation stage (#2515), which may let std see the layout of the primitives
 **Each opaque type has a host descriptor:** its size, its alignment, whether its representation can be copied bit for
 bit, and whether the host releases something when a value ends (a host destructor). When std is loaded:
 
-- a type declared `copy` must be bit-copyable and have no host destructor (`pub copy type String;` is rejected);
+- a type that implements `Copy` must be bit-copyable and have no host destructor, however `Copy` was granted: the
+  `copy` keyword or `derives Copy` (RFC-0206 section 2). `pub copy type String;` is rejected;
 - a type with a host destructor must not be `copy`, and must implement the `deinit` aspect with a `@native` `deinit`, so
   the release goes through the ownership rule of section 2 and happens once;
 - size and alignment must agree with what the Layout and representation stage uses for the type.
@@ -282,6 +283,18 @@ does. `copy` grants `Copy` and derived `Clone` (RFC-0206); for an opaque type th
 of `Copy` types (RFC-0227), which copies the representation and needs no host function. Aspects that need code
 (`Display`, `From`) are implemented in `extend` blocks with `@native` methods; the operator impls come with Operators
 through aspects.
+
+**Deriving on an opaque type.** `Copy` can be derived, and the `Clone` it provides copies the representation, which
+the descriptor allows. No other derivation applies: derivations work field by field (RFC-0227, RFC-0234), and an opaque
+type has no fields, so `derives Clone` without `Copy`, or `derives Eq`, is an error saying so. `Clone` for an opaque type
+that is not `Copy` is written, with a host method:
+
+```metel
+@lang::string @native pub type String;
+extend String: Clone { @native fun clone(&self) -> String; }
+```
+
+*(Adversarial review, 2026-12-16.)*
 
 The exception that lets a `declared` aspect be implemented outside a declaration, in the aspect's defining module, now
 covers only types that have no declaration: tuples, arrays, references and anonymous records. The primitives leave it.
