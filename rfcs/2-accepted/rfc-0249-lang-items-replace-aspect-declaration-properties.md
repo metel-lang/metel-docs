@@ -121,7 +121,18 @@ pub declared derivable aspect Copy requires derived Clone, !Deinit { }
 - **Std only.** Each key is marked `@std_only` (RFC-0095 section 6); used outside std it is `T0045`.
 - **The key set is closed and defined by the spec.** The compiler finds the module `std::lang` by its path, the one fixed
   name it relies on, and maps each attribute declared there to the spec's rule for that key. When std is loaded, a key
-  the spec does not define, or a spec key that `std::lang` does not declare, is an error.
+  the spec does not define, or a spec key that `std::lang` does not declare, is an error. The set is the integrated key
+  table of the language version the compiler implements; std and the compiler ship together, so the check compares std
+  against the compiler's own table. Keys listed as expected from other RFCs (section 4) join it when those RFCs are
+  integrated.
+- **How std is loaded.** Std is embedded source, compiled into the binary, not a module "seeded by the runtime".
+  `std::core`, `std::lang`, `std::attr` and `std::meta` refer to each other in a cycle (`core` tags its items with
+  `lang`'s keys and `attr`'s `@native`; `lang`'s keys use `meta`'s receivers and `attr`'s `@std_only`; `attr` uses
+  `core`'s `Option`), which RFC-0294 allows for every program: declarations are registered before names are resolved.
+  The compiler attributes std uses on itself are bodyless and recognized by resolved identity, not evaluated, so no
+  evaluation cycles. The checks of this RFC run after std's names are resolved, in this order: recognize lang keys,
+  `@native` and `@std_only`; check the key set, key declarations and item shapes; check native bindings and host
+  signatures; then type-check std. *(Adversarial review, 2026-12-16; depends on RFC-0294.)*
 - **Each key declaration is checked.** When std is loaded, every declaration in `std::lang` must be bodyless, marked
   `@std_only`, and take only its receiver, of the kind section 4 gives for that key. Anything else is an error at the
   declaration.
@@ -299,7 +310,8 @@ its key**, with the rule, in the same change. *(Decision 5, recommendation appli
 
 The shapes are what the compiler checks when std is loaded (section 1). An RFC that adds a key gives its shape with it.
 
-Keys that v0.18.0's other RFCs are expected to add, listed so the set is reviewed as one:
+Keys that v0.18.0's other RFCs are expected to add, listed so the set is reviewed as one. This table is informative: a
+key is not part of the set until the RFC that owns it is integrated with it.
 
 | Keys | Owner |
 |---|---|
@@ -397,6 +409,7 @@ host bindings. A property only one aspect could hold was itself the exception.
 - **RFC-0237, RFC-0238** (drafts). Meta-aspects would later replace `declared` and `derivable`.
 - **RFC-0172, #2515.** Kinds and layout of opaque host types.
 - **RFC-0244** (implemented). The `copy` keyword's lookup goes to the `copy` lang item.
+- **RFC-0294** (draft). Import cycles allowed, evaluation cycles forbidden; std's modules refer to each other (section 1).
 - **#2559.** The migration of `native(@..)`.
 - **ADR-0054, ADR-0066, ADR-0067.** Resolution by identity.
 
