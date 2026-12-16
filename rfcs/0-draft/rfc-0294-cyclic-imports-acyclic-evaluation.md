@@ -65,19 +65,28 @@ section. A `root::` or `super::` path into a module that depends on the current 
 
 Missing modules stay load errors, and a bare re-export still loads its target.
 
-### 2. Loading in phases
+### 2. Loading and checking by declaration
 
 1. **Load the graph.** The root file is parsed, and every module reachable through `import` and `export` is loaded, once.
    A module already loaded is not loaded again, so a cycle ends the traversal instead of failing it.
 2. **Register declarations.** Every declaration of every module is entered with its name and kind; no signature is
    checked yet.
 3. **Resolve names.** Imports, re-exports and paths are resolved against the registered declarations. Every name already
-   exists, so the order of modules does not matter.
-4. **Check signatures, then bodies,** by strongly connected components of the module graph, in topological order of the
-   components (the graph of components is acyclic). The modules of one component are checked together: all their
-   signatures, then all their bodies. A module in no cycle is a component of its own, so a program without cycles is
-   checked in the order RFC-0031 gives today.
-5. **Evaluate** module-level values and other compile-time values, on demand (sections 3 and 4).
+   exists, so the order of modules does not matter. Every reference becomes an edge to the declaration it names,
+   whether written as an import, an export, a qualified path or a `root::` or `super::` path; visibility is checked on
+   each as today.
+4. **Check on demand, by declaration.** Each declaration has separate tasks: complete its signature, check its body, and,
+   for a compile-time value, evaluate it (sections 3 and 4). A task first runs the tasks it needs:
+   - a signature that mentions a compile-time value (`fun buf() -> [u8; N]`) needs that value evaluated;
+   - evaluating a value needs the bodies of the comptime functions it runs checked;
+   - checking a body needs the signatures of what it calls, not their bodies, so recursive functions, across modules
+     too, form no task cycle.
+
+   A cycle among tasks is an error naming the chain, as section 4 reports evaluation cycles: a signature that needs a
+   value whose evaluation needs that signature. Modules scope names and visibility; they do not order checking. A
+   program with no cycles and no compile-time values in signatures is checked in the order RFC-0031 gives today, as a
+   special case. *(Adversarial review, 2026-12-16: checking by strongly connected components of modules, all signatures
+   before all bodies, missed `root::` paths and deadlocked on an acyclic compile-time value in a signature.)*
 
 ### 3. Module-level values are computed at compile time
 
@@ -154,8 +163,8 @@ value depends on itself is what makes them well defined. No Core rule changes, a
 ## Interactions
 
 - **RFC-0009, RFC-0030.** The circular-import rule is replaced (section 1).
-- **RFC-0031.** Per-module checking in topological order becomes per-component checking in topological order of the
-  components (section 2, phase 4).
+- **RFC-0031.** Per-module checking in topological order becomes on-demand checking by declaration (section 2, step
+  4); RFC-0031's order is its acyclic case.
 - **RFC-0095, RFC-0249.** Std's modules may cycle (section 5). An attribute whose evaluation reads another attribute on
   the same item that reads it back is an evaluation cycle (section 4).
 - **RFC-0132.** Module-level values are evaluated by its compile-time evaluator (section 3); `comptime let` follows section 4.

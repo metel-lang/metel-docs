@@ -130,9 +130,10 @@ pub declared derivable aspect Copy requires derived Clone, !Deinit { }
   `lang`'s keys and `attr`'s `@native`; `lang`'s keys use `meta`'s receivers and `attr`'s `@std_only`; `attr` uses
   `core`'s `Option`), which RFC-0294 allows for every program: declarations are registered before names are resolved.
   The compiler attributes std uses on itself are bodyless and recognized by resolved identity, not evaluated, so no
-  evaluation cycles. The checks of this RFC run after std's names are resolved, in this order: recognize lang keys,
-  `@native` and `@std_only`; check the key set, key declarations and item shapes; check native bindings and host
-  signatures; then type-check std. *(Adversarial review, 2026-12-16; depends on RFC-0294.)*
+  evaluation cycles. The checks of this RFC run after std's names are resolved, as checking tasks (RFC-0294 section 2):
+  lang keys, `@native` and `@std_only` are recognized first; the key set, key declarations and item shapes are checked
+  once the signatures they inspect are complete; native bindings and host signatures once the native declaration's
+  signature is complete, including any compile-time value it mentions. *(Adversarial review, 2026-12-16; depends on RFC-0294.)*
 - **Each key declaration is checked.** When std is loaded, every declaration in `std::lang` must be bodyless, marked
   `@std_only`, and take only its receiver, of the kind section 4 gives for that key. Anything else is an error at the
   declaration.
