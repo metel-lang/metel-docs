@@ -90,6 +90,20 @@ fun connect(
 4. **Through function values.** As for RFC-0248's defaults and RFC-0223's keyword arguments, options exist only in a
    direct call to a named declaration, or a call through a value of its own type (RFC-0275), which is the same call. A function packed into a written function type takes every parameter, options
    included, positionally in declaration order.
+   - **With a variadic rest.** Once packed, an option is a fixed positional parameter in RFC-0247 section 4's sense, so
+     the rest row takes only the positions after every fixed parameter and option. In a direct call an option is
+     supplied only by name, so positional arguments never reach it, and a final `..` closes the rest with RFC-0248
+     section 5's rest default. *(Adversarial review, 2026-12-16.)*
+
+     ```metel
+     fun f<..R>(named mode: i64 := 0, ..xs: .{ R }) { .. }
+     f(1, 2)                          // mode = 0, xs = .{ 1, 2 }
+     f(1, mode = 3)                   // mode = 3, xs = .{ 1 }
+     let g: fun(i64): () := f;
+     g(7)                             // mode = 7, xs = .{}
+     let h: fun(i64, String): () := f;
+     h(7, "x")                        // mode = 7, xs = .{ "x" }
+     ```
 5. **Attributes** follow the same rules: `@deprecated("x")`, `@deprecated("x", since = "0.18")`, `@must_use`.
 
 ### 3. A family of supply modifiers
