@@ -157,15 +157,28 @@ extend<T: Display> List<T>: Display {
   error. A method or associated type declared in an aspect is a `meta::AspectFun` or `meta::AspectType`, which does not
   implement `meta::Native`, so `@native` there is a receiver type error: an aspect member is a requirement on every
   implementation and has no binding; the impls' methods are marked `@native` instead (adversarial review, 2026-12-16).
-- **No key.** The binding is the declaration's identity, spelled as a path. Nothing is spelled twice, so a binding cannot
-  be misspelled. This is the lang items' principle, identity rather than spelling, applied to an open set: the native set
+- **No key.** The binding is the declaration's identity. Nothing is spelled twice, so a binding cannot be misspelled. This is the lang items' principle, identity rather than spelling, applied to an open set: the native set
   is the host's, not the spec's, so it is not a set of declared attributes.
-  - **A free function or opaque type:** its path, `std::core::println`.
+  **A binding is a structured identity, not a path.** It has three parts, each made of resolved declarations, and two
+  bindings are the same exactly when the parts are equal:
+
+  | Part | `extend u32: From<i64>` | `extend<T: Display> List<T>: Display` | `extend<T: Bound> T: Source` |
+  |---|---|---|---|
+  | Target pattern | `std::core::u32` | `std::core::List<_0>` | `_0` |
+  | Aspect instance (none for inherent impls and free items) | `std::core::From<std::core::i64>` | `std::core::Display` | `std::core::Source` |
+  | Member | `from` | `to_string` | `read` |
+
+  The paths below (`std::core::u32::From<i64>::from`) are how the RFC, diagnostics and the host's table display a
+  binding; they are not the identity, and a blanket impl's target (`_0`) has no path at all. The host builds the same
+  structure from its own table and never parses paths. *(Adversarial review, 2026-12-16.)*
+
+  - **A free function or opaque type:** its resolved path, `std::core::println`; no target or aspect.
   - **A method of an inherent `extend`:** the target type with its type arguments, then the method:
     `std::core::String::len`; `std::core::W<i64>::which` and `std::core::W<String>::which` are two bindings.
   - **A method of an aspect impl:** the impl's identity (RFC-0228), meaning the target type and the aspect instance with
-    their type arguments as the impl header writes them, then the method: `std::core::u32::From<i64>::from` and
-    `std::core::u32::From<Char>::from` are two bindings. This is the path an aspect-qualified call names (RFC-0259).
+    their type arguments, then the method: `std::core::u32::From<i64>::from` and `std::core::u32::From<Char>::from` are
+    two bindings. It has the same parts as an aspect-qualified call (RFC-0259), but is not that call: a call needs a
+    value receiver (`x.conversions::Conv<i64>::conv()`), a binding has none.
   - **A generic impl's own type parameters** are named by position, `_0`, `_1`, .., so renaming one does not change the
     binding: `extend<T: Display> List<T>: Display` binds `std::core::List<_0>::Display::to_string`.
 
@@ -188,7 +201,9 @@ extend<T: Display> List<T>: Display {
   as well would bind every case, but needs a canonical form for bound lists; the uniqueness rule above is chosen instead
   (adversarial review, 2026-12-16).
 - **The host checks signatures, in their Core form.** The host's table gives each binding's signature as the elaborated
-  Core signature (RFC-0293 section 9), not only its surface types. It has these parts:
+  Core signature (RFC-0293 section 9), not only its surface types. Associated types are substituted first
+  (`Self::Item` in `extend Lines: Iterable<String>` becomes `String`), and a method's own generic parameters are static
+  parameters numbered after the impl's `_0, _1, ..`, in their own scope. It has these parts:
 
   | Part | `println<T: Display>(x: T)` | `size_of(T: type) -> u64` | `deinit(self)` on `Handle` |
   |---|---|---|---|
