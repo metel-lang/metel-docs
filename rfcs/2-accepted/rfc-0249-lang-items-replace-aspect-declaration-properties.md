@@ -184,9 +184,28 @@ extend<T: Display> List<T>: Display {
   `From<i64>` and `From<Char>` one key with two signatures (found in review, 2026-12-15). Keying by the impl's conditions
   as well would bind every case, but needs a canonical form for bound lists; the uniqueness rule above is chosen instead
   (adversarial review, 2026-12-16).
-- **The host checks signatures.** The host's table gives each binding's signature. When std is loaded, a `@native`
-  declaration with no host entry, or whose signature differs from the entry's, is an error; a host entry that no
-  declaration binds is a warning for the host.
+- **The host checks signatures, in their Core form.** The host's table gives each binding's signature as the elaborated
+  Core signature (RFC-0293 section 9), not only its surface types. It has these parts:
+
+  | Part | `println<T: Display>(x: T)` | `size_of(T: type) -> u64` | `deinit(self)` on `Handle` |
+  |---|---|---|---|
+  | Stage | run time | compile time | run time |
+  | Static parameters, with sorts | `T: type` | `T: type` | none |
+  | Evidence, one per bound, in declaration order | `Display` at `T` | none | none |
+  | Value parameters, with passing mode | `x: T`, by value | none | `self: Handle`, by value |
+  | Result | `()` | `u64` | `()` |
+
+  When std is loaded, a `@native` declaration with no host entry, or whose signature differs from the entry's in any
+  part, is an error naming the binding and the part; a host entry that no declaration binds is a warning for the host.
+  A host routine registered without an evidence slot, or a compile-time routine registered as a run-time one, is caught
+  here rather than as misread arguments.
+- **A by-value parameter moves into the host.** The host routine owns the value; the caller does not drop it
+  afterwards. `&` and `&var` parameters are borrows, as in Metel. For a native `deinit(self)` the host routine is the
+  destructor body (RFC-0284 section 2): it releases what the value owns, and Metel's drop of the fields does not run,
+  since ownership has moved. The resource is released once.
+- **Native code is trusted.** These checks catch disagreements between std's declarations and the host's table. They do
+  not prove the host's code correct: a host `deinit` that forgets to close a file still leaks. Native routines are
+  trusted code, as library primitives are in the formal model (RFC-0241 section 5.4).
 - **Sharing is the host's.** One host routine may serve several bindings (`to_string` for each primitive, the numeric
   `from` conversions) by being registered under each binding, each with its own signature.
 - **Moving or renaming** a native declaration changes its path, so the host's table changes with it. Std and the host are
@@ -212,6 +231,20 @@ A `type` declaration with no definition and a `@native` attribute declares an **
 representation belongs to the host, and Metel code reaches them only through std's functions and aspect impls. Its kind
 is `Sized` unless it says otherwise (RFC-0172, Storage contract), and its size and alignment are given by the Layout and
 representation stage (#2515), which may let std see the layout of the primitives.
+
+**Each opaque type has a host descriptor:** its size, its alignment, whether its representation can be copied bit for
+bit, and whether the host releases something when a value ends (a host destructor). When std is loaded:
+
+- a type declared `copy` must be bit-copyable and have no host destructor (`pub copy type String;` is rejected);
+- a type with a host destructor must not be `copy`, and must implement the `deinit` aspect with a `@native` `deinit`, so
+  the release goes through the ownership rule of section 2 and happens once;
+- size and alignment must agree with what the Layout and representation stage uses for the type.
+
+| Example | Size | Alignment | Bit-copyable | Host destructor |
+|---|---|---|---|---|
+| `i64` | 8 | 8 | yes | none |
+| `String` | 24 | 8 | no | frees the buffer |
+| a host file handle | 8 | 8 | no | closes the file |
 
 **An opaque type takes declaration clauses like any other named type:** a class keyword, a colon list and `derives`.
 The primitives therefore grant `Copy`, a `declared` aspect, in their declaration (`pub copy type u8;`), as a user type
@@ -282,10 +315,30 @@ After name resolution the compiler builds its lang-item table, from key to decla
 item reads the table; no rule names a std item by spelling or module path. This completes resolution by identity (ADR-0054,
 ADR-0066, ADR-0067) for std items.
 
+### 6a. When the checks can be enforced
+
+Every check of sections 1 to 3 is part of the contract. An implementation can enforce some of them as soon as it
+implements this RFC; others guard a feature that must exist first, and are enforced when it does:
+
+| Check | Enforceable |
+|---|---|
+| Bindings derived from identity; colliding bindings (section 2) | with this RFC |
+| Key declarations and tagged items' shapes (sections 1, 4) | with this RFC |
+| Signatures: static parameters, value parameters with passing modes, result (section 2) | with this RFC |
+| Signatures: evidence slots (section 2) | with this RFC; observable once native routines receive evidence instead of inspecting runtime values |
+| Opaque types: `copy` and host-destructor flags (section 3) | with this RFC |
+| Signatures: stage (section 2) | with compile-time evaluation (RFC-0132) and the first native comptime function |
+| Opaque types: size and alignment (section 3) | with the Layout and representation stage (#2515) |
+| Ownership of by-value parameters (section 2) | testable once destructors run |
+
+*(Adversarial review, 2026-12-16. The interpreter today has an untyped host table, `fn(&[Value], &Span)`, checked only
+for coverage; none of these checks exists yet.)*
+
 ### 7. In Metel-Core
 
 Lang items and native bindings name things; they change no rule of Metel-Core. Opaque host types are Core types whose
-operations are host functions, which Core already has for `native` functions. No formal sketch is needed.
+operations are host functions, which Core already has for `native` functions. The signature the host's table is checked
+against is the elaborated Core signature, so the check adds no Core construct. No formal sketch is needed.
 
 ---
 
@@ -356,8 +409,10 @@ host bindings. A property only one aspect could hold was itself the exception.
 **Outcome:** accepted, 2026-12-15 (language owner).
 
 - Lang items are std-only attributes, one per key, declared in `std::lang` (`@lang::copy`); the spec defines the key set.
-- Native bindings are a bare `@native`, identified by the declaration's path, with signatures checked against the host
-  (revised before integration, 2026-12-15); the `native` keyword and `NativeBinding` are retired (#2559).
+- Native bindings are a bare `@native`, identified by the declaration's path, with Core signatures (stage, static
+  parameters, evidence, passing modes) checked against the host, by-value arguments moving into the host, opaque types
+  checked against a host descriptor, and native code trusted (revised 2026-12-15 and 2026-12-16; section 6a says when
+  each check can be enforced); the `native` keyword and `NativeBinding` are retired (#2559).
 - Opaque host types (`@lang::i64 @native pub copy type i64;`) are part of this RFC; they take declaration clauses, so
   the primitives grant `Copy` in their declaration.
 - `implicit` and `auto` are removed; `declared` and `derivable` stay until meta-aspects are decided.
