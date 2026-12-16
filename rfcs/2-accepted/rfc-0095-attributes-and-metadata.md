@@ -163,9 +163,12 @@ pub comptime fun doc<I: meta::Any>(self: &I, text: String);
   (`@display::rename(f, "x")` is an error): metadata is attached only where an item is declared, so reflection does not
   depend on evaluation order and std-only attributes have no second route. Generated items carry attributes by writing
   them out (`emit`, section 8).
-- **Without a body.** A comptime function may have no body only if it has an item receiver or is host-provided
-  (`@native`, RFC-0249). The compiler's attributes (section 6) are bodyless; their meaning is the one their spec row
-  gives.
+- **Without a body.** A comptime function may have no body only if it has an item receiver and declares no result (its
+  result is then the record of its non-receiver parameters, section 8a), or is host-provided (`@native`, RFC-0249),
+  when the host computes the declared result. A bodyless function that declares a result and is not `@native`
+  (`comptime fun label(self: &meta::Field, n: i64) -> String;`) is an error suggesting either removing the result or
+  writing a body (adversarial review, 2026-12-16). The compiler's attributes (section 6) are bodyless and declare no
+  result; their spec row gives what the compiler does with the record.
 - **What a library attribute records, and how it is read, is open** (section 8). This RFC fixes how an attribute is
   declared, where it may be written and how it is invoked; the value model is decided with comptime evaluation in
   v0.19.0.
@@ -359,7 +362,8 @@ pub comptime fun must_use(self: &meta::Fun) {
 
 - **A bodyless comptime function returns the record of its non-receiver parameters,** when it declares no result. This is
   its signature, not a rule of lookup: `@std_only pub comptime fun copy(self: &meta::Aspect);` returns `.{}`. A
-  `@native` comptime function declares its result (RFC-0249), so the rule does not apply to it.
+  `@native` comptime function declares its result (RFC-0249), so the rule does not apply to it. A bodyless function
+  that is neither may not declare a result (section 2).
 
 **The function is the key: `display::rename` is a reference to that function.** A comptime function is invoked only
 with `@` (section 1), so the bare name is not a call. Used as a value it has a type of its own, unique to the
