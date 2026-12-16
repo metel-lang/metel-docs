@@ -379,6 +379,12 @@ comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) ->
 - **Attributes may read each other.** An attribute's body may read other attributes of the same item; they are evaluated
   in dependency order, and a cycle (`@a` reads `@b`, which reads `@a`) is an evaluation cycle, reported with its chain
   (RFC-0294 section 3). *(Adversarial review, 2026-12-16.)*
+- **The metadata type is fixed by the declaration.** An attribute's result type, declared or synthesized from its
+  parameters, may not mention any of the attribute's type parameters: neither a generic receiver's (`I` in
+  `deprecated<I: Named>`) nor any other (`T` in `tag<T>(self: &meta::Field, value: T)`, whose uses `@tag(1)` and
+  `@tag("one")` would give two metadata types for one `Attribute<K>::Meta`, RFC-0228). It is an error at the
+  declaration. A type parameter that does not reach the result stays allowed, for a check in the body. *(Adversarial
+  review, 2026-12-16; this closes the former open question on generic receivers.)*
 - **Identity is in the type.** Two attributes with one signature have different types; a closure or another function is
   never confused with the attribute. A generic receiver (`deprecated<I: Item>`) gives `Attribute<K>` for every `K` its
   bound accepts.
@@ -397,8 +403,6 @@ Questions for that review:
 
 1. **Composite attributes.** An attribute that implies others (one option setting several) cannot attach them under this
    model. Either a later metadata-only `self.also(@other(..))`, or not supported.
-2. **Generic receivers.** The return type of an attribute with a generic receiver (`deprecated<I: ..>`) may not mention
-   `I`, so `get` has one type for every kind of item.
 
 ### 9. What attributes cannot do
 
