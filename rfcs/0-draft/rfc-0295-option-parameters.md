@@ -24,7 +24,7 @@ connect("db", 6000)                    // error: `port` is an option; write `por
 
 pub comptime fun deprecated<I: meta::Named>(self: &I, note: String, named since: Option<String> := None);
 @deprecated("use origin")              // since = None
-@deprecated("use origin", since = "0.18")
+@deprecated("use origin", since = Some(value = "0.18"))
 ```
 
 Parameters without `named` keep RFC-0248's rules unchanged: a defaulted parameter is used only through a final `..`.
@@ -69,14 +69,18 @@ fun connect(
 1. **One spelling per declaration.** A single option is `named x: T := d`; two or more are `named { .. }`. A braced group
    of one is an error with a fix-it to the unbraced form, and a second `named` in one declaration is an error pointing at
    the first; its fix-it merges them into one group.
-2. **Every option has a default** (RFC-0248 section 1, written with `:=`). An option without one is an error; a
+2. **Every option has a default in the declaring signature** (RFC-0248 section 1, written with `:=`): a function's, or
+   an aspect method's in the aspect. An option without one there is an error; a
    required keyword-only parameter is not part of this RFC (open question 1).
 3. **Options come after the written parameters**, and before a rest parameter (RFC-0247) and context parameters
    (RFC-0113), if any.
 4. **Where.** Declarations of functions, methods, associated functions, aspect methods and comptime functions: the
    places RFC-0248 allows defaults. `self` is never an option. Function types and closures have no defaults, so no
    options. For an aspect method, the aspect declares the options and their defaults, and an implementation repeats them
-   with `named` and without defaults, as RFC-0248 rules for defaults.
+   with `named`, the same names, types and order, and no defaults, as RFC-0248 rules for defaults; a mismatch is an
+   error naming the aspect's declaration. The impl form is `named x: T` or `named { a: T, b: U }` without `:=`, allowed
+   only in an implementation of an aspect method. *(Adversarial review, 2026-12-16; this settles the former open
+   question on options in an aspect implementation.)*
 5. **`named` is a contextual keyword**, special only at the start of a parameter followed by a name or `{`; it stays an
    ordinary identifier elsewhere.
 
@@ -104,7 +108,7 @@ fun connect(
      let h: fun(i64, String): () := f;
      h(7, "x")                        // mode = 7, xs = .{ "x" }
      ```
-5. **Attributes** follow the same rules: `@deprecated("x")`, `@deprecated("x", since = "0.18")`, `@must_use`.
+5. **Attributes** follow the same rules: `@deprecated("x")`, `@deprecated("x", since = Some(value = "0.18"))`, `@must_use`.
 
 ### 3. A family of supply modifiers
 
@@ -117,6 +121,11 @@ fun run(job: Job, named retries: u8 := 3, context { log: Logger, alloc: Heap })
 ```
 
 A parameter has one supply, so `named` and `context` never apply to the same parameter.
+
+What this would change in RFC-0113, for its review: its declaration form, a `context(alloc: Heap)` clause before the
+function, would move into the parameter list (`context alloc: Heap` or `context { .. }`), after any options (rule 3).
+Its call-site override, `make_user(context alloc = other_heap, "Ada")`, stays as it is. *(Adversarial review,
+2026-12-16.)*
 
 ---
 
@@ -169,8 +178,6 @@ is needed.
 
 1. **Required keyword-only parameters.** `named x: T` without a default, as Dart's `required`. Not needed by the cases
    above.
-2. **Options in an aspect implementation.** Whether the implementation must repeat `named`, or inherits it from the
-   aspect.
 
 ---
 
