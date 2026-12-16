@@ -150,10 +150,13 @@ extend<T: Display> List<T>: Display {
 
 - **Declared** in `std::attr` as `@std_only pub comptime fun native<I: meta::Native>(self: &I);`, where the aspect
   `meta::Native` is implemented by `Fun`, `Type` and `ComptimeFun` (RFC-0095 sections 2 and 3).
-- **Positions:** a function or method declared without a body (ending with `;`), an opaque type (section 3), and a
+- **Positions:** a function, or a method in an `extend` block, declared without a body (ending with `;`), an opaque type
+  (section 3), and a
   comptime function without a body, which is how std declares the compile-time operations the host provides
   (`@native pub comptime fun size_of(T: type) -> u64;`, invoked `@size_of(i64)`). A `@native` item with a body is an
-  error.
+  error. A method or associated type declared in an aspect is a `meta::AspectFun` or `meta::AspectType`, which does not
+  implement `meta::Native`, so `@native` there is a receiver type error: an aspect member is a requirement on every
+  implementation and has no binding; the impls' methods are marked `@native` instead (adversarial review, 2026-12-16).
 - **No key.** The binding is the declaration's identity, spelled as a path. Nothing is spelled twice, so a binding cannot
   be misspelled. This is the lang items' principle, identity rather than spelling, applied to an open set: the native set
   is the host's, not the spec's, so it is not a set of declared attributes.

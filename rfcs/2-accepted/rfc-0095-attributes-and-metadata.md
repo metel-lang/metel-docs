@@ -125,6 +125,7 @@ pub comptime fun doc<I: meta::Any>(self: &I, text: String);
   extend meta::Fun: MustUseTarget;
   extend meta::Struct: MustUseTarget;
   extend meta::Enum: MustUseTarget;
+  extend meta::AspectFun: MustUseTarget;
   pub comptime fun must_use<I: MustUseTarget>(self: &I, note: Option<String> = None);
   ```
 - **A comptime function without an item receiver is not an attribute.** It can only be invoked in an expression.
@@ -145,16 +146,17 @@ pub comptime fun doc<I: meta::Any>(self: &I, text: String);
 |---|---|---|---|
 | `Module` | a module (section 4) | `Extend` | an `extend` block |
 | `Import` | an `import` | `Field` | a struct or record field, or a variant's field |
-| `Fun` | a function or method, including an aspect's method requirement | `Variant` | an enum variant |
+| `Fun` | a function, or a method in an `extend` block: one concrete function | `Variant` | an enum variant |
 | `Struct`, `Record`, `Enum` | a type declaration | `Param` | a function parameter |
 | `Aspect` | an aspect | `Let` | a `let` or `var` statement |
-| `Type` | a type alias, an opaque type, or an associated type: its declaration in an aspect or its definition in an `extend` | `ComptimeFun` | a comptime function, for attributes on attributes |
+| `Type` | a type alias, an opaque type, or an associated type's definition in an `extend` | `ComptimeFun` | a comptime function, for attributes on attributes |
+| `AspectFun` | a method declared in an aspect: a requirement, or a default body generic over `Self` | `AspectType` | an associated type declared in an aspect |
 
 | Aspect | Implemented by |
 |---|---|
 | `Item` | `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Extend`, `Import`, `ComptimeFun` |
-| `Member` | `Field`, `Variant` |
-| `Named` | the kinds other code refers to by name: `Module`, `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `ComptimeFun`, `Field`, `Variant` |
+| `Member` | `Field`, `Variant`, `AspectFun`, `AspectType` |
+| `Named` | the kinds other code refers to by name: `Module`, `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `ComptimeFun`, `Field`, `Variant`, `AspectFun`, `AspectType` |
 | `Any` | every kind |
 
 The types are static by sort (RFC-0293): they exist only at compile time. This RFC needs only their names and the
@@ -167,12 +169,16 @@ for the kinds it accepts.
 | Position | Receiver | Example |
 |---|---|---|
 | Item declarations | `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Extend`, `Import`, `ComptimeFun` | `@inline fun f() { .. }` |
-| Items inside `extend` and `aspect` blocks | `Fun`, `Type` | `@native fun to_string(&self) -> String;` |
+| Items inside `extend` blocks | `Fun`, `Type` | `@native fun to_string(&self) -> String;` |
+| Items inside `aspect` blocks | `AspectFun`, `AspectType` | `@doc("the element type") type Item;` |
 | Fields and variants | `Field`, `Variant` | `@display::skip password_hash: String` |
 | Parameters (below) | `Param` | `fun run(@cli::flag("verbose") verbose: boolean)` |
 | `let` and `var` statements | `Let` | `@doc("cached for the whole run") let table := build();` |
 | The module: at the top of the file, before its imports, each ending with `;` | `Module` | `@doc("Parsing utilities.");` |
 
+- **Aspect members are their own kinds.** An item declared in an aspect is a requirement on every implementation, not one
+  concrete item, so an attribute that needs a concrete item (`@inline`, `@cold`, `@native`) does not accept it, by its
+  receiver type alone. `@doc`, `@deprecated` and `@must_use` accept aspect methods. *(Adversarial review, 2026-12-16.)*
 - **Which parameters.** Parameters of functions, methods and comptime functions, including the receiver (`self`,
   `&self`, `&var self`), and of an aspect's method requirements (an implementation does not inherit them). Not closure
   parameters: a closure is an expression, and attributes are not written on expressions. Not generic parameters, in
@@ -206,7 +212,7 @@ for the kinds it accepts.
 | Attribute | Receiver | Meaning | Owner |
 |---|---|---|---|
 | `@inline`, `@inline(never)`, `@cold` | `Fun` | A hint; never changes behaviour | this RFC |
-| `@must_use(note?)` | `Fun`, `Struct`, `Enum` (a group in `std::attr`, section 2) | Warns when a result is discarded | this RFC |
+| `@must_use(note?)` | `Fun`, `AspectFun`, `Struct`, `Enum` (a group in `std::attr`, section 2) | Warns when a result is discarded | this RFC |
 | `@deprecated(note, since?)` | `Named` | Warns at each use outside the declaring module | this RFC |
 | `@doc(text)` | `Any` | Documentation; `///` comments are read as it (section 6b) | this RFC |
 | `@repeatable` | `ComptimeFun` | The attribute may be used more than once per item | this RFC |
