@@ -294,7 +294,7 @@ section 5.7).
 - **RFC-0241.** One function form in Core; formal sketch needed.
 - **RFC-0275, RFC-0232.** A named function has a type of its own; section 8 bans only packing into a written function
   type.
-- **RFC-0095.** Attribute lookup passes an attribute function by reference (`field.get(display::rename)`).
+- **RFC-0095.** Attribute lookup passes an attribute function by reference (`field.@get(display::rename)`).
 
 ---
 

@@ -85,13 +85,21 @@ item it is attached to.
 ComptimeCall   → "@" Path ( "(" Arguments? ")" )?
 ```
 
-- **`@` marks entering compile time.** A comptime function is invoked with `@` from run-time code and in attribute
-  position; a call there without `@` is an error that suggests it. Inside compile-time code (a comptime function's body,
-  a `comptime let` initializer, an attribute's arguments) every call already runs at compile time and is written
-  plainly, including method calls (`field.get(display::rename)`, `self.fields()`); an `@` there is an error ("already at
-  compile time"). Each context has one spelling, and `@` shows a reader of run-time code exactly where compile time is
-  entered. *(Adversarial review, 2026-12-16; earlier, `@` was required at every call, which left no way to call a
-  comptime method on a value.)*
+- **A comptime function is always invoked with `@`,** wherever the call is: run-time code, attribute position, or
+  inside compile-time code. A call without `@` to a comptime function is an error that suggests it. `@` marks the
+  callee's kind, not the stage of the context, so a call is spelled the same everywhere (as Rust's `!` marks a macro at
+  every call). An ordinary function called from compile-time code is written plainly: it is not a comptime function,
+  and the enclosing `comptime fun` or `comptime let` already says the context is compile time.
+- **Comptime methods** are invoked as `value.@name(args)`: `field.@get(display::rename)`, `self.@fields()`. The
+  parentheses are required, as for every method call; turbofish and aspect qualification follow the `@`
+  (`field.@get::<A>(..)`, `x.@meta::Reflect::name()`). `.@` occurs nowhere else, so the form is decided on one token.
+
+  ```text
+  ComptimeMethodCall → Expr "." "@" QualifiedName Turbofish? "(" Arguments? ")"
+  ```
+
+  *(Adversarial review, 2026-12-16: `"@" Path` alone gave no way to call a comptime method on a value. Writing calls
+  plainly inside compile-time code was considered and set aside: one call would be spelled two ways by context.)*
 - **Arguments** follow call syntax: positional, then named. Defaults follow RFC-0248 as at any call: a final `..` uses
   them, `@deprecated("use x", ..)`, and `@deprecated("use x", since = Some(value = "0.18"))` sets every argument. Attribute
   position has no rule of its own. *(Language owner, 2026-12-16: option parameters, RFC-0295, stay an open proposal.)* Every parameter of a comptime function is static
@@ -144,10 +152,10 @@ pub comptime fun doc<I: meta::Any>(self: &I, text: String);
   pub comptime fun must_use<I: MustUseTarget>(self: &I, note: Option<String> := None);
   ```
 - **A comptime function without an item receiver is not an attribute.** It can only be invoked in an expression.
-  Neither is a comptime method on a `std::meta` kind (`field.get(..)`, `self.fields()`): such methods are reflection
+  Neither is a comptime method on a `std::meta` kind (`field.@get(..)`, `self.@fields()`): such methods are reflection
   operations, provided by the compiler as `@native` comptime methods.
 - **An attribute is invoked only in attribute position,** before its item, which is the receiver. In an expression it may
-  be referred to (`field.get(display::rename)`, section 8a) but not called with a receiver passed explicitly
+  be referred to (`field.@get(display::rename)`, section 8a) but not called with a receiver passed explicitly
   (`@display::rename(f, "x")` is an error): metadata is attached only where an item is declared, so reflection does not
   depend on evaluation order and std-only attributes have no second route. Generated items carry attributes by writing
   them out (`emit`, section 8).
@@ -182,7 +190,7 @@ pub comptime fun doc<I: meta::Any>(self: &I, text: String);
 | `Any` | every kind |
 
 The types are static by sort (RFC-0293): they exist only at compile time. This RFC needs only their names and the
-aspects. Their methods (`self.return_type()`, `self.fields()`) are the reflection API that RFC-0092 defines, so reflection
+aspects. Their methods (`self.@return_type()`, `self.@fields()`) are the reflection API that RFC-0092 defines, so reflection
 and attributes share one model of an item. A library that needs another group declares its own aspect and implements it
 for the kinds it accepts.
 
@@ -283,20 +291,20 @@ What a library attribute leaves on its item, and how a derivation reads it, need
 reflection (RFC-0092). It is decided with them in v0.19.0. Fixed now, whatever model is chosen:
 
 - **Arguments do not mention the annotated item's generic parameters.** An attribute is evaluated once per declaration:
-  `@repr(align = size_of(T))` on `struct S<T>` is an error, and reflection sees one value for every instantiation.
+  `@repr(align = @size_of(T))` on `struct S<T>` is an error, and reflection sees one value for every instantiation.
 - **The receiver is the declaration, and its types are declared types.** A type an attribute's receiver returns
-  (`self.type_()` of a field) is the declared type expression, in which the item's own generic parameters appear as
+  (`self.@type_()` of a field) is the declared type expression, in which the item's own generic parameters appear as
   parameters, never instantiated: in `struct Box<T> { value: T }`, `value`'s type is "parameter `T` of `Box`". The body
   may ask whether a type is a parameter, which one, and its bounds; take a type apart into its constructor and arguments;
   and compare declared types. What needs a concrete type (`@size_of`, layout, whether the type implements an aspect beyond
   its bounds) is an error when an item parameter is involved, the rule above extended to what the body computes:
 
   ```text
-  error: `@size_of` needs a concrete type, but `self.type_()` is `T`, a parameter of `Box`
+  error: `@size_of` needs a concrete type, but `self.@type_()` is `T`, a parameter of `Box`
     note: an attribute is evaluated once for the declaration, not per instantiation
   ```
 
-  Reflection on an instantiated type (`typeinfo(Box<i64>)` in compile-time code, RFC-0092) gives concrete types (`value: i64`); the metadata
+  Reflection on an instantiated type (`@typeinfo(Box<i64>)`, RFC-0092) gives concrete types (`value: i64`); the metadata
   on its fields is the declaration's, the same for every instantiation. A per-instantiation answer is computed there, or
   in generated code. This is C#'s model (constant arguments; an open generic type whose field types are parameters, a
   closed one with concrete types; the same attributes on both), and that of Java's and Kotlin's annotation processors and
@@ -330,7 +338,7 @@ pub comptime fun rename(self: &meta::Field, name: String) -> .{ .name: String } 
 
 // A check: returns (); the attribute's presence is still recorded
 pub comptime fun must_use(self: &meta::Fun) {
-    if self.return_type() == () { compile_error("`@must_use` on a function that returns ()"); }
+    if self.@return_type() == () { @compile_error("`@must_use` on a function that returns ()"); }
 }
 ```
 
@@ -361,19 +369,19 @@ extend<K: Any> K {
 ```
 
 ```metel
-field.get(display::rename)                  // Option<.{ .name: String }>
-fun_decl.has(must_use)                      // boolean
+field.@get(display::rename)                  // Option<.{ .name: String }>
+fun_decl.@has(must_use)                      // boolean
 
-fun_decl.get(display::rename)               // error: rename's type implements Attribute<meta::Field>, not Attribute<meta::Fun>
-field.get(|f, n| @display::rename(n))       // error: a closure's type does not implement Attribute
-field.get(len)                              // error: `len` is not a comptime function
+fun_decl.@get(display::rename)               // error: rename's type implements Attribute<meta::Field>, not Attribute<meta::Fun>
+field.@get(|f, n| @display::rename(n))       // error: a closure's type does not implement Attribute
+field.@get(len)                              // error: `len` is not a comptime function
 
 comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) -> List<A::Meta> {
-    s.fields().filter_map(|f| f.get(a))      // the function, passed along by reference
+    s.@fields().filter_map(|f| f.@get(a))      // the function, passed along by reference
 }
 ```
 
-- **Cardinality is in the type.** `field.get(tag)` on a `@repeatable` `tag` is a type error ("`tag` is repeatable; use
+- **Cardinality is in the type.** `field.@get(tag)` on a `@repeatable` `tag` is a type error ("`tag` is repeatable; use
   `get_all`"); `get_all` returns every use in source order. The order between different attributes does not matter
   (section 4); repeated uses of one attribute keep the order they were written in.
 - **Attributes may read each other.** An attribute's body may read other attributes of the same item; they are evaluated
@@ -397,12 +405,12 @@ comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) ->
 - **Nominal metadata is optional.** An attribute that wants a named metadata type returns a struct (`-> RenameInfo`).
   Two attributes returning one type do not conflict, since the key is the function.
 - **Only metadata changes, by construction.** An attribute does not return the item, so it cannot replace it.
-- **The compiler's attributes are read the same way:** `item.get(deprecated)` is `Option<.{ .note: String, .since: Option<String> }>`.
+- **The compiler's attributes are read the same way:** `item.@get(deprecated)` is `Option<.{ .note: String, .since: Option<String> }>`.
 
 Questions for that review:
 
 1. **Composite attributes.** An attribute that implies others (one option setting several) cannot attach them under this
-   model. Either a later metadata-only `self.also(@other(..))`, or not supported.
+   model. Either a later metadata-only `self.@also(@other(..))`, or not supported.
 
 ### 9. What attributes cannot do
 
@@ -451,7 +459,7 @@ compile-time blocks, with item-level generation. Together they would retire the 
   type (section 8), which is what lets `display::rename` be passed to `get`. Every parameter of a comptime function is static, and they differ in supply: written ones
   are written, a generic receiver's type parameter is inferred from the receiver, and evidence for its bounds is resolved
   (static, since the whole call runs at compile time).
-- **RFC-0092.** `std::meta`'s kinds are what reflection returns; `typeinfo` is invoked as `@typeinfo(..)` from run-time code and as `typeinfo(..)` in compile-time code.
+- **RFC-0092.** `std::meta`'s kinds are what reflection returns; `typeinfo` is invoked as `@typeinfo(..)`.
 - **RFC-0249.** Lang items and `@native` are std-only attributes of this form.
 - **RFC-0207, RFC-0238, RFC-0094.** Derivations read attributes; generated code may carry them.
 - **RFC-0248, RFC-0247.** Default and variadic parameters of attributes; a final `..` uses defaults.

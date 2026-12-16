@@ -8,16 +8,15 @@ updated: '2026-12-16'
 bucket: core
 ---
 
-> **Invocation with `@` (RFC-0095, accepted 2026-12-15).** A `comptime fun` is invoked as `@f(args)` from run-time code
-> and in attribute position (plainly inside compile-time code, see the next note), and a comptime function may have no
+> **Invocation with `@` (RFC-0095, accepted 2026-12-15).** A `comptime fun` is invoked as `@f(args)` at every call, and a comptime function may have no
 > body when it is an attribute (an item receiver from `std::meta`) or is host-provided (`@native`, RFC-0249). Examples
-> below that call a comptime function from run-time code without `@` predate this. Recorded for
+> below that call a comptime function without `@` predate this. Recorded for
 > this RFC's review as a direction, not decided: `@` as the compile-time prefix of other constructs (`@if`, `@match`,
 > `@for`, `@let`, `@n: u64`, `@{ .. }`), which would retire the `comptime` keyword (RFC-0095, Future directions).
 
-> **`@` marks entering compile time (2026-12-16).** `@f(..)` is written from run-time code and in attribute position;
-> inside compile-time code (this RFC's `comptime fun` bodies and `comptime let` initializers) calls are written plainly,
-> and `@` there is an error (RFC-0095 section 1).
+> **`@` marks the callee (2026-12-16).** Every call to a comptime function carries `@`, inside compile-time code too:
+> `@f(..)`, and `value.@name(..)` for a comptime method (RFC-0095 section 1). Ordinary functions called from
+> compile-time code are written plainly.
 
 > **A comptime function runs only at compile time (language owner, 2026-12-16; adversarial review of RFC-0095).** It may
 > be invoked, with `@`, from any code, ordinary functions included, when every argument is known at compile time (§1.1):
@@ -201,7 +200,7 @@ An expression is **comptime-known** exactly when it is one of:
 5. *(Full RFC scope, not `#726`'s slice — see below.)* A `comptime fun` call (§4), all of
    whose arguments are comptime-known.
 6. *(2026-12-16, RFC-0095 section 8a.)* A reference to a named declaration used as a value: a function's own type
-   (RFC-0275 section 3) has no fields, so the reference is known at compile time (`field.get(display::rename)`).
+   (RFC-0275 section 3) has no fields, so the reference is known at compile time (`field.@get(display::rename)`).
 
 And explicitly **not** comptime-known:
 

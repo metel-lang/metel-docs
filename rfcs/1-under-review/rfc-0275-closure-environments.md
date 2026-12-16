@@ -212,7 +212,7 @@ What this asks of the design:
   and so a function pointer). Option A of section 4 is more permissive.
 - **RFC-0262.** A closure's capability, inferred from its body. Its section 4 states what it keeps open for this RFC.
 - **RFC-0293, RFC-0095.** A named function's own type (section 3) is what lets a function with static parameters be a
-  value without packing (RFC-0293 section 8), and what attribute lookup keys on (`field.get(display::rename)`, RFC-0095
+  value without packing (RFC-0293 section 8), and what attribute lookup keys on (`field.@get(display::rename)`, RFC-0095
   section 8a). RFC-0232 rule 4, which gives a named function used as a value the erased written type, is superseded on
   this point.
 
