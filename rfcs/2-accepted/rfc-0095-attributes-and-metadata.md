@@ -273,6 +273,21 @@ Attributes only std may use (the lang items, `@native`) are marked `@std_only`; 
 RFC-0212 section 3 rules for std-only features today. `@std_only` is itself std-only by this rule, not by marking its
 own declaration, which is plain; a user attribute marked `@std_only` is `T0045`.
 
+**Which declarations a call consults.** `@deprecated` and `@must_use` apply to every call that resolves to the
+declaration carrying them. A call to an aspect method resolves to the aspect's slot (its declaration of the method)
+whatever its form: method syntax, aspect-qualified (RFC-0259), through a bound or through `dyn`. When the impl is known
+where the call is checked (a concrete receiver type, as in `s.m()` or `s.A::m()`), the call also resolves to the impl's
+method (RFC-0228), and that method's attributes apply too; through a bound or `dyn` only the slot's do, and nothing is
+reported per instantiation. Each annotated declaration gives its own `@deprecated` warning; `@must_use` applies if either
+carries it, and a discarded result warns once. *(Adversarial review, 2026-12-16.)*
+
+```metel
+aspect A { @deprecated("use new_m", ..) fun m(&self); }
+extend S: A { fun m(&self) { .. } }
+s.m(); s.A::m();                     // warn: the slot is deprecated
+fun g<T: A>(t: &T) { t.m(); }        // warns once, at this call
+```
+
 #### 6a. Lints are deferred
 
 Metel has no lint mechanism and none is designed, so this RFC does not specify lints. `@allow`, `@warn` and `@deny` are
