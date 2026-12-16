@@ -92,6 +92,13 @@ ComptimeCall   → "@" Path ( "(" Arguments? ")" )?
   left out when no argument is written (`@inline`).
 - **The first parentheses belong to the call.** A `(…)` directly after `@Path` is always the comptime call's argument
   list: `@factory(x)` passes `x` to `factory`. To call the result, write `@factory()(x)`.
+- **A comptime function runs only at compile time, and may be invoked from any code**, ordinary functions included, when
+  every argument is known at compile time: `@pow2(12)`, `@size_of(T)` in a generic function (evaluated per
+  instantiation). A run-time argument is an error naming the parameter; code wanted at both stages is an ordinary `fun`,
+  which compile-time code may call (RFC-0132).
+- **Through a local.** `let r := display::rename;` holds a value of `rename`'s own type (section 8a), so `@r(..)` is the
+  same call as `@display::rename(..)`. Invoking through a generic parameter (`@a(..)` with `a: A`) needs a call aspect
+  for comptime functions and is left to RFC-0132.
 - **In an expression**, `@f(args)` is evaluated at compile time and its result is a constant. This needs comptime
   evaluation (RFC-0132, v0.19.0); until then only the attribute uses of section 2 and host-provided comptime functions
   exist.
@@ -387,8 +394,9 @@ compile-time blocks, with item-level generation. Together they would retire the 
   attributes and host-provided functions.
 - **RFC-0275.** A named function used as a value has a type of its own (section 3); section 8a's lookup depends on it.
 - **RFC-0293.** A function with static parameters is a value of its own type and does not pack into a written function
-  type (section 8), which is what lets `display::rename` be passed to `get`. Every parameter of a comptime function is a written static parameter; a generic receiver's type
-  parameter is inferred from the receiver.
+  type (section 8), which is what lets `display::rename` be passed to `get`. Every parameter of a comptime function is static, and they differ in supply: written ones
+  are written, a generic receiver's type parameter is inferred from the receiver, and evidence for its bounds is resolved
+  (static, since the whole call runs at compile time).
 - **RFC-0092.** `std::meta`'s kinds are what reflection returns; `typeinfo` is invoked as `@typeinfo`.
 - **RFC-0249.** Lang items and `@native` are std-only attributes of this form.
 - **RFC-0207, RFC-0238, RFC-0094.** Derivations read attributes; generated code may carry them.

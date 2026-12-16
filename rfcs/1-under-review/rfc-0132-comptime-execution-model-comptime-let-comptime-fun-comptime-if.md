@@ -14,6 +14,15 @@ bucket: core
 > this RFC's review as a direction, not decided: `@` as the compile-time prefix of other constructs (`@if`, `@match`,
 > `@for`, `@let`, `@n: u64`, `@{ .. }`), which would retire the `comptime` keyword (RFC-0095, Future directions).
 
+> **A comptime function runs only at compile time (language owner, 2026-12-16; adversarial review of RFC-0095).** It may
+> be invoked, with `@`, from any code, ordinary functions included, when every argument is known at compile time (§1.1):
+> literals, constants, generic parameters, `comptime let` bindings. The result is a constant; in generic code the call is
+> evaluated per instantiation. Passing a run-time value is an error naming the parameter. Code wanted at both stages is
+> an ordinary `fun`: compile-time code (a `comptime let` initializer, a comptime function's body) may call it, and it is
+> evaluated there if it uses nothing the evaluator cannot do. This replaces §4's "an ordinary runtime call site is still
+> legal" and its restriction "no calls to non-comptime functions"; the remaining restrictions apply to whatever is
+> evaluated, not to the declaration.
+
 > **§1.1 and §3.5 added, 2026-10-01 — a general "comptime value" rule, and three gaps
 > closed in the already-ratified §3.1–§3.4.** Checked directly against the built
 > interpreter: §3's own flagship worked example (`fun reverse<T, comptime N: u64>(arr:

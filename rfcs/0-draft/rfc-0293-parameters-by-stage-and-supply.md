@@ -23,12 +23,12 @@ unification can recover it uniquely from the written parameters' types or the re
 ```metel
 fun first<T>(xs: &List<T>) -> Option<&T> { .. }               // T: inferred, determined by `xs`
 fun get<T, ..R>(l: Label, r: .{ .[l]: T, ..R }) -> T { r.[l] } // l: written; a label in an open row is not determined
-fun size_of(T: type) -> u64 { .. }                              // T: written; nothing determines it
+comptime fun size_of(T: type) -> u64 { .. }                     // T: written; nothing determines it
 fun parse<T: FromStr>(s: &str) -> Result<T, ParseError> { .. } // T: inferred from the expected result type
 
 let n := first(&names);
 let id := get(.id, user);
-let s := size_of(i64);
+let s := @size_of(i64);
 let port: Result<u16, _> := parse("8080");
 ```
 
@@ -116,11 +116,11 @@ fun name < inferred parameters > ( written parameters ) -> Result where resolved
 |---|---|---|---|
 | **written** | `( )` | the caller, positionally or by name | static or dynamic |
 | **inferred** | `< >` | unification at the call, from the written arguments and the expected result type | static only |
-| **resolved** | bounds (`T: Display`, `where ..`) and `context` parameters (RFC-0113) | lookup by type: impls for bounds, the scope for context parameters | dynamic (evidence, context values) |
+| **resolved** | bounds (`T: Display`, `where ..`) and `context` parameters (RFC-0113) | lookup by type: impls for bounds, the scope for context parameters | dynamic in a run-time function (evidence, context values); static in a comptime function, whose whole call runs at compile time |
 
 - **Each parameter has exactly one supply.** There is no second spelling.
 - **Written static parameters** sit among the other written parameters, in any order the author chooses, and are passed
-  like them: `get(.id, user)`, `size_of(i64)`, `first_n(3, xs)`. A static argument must be known at compile time
+  like them: `get(.id, user)`, `@size_of(i64)`, `first_n(3, xs)`. A static argument must be known at compile time
   (RFC-0132 section 1.1); passing a run-time value is an error that names the parameter.
 - **Inferred parameters can still be given by hand** when the context does not fix them: `parse::<u16>("8080")`, or by
   name, `parse::<T = u16>("8080")` (open question 1).
@@ -135,10 +135,10 @@ function is declared. A parameter in `< >` that is not determined is an error th
 
 ```text
 error[T00xx]: `T` cannot be inferred: it does not appear in a parameter's type or the result type
-  --> size.mtl:1:13
+  --> size.mtl:1:22
   |
-1 | fun size_of<T>() -> u64
-  |             ^ write it as a parameter: `fun size_of(T: type) -> u64`
+1 | comptime fun size_of<T>() -> u64
+  |                      ^ write it as a parameter: `comptime fun size_of(T: type) -> u64`
 ```
 
 A parameter is determined when it occurs in at least one **determining position**:
@@ -206,8 +206,9 @@ Neither is ever written at an ordinary call. A context parameter can be supplied
 | a `comptime fun` | data | data: compared, reflected on (`typeinfo`), iterated (RFC-0174) |
 
 This is why `typeinfo(T: type)` is callable only from comptime code, and why a written `type` parameter in a run-time
-function (`size_of(T: type)`) is still opaque inside it: `size_of` is implemented by a native or a lang item, not by
-inspecting `T`.
+function is still opaque inside it. `size_of` is a comptime function, host-provided (`@native`, RFC-0249) and invoked
+`@size_of(T)`; a run-time function that needs a size calls it, and the call is a constant for each instantiation.
+*(2026-12-16: `size_of` was an ordinary function here; it is a comptime function, as RFC-0249 declares it.)*
 
 ### 8. Functions as values
 
