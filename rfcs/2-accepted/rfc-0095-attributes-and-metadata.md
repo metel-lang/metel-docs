@@ -198,7 +198,8 @@ for the kinds it accepts.
   `&self`, `&var self`), and of an aspect's method requirements (an implementation does not inherit them). Not closure
   parameters: a closure is an expression, and attributes are not written on expressions. Not generic parameters, in
   this RFC; a later RFC may add a kind for them.
-- **Before the item.** Several attributes may stack, on one line or one per line; their order does not matter.
+- **Before the item.** Several attributes may stack, on one line or one per line; their order does not matter, except that repeated uses of one
+  `@repeatable` attribute keep their source order (section 8a).
 - **No brackets.** `@inline`, not `@[inline]`.
 - **Attribute or expression: decided for the whole stack.** In a block, a run of `@path(args)` is attributes when the
   token after it starts a declaration (`let`, `var`, `fun`, `struct`, `record`, `enum`, `aspect`, `type`, `extend`,
@@ -339,13 +340,16 @@ provides:
 ```metel
 // std::meta
 // Provided by the compiler for the own type of every comptime function whose receiver accepts K. No user impls.
-pub aspect Attribute<K> {
+pub aspect AnyAttribute<K> {
     type Meta;                   // the function's result type
 }
+pub aspect Attribute<K>: AnyAttribute<K> {}     // not @repeatable: at most one use per item
+pub aspect Repeatable<K>: AnyAttribute<K> {}    // @repeatable
 
 extend<K: Any> K {
     pub comptime fun get<A: Attribute<K>>(&self, attr: A) -> Option<A::Meta>;
-    pub comptime fun has<A: Attribute<K>>(&self, attr: A) -> boolean;
+    pub comptime fun get_all<A: Repeatable<K>>(&self, attr: A) -> List<A::Meta>;   // in source order
+    pub comptime fun has<A: AnyAttribute<K>>(&self, attr: A) -> boolean;
 }
 ```
 
@@ -362,6 +366,12 @@ comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) ->
 }
 ```
 
+- **Cardinality is in the type.** `field.get(tag)` on a `@repeatable` `tag` is a type error ("`tag` is repeatable; use
+  `get_all`"); `get_all` returns every use in source order. The order between different attributes does not matter
+  (section 4); repeated uses of one attribute keep the order they were written in.
+- **Attributes may read each other.** An attribute's body may read other attributes of the same item; they are evaluated
+  in dependency order, and a cycle (`@a` reads `@b`, which reads `@a`) is an evaluation cycle, reported with its chain
+  (RFC-0294 section 3). *(Adversarial review, 2026-12-16.)*
 - **Identity is in the type.** Two attributes with one signature have different types; a closure or another function is
   never confused with the attribute. A generic receiver (`deprecated<I: Item>`) gives `Attribute<K>` for every `K` its
   bound accepts.
@@ -378,10 +388,9 @@ comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) ->
 
 Questions for that review:
 
-1. **Repeatable attributes.** `field.get_all(display::tag)` returning every value in source order.
-2. **Composite attributes.** An attribute that implies others (one option setting several) cannot attach them under this
+1. **Composite attributes.** An attribute that implies others (one option setting several) cannot attach them under this
    model. Either a later metadata-only `self.also(@other(..))`, or not supported.
-3. **Generic receivers.** The return type of an attribute with a generic receiver (`deprecated<I: ..>`) may not mention
+2. **Generic receivers.** The return type of an attribute with a generic receiver (`deprecated<I: ..>`) may not mention
    `I`, so `get` has one type for every kind of item.
 
 ### 9. What attributes cannot do
