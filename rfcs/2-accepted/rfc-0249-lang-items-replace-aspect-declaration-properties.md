@@ -364,6 +364,35 @@ implements this RFC; others guard a feature that must exist first, and are enfor
 *(Adversarial review, 2026-12-16. The interpreter today has an untyped host table, `fn(&[Value], &Span)`, checked only
 for coverage; none of these checks exists yet.)*
 
+### 6b. Migration
+
+Old host keys do not map one-to-one onto bindings: today one key often serves many declarations.
+
+| Today (`core.mtl`) | Declarations | After this RFC |
+|---|---|---|
+| `native(@std.core.to_string)` | 13 primitive `Display` impls | 13 bindings: `std::core::i64::Display::to_string`, `std::core::u8::Display::to_string`, .. |
+| `native(@std.core.i64_from)` | every `From<..>` impl targeting `i64` | one binding per impl: `std::core::i64::From<u8>::from`, `std::core::i64::From<f32>::from`, .. |
+| `native(@std.core.string_len)` | `String::len` | `std::core::String::len` |
+| `native(@std.fs.read_to_string)` | `std::fs::read_to_string` | `std::fs::read_to_string` |
+
+- **A shared routine is registered under every binding it serves,** each with its own Core signature (section 2). The
+  host's table expresses this with a macro over the list of types, not one hand-written entry per binding.
+- **The old key names disappear.** `string_len`, `i64_from` and the like are not bindings, and nothing maps them; the
+  `NativeKey` enum and its path lowering are replaced, not renamed.
+- **One cutover.** The grammar (`NativeBinding` removed, `@native` added), std's sources, the host's table and the spec's
+  native-function rules change together; declarations on `native(@..)` and on `@native` never coexist. The implementation
+  is in the new pipeline (#2553, #2559).
+- **The spec on integration:**
+  - `functions/native-functions.md`: rewritten for `@native`, with new rule ids, since the rules change identity;
+  - `declarations/aspects/declaration-properties.md`: `implicit` and `auto` removed;
+  - `modules.md`: `std::core` as embedded source, and circular imports with RFC-0294;
+  - `types/primitives.md`: the primitives declared in std (#2463);
+  - a new lang-items page holding the key table of section 4;
+  - `grammar.pest`: `NativeBinding` removed, regenerating `grammar.md`.
+- **Fixtures** that use `native(@..)` are rewritten against the new rules, not carried over.
+
+*(Adversarial review, 2026-12-16.)*
+
 ### 7. In Metel-Core
 
 Lang items and native bindings name things; they change no rule of Metel-Core. Opaque host types are Core types whose
