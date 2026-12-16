@@ -136,6 +136,11 @@ pub comptime fun doc<I: meta::Any>(self: &I, text: String);
   pub comptime fun must_use<I: MustUseTarget>(self: &I, note: Option<String> = None);
   ```
 - **A comptime function without an item receiver is not an attribute.** It can only be invoked in an expression.
+- **An attribute is invoked only in attribute position,** before its item, which is the receiver. In an expression it may
+  be referred to (`field.get(display::rename)`, section 8a) but not called with a receiver passed explicitly
+  (`@display::rename(f, "x")` is an error): metadata is attached only where an item is declared, so reflection does not
+  depend on evaluation order and std-only attributes have no second route. Generated items carry attributes by writing
+  them out (`emit`, section 8).
 - **Without a body.** A comptime function may have no body only if it has an item receiver or is host-provided
   (`@native`, RFC-0249). The compiler's attributes (section 6) are bodyless; their meaning is the one their spec row
   gives.
@@ -212,7 +217,14 @@ for the kinds it accepts.
 - **Unknown names** are `T0003`. A name that resolves to something other than a comptime function is an error that says
   so.
 - **Shadowing.** A local declaration named like a prelude attribute shadows it; `@inline` then names the local declaration
-  and, if that is not a comptime function, is an error. The full path still works: `@std::attr::inline`.
+  and, if that is not a comptime function, is an error. The error names the local and the attribute's full path, which
+  still works: `@std::attr::inline`.
+- **Checks follow the resolved declaration, not the name.** Rules attached to a std attribute (`T0045` for std-only
+  attributes, the meaning of a compiler attribute) apply to an invocation whose name resolves to that declaration,
+  however it is spelled: `import std::attr::native as host;` then `@host` is `@native`, and is `T0045` outside std. A
+  library's own attribute named `native` is unrelated to `std::attr::native`.
+- **`///` resolves by full path.** A documentation comment is read as `@std::attr::doc("..")`, so no `doc` in scope
+  changes it (section 6b). *(Adversarial review, 2026-12-16.)*
 
 ### 6. The compiler's attributes
 
@@ -232,7 +244,8 @@ for the kinds it accepts.
 | `@test` | `Fun` | A test function | reserved |
 
 Attributes only std may use (the lang items, `@native`) are marked `@std_only`; using one outside std is `T0045`, as
-RFC-0212 section 3 rules for std-only features today.
+RFC-0212 section 3 rules for std-only features today. `@std_only` is itself std-only by this rule, not by marking its
+own declaration, which is plain; a user attribute marked `@std_only` is `T0045`.
 
 #### 6a. Lints are deferred
 
@@ -244,7 +257,7 @@ reserved in `std::attr`, and using one is an error until a lint RFC defines them
 #### 6b. Documentation comments
 
 A comment starting with `///` documents the item, field or variant that follows. Consecutive `///` lines form one text,
-read as `@doc("..")` with that text. `@doc` stays available for documentation that generated code carries; both on one
+read as `@std::attr::doc("..")` with that text, resolved by full path (section 5). `@doc` stays available for documentation that generated code carries; both on one
 item is an error. Ordinary `//` comments are unchanged.
 
 ### 7. Conditional compilation is excluded
