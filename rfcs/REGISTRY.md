@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**290 RFCs total.** 73 draft, 31 under review, 2 accepted, 8 integrated (114 live), 112 implemented, 36 superseded, 28 refused (176 settled).
+**291 RFCs total.** 74 draft, 31 under review, 2 accepted, 8 integrated (115 live), 112 implemented, 36 superseded, 28 refused (176 settled).
 
-Open RFCs by bucket: 28 core, 38 extended, 21 addition, 17 undecided.
+Open RFCs by bucket: 29 core, 38 extended, 21 addition, 17 undecided.
 
-## Draft (73)
+## Draft (74)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-09)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -92,6 +92,7 @@ Open RFCs by bucket: 28 core, 38 extended, 21 addition, 17 undecided.
 - **RFC-0292** — Function Contracts: Preconditions and Postconditions (`0-draft` ; rfcs/0-draft/rfc-0292-function-contracts-preconditions-and-postconditions.md ; bucket extended ; date 2026-12-14)
 - **RFC-0293** — Parameters by Stage and Supply (`0-draft` ; rfcs/0-draft/rfc-0293-parameters-by-stage-and-supply.md ; bucket core ; date 2026-12-15)
 - **RFC-0294** — Cyclic Imports, Acyclic Evaluation (`0-draft` ; rfcs/0-draft/rfc-0294-cyclic-imports-acyclic-evaluation.md ; bucket core ; date 2026-12-16)
+- **RFC-0295** — Option Parameters (`0-draft` ; rfcs/0-draft/rfc-0295-option-parameters.md ; bucket core ; date 2026-12-16)
 
 ## Under Review (31)
 
