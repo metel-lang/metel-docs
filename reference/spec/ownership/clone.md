@@ -50,7 +50,7 @@ a consequence of its fields.
 
 ##### Legality Rule {#spec.ownership.clone.legality-2}
 
-The compiler provides `Clone` for the built-in kinds of the table above: scalars and the unit type, shared references (another reference), views, arrays and records, tuples whose parts are all `Clone`, and `Copy` closures. `&var T` and a written function type without `+ Copy` are never `Clone`, and a tuple holding one is not; a callable object that adds `+ Copy` is `Copy` and `Clone`, and so is a tuple of such objects whose other parts are `Clone` ([Callable Types](../functions/callable-types.md#spec.functions.callable-types.legality-7)).
+The compiler provides `Clone` for the built-in kinds of the table above: scalars and the unit type, shared references (another reference), views, arrays and records, tuples whose parts are all `Clone`, and `Copy` closures. `&var T` and a written function type without `+ Copy` are never `Clone`, and a tuple holding one is not; a callable object that adds `+ Copy` is `Copy` and `Clone`, so a tuple holding one is `Clone` when its other parts are, and `Copy` only when they are all `Copy` ([Callable Types](../functions/callable-types.md#spec.functions.callable-types.legality-7)).
 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 

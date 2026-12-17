@@ -288,7 +288,10 @@ A **value computed once** is a module-level constant (RFC-0297), a `comptime let
 - **Order is not observable.** Compile-time evaluation performs no I/O and no effect outside the compiler, so computing
   values on demand gives the same result in any order. No initialization order is specified, and none is needed.
 - **A value computed once may not depend on itself.** The evaluator meets the cycle when it reads a value whose
-  computation is in progress; the error is reported at that value and names the chain:
+  computation is in progress; the error is reported at that value and names the chain. *(At integration,
+  2026-12-17: the spec reports it at the cycle's value that comes first in program order instead, so the
+  diagnostic does not depend on which value was demanded first, as section 4's "order is not observable"
+  requires; a looping re-export chain is reported the same way.)*
 
   ```text
   error[L00xx]: `a::X` depends on itself

@@ -101,8 +101,10 @@ An application of a reserved attribute (`@inherited`, `@allow`, `@warn`, `@deny`
 ##### Legality Rule {#spec.attributes.the-attribute-table.legality-5}
 
 `std::lang` declares exactly the compiler attributes of the attribute table and the lang keys, each
-compiler attribute with the signature the table's declarations give. A missing, extra or differently
-declared entry is an error when the standard library is loaded. Each entry is identified by its name in
+compiler attribute with the signature the table's declarations give, the attributes on its declaration
+the table gives (`@std_only` on none of them) and, for each receiver group its signature names, exactly
+the implementations the table's declarations give. A missing, extra or differently declared entry,
+attribute or implementation is an error when the standard library is loaded. Each entry is identified by its name in
 `std::lang` when declarations are registered, before names are resolved.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->

@@ -99,8 +99,11 @@ identity, whatever route through super-aspects reaches it.
 Evidence slots follow the bounds in
 declaration order, and the host receives a projection's evidence through the first route in
 declaration order, depth first. A method's own generic parameters are numbered after the impl's, and
-an impl parameter that occurs in neither the target nor the aspect instance after those that do. A
-host entry that no declaration binds is a warning for the host.
+an impl parameter that occurs in neither the target nor the aspect instance after those that do. The
+numbering identifies the binding only: the host routine receives its static parameters and evidence in
+the declaration's order, and the compiler maps each slot to its number, so for
+`extend<B: Display, A: Copy> Pair<A, B>` the host's static slots are `B`, `A` (`_1`, `_0`). A host entry
+that no declaration binds is a warning for the host.
 
 [A host routine may be marked for compile time](#spec.functions.native-bindings.dynamics-2), which
 declares it deterministic and free of effects; only such routines run during compile-time evaluation.
@@ -174,6 +177,8 @@ projections its bounds fix by equality; each remaining projection is encoded by 
 instance applied to its parameter and the associated type's identity, independent of the super-aspect
 route. Evidence slots are ordered by the bounds' declaration order; a method's own generic parameters
 are numbered after the impl's, and impl parameters absent from the binding's parts after those present.
+The numbering identifies the binding; the host signature's static parameters and evidence slots are in
+the declaration's order, each mapped to its number, and the comparison is made through that mapping.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native bindings are not yet implemented." -->
 

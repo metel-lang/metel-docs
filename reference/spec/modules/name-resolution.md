@@ -90,7 +90,8 @@ name, without a diagnostic.
 > **Pending** metel-core#2567 the standard library is not yet loaded as source, and `std::prelude` and `std::attr` do not exist yet.
 
 The prelude is the export set of the standard library module `std::prelude`, which exports the
-names of `std::core` and of `std::attr`. The standard library's modules are source modules: they are
+names of `std::core` and of `std::attr`. Two different declarations under one name in that export set
+are an error when the standard library is loaded, whether or not a program uses the name. The standard library's modules are source modules: they are
 loaded, resolved and checked by the rules of this chapter, import cycles included.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The standard library is still seeded by the runtime; std::prelude and std::attr do not exist in the current interpreter." -->

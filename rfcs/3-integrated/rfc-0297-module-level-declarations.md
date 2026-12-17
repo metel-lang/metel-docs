@@ -116,7 +116,7 @@ constants that raise none of those questions and gives the rest to RFC-0132 sect
   materializes them, so `@deprecated("old")` and its `Option<String>` default need no rule of their own.
 - **`pub let`** declares a public constant, imported and exported as any declaration; the spec's module visibility
   rule is amended to allow it. Its type is a public signature: the spec's check that a public signature names no
-  private type or field (modules, visibility) applies to it, so `pub let EMPTY: [Ticket.{ .secret }; 0] := [];` is
+  private type or field (modules, visibility) applies to it *(at integration, 2026-12-17: the spec's check covers private fields and opaque residual tails, not private types, for functions and constants alike; whether public signatures may name private types is a question for all of them, not for constants alone)*, so `pub let EMPTY: [Ticket.{ .secret }; 0] := [];` is
   rejected as a public function returning that type would be. *(Ninth stage review, 2026-12-17.)* *(Stage review, language owner, 2026-12-17.)*
 - **Array lengths and repeat counts** are constant expressions of type `u64`: `[u8; 2 * WIDTH]`, `[0; N]`. A literal
   length beyond `u64`'s range (`[(); 18446744073709551616]`), accepted by today's wording, becomes an error: a

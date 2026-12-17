@@ -58,7 +58,7 @@ A tuple is a row ([Tuples](../../types/tuples.md#spec.types.tuples.legality-4)),
 
 **Function types.** A plain function and a closure share one type, `fun(A): B` (see [Functions — First-Class Functions](../../functions/first-class-functions.md)) — [there is no separate `fun(A) -> B` function-pointer type or syntax](#spec.declarations.structural-aspect-bounds.legality-7); `fun(A) -> B` is a parse error. A function type is bounded by the callable aspects; there is [no `Callable<A, B>` aspect](#spec.declarations.structural-aspect-bounds.legality-8).
 
-A closure value keeps its own copyability until it flows into a slot with a written function type, where it becomes move-only ([First-Class Functions](../../functions/first-class-functions.md)), and [there is no working `Clone`](#spec.declarations.structural-aspect-bounds.legality-9): `.clone()` on a `fun(A): B` receiver fails to typecheck (`T0003`) regardless of annotation.
+A closure value keeps its own copyability until it flows into a slot with a written function type, where it becomes move-only unless the type is written `copy fun(..)` ([First-Class Functions](../../functions/first-class-functions.md)), and [there is no working `Clone`](#spec.declarations.structural-aspect-bounds.legality-9): `.clone()` on a `fun(A): B` receiver fails to typecheck (`T0003`) regardless of annotation.
 
 [`Display`, `Eq`, `Ord`, `Hash`, `Send`, `Sync`, and `Deinit` do not apply to function types either — there is no canonical string form, function equality is undecidable in general, and there is no state to drop.](#spec.declarations.structural-aspect-bounds.legality-10)
 

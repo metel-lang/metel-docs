@@ -266,12 +266,11 @@ argument, or in a `where` clause, so the private field's name and type never rea
 
 ##### Legality Rule {#spec.modules.visibility.legality-9}
 
-A module provides at most one declaration under a given name now that its type and value
-declarations share one namespace
+Type and value declarations share one namespace
 ([unified-type-and-value-namespace legality-1](imports.md#spec.modules.unified-type-and-value-namespace.legality-1)),
-so importing that name is a single pass/fail check: `import m::name` is rejected with
-`T0009` when `m`'s declaration of `name` is private, and with `T0003` when `m` has no
-declaration of `name` at all.
+so `import m::name` looks `name` up once in `m`: it is rejected with `T0009` when the declaration
+found is private, with `T0003` when `m` has none, and with `T0011` when `m`'s glob re-exports give two
+different declarations under `name` ([re-exports legality-4](imports.md#spec.modules.re-exports.legality-4)).
 
 <!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 -->
 
@@ -289,9 +288,8 @@ declaration of `name` at all.
 
 `pub` on a module-level `let` declares a public constant. Its written type is a public signature:
 [legality-8](#spec.modules.visibility.legality-8) applies to it as to a `pub` function's return type,
-so `pub let EMPTY: [Ticket.{ .secret }; 0] := [];` is rejected with `T0009`, and its written type may
-not name a declaration private to the module either: with a private `struct Hidden`,
-`pub let NONE: [Hidden; 0] := [];` is `T0009`. A module-level `let`
+so `pub let EMPTY: [Ticket.{ .secret }; 0] := [];` is rejected with `T0009`. A constant's written type
+is checked exactly as a `pub` function's signature is, no more. A module-level `let`
 always has a written type ([Constants](../declarations/variables/constants.md)), so no inferred type
 crosses a module boundary.
 

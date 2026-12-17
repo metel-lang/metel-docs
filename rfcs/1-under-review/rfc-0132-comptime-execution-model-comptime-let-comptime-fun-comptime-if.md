@@ -347,7 +347,7 @@ code use one whose value can be kept as static data:
 
 **Closures in constants (proposed, 2026-12-17; for the language owner's decision).** In v0.18.0 a module-level `let`
 cannot hold a closure: building one is not among the operations RFC-0297 section 1 admits, so
-`let inc: fun(i64) -> i64 := |x: i64| x + 1;` is `T0055`, and a named `fun` is written instead. Other languages:
+`let inc: fun(i64): i64 := |x: i64| { x + 1 };` is `T0055`, and a named `fun` is written instead. Other languages:
 
 | Language | A closure as a module-level value | How |
 |---|---|---|
@@ -364,11 +364,14 @@ v0.18.0 Metel sits with C#'s `const` and Zig: a module-level value is compile-ti
 Java, C#'s `static readonly`), which RFC-0294 rejects because modules in an import cycle would need an initialization
 order, or by a compile-time constant that holds code (Rust, C++).
 
-The proposed relaxation is Rust's, and it needs no capture rule: module level has no locals, so a closure there can
-capture nothing but constants, which it could name directly. A constant whose written type is a function type
-(`fun(i64) -> i64`, or `copy fun(..)` for a `Copy` value) may be initialized with a closure literal; its value is the
-closure with an empty environment, and each run-time use materializes a fresh callable from it, as this section
-materializes any constant. The type stays written (RFC-0297 section 1), so no inferred closure type crosses a
+The proposed relaxation is Rust's: a closure with an empty environment. Module level has no locals, but a closure
+can still carry state through a capture initializer (`[n = 41] || { n + 1 }`), so the condition is written, not
+implied: a constant whose written type is a function type (`fun(i64): i64`, or `copy fun(..)` for a `Copy` value)
+may be initialized with a closure literal that has no capture list and names no binding but constants and items. Its
+value is then the closure's code alone, a static function, and each run-time use materializes a fresh callable that
+calls it, as this section materializes any constant. A closure with captures, including one returned by a
+`comptime fun` (section 4.2), stays an error in a constant: its environment would need a static form for every
+captured type, which this section admits only for data. The type stays written (RFC-0297 section 1), so no inferred closure type crosses a
 declaration, and RFC-0196's rule that polymorphism is written or declared is unchanged. Whether to adopt it, or to keep
 one spelling for a module-level function (`fun`), is open.
 

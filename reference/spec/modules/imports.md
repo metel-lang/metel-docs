@@ -169,8 +169,9 @@ fun main() -> i64 {
 
 [A re-export of a re-export resolves to the declaration at the end of the
 chain](#spec.modules.re-exports.legality-3), so a name has one identity however many modules forward
-it. A chain that loops without reaching a declaration (`a: export root::b::F;` beside `b: export
-root::a::F;`) is `T0063`. [A glob re-export forwards the public names of its source that the module
+it. Explicit and glob re-exports are resolved together, against the export sets of every module at
+once, so an explicit `export root::b::F` finds an `F` that `b` gets from a glob. A chain that loops
+without reaching a declaration (`a: export root::b::F;` beside `b: export root::a::F;`) is `T0063`. [A glob re-export forwards the public names of its source that the module
 does not declare or export itself](#spec.modules.re-exports.legality-4); when glob re-exports form a
 cycle, each module exports the smallest set consistent with them all.
 
@@ -220,8 +221,12 @@ public API, including under an alias; importers may use it as a declaration of t
 
 A re-export whose path names another re-export resolves through the chain to the declaration it
 reaches; every use, visibility check and dependency goes to that declaration, and visibility is checked
-at each step of the chain. A chain that returns to a re-export already on it without reaching a
-declaration is rejected with `T0063` at the re-export that closes it, naming the chain.
+at each step of the chain. Explicit re-exports are resolved against the same smallest export sets as
+glob re-exports ([legality-4](#spec.modules.re-exports.legality-4)): an explicit `export m::F` exports
+`F` with the declaration `m`'s export set gives `F`. If explicit re-exports form a loop that no
+declaration reaches, the program is rejected with `T0063` at the re-export of the loop that comes first
+in program order, module path first and then position, naming the loop from it; an explicit re-export
+whose source exports no `F` otherwise is `T0003`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="Re-export chains across a cycle need cyclic imports, which the current interpreter rejects." -->
 

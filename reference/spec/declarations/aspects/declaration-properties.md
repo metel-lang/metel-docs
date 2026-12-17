@@ -38,7 +38,7 @@ most once](#spec.declarations.aspects.aspect-declaration-properties.legality-4).
 
 ##### Legality Rule {#spec.declarations.aspects.aspect-declaration-properties.legality-1}
 
-A `declared` aspect is satisfied by a named type only if the type's declaration grants it, through the colon list or `derives`. An `extend T: A` of a `declared` aspect for a named type is an error with a fix-it that moves it into the declaration, except in the aspect's defining module when `T` is declared in the standard library and the aspect is not.
+A `declared` aspect is satisfied by a named type only if the type's declaration grants it, through the colon list or `derives`, or, for a type declared in the standard library and an aspect that is not, an `extend T: A` in the aspect's defining module grants it. Any other `extend T: A` of a `declared` aspect for a named type is an error with a fix-it that moves it into the declaration.
 
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 

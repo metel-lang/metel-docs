@@ -108,16 +108,18 @@ observable](#spec.modules.checking-order.legality-1): every check that can repor
 whether or not anything uses its result, so an unused `@doc(123) fun f() {}` is still `T0001`.
 
 [Each fact the compiler computes about a declaration depends only on what its computation
-reads](#spec.modules.checking-order.legality-3):
+reads](#spec.modules.checking-order.legality-3); the facts of the language today and what each reads
+are:
 
 | Fact | Reads |
 |---|---|
 | Declared shape: fields, variants, parameters and types as written | the declaration |
 | Signature | the shape, and any compile-time value it mentions |
-| Layout | the shape, and the arguments of the compiler attributes that affect layout |
+| Layout | the shape, the compile-time values its types mention (`[u8; N]`), and the arguments of the compiler attributes that affect layout |
 | Whether the item carries a given compiler attribute | the item's attribute list only |
 | Validity of one compiler attribute | its arguments and the item's kind, never the item's value |
-| Body check | the signatures of what the body calls, not their bodies |
+| Body check | the signatures of what the body names, not their bodies; the compile-time values it mentions in types and repeat counts; and the program's set of aspect implementations where it selects one |
+| Program's set of aspect implementations | the header of every implementation: its parameters, target, aspect, bounds and associated types, not its methods |
 | Compile-time value | what its evaluation reads; a body runs only after its check completes |
 | Use-site warnings (`@deprecated`) | resolved names; nothing reads them |
 
@@ -182,12 +184,15 @@ value computed by running that body is a cycle whatever branch the run would tak
 
 > **Pending** metel-core#2567 the current interpreter checks modules in dependency order rather than by query.
 
-The checks of a declaration depend only on what each reads: its declared shape on the declaration; its
-signature on the shape and the compile-time values it mentions; its layout on the shape and the
-arguments of the compiler attributes that affect layout; whether it carries a compiler attribute on its
-attribute list alone; the validity of an attribute on that attribute's arguments and the item's kind,
-not the item's value; its body's check on the signatures of what the body calls; and a compile-time
-value on what its evaluation reads. A dependency cycle among these checks is rejected with `T0051`.
+Each fact the compiler computes about a declaration depends exactly on the facts its computation
+reads. In particular: its declared shape reads the declaration; its signature the shape and the
+compile-time values it mentions; its layout the shape, the compile-time values its types mention and
+the arguments of the compiler attributes that affect layout; whether it carries a compiler attribute
+its attribute list alone; the validity of an attribute that attribute's arguments and the item's kind,
+not the item's value; its body's check the signatures of what the body names, the compile-time values
+it mentions and, where it selects an aspect implementation or proves one absent, the program's set of
+implementation headers; and a compile-time value what its evaluation reads. A dependency cycle among
+these facts is rejected with `T0051`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The current interpreter checks modules in dependency order; the query-based checker is part of the cyclic-imports work." -->
 
