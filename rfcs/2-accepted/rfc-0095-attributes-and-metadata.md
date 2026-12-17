@@ -261,7 +261,8 @@ pub attribute json_field(self: meta::Field, name: String) = display::rename(name
 | `Named` | the kinds other code refers to by name: `Module`, `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `ComptimeFun`, `Field`, `Variant`, `AspectFun`, `AspectType` |
 | `Any` | every kind |
 
-The types are static by sort (RFC-0293): they exist only at compile time. This RFC needs only their names and the
+The types are static by sort (RFC-0293): they exist only at compile time, and so does every value whose type mentions
+one, closures taking or capturing one included (RFC-0132 section 1.1, item 7). This RFC needs only their names and the
 aspects. Their methods (`self.@return_type()`, `self.@fields()`) are the reflection API that RFC-0092 defines, so reflection
 and attributes share one model of an item. A library that needs another group declares its own aspect and implements it
 for the kinds it accepts.
