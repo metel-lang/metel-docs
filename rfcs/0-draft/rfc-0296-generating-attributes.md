@@ -82,15 +82,25 @@ binds its result is evaluated.
 
 ## Open questions
 
-1. The form of a computed implementation's value: a record of functions, a `meta` value, or something comptime builds
-   with `emit` (RFC-0094).
-2. Registration (`@test`): whether a comptime query over a module's items (`root.@items().filter(..)`) is enough, or a
-   registry needs its own form.
-3. Hygiene: how names inside generated code resolve, at the generator's declaration or at the binding.
-4. Whether computed implementations replace some uses of `derives`, or stay beside it.
-5. How generated types and implementations are shown in diagnostics and documentation.
-6. Whether adding members in place (Swift's member role) is needed later; it would need generators compiled before
-   their uses, as in Rust and Swift.
+Decided (language owner, 2026-12-17):
+
+1. ~~The value of a computed implementation.~~ A record of function values labelled by the aspect's methods, checked
+   against the aspect by ordinary record typing, each field's type the method's signature: Zig's interfaces as
+   records of function pointers. A computed type is built from a `meta` description (`meta::struct_type(fields)`),
+   Zig's `@Type`. `emit` stays out.
+2. ~~Registration.~~ A comptime query: `root.@items()` lists declarations in a fixed order (module path, then
+   declaration order), and a registry is a module-level `let` filtering them by metadata, as Zig iterates
+   `@typeInfo(..).decls`. It depends on the attribute tasks of the items it reads (RFC-0294 section 2).
+3. ~~Hygiene.~~ Generated code is a function body, so its names resolve lexically at the generator, as in Zig; hygiene
+   would return only with `emit`.
+4. ~~`derives`.~~ One mechanism: `struct P derives Debug` is sugar for `extend P: Debug := <Debug's derivation>(P)`,
+   where the aspect names its derivation function; std's derivations become ordinary comptime functions, and `derives`
+   stays the spelling. Details go to RFC-0207's follow-up.
+5. ~~Diagnostics and documentation.~~ An error in computed code points into the generator, with a note chain back to the
+   binding (`UserBuilder := builder(User)`); documentation shows a computed type's members and implementations'
+   headers. Zig reports errors in comptime code with the call chain.
+6. ~~Adding members in place.~~ Not planned: a type's methods are an implementation (rule 4), and members in place would
+   need generators compiled before their uses, the expansion step rejected on 2026-12-17.
 
 ---
 

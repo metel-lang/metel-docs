@@ -527,7 +527,8 @@ host bindings. A property only one aspect could hold was itself the exception.
 1. ~~Keys as strings or identifiers.~~ Decided 2026-12-15: one attribute per key in `std::lang` (section 1).
 2. **Separate compilation.** Provenance and the lang-item table are carried in compiled artifacts (RFC-0212 open
    question 6). Deferred to the separate-compilation design; it does not block acceptance.
-3. **User lang items.** Out of scope: a second std is not a supported configuration.
+3. ~~User lang items.~~ No: a second std is not a supported configuration, as Rust's `#[lang]` is nightly-only for
+   `no_core` crates (language owner, 2026-12-17).
 
 ---
 

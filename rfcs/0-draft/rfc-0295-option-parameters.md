@@ -12,8 +12,8 @@ bucket: core
 
 ## Summary
 
-A parameter marked `named` is an **option**: it has a default, it is passed only by name, and a call that does not write
-it uses the default without RFC-0248's `..`. One option is written `named x: T := d`; two or more are grouped,
+A parameter marked `named` is passed only by name. With a default it is an **option**, and a call that does not write
+it uses the default without RFC-0248's `..`; without one it is required, as Python's keyword-only parameters are. One option is written `named x: T := d`; two or more are grouped,
 `named { a: A := .., b: B := .. }`.
 
 ```metel
@@ -72,9 +72,10 @@ fun connect(
 1. **One spelling per declaration.** A single option is `named x: T := d`; two or more are `named { .. }`. A braced group
    of one is an error with a fix-it to the unbraced form, and a second `named` in one declaration is an error pointing at
    the first; its fix-it merges them into one group.
-2. **Every option has a default in the declaring signature** (RFC-0248 section 1, written with `:=`): a function's, or
-   an aspect method's in the aspect. An option without one there is an error; a
-   required keyword-only parameter is not part of this RFC (open question 1).
+2. **An option has a default in the declaring signature** (RFC-0248 section 1, written with `:=`): a function's, or
+   an aspect method's in the aspect. **A `named` parameter without a default is required:** every direct call writes it
+   by name, and once packed it is a fixed positional slot like an option. Python's rule, with no `required` keyword
+   (Dart's) (language owner, 2026-12-17).
 3. **Options come after the written parameters**, and before a rest parameter (RFC-0247) and context parameters
    (RFC-0113), if any.
 4. **Where.** Declarations of functions, methods, associated functions, aspect methods and comptime functions: the
@@ -185,8 +186,7 @@ is needed.
 
 ## Open questions
 
-1. **Required keyword-only parameters.** `named x: T` without a default, as Dart's `required`. Not needed by the cases
-   above.
+1. ~~Required keyword-only parameters.~~ `named x: T` without a default is required (section 1, rule 2) (language owner, 2026-12-17).
 
 ---
 

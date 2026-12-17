@@ -136,6 +136,9 @@ and Go. This removed four special cases: a module `let` that was a constant but 
 - **A module-level `let` declares a named constant.** Its initializer is evaluated by the compiler, with the
   compile-time evaluator (RFC-0132), and a reference to it is comptime-known (RFC-0132 section 1.1), so
   `let WIDTH: u64 := 4; fun f(x: [u8; 2 * WIDTH])` is accepted. Zig's container-level `const`.
+- **A module-level `let` is one value with one address**, as Rust's `static` and Zig's container-level `const`, not a
+  copy at each use (Rust's `const`), so a cell in it is shared. A module-level `let` whose type has interior
+  mutability must be `Sync` (RFC-0003), as Rust's `static` must (language owner, 2026-12-17).
 - **A module-level `var` declares a global variable:** an initial value computed at compile time, and run-time storage
   (below). Zig's container-level `var`, Rust's `static`.
 - **`comptime let` is for local bindings.** At module level it is an error with a fix-it to `let`, which already means
@@ -255,10 +258,14 @@ two-stage language rule of the 2026-12-17 adversarial review, language owner, 20
 
 ## Open questions
 
-1. **The lazy cell in std.** Its name and API (`Lazy<T>` with an initializer closure, as Rust's `LazyLock`), and whether
-   it is a lang item.
-2. **Compile-time limits.** Module-level values inherit the compile-time evaluator's restrictions and limits
-   (RFC-0132 section 4.2); whether a module-level value may allocate, and how its result is stored in the program.
+1. ~~The lazy cell in std.~~ An ordinary std type, `std::sync::Lazy<T>`, made from an initializer closure and held in a
+   module-level `let`; not a lang item, since the compiler needs no rule for it. Rust's `LazyLock`, C#'s `Lazy<T>`,
+   Go's `sync.OnceValue` (language owner, 2026-12-17).
+2. ~~Compile-time limits.~~ Module-level values inherit the evaluator's limits (RFC-0132 section 4.2) and may allocate:
+   the result is placed in static, read-only data, never freed, and a `var` copies its initial value into run-time
+   storage at startup. D's rule; C++20's transient-only allocation would forbid `let NAMES: List<String>`. A type with
+   a host destructor (`String`) needs its host descriptor (RFC-0249 section 3) to say how a static instance is
+   represented; that is a requirement on descriptors, settled with them (language owner, 2026-12-17).
 
 ---
 

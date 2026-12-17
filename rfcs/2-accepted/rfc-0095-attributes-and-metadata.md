@@ -593,10 +593,9 @@ Decided 2026-12-15 (language owner; proposals applied where noted):
 6. ~~`@cfg`.~~ Excluded; conditional compilation needs its own design (section 7).
 7. ~~Name resolution.~~ Ordinary scope (section 5; proposal).
 
-Open, for v0.19.0:
-
-8. **The value model** (section 8): how derivations read attributes. Leading direction: metadata looked up by the
-   attribute function (section 8a).
+8. ~~The value model.~~ Section 8a: a derivation or a generator (RFC-0296) is a comptime function and reads metadata
+   with `f.@get(json::rename)` like any code, as C#'s source generators and Java's processors read typed attribute
+   data, not Rust's token parsing (language owner, 2026-12-17).
 
 ---
 
