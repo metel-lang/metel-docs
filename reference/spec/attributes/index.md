@@ -105,7 +105,7 @@ Four aspects name the usual groups:
 | `Member` | `Field`, `Variant`, `AspectFun`, `AspectType` |
 | `Named` | `Module`, `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Const`, `ComptimeFun`, `Field`, `Variant`, `AspectFun`, `AspectType` |
 | `Any` | every kind |
-| `Native` | `Fun`, `Type` (an opaque type only: [native declarations](../functions/native-functions.md#spec.functions.native-declarations.legality-1)) |
+| `Native` | `Fun`, `Type`; of the `Type` items, [native declarations](../functions/native-functions.md#spec.functions.native-declarations.legality-1) accept only opaque types |
 
 A member declared in an aspect is a requirement on every implementation, not one concrete item, so it
 has a kind of its own: an attribute that needs a concrete function does not accept `AspectFun`.
