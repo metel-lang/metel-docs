@@ -173,43 +173,35 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      cyclic imports both the type's module and the aspect's module may write `extend S: Tag` and each satisfies the
      orphan rule. Rust checks coherence over the whole crate, whose modules may cycle, in the same way; the spec's
      sentence that the check needs no whole-program scan is replaced. *(Ninth stage review, 2026-12-17.)*
-     **What the impls mean is stratified Datalog.** The impl set is read as a logic program, as Chalk reads Rust's: each
-     impl is a rule whose head is its target and aspect and whose body is its bounds; a negative impl
-     (`extend<T: B> T: !A`) is a rule that blocks `A`, so a positive answer for `A` depends negatively on its body. One
-     established model then gives every answer, rather than rules written here case by case:
+     **This RFC changes only what cycles change.** Selection itself, which impl applies, under which substitution, with
+     which priority, from which assumptions in a generic body, through which coercion, for `dyn`, and for the ownership
+     aspects, stays the spec's current rules, chapter by chapter; this RFC does not restate them. A single formal model of
+     the solver is RFC-0241's (the formal model, a pre-1.0 goal), recorded as a known gap on milestone 98. Cycles change
+     three things:
 
-     - **Stratification, by aspect.** Each rule adds an edge from its aspect to every aspect its body mentions, in any
-       form: a bound on a parameter, a `where` clause, a field-wise bound over a row (`R: B<..>` mentions `B`, whatever
-       field types it reaches), an associated-type bound or equality. The edge is negative for a `!` bound and for every
-       aspect in a negative impl's body. A cycle through a negative edge is an error at the impls, before any type is
-       asked about, as Datalog rejects an unstratified program. Aspects are compared by declaration, without their
-       arguments, so `extend<T: !A<String>> W<T>: A<i64>` is rejected too: a documented limitation, the price of a check
-       that needs no types, which a later RFC may refine. An aspect's `requires` is not an edge (validation checks it),
-       and `Copy`'s exclusion of `Deinit` is checked at each instantiation, as the drop chapter says.
-     - **Answers are the stratified least model.** Within a stratum a goal holds only if a finite proof derives it, so a
-       positive cycle proves nothing: with `extend<T: A + Missing> T: A`, `i64: A` does not hold and `i64: !A` does, in
-       whatever order bounds are tried. A candidate's bounds are checked under one substitution, fixed first by its head
-       and then by its associated-type equalities (the spec's rule for parameters fixed by bounds). The model is unique,
-       so no answer depends on the order of the search, as in Datalog with tabling.
-     - **A depth limit keeps it decidable.** Types can grow without repeating (`A<Wrap<Wrap<..>>>`), so a proof of a goal
-       nested deeper than 128 distinct goals (Rust's default `recursion_limit`) is an overflow error naming the chain, as
-       Rust's E0275 is; depth counts the proof's nesting, not the search's, so a cached answer does not change it. A
-       candidate one of whose bounds fails is ruled out before any overflow in another is reported. A chain of more than
-       128 distinct blanket impls is rejected by this limit: a compatibility change, listed below.
+     - **The impl set is program-wide**, read by every selection and every negative proof. Every impl has a header (its
+       parameters, target, aspect, bounds and associated-type definitions), whether written in an `extend`, granted by
+       a colon list or class keyword, derived, or provided by the compiler; the spec's chapters say which impls exist,
+       and this RFC only gathers them. Headers are read without validating the impl, so validating `extend S: Child`
+       with `Child requires Base` reads the set without re-entering itself, as rustc's coherence works on impl headers.
+       Overlap is the spec's current rule (priority of an exact row impl and the disjointness rules included), applied
+       to the whole set instead of one module.
+     - **Negation must be stratified, by aspect.** Each impl adds an edge from its aspect to every aspect its body
+       mentions in any bound form, negative for a `!` bound and for every aspect in a negative impl's body
+       (`extend<T: B> T: !A` makes `A` depend negatively on `B`). A cycle through a negative edge is an error at the
+       impls, before any type is asked about, as Datalog rejects an unstratified program. Aspects are compared without
+       their arguments, so `extend<T: !A<String>> W<T>: A<i64>` is rejected too: a documented limitation, the price of a
+       check that needs no types, which RFC-0241's model may refine. An aspect's `requires` is not an edge.
+     - **A query has three results: holds, fails, or overflow.** Cyclic imports add no new way to recurse, but the spec
+       gives none for termination. A query that reaches a nesting of 128 distinct goals (Rust's default
+       `recursion_limit`) is an overflow, not a failure: an overflow that would decide an answer, a selection or a
+       negative bound (`!Grow<i64>` when proving `Grow<i64>` grows forever), is an error naming the chain, as Rust's
+       E0275 is; a candidate already ruled out by a failed bound is not affected by an overflow in another. A chain of
+       more than 128 distinct blanket impls is rejected: a compatibility change, listed below.
 
-     *(Tenth and twelfth stage reviews and both confirmation reviews, 2026-12-17: rules written case by case each
-     missed a case — negative impls, row bounds, positive cycles — so the stratified model replaces them.)*
-
-     **The impl set is built from headers.** The set query reads each impl's header, never its validation: its
-     parameters, target, aspect, bounds and its associated types' definitions (`type Out = S;`), which selection and
-     negative proofs read before the definition's own bound is checked, as rustc normalizes projections from an impl
-     before checking it. **Every impl the language provides has a header**, not only written `extend` blocks: colon
-     grants, class keywords (`copy struct P` gives `Copy` and its derived `Clone`), `derives` clauses with their field
-     conditions as bounds (`derives Clone(T)` is `Clone` when `T: Clone`), and built-in impls such as the callable aspects
-     of function types. So validating `extend S: Child` with `Child requires Base` reads the set without re-entering
-     itself, and `P: !Clone` fails for a `copy struct P`. Overlap is a check on the headers, run once the set is built, as
-     rustc's coherence works on impl headers; it is the spec's current overlap rule, priority of an exact row impl over a
-     row-conditional one and the disjointness rules included, applied to the whole set instead of one module. *(Twelfth stage review and Confirmation review, 2026-12-17.)*
+     *(Stage reviews ten to twelve and three confirmation reviews, 2026-12-17: each round's case-by-case rule, and then a
+     full stratified-Datalog model, disagreed with a spec chapter on selection, so the RFC keeps only what cycles
+     change and leaves the solver's formal model to RFC-0241.)*
    - its **body**, checked against the signatures of what it calls, not their bodies, so recursive functions, across
      modules too, read no cycle. A body's check completes before the body runs at compile time (RFC-0132 section 1.2,
      rule 3), so a body that mentions a value computed by running that body is a query cycle, whatever branch the run
@@ -335,13 +327,11 @@ two-stage language rule of the 2026-12-17 adversarial review, language owner, 20
   `spec.modules.module-graph-loading.legality-2` keeps missing modules and re-exports and drops circular dependencies;
   a new section on evaluation cycles (section 4); the "virtual module" sentence for `std::core` (section 5).
 - `reference/error-codes.md`: the load error for circular imports is retired; a new error for evaluation cycles.
-- `reference/spec/declarations/aspects/negative-bounds.md`, `negative-impls.md` and `coherence.md`: impls read as
-  stratified Datalog (stratification by aspect, the least model, the depth limit and overflow error), with two
-  compatibility changes: a cycle through negation inside one module, accepted before, is an error, and so is a proof
-  chain deeper than 128 goals; overlap over the program's impl set, built from headers, including provided impls, with
-  the current priority and disjointness rules; the sentence that coherence needs no whole-program scan is removed.
-- `reference/spec/declarations/aspects/declaration-clauses.md` legality-14: a `Deinit` impl on a type that derives
-  `Copy` is excluded per instantiation, as the drop chapter and its fixture already have it, not for every impl.
+- `reference/spec/declarations/aspects/coherence.md` and `negative-bounds.md`: the impl set is program-wide, overlap
+  checked over it with the current rules; stratification by aspect, a cycle through negation an error at the impls (a
+  compatibility change: one inside a module was accepted before); a query's three results and the overflow error (a
+  compatibility change for chains deeper than 128 goals); the sentence that coherence needs no whole-program scan is
+  removed.
 - `reference/spec/modules.md`, the prelude section and the variant-constructor chapter: the resolution order of section
   2, step 3 replaces the tier table, the prelude's "lowest priority" sentence and the bare-variant "last resort" rule,
   which become its rows.
