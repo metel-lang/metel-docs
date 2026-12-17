@@ -81,7 +81,11 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      at the re-export that closes the loop, naming the chain. Visibility is checked at the declaration (public in its
      own module, `T0009`) and at each step of the chain.
    - **Glob re-exports across a cycle** (`export m::*`) take the smallest set of names consistent with every glob, so
-     `a: export root::b::*;` and `b: export root::a::*;` export what `a` and `b` declare and nothing more.
+     `a: export root::b::*;` and `b: export root::a::*;` export what `a` and `b` declare and nothing more. The set is
+     of (name, declaration identity) pairs: one declaration reached by two routes is one candidate, and only two
+     different declarations under one name conflict, `T0011` when the name is used; the precedence of local
+     declarations, explicit imports and glob tiers is unchanged. This is how ECMAScript's `export *`, Rust's glob
+     imports and Haskell's imports compare names. *(Adversarial review, 2026-12-17.)*
    - Tests at integration: a productive chain inside one cycle loads; the looping chain is an error; mutual globs add no
      names. *(Adversarial review, 2026-12-16.)*
 4. **Check on demand, by declaration.** Each declaration has separate tasks: complete its signature, check its body, and,
