@@ -55,7 +55,7 @@ fun main() { println(ORIGIN.x); }
 
 - **The initializer is a constant expression**, typed against the declared type. A constant expression is:
   - a literal, except a string literal with interpolation (`"${x}"` calls code);
-  - a unary or binary operator on primitive scalar operands: arithmetic, comparison, logical and bitwise operators on
+  - a unary or binary operator whose operands are constant expressions of primitive scalar type: arithmetic, comparison, logical and bitwise operators on
     the integer, float, `boolean` and `char` types; operators on other types are calls (stage Operators through
     aspects);
   - a reference to a module-level constant;
@@ -64,22 +64,29 @@ fun main() { println(ORIGIN.x); }
     expected type (RFC-0294 section 2, step 4).
 
   `as` is not a constant expression, since the spec dispatches it through `From::from`, and neither is any call.
-  Overflow and division by zero while computing one are compile-time errors at the constant, as Rust reports them in
-  `const` evaluation. RFC-0132 widens the rule to comptime expressions, taking it over, as Rust 1.0 limited `const`
+  **Evaluation follows the ordinary dynamic semantics**, short-circuiting included, so `false && Y` does not evaluate
+  `Y`. What would panic at run time (`R0007`: integer overflow, integer division or remainder by zero) is a
+  compile-time error at the constant, as Rust reports it in `const` evaluation; float arithmetic follows IEEE 754, so
+  `1.0 / 0.0` is `inf`. **No destructor runs** while a constant is evaluated: an expression whose evaluation would drop a
+  value whose type has a `Deinit` or a host destructor (`[S(x = 0); 0]`, whose element is evaluated once and dropped)
+  is an error at the constant, as Rust's E0493. *(Fourth stage review, language owner, 2026-12-17.)* RFC-0132 widens the rule to comptime expressions, taking it over, as Rust 1.0 limited `const`
   initializers and added `const fn` later. RFC-0095 section 8 uses the same definition for attribute arguments.
-  *(v0.18.0 review, language owner, 2026-12-17; the operator list, typing and errors (Stage review, language owner, 2026-12-17.))*
+  *(v0.18.0 review, language owner, 2026-12-17; the operator list, typing and errors, stage review, 2026-12-17.)*
 - **`pub let`** declares a public constant, imported and exported as any declaration; the spec's module visibility
   rule is amended to allow it. *(Stage review, language owner, 2026-12-17.)*
-- **Array lengths** are constant expressions of type `u64`: `[u8; 2 * WIDTH]`. The spec's literal-only array-length
-  grammar is widened to them; generic value parameters (`comptime N`) stay RFC-0132's. *(Stage review, language owner, 2026-12-17.)* A reference to
-  it is comptime-known (RFC-0132 section 1.1, rule 8), so it serves as an array length, a generic argument or an
-  attribute argument.
+- **Array lengths** are constant expressions of type `u64`: `[u8; 2 * WIDTH]`. An array type's length is the evaluated
+  value, so `[u8; 1 + 1]` is `[u8; 2]` (fourth stage review). The spec's literal-only array-length
+  grammar is widened to them; generic value parameters (`comptime N`) stay RFC-0132's. *(Stage review, language owner, 2026-12-17.)*
+- **A reference to a module-level constant is comptime-known** (RFC-0132 section 1.1, rule 8), so it serves as an
+  array length, a generic argument or an attribute argument.
 - **A value, not a place.** Its address is not observable, and **each use is a fresh value of the constant**, as each
-  use of Rust's `const` is. For a `Copy` type that is a copy. For a type with a host destructor (`String`), the host
-  descriptor's static form gives a *materialize* operation that builds an owned value from the static data (for
-  `String`, a copy of the bytes), and a type whose descriptor has none cannot be a constant's type (RFC-0249 section
-  3). If the Storage contract stage makes string literals `&str` (#2113), a constant of that type is a plain copy, as in
-  Rust. {R} Once
+  use of Rust's `const` is, **materialized** from the constant's static data structurally: a `Copy` part is copied bit
+  for bit; a struct, tuple, record, array or enum materializes its fields, its elements or its active variant; an
+  opaque part (`String`) uses its host descriptor's *materialize* operation (RFC-0249 section 3; for `String`, a copy
+  of the bytes). A type with an opaque part whose descriptor has none cannot be a constant's type. No constant
+  expression produces a view, since borrowing is not one. If the Storage contract stage makes string literals `&str`
+  (#2113), a constant of that type is a plain copy, as in Rust. *(Stage reviews, 2026-12-17; structural, fourth stage
+  review.)* Once
   interior mutability exists (RFC-0281), a module-level `let` whose type contains it is an error suggesting RFC-0145's
   `static`: a cell copied at each use would be a fresh cell each time, the mistake Rust lints for in `const`.
 - **Order is not observable.** Compile-time evaluation performs no I/O and no effect outside the compiler, so computing

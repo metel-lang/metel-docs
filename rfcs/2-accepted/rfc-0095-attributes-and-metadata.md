@@ -160,7 +160,7 @@ pub attribute doc<I: meta::Any>(self: I, text: String);
 | `Import` | an `import` | `Field` | a struct or record field, or a variant's field |
 | `Fun` | a function, or a method in an `extend` block: one concrete function | `Variant` | an enum variant |
 | `Struct`, `Record`, `Enum` | a type declaration | `Param` | a function parameter |
-| `Aspect` | an aspect | `Let` | a `let` or `var` statement |
+| `Aspect` | an aspect | `Let` | a module-level `let`, or a `let` or `var` statement |
 | `Type` | a type alias, an opaque type, or an associated type's definition in an `extend` | `ComptimeFun` | a comptime function, and an `attribute` declaration (section 2), for attributes on attributes |
 | `AspectFun` | a method declared in an aspect: a requirement, or a default body generic over `Self` | `AspectType` | an associated type declared in an aspect |
 
@@ -184,7 +184,7 @@ so reflection and attributes share one model of an item.
 | Items inside `aspect` blocks | `AspectFun`, `AspectType` | `@doc("the element type") type Item;` |
 | Fields and variants | `Field`, `Variant` | `@deprecated("use name") full_name: String` |
 | Parameters (below) | `Param` | `fun run(@doc("print every step") verbose: boolean)` |
-| `let` and `var` statements | `Let` | `@doc("cached for the whole run") let table := build();` |
+| Module-level `let`, `let` and `var` statements | `Let` | `/// Default width` before `pub let WIDTH: u64 := 4;` |
 | The module: at the top of the file, before its imports, each ending with `;` | `Module` | `@doc("Parsing utilities.");` |
 
 - **Aspect members are their own kinds.** An item declared in an aspect is a requirement on every implementation, not one
@@ -250,6 +250,11 @@ so reflection and attributes share one model of an item.
 | `@native` | `Fun`, `Type` (`ComptimeFun` with RFC-0298) | The host provides the item | RFC-0249 |
 | `@extern(abi)` | `Fun` | Foreign function interface | Interop (RFC-0027, v0.20.0) |
 | `@test` | `Fun` | A test function | reserved |
+
+**A reserved entry is an error at each use**: "`@test` is reserved" (and likewise `@inherited`, `@allow`, `@warn`,
+`@deny`), whatever its receiver. Its declaration and row exist so the name cannot be taken. *(Fourth stage review,
+2026-12-17.)* Every `attribute` declaration's kind is `ComptimeFun` (section 2), the receiver of `@repeatable` and
+`@std_only`.
 
 The compiler's attributes are declared in `std::lang`, the compiler's table, and identified there by name (RFC-0249
 section 1); `std::attr`, in the prelude, re-exports those user code writes. Attributes only std may use (the lang items,

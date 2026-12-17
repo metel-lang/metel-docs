@@ -32,6 +32,11 @@ pub let X: i64 := Y + 1;                   pub let Y: i64 := X + 1;
 // error: `a::X` depends on itself: a::X → b::Y → a::X
 ```
 
+```metel
+let X: boolean := false && Y;     // accepted: `Y` is never evaluated, so there is no evaluation cycle
+let Y: boolean := X;
+```
+
 ---
 
 ## Motivation
@@ -100,7 +105,11 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      a name the module exports itself, and Rust's `pub use b::*` does not re-export a name the module defines.
      *(Adversarial review, 2026-12-17.)* Shadowing is by name, before visibility: if `a` declares a private `F` and
      glob-exports `b`'s public `F`, `import a::F` finds the private `a::F` and is `T0009`, as in Rust. Visibility never
-     changes which declaration a name means, so adding or removing `pub` never silently changes a resolution. *(Adversarial review, 2026-12-17.)* **Only public candidates propagate** across a glob boundary: a private declaration
+     changes which declaration a name means within the declaring module's lookup; adding or removing `pub` never
+     silently changes how a path or import resolves. A bare variant (`On` for `Mode::On`) is a fallback only on a
+     genuine lexical miss, so an importer that loses a constant `On` when it stops being `pub` falls back to the
+     variant: that hazard is the current bare-variant rule's (spec, variant constructors), tracked separately, not
+     glob propagation's (fourth stage review, 2026-12-17). *(Adversarial review, 2026-12-17.)* **Only public candidates propagate** across a glob boundary: a private declaration
      blocks its name locally and is not exported. So if `a` and `b` glob-re-export each other, `a::F` is private and
      `b::F` public, and `c` glob-re-exports both, `import c::F` finds `b::F`; `import a::F` stays `T0009`. Rust's
      glob re-export of a module carries only its public names in the same way. *(Stage review, language owner, 2026-12-17.)*
@@ -133,7 +142,8 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      read;
    - **metadata queries** (`get`, `get_all`, `has`, the item's final form), after attribute application.
 
-   So `@limit(@size_of(Header)) struct Header` is no cycle, while `@repr(align = @size_of(Header))` is one, reported
+   *(These examples use library attributes and comptime calls, RFC-0298 and RFC-0132, v0.19.0; in v0.18.0 only the
+   compiler's attributes and the first two tasks exist.)* So `@limit(@size_of(Header)) struct Header` is no cycle, while `@repr(align = @size_of(Header))` is one, reported
    with its chain. An attribute that rejects the item still runs, since every task runs. *(Adversarial review,
    2026-12-17; this replaces applying attributes as part of signature completion.)*
 

@@ -214,6 +214,9 @@ An expression is **comptime-known** exactly when it is one of:
    function is legal: `f: meta::Field`. This is Zig's comptime-only types and C++26's consteval-only types.
 8. *(2026-12-17, RFC-0297 section 1.)* **A reference to a module-level `let`.** A module-level `let` is a constant
    whose initializer the compiler computes, as Zig's container-level `const` and Rust's `const`.
+9. *(2026-12-17, fourth stage review.)* **A constant expression of RFC-0297 section 1**: constructors of
+   structs, enum variants, tuples, records and arrays with comptime-known arguments included, so the comptime-known
+   expressions contain RFC-0297's.
 
 And explicitly **not** comptime-known:
 
@@ -290,11 +293,15 @@ fun accept(current: u64) -> boolean { current < MAX_CONNECTIONS }
 
 *(2026-12-17, taken over from RFC-0297 sections 1 and 2.)* RFC-0297 limits a module-level `let` initializer to a
 constant expression. With this RFC, the initializer may be any comptime-known expression (section 1.1), including
-`comptime fun` calls, and the following rule for allocated constants applies.
+`comptime fun` calls, and the following rule for allocated constants applies. Every constant expression of RFC-0297
+is comptime-known (section 1.1, rule 9), and RFC-0297's evaluation rules (ordinary semantics, panics as compile-time
+errors, no destructor run during evaluation) and its use rule (each use is a fresh value, materialized structurally)
+carry over unchanged, so no v0.18 program changes meaning. *(Fourth stage review, language owner, 2026-12-17.)*
 
 A constant may be built with allocation (`List<String>`, `String`). Each allocation reachable from the result is
-emitted as a **static block**: read-only data that is never freed. A constant is read through `&`, so nothing mutates
-it; copying it out (`NAMES.clone()`) gives an ordinary owned value. D places values built at compile time in static
+emitted as a **static block**: read-only data that is never freed, from which each use materializes its fresh value
+(RFC-0297 section 1), so nothing mutates it; a use that should not copy takes `&NAMES`. A view into a static block is
+sound, since the block is never freed; admitting views in constants is left to the evaluator's integration. D places values built at compile time in static
 data in the same way, and Rust's design for heap allocation in `const` promotes such allocations to static memory.
 C++20's transient-only allocation would forbid `let NAMES: List<String>`.
 
