@@ -65,7 +65,7 @@ binds its result is evaluated.
 
 ## Proposal (direction; details open)
 
-1. **A type computed by a comptime function** is bound by a module-level `let` of type `type` (RFC-0294 section 3:
+1. **A type computed by a comptime function** is bound by a module-level `let` of type `type` (RFC-0297 section 1:
    a module-level `let` is a declaration whose value is computed at compile time). `pub let UserBuilder: type :=
    builder(User);` declares `UserBuilder`, registered, imported and exported as any declaration.
 2. **Type identity.** A comptime call is memoized on its arguments, so `builder(User)` is one type wherever it is
@@ -110,7 +110,7 @@ Decided (language owner, 2026-12-17):
 - **RFC-0094, RFC-0132.** Comptime `emit` and evaluation; memoized comptime calls.
 - **RFC-0207, RFC-0234.** Derivations, the existing way to generate implementations.
 - **RFC-0293.** `type` as a static-only sort, the type of a computed type's binding.
-- **RFC-0294.** Module-level `let` as a declaration computed at compile time; evaluation cycles.
+- **RFC-0294, RFC-0297.** Evaluation cycles; module-level `let` as a constant computed at compile time.
 
 ---
 

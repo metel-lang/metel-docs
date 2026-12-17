@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**292 RFCs total.** 75 draft, 31 under review, 2 accepted, 8 integrated (116 live), 112 implemented, 36 superseded, 28 refused (176 settled).
+**293 RFCs total.** 76 draft, 31 under review, 2 accepted, 8 integrated (117 live), 112 implemented, 36 superseded, 28 refused (176 settled).
 
-Open RFCs by bucket: 29 core, 38 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 30 core, 38 extended, 21 addition, 18 undecided.
 
-## Draft (75)
+## Draft (76)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-09)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -94,6 +94,7 @@ Open RFCs by bucket: 29 core, 38 extended, 21 addition, 18 undecided.
 - **RFC-0294** — Cyclic Imports, Acyclic Evaluation (`0-draft` ; rfcs/0-draft/rfc-0294-cyclic-imports-acyclic-evaluation.md ; bucket core ; date 2026-12-16)
 - **RFC-0295** — Option Parameters (`0-draft` ; rfcs/0-draft/rfc-0295-option-parameters.md ; bucket core ; date 2026-12-16)
 - **RFC-0296** — Generated Declarations (`0-draft` ; rfcs/0-draft/rfc-0296-generating-attributes.md ; bucket undecided ; date 2026-12-16)
+- **RFC-0297** — Module-Level Declarations (`0-draft` ; rfcs/0-draft/rfc-0297-module-level-declarations.md ; bucket core ; date 2026-12-17)
 
 ## Under Review (31)
 
