@@ -70,10 +70,13 @@ checker know it without running the attribute.
 
 ## Open questions
 
-1. Whether wrapping deserves a role of its own (`adds wrapper`), or stays a peer.
-2. Hygiene: how names inside emitted code resolve, at the attribute's declaration or at the item.
-3. Whether this replaces some uses of `derives`, or stays beside it.
-4. How generated items are shown in diagnostics and documentation.
+1. Whether a role may add compiler attributes (`@inline`, `@repr`) to generated items, as Swift's member-attribute role
+   does, declared in advance so the compiler knows what an attribute may add. RFC-0095 forbids composing them
+   (2026-12-17).
+2. Whether wrapping deserves a role of its own (`adds wrapper`), or stays a peer.
+3. Hygiene: how names inside emitted code resolve, at the attribute's declaration or at the item.
+4. Whether this replaces some uses of `derives`, or stays beside it.
+5. How generated items are shown in diagnostics and documentation.
 
 ---
 

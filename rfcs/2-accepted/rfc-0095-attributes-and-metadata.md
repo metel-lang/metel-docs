@@ -205,6 +205,14 @@ pub attribute json_field(self: meta::Field, name: String) = display::rename(name
   produce a `meta::With<K, M>`; it may be called only in an attribute's body, on its receiver. `self.@apply(g, args..)`
   applies another attribute `g` to the receiver and returns the item, so `g`'s own checks run. The result of an
   attribute must be its receiver, the same item: only its metadata changes.
+- **Compiler attributes are applied directly.** An attribute whose meaning the compiler implements (lang keys,
+  `@native`, `@std_only`, `@repr`, `@inline`, `@deprecated` and the rest of section 6) is applied only by writing it
+  before its item; composing it, or applying it with `@apply`, is an error at the composing declaration ("`native` is
+  a compiler attribute; write `@native` on the item"). The compiler reads them when names are resolved (RFC-0249
+  section 1), before any attribute runs. Composition and `@apply` serve library attributes. Every composed application
+  is checked as a written one: its receiver type, `@std_only` (`T0045` at the composing declaration) and `@repeatable`,
+  with composed uses counted on the item. This is Java's, C#'s and Kotlin's rule; generated items carrying compiler
+  attributes are RFC-0296's question. *(Adversarial review, 2026-12-17.)*
 - **Written directly**, an attribute is a comptime function of that shape; the sugar is the common case of it, as
   `derives` is of a written impl. A comptime function whose receiver is an item but whose result is not
   `meta::With<K, M>` is not an attribute.
