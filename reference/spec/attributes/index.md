@@ -328,9 +328,11 @@ is an aspect that the kinds implement:
 pub attribute inline(self: meta::Fun);
 pub attribute deprecated<I: meta::Named>(self: I, note: String, since: Option<String> := None);
 
-aspect MustUseTarget {}
+pub aspect MustUseTarget {}
 extend meta::Fun: MustUseTarget;
+extend meta::AspectFun: MustUseTarget;
 extend meta::Struct: MustUseTarget;
+extend meta::Enum: MustUseTarget;
 ```
 
 [An attribute may be applied to an item once](#spec.attributes.attribute-declarations.legality-2), unless its

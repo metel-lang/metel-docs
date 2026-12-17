@@ -367,7 +367,8 @@ order, or by a compile-time constant that holds code (Rust, C++).
 The proposed relaxation is Rust's: a closure with an empty environment. Module level has no locals, but a closure
 can still carry state through a capture initializer (`[n = 41] || { n + 1 }`), so the condition is written, not
 implied: a constant whose written type is a function type (`fun(i64): i64`, or `copy fun(..)` for a `Copy` value)
-may be initialized with a closure literal that has no capture list and names no binding but constants and items. Its
+may be initialized with a closure literal that has no capture list and captures nothing: every name it uses is one of
+its own parameters or locals, a constant or an item. Its
 value is then the closure's code alone, a static function, and each run-time use materializes a fresh callable that
 calls it, as this section materializes any constant. A closure with captures, including one returned by a
 `comptime fun` (section 4.2), stays an error in a constant: its environment would need a static form for every

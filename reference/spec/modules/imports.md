@@ -225,8 +225,9 @@ at each step of the chain. Explicit re-exports are resolved against the same sma
 glob re-exports ([legality-4](#spec.modules.re-exports.legality-4)): an explicit `export m::F` exports
 `F` with the declaration `m`'s export set gives `F`. If explicit re-exports form a loop that no
 declaration reaches, the program is rejected with `T0063` at the re-export of the loop that comes first
-in program order, module path first and then position, naming the loop from it; an explicit re-export
-whose source exports no `F` otherwise is `T0003`.
+in program order, module path first and then position, naming the loop from it. Otherwise an explicit `export m::F` looks `F` up in `m`'s declarations and export set
+together: a private declaration of `m` found there is `T0009`
+([legality-1](#spec.modules.re-exports.legality-1)), and no `F` at all is `T0003`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="Re-export chains across a cycle need cyclic imports, which the current interpreter rejects." -->
 
