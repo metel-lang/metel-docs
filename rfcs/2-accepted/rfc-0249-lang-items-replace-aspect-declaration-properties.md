@@ -175,10 +175,11 @@ extend<T: Display> List<T>: Display {
 }
 ```
 
-- **Only on module-level declarations and members of module-level `extend` blocks** whose target is a module-level
-  type: a block-local `fun`, or a member of an `extend` of a block-local type, has no path the host can write. *(Eleventh stage review, 2026-12-17.)*
-  A block-local `fun` has no path, so `@native` on one is
-  an error, as Rust's `extern` blocks are module items. *(Tenth stage review, 2026-12-17.)*
+- **Only where the binding can be written.** `@native` goes on a module-level declaration or on a member of a
+  module-level `extend` block whose target mentions no block-local type; the target may be any type pattern the binding
+  encodes (a nominal type, a structural type such as `[T]` or a tuple, or a bare parameter `_0`). A block-local `fun`,
+  or a member of an `extend` whose target names a block-local type, has no binding the host can write, so `@native` on
+  it is an error, as Rust's `extern` blocks are module items. *(Tenth to twelfth stage reviews, 2026-12-17.)*
 - **Declared** in `std::lang` as `@std_only pub attribute native<I: meta::Native>(self: I);`, where the aspect
   `meta::Native` is implemented by `Fun` and `Type` (RFC-0095 sections 2 and 3), and by `ComptimeFun` once RFC-0298
   adds comptime functions.
@@ -350,7 +351,10 @@ The primitives therefore grant `Copy`, a `declared` aspect, in their declaration
 does. `copy` grants `Copy` and derived `Clone` (RFC-0206); for an opaque type the derived `Clone` is the provided `Clone`
 of `Copy` types (RFC-0227), which copies the representation and needs no host function. Aspects that need code
 (`Display`, `From`) are implemented in `extend` blocks with `@native` methods; the operator impls come with Operators
-through aspects. **An operator on primitive scalars stays an intrinsic operation** at every stage (the arithmetic,
+through aspects. **The operators the spec defines on `String` today**, `+` and `==`/`!=`, are intrinsic operations on
+the type keyed `string`, as on the scalars, until Operators through aspects gives `String` its impls; a constant still
+may not use them, since they allocate (RFC-0297 section 1). *(Twelfth stage review, 2026-12-17.)*
+**An operator on primitive scalars stays an intrinsic operation** at every stage (the arithmetic,
 bitwise, comparison and logical operators and unary `-` and `!`; `as` is not among them: it is a `From` call, as the
 spec defines it), whatever impl
 Operators declares for it: the impl names the operation, it does not replace it, so a constant built from scalar
@@ -370,9 +374,10 @@ extend String: Clone { @native fun clone(&self) -> String; }
 *(Adversarial review, 2026-12-16.)*
 
 The exception that lets a `declared` aspect be implemented outside a declaration, in the aspect's defining module, now
-covers types that have no declaration (tuples, arrays, references and anonymous records) and types whose declaration
-cannot name the aspect: a std type's declaration cannot import a user module, so a user's `declared aspect Tagged` may
-still be granted to `i64` in `Tagged`'s module, as the spec's fixture does today. *(Adversarial review, 2026-12-16;
+covers types that have no declaration (tuples, arrays, references and anonymous records) and std's types when the
+aspect is a user's: std cannot import a user module, so a user's `declared aspect Tagged` may still be granted to `i64`
+in `Tagged`'s module, as the spec's fixture does today. A user type is granted a user aspect in its own declaration,
+as now, even when the aspect is private to another module (twelfth stage review). *(Adversarial review, 2026-12-16;
 widened from "the primitives leave it" by the tenth stage review, 2026-12-17.)*
 
 *(Decision 4 of the review, recommendation applied: this form is part of this RFC rather than a separate one.)*

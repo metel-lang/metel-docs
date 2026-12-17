@@ -107,7 +107,7 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      | 2. Module scope | the module's own declarations and its explicit imports | an error at the import (`T0011`); an explicit import and an `export` that bring different declarations under one name also conflict, as today and as Rust's `use left::f; pub use right::f;` does, so the two sets never disagree on a name the module writes |
      | 3. User globs | names from `import m::*`, from `m`'s export set | `T0011` when the name is used |
      | 4. Prelude | the export set of `std::prelude`, one module that exports `std::core`'s and `std::attr`'s names, as Rust's prelude is one module; a collision inside it is an ordinary export conflict, reported when std is loaded | none: one module |
-     | 5. Bare variant | in an expression or a type position, a variant of the expected type's enum, resolved in the query that has the expected type (step 4); reached only under the spec's condition, that the name means nothing else in scope, in any category: no binding, no declaration, and no unit struct, though a struct is not a value there (`struct Red {}` keeps `Red` from meaning `Colour::Red`) | none: one type |
+     | 5. Bare variant | in an expression or a type position, a variant of the expected type's enum, resolved in the query that has the expected type (step 4); reached only under the spec's condition, that the name means nothing else in scope in the expression and type categories (attributes are not among them, RFC-0095 section 5): no binding, no declaration, and no unit struct, though a struct is not a value there (`struct Red {}` keeps `Red` from meaning `Colour::Red`) | none: one type |
 
      **The tiers order lookup; they change no other rule.** Which namespace category a position sees, how a type and a
      value of one name conflict (a glob that supplies a type `Foo` and another that supplies a value `Foo` is still
@@ -178,11 +178,18 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      cycle check catches. A proof nested deeper than a limit the spec states (128, Rust's default `recursion_limit`) is an
      overflow error naming the chain, as Rust's E0275 is. The limit is part of the language, so acceptance does not
      depend on the implementation. *(Eleventh stage review, 2026-12-17.)*
-     **Negation is stratified.** Deciding whether an impl applies may need a negative bound (`T: !B`), which needs the
-     full answer for `B`; if that answer in turn needs the first one (`extend<T: !B> T: A` beside
-     `extend<T: !A> T: B`), it is a query cycle, an error naming both impls, never a choice between the two consistent
-     answers. Datalog's stratified negation and Rust's negative-reasoning rules draw the same line. Cyclic imports make
-     this reachable across modules; the spec's negative-bounds chapter gains the rule. *(Tenth stage review, 2026-12-17.)*
+     **Negation is stratified, by declaration.** Each impl adds edges from its aspect to the aspects its bounds name,
+     marked negative for a `!` bound. A cycle through a negative edge (`extend<T: !B + Gate> T: A` beside
+     `extend<T: !A> T: B`) is an error at the impls, whatever types are later asked about and in whichever order their
+     bounds are tried, as Datalog requires stratified programs before it evaluates any query. Aspects are compared by
+     declaration, ignoring their arguments. Cyclic imports make such cycles reachable across modules; one inside a
+     module was not diagnosed before, so this is a compatibility change, listed for the negative-bounds chapter.
+     *(Tenth and twelfth stage reviews, 2026-12-17.)*
+
+     **The impl set is built from headers.** The set query reads each impl's header (its parameters, target, aspect and
+     bounds), never its validation, so validating an impl, which proves its super-aspects (`S: Base` for
+     `extend S: Child`), reads the set without re-entering itself; overlap is a check on the headers, run once the set is
+     built, as rustc's coherence works on impl headers. *(Twelfth stage review, 2026-12-17.)*
    - its **body**, checked against the signatures of what it calls, not their bodies, so recursive functions, across
      modules too, read no cycle. A body's check completes before the body runs at compile time (RFC-0132 section 1.2,
      rule 3), so a body that mentions a value computed by running that body is a query cycle, whatever branch the run

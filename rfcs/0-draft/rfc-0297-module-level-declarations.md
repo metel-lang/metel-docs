@@ -102,7 +102,9 @@ constants that raise none of those questions and gives the rest to RFC-0132 sect
   rule is amended to allow it. Its type is a public signature: the spec's check that a public signature names no
   private type or field (modules, visibility) applies to it, so `pub let EMPTY: [Ticket.{ .secret }; 0] := [];` is
   rejected as a public function returning that type would be. *(Ninth stage review, 2026-12-17.)* *(Stage review, language owner, 2026-12-17.)*
-- **Array lengths and repeat counts** are constant expressions of type `u64`: `[u8; 2 * WIDTH]`, `[0; N]`. An array
+- **Array lengths and repeat counts** are constant expressions of type `u64`: `[u8; 2 * WIDTH]`, `[0; N]`. A literal
+  length beyond `u64`'s range (`[(); 18446744073709551616]`), accepted by today's wording, becomes an error: a
+  compatibility change listed below, since no such array can exist. *(Twelfth stage review, 2026-12-17.)* An array
   type's length is the evaluated value, so `[u8; 1 + 1]` is `[u8; 2]`, and a repeat count's value decides the zero-,
   one- and many-element rules of the spec's repeat arrays. The spec's literal-only grammar for both is widened; generic
   value parameters (`comptime N`) stay RFC-0132's. *(Stage reviews, language owner, 2026-12-17.)*
@@ -188,7 +190,7 @@ naming it (an implementation limit, not a language rule).
 - `reference/spec/declarations/variables`: the operations a module-level constant's initializer may perform; run-time
   uses of constants whose type is not `Copy` with no view are an error.
 - `reference/spec/types/arrays.md` and the grammar (`BracketArrayType`, `RepeatArray`): array lengths and repeat
-  counts are constant expressions of type `u64`.
+  counts are constant expressions of type `u64`; a literal length must fit `u64`.
 - `reference/error-codes.md`: errors for a module-level `var`, statement and `comptime let`, and for overflow or
   division by zero in a constant expression.
 - **Root files and the entry point**, changed together with the root grammar and single-file programs: a root file

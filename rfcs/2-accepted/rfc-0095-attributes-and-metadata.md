@@ -287,7 +287,10 @@ whatever its form: method syntax, aspect-qualified (RFC-0259), through a bound o
 where the call is checked (a concrete receiver type, as in `s.m()` or `s.A::m()`), the call also resolves to the impl's
 method (RFC-0228), and that method's attributes apply too; through a bound or `dyn` only the slot's do, and nothing is
 reported per instantiation. Each annotated declaration gives its own `@deprecated` warning; `@must_use` applies if either
-carries it, and a discarded result warns once. *(Adversarial review, 2026-12-16.)*
+carries it, and a discarded result warns once. *(Adversarial review, 2026-12-16.)* **On a type, `@must_use` reads the
+result's type, not the callee**: an expression statement whose value has a `@must_use` type warns, whatever produced it
+(`check();` returning a `@must_use struct Status`), as Rust's `#[must_use]` on a type does; `let _ := check();` is an
+explicit discard and does not warn, for either form. *(Twelfth stage review, 2026-12-17.)*
 
 ```metel
 aspect A { @deprecated("use new_m") fun m(&self); }
