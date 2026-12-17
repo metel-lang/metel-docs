@@ -234,7 +234,12 @@ extend<T: Display> List<T>: Display {
   (adversarial review, 2026-12-16).
 - **The host checks signatures, in their elaborated form.** The host's table gives each binding's signature as the
   elaborated signature this section defines, not only its surface types; RFC-0293 section 9 may adopt the definition
-  when it is integrated (v0.18.0 review, 2026-12-17). **The comparison covers every component of the elaborated
+  when it is integrated (v0.18.0 review, 2026-12-17). **A relation the signature cannot express yet is a trusted contract.** `List<T>::as_slice(&self) -> [T]` returns a
+  view bounded by `self`'s backing storage, as the current spec says; the host check verifies its types, and the
+  relation is recorded on the binding as its documented contract, trusted as rustc trusts an `extern` declaration's
+  lifetimes, with a Pending marker naming the Storage contract stage (RFC-0124's slice model, metel-core#2452). When
+  origins are integrated, the relation becomes part of the compared signature (stage review, 2026-12-17).
+  **The comparison covers every component of the elaborated
   signature**, so origin constraints and effect rows are compared from the moment those features are integrated, as
   rustc checks each intrinsic's declared signature, regions included, against its own table. In v0.18.0 the case does
   not arise: B0 forbids returning or storing references, and effect rows arrive in v0.19.0 (v0.18.0 review, language
@@ -304,7 +309,10 @@ representation stage (#2515), which may let std see the layout of the primitives
 representation can be copied bit for bit, and whether the host releases something when a value ends (a host
 destructor). The kind is one of a closed set: `bool`, `char`, `int(bits, signed)`, `float(bits)`, or `opaque`. For
 every kind but `opaque`, size and alignment follow from the kind, and a scalar key's kind is checked against the key
-(section 4), so an `@lang::i32` registered as `float(32)` is rejected though both are 4 bytes. WebAssembly's value
+(section 4), so an `@lang::i32` registered as `float(32)` is rejected though both are 4 bytes. A type with a host
+destructor may be a module-level constant's type only if its descriptor gives a **static form** with a *materialize*
+operation, which builds an owned value from static data at each use of the constant (RFC-0297 section 1; for `String`,
+a copy of the bytes) (stage review, 2026-12-17). WebAssembly's value
 types, JNI's and LLVM's primitives are likewise fixed by kind, not by size. *(Adversarial review, 2026-12-17.)* When
 std is loaded:
 
@@ -357,6 +365,7 @@ its key**, with the rule, in the same change. *(Decision 5, recommendation appli
 | Key | Declaration | Receiver | Required shape | What the compiler relies on | Owner |
 |---|---|---|---|---|---|
 | `copy` | `Copy` | `Aspect` | `declared` and `derivable`; no type parameters and no methods; requires the `clone` aspect, derived, and excludes the `deinit` aspect | By-value use duplicates; the `copy` class keyword; sealed `Copy` | ownership chapter, RFC-0206 |
+| `discard` | `Discard` | `Aspect` | No type parameters and no methods; the compiler supplies it, and `Copy` implies it | The ownership chapter's `Discard` capability and its entailment from `Copy` (implementation pending, as the spec marks it) | this RFC; RFC-0089 takes it over |
 | `clone` | `Clone` | `Aspect` | No type parameters; one method `clone(&self) -> Self` | The provided `Clone` for `Copy` types; derivation | RFC-0227, RFC-0234 |
 | `deinit` | `Deinit` | `Aspect` | No type parameters; one method `deinit(self)` | Runs when a value ends; excluded from `Copy` | RFC-0284, RFC-0213 |
 | `display` | `Display` | `Aspect` | No type parameters; one method `to_string(&self) -> String` | The bound of `print` and `println`; string interpolation | this RFC |
@@ -387,7 +396,7 @@ key is not part of the set until the RFC that owns it is integrated with it.
 | `add`, `sub`, `mul`, `div`, `rem`, `neg`, `not`, the bit operators, `eq`, `partial_eq`, `ord`, `partial_ord`, `hash` | RFC-0011, RFC-0168, RFC-0062, RFC-0176 |
 | `try` | the `Try` aspect RFC (RFC-0190, #1637); once `?` goes through `Try`, `option` and `result` are dropped unless another rule still relies on them (absent values keep `option`) |
 | `list` | the RFC that gives the compiler a dependency on `List`, such as list literals; dropped from the set 2026-12-17 because no current rule relies on it |
-| `discard`, `linear` | RFC-0089 |
+| `linear` | RFC-0089 (`discard` is active, 2026-12-17: the current spec already relies on it) |
 
 `send` and `sync` are reserved for the concurrency RFCs.
 
@@ -463,6 +472,9 @@ Old host keys do not map one-to-one onto bindings: today one key often serves ma
     "every key names a current rule": every current rule that needs a std item names a key (adversarial review,
     2026-12-17, after the callable aspects were found missing);
   - `grammar.pest`: `NativeBinding` removed, regenerating `grammar.md`.
+  - `reference/error-codes.md`: `T0038` reworded, since std declares the primitive types; `T0045`'s meaning for the
+    retired aspect properties is removed, and it is redefined as the std-only attribute error; the aspect-property
+    grammar removed; the intrinsic names reserved for std (stage review, 2026-12-17).
 - **Fixtures** that use `native(@..)` are rewritten against the new rules, not carried over.
 
 *(Adversarial review, 2026-12-16.)*

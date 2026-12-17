@@ -27,10 +27,9 @@ pub fun lex(s: &str) -> Parser { .. }      pub fun next(p: &var Parser) -> Optio
 
 ```metel
 // a.mtl                                   // b.mtl
-import b::y;                               import a::x;
-let X: i64 := y() + 1;                     let Y: i64 := x() + 1;
-pub fun x() -> i64 { X }                   pub fun y() -> i64 { Y }
-// error: `a::X` depends on itself: a::X → b::y → b::Y → a::x → a::X
+import b::Y;                               import a::X;
+pub let X: i64 := Y + 1;                   pub let Y: i64 := X + 1;
+// error: `a::X` depends on itself: a::X → b::Y → a::X
 ```
 
 ---
@@ -75,7 +74,11 @@ Missing modules stay load errors, and a bare re-export still loads its target.
    A module already loaded is not loaded again, so a cycle ends the traversal instead of failing it.
 2. **Register declarations.** Every declaration of every module is entered with its name and kind; no signature is
    checked yet.
-3. **Resolve names.** Imports, re-exports and paths are resolved against the registered declarations. Every name already
+3. **Resolve names.** Imports, re-exports, qualified and lexical paths, and attribute identities are resolved against
+   the registered declarations. A reference whose meaning depends on a type is resolved later, in the checking task
+   that has the expected type or signature it needs (step 4): a variant written by its short name (`None` with an
+   expected `Option<i64>`), a method, an associated item. Swift resolves its implicit member expressions (`.none`) in
+   type checking the same way. *(Stage review, language owner, 2026-12-17.)* Every name already
    exists, so the order of modules does not matter. Every reference becomes an edge to the declaration it names,
    whether written as an import, an export, a qualified path or a `root::` or `super::` path; visibility is checked on
    each as today.
@@ -97,7 +100,10 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      a name the module exports itself, and Rust's `pub use b::*` does not re-export a name the module defines.
      *(Adversarial review, 2026-12-17.)* Shadowing is by name, before visibility: if `a` declares a private `F` and
      glob-exports `b`'s public `F`, `import a::F` finds the private `a::F` and is `T0009`, as in Rust. Visibility never
-     changes which declaration a name means, so adding or removing `pub` never silently changes a resolution. *(Adversarial review, 2026-12-17.)*
+     changes which declaration a name means, so adding or removing `pub` never silently changes a resolution. *(Adversarial review, 2026-12-17.)* **Only public candidates propagate** across a glob boundary: a private declaration
+     blocks its name locally and is not exported. So if `a` and `b` glob-re-export each other, `a::F` is private and
+     `b::F` public, and `c` glob-re-exports both, `import c::F` finds `b::F`; `import a::F` stays `T0009`. Rust's
+     glob re-export of a module carries only its public names in the same way. *(Stage review, language owner, 2026-12-17.)*
    - Tests at integration: a productive chain inside one cycle loads; the looping chain is an error; mutual globs add no
      names. *(Adversarial review, 2026-12-16.)*
 4. **Check on demand, by declaration.** Each declaration has separate tasks: complete its signature, check its body, and,
@@ -162,7 +168,7 @@ A **value computed once** is a module-level constant (RFC-0297), a `comptime let
   ```text
   error[L00xx]: `a::X` depends on itself
     --> a.mtl:2:5
-    = note: a::X → b::y → b::Y → a::x → a::X
+    = note: a::X → b::Y → a::X
   ```
 - **The dependency is the evaluation's, not the import's.** A function that is only declared, not called while a value
   is computed, adds no dependency, so mutually recursive functions across modules are unaffected.

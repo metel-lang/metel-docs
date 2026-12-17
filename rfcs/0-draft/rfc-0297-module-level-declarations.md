@@ -53,14 +53,33 @@ fun main() { println(ORIGIN.x); }
 
 ### 1. A module-level `let` is a constant
 
-- **The initializer is a constant expression:** literals, operators, other module-level constants, and constructors
-  of structs and enums whose arguments are constant expressions. It is computed by the compiler, on demand (RFC-0294
-  section 2). Function calls are not constant expressions here; RFC-0132 widens the rule to comptime expressions,
-  taking it over, as Rust 1.0 limited `const` initializers and added `const fn` later. *(v0.18.0 review, language
-  owner, 2026-12-17.)* A reference to
+- **The initializer is a constant expression**, typed against the declared type. A constant expression is:
+  - a literal, except a string literal with interpolation (`"${x}"` calls code);
+  - a unary or binary operator on primitive scalar operands: arithmetic, comparison, logical and bitwise operators on
+    the integer, float, `boolean` and `char` types; operators on other types are calls (stage Operators through
+    aspects);
+  - a reference to a module-level constant;
+  - a constructor of a struct, enum variant, tuple, record or array, recognized by the resolved declaration's kind,
+    whose arguments are constant expressions. A variant written by its short name (`None`) resolves through the
+    expected type (RFC-0294 section 2, step 4).
+
+  `as` is not a constant expression, since the spec dispatches it through `From::from`, and neither is any call.
+  Overflow and division by zero while computing one are compile-time errors at the constant, as Rust reports them in
+  `const` evaluation. RFC-0132 widens the rule to comptime expressions, taking it over, as Rust 1.0 limited `const`
+  initializers and added `const fn` later. RFC-0095 section 8 uses the same definition for attribute arguments.
+  *(v0.18.0 review, language owner, 2026-12-17; the operator list, typing and errors (Stage review, language owner, 2026-12-17.))*
+- **`pub let`** declares a public constant, imported and exported as any declaration; the spec's module visibility
+  rule is amended to allow it. *(Stage review, language owner, 2026-12-17.)*
+- **Array lengths** are constant expressions of type `u64`: `[u8; 2 * WIDTH]`. The spec's literal-only array-length
+  grammar is widened to them; generic value parameters (`comptime N`) stay RFC-0132's. *(Stage review, language owner, 2026-12-17.)* A reference to
   it is comptime-known (RFC-0132 section 1.1, rule 8), so it serves as an array length, a generic argument or an
   attribute argument.
-- **A value, not a place.** Its address is not observable, and a use may read a copy, as Rust's `const`. Once
+- **A value, not a place.** Its address is not observable, and **each use is a fresh value of the constant**, as each
+  use of Rust's `const` is. For a `Copy` type that is a copy. For a type with a host destructor (`String`), the host
+  descriptor's static form gives a *materialize* operation that builds an owned value from the static data (for
+  `String`, a copy of the bytes), and a type whose descriptor has none cannot be a constant's type (RFC-0249 section
+  3). If the Storage contract stage makes string literals `&str` (#2113), a constant of that type is a plain copy, as in
+  Rust. {R} Once
   interior mutability exists (RFC-0281), a module-level `let` whose type contains it is an error suggesting RFC-0145's
   `static`: a cell copied at each use would be a fresh cell each time, the mistake Rust lints for in `const`.
 - **Order is not observable.** Compile-time evaluation performs no I/O and no effect outside the compiler, so computing
@@ -128,9 +147,14 @@ naming it (an implementation limit, not a language rule).
 - `reference/spec/modules.md`: module-level declarations; no module-level statements; `main` as the entry point.
 - `reference/spec/declarations/variables`: module-level `let` as a compile-time constant; module-level `var` and
   `comptime let` as errors.
-- `reference/error-codes.md`: errors for a module-level `var`, statement and `comptime let`.
-- Every example and fixture whose root file has statements is wrapped in `fun main()`; fixtures with module-level `var`
-  are rewritten.
+- `reference/spec/modules.md` (visibility): `pub let` at module level.
+- `reference/spec/types/arrays.md`: array lengths are constant expressions of type `u64`.
+- `reference/error-codes.md`: errors for a module-level `var`, statement and `comptime let`, and for overflow or
+  division by zero in a constant expression.
+- **Root files and the entry point**, changed together with the root grammar and single-file programs: a root file
+  with statements and no `fun main` has them wrapped in `fun main() { .. }`; a root file with statements and a
+  `fun main` is an error asking to move the statements into it, since the spec allows exactly one `main` (functions,
+  declarations). Fixtures with module-level `var` are rewritten. *(Stage review, language owner, 2026-12-17.)*
 
 ---
 
