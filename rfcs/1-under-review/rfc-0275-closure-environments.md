@@ -216,6 +216,9 @@ What this asks of the design:
   section 8a). RFC-0232 rule 4, which gives a named function used as a value the erased written type, is superseded on
   this point. A call through a value of a function's own type keeps the declaration's call rules: keyword arguments and
   `..` for defaults, which RFC-0223 and RFC-0248 forbid only through erased values (RFC-0095 section 1, 2026-12-16).
+  A variadic function's arity is chosen at each call, not at the reference (RFC-0247 section 4, 2026-12-17). When this
+  RFC is integrated, the spec's rules against keywords and `..` through a function value (calls.md, keyword arguments
+  legality-3 and defaults legality-4) are reworded to name a value of a written function type.
 
 ## Alternatives considered
 
