@@ -224,7 +224,7 @@ so reflection and attributes share one model of an item.
 
 ### 5. Names
 
-- **Ordinary resolution.** `@name` resolves `name` as a path in scope, like a function name. `std::attr` is in the prelude.
+- **Ordinary resolution.** `@name` resolves `name` as a path in scope, like a function name. `std::attr`'s names are in the prelude: `std::prelude` exports them with `std::core`'s (RFC-0294 section 2, step 3).
   A library's attributes are imported with `import`, and `@display::skip` is `skip` from the module that `display` names.
 - **Unknown names** are `T0003`. A name that resolves to something other than an attribute declaration is an error that
   says so.
@@ -251,7 +251,7 @@ so reflection and attributes share one model of an item.
 | `@std_only` | `ComptimeFun` | The attribute may be used only in std (`T0045` elsewhere) | this RFC |
 | `@allow`, `@warn`, `@deny` | `Any` | Reserved; lints are deferred (section 6a) | a lint RFC |
 | `@repr` | `Any` | Reserved until Layout and representation (#2515) defines it | #2515 |
-| `@lang::copy`, `@lang::option`, .. | per key | The compiler knows the item as that lang item | RFC-0249 |
+| `@lang::copy`, `@lang::some`, .. | per key | The compiler knows the item as that lang item | RFC-0249 |
 | `@native` | `Fun`, `Type` (`ComptimeFun` with RFC-0298) | The host provides the item | RFC-0249 |
 | `@extern` | `Any` | Reserved until Interop (RFC-0027, v0.20.0) defines it | RFC-0027 |
 | `@test` | `Any` | Reserved for test functions | a testing RFC |
@@ -267,7 +267,7 @@ its receiver, arity or arguments are checked; rustc's reserved attribute names w
 `@std_only`.
 
 The compiler's attributes are declared in `std::lang`, the compiler's table, and identified there by name (RFC-0249
-section 1); `std::attr`, in the prelude, re-exports those user code writes. Attributes only std may use (the lang items,
+section 1); `std::attr`, whose names `std::prelude` exports, re-exports those user code writes. Attributes only std may use (the lang items,
 `@native`) are marked `@std_only`; using one outside std is `T0045`, as
 RFC-0212 section 3 rules for std-only features today. `@std_only` is itself std-only by this rule, not by marking its
 own declaration, which is plain; a user attribute marked `@std_only` is `T0045`.

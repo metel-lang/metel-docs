@@ -12,8 +12,8 @@ bucket: core
 > module-level constants need.
 
 > **Stage (language owner, 2026-12-17).** Joins v0.18.0's stage Lang items and metadata with RFC-0294, since std's
-> import cycle needs both (v0.18.0 review, findings 5 and 6). A module-level constant has a `Copy` type and an
-> initializer that calls nothing (section 1). Calls in initializers and constants of other types belong to RFC-0132,
+> import cycle needs both (v0.18.0 review, findings 5 and 6). A module-level constant's initializer calls nothing,
+> and only constants of `Copy` types can be used at run time (section 1). Calls in initializers and run-time uses of constants of other types belong to RFC-0132,
 > which takes them over (split 2026-12-17, PROCESS.md's split rule: they wait on RFC-0132).
 
 ## Summary
@@ -25,7 +25,8 @@ entry point.
 
 ```metel
 let WIDTH: u64 := 4;
-let ORIGIN: Point := Point(x = 0, y = 0);       // `copy struct Point`: a constant's type is `Copy`
+let ORIGIN: Point := Point(x = 0, y = 0);       // `copy struct Point`: usable at run time
+let TEXT: String := "a constant";               // read at compile time; run-time uses wait for RFC-0132
 
 fun row(cells: [u8; 2 * WIDTH]) { .. }          // a module-level `let` is comptime-known
 
@@ -58,14 +59,19 @@ contract stage's questions into this stage: owning host values, views, promotion
 that nothing at module level runs at run time, and std declares no module-level constant. This section keeps the
 constants that raise none of those questions and gives the rest to RFC-0132 section 2.1.)*
 
-- **The type is `Copy` and contains no view or reference.** `Copy` excludes `Deinit` and host destructors (RFC-0249
-  section 3), so a constant's value is plain data. Constants of other types (`String`, `List<String>`, a type with a
-  `Deinit`) are RFC-0132 section 2.1's, with allocation and static blocks. A constant whose type is not `Copy`, or
-  contains `[T]` or `&T`, is an error at the constant naming the type.
+- **A constant may have any type**; what is restricted is taking it into run time. At compile time a constant's value
+  is data the compiler owns, which has no host destructor to run, so `let TEXT: String := "text";` is a constant that
+  other constants and attribute arguments read (`@doc(TEXT)`). **A use in run-time code materializes the constant**,
+  and in v0.18.0 only a type that is `Copy` and contains no view or reference (`[T]`, `&T`) can be materialized, as a
+  bit copy. Using a constant of any other type in run-time code (`println(TEXT)`) is an error, "`TEXT` cannot be used
+  at run time until RFC-0132 section 2.1", which adds materialization for other types. Zig draws the same line: a
+  comptime value of a comptime-only type is held and computed with at compile time, and using it at run time is an
+  error. *(Seventh stage review, language owner, 2026-12-17.)*
 - **The initializer is evaluated by the ordinary dynamic semantics**, typed against the declared type, on data the
   compiler owns, as rustc's const evaluator works on its own memory. Short-circuiting applies, so `false && Y` does not
   evaluate `Y`. What would panic at run time (`R0007`: integer overflow, integer division or remainder by zero) is a
   compile-time error at the constant, as Rust reports it; float arithmetic follows IEEE 754, so `1.0 / 0.0` is `inf`.
+  Evaluation counts against RFC-0132 section 4.2's step and depth limits, which are part of the language.
 - **What evaluation may do.** The restriction is on the operations the elaborated initializer performs, not on its
   syntax, as Rust's const checker works on the elaborated program and RFC-0132 section 4 restricts "what the evaluator
   actually runs". In v0.18.0 evaluation may:
@@ -74,14 +80,13 @@ constants that raise none of those questions and gives the rest to RFC-0132 sect
   - read a module-level constant;
   - construct a struct, enum variant, tuple, record or array, repeat arrays included.
 
-  Every value evaluation produces, intermediate ones included, has a `Copy` type with no view. Any other operation is
-  an error at the constant naming it: a call (an `as` conversion, an interpolated string, an operator on a non-scalar
-  type are calls), or a coercion to a view. A variant written by its short name (`None`) resolves through the expected
+  Any other operation is an error at the constant naming it: a call (an `as` conversion, an interpolated string, an
+  operator on a non-scalar type are calls), a coercion to a view, or a drop that would run a `Deinit` (`[S(x = 0); 0]`
+  where `S` has one; compiler data has no host destructor, so `[("x", 1); 0]` runs nothing). A variant written by its short name (`None`) resolves through the expected
   type (RFC-0294 section 2). RFC-0132 widens what evaluation may do, by its subset principle (RFC-0132 section 2.1).
   *(Design review of the stage's findings, language owner, 2026-12-17.)*
-- **Attribute arguments** are evaluated the same way (RFC-0095 section 8), with one difference: their types are the
-  parameters' (`@deprecated`'s `note: String`), since the compiler reads the value and it never reaches run time. A
-  value of a type with a `Deinit` may not be produced in one.
+- **Attribute arguments** are evaluated the same way (RFC-0095 section 8). The compiler reads them and never
+  materializes them, so `@deprecated("old")` and its `Option<String>` default need no rule of their own.
 - **`pub let`** declares a public constant, imported and exported as any declaration; the spec's module visibility
   rule is amended to allow it. *(Stage review, language owner, 2026-12-17.)*
 - **Array lengths and repeat counts** are constant expressions of type `u64`: `[u8; 2 * WIDTH]`, `[0; N]`. An array
@@ -90,19 +95,21 @@ constants that raise none of those questions and gives the rest to RFC-0132 sect
   value parameters (`comptime N`) stay RFC-0132's. *(Stage reviews, language owner, 2026-12-17.)*
 - **A reference to a module-level constant is comptime-known** (RFC-0132 section 1.1, rule 8), so it serves as an
   array length, a generic argument or an attribute argument.
-- **A value, not a place.** Its address is not observable. Each use in run-time code is a copy of its bits, as each use
-  of Rust's `const` is a fresh value, and `&C` borrows the static data, which is unobservable for a `Copy` value. Once
-  interior mutability exists (RFC-0281), a module-level `let` whose type contains it is an error suggesting RFC-0145's
-  `static`: a cell copied at each use would be a fresh cell each time, the mistake Rust lints for in `const`.
+- **A value, not a place.** Its address is not observable. Each use is a fresh value of the constant, as each use of
+  Rust's `const` is: in run-time code a bit copy (v0.18.0), in the evaluator a copy in its own memory (RFC-0132 section
+  2.1). `&C` in run-time code borrows the static data, which is unobservable for a `Copy` value. Once interior
+  mutability exists (RFC-0281), a module-level `let` whose type contains it is an error suggesting RFC-0145's `static`:
+  a cell copied at each use would be a fresh cell each time, the mistake Rust lints for in `const`.
 - **Order is not observable.** Evaluation performs no I/O and no effect outside the compiler, so computing constants on
   demand gives the same result in any order (RFC-0294 section 4).
 - **A value that needs the run time** (a file, the environment, the clock) is computed in `main` and passed where it is
   needed. A lazily initialized global is RFC-0145's and RFC-0199's.
 
-### 2. Constants of other types
+### 2. Run-time uses of constants of other types
 
-Moved to RFC-0132 section 2.1 (2026-12-17): a constant of a type that is not `Copy` (`String`, `List<String>`) needs
-materialization from static data and rules for borrowing and dropping it, which come with the evaluator.
+Moved to RFC-0132 section 2.1 (2026-12-17): using a constant of a type that is not `Copy` (`String`, `List<String>`) in
+run-time code needs materialization from static data and rules for borrowing and dropping it, which come with the
+evaluator.
 
 ### 3. No module-level `var`
 
@@ -150,7 +157,7 @@ naming it (an implementation limit, not a language rule).
 - **RFC-0132.** Constants are computed by its evaluator; rule 8 of its section 1.1; its section 2's `pub comptime let`
   becomes `pub let`.
 - **RFC-0145.** `static`, the mutable and lazily initialized global state this RFC leaves out.
-- **RFC-0249.** A `Copy` opaque type is bit-copyable with no host destructor, which is what makes a constant plain data.
+- **RFC-0249.** A `Copy` opaque type is bit-copyable with no host destructor, which is what makes a run-time use a bit copy.
 - **RFC-0296.** Generated types are bound by module-level `let` declarations of type `type`.
 
 ---
@@ -161,8 +168,8 @@ naming it (an implementation limit, not a language rule).
 - `reference/spec/declarations/variables`: module-level `let` as a compile-time constant; module-level `var` and
   `comptime let` as errors.
 - `reference/spec/modules.md` (visibility): `pub let` at module level.
-- `reference/spec/declarations/variables`: a module-level constant's type is `Copy` with no view; the operations its
-  initializer may perform.
+- `reference/spec/declarations/variables`: the operations a module-level constant's initializer may perform; run-time
+  uses of constants whose type is not `Copy` with no view are an error.
 - `reference/spec/types/arrays.md` and the grammar (`BracketArrayType`, `RepeatArray`): array lengths and repeat
   counts are constant expressions of type `u64`.
 - `reference/error-codes.md`: errors for a module-level `var`, statement and `comptime let`, and for overflow or

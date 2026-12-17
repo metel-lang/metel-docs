@@ -236,6 +236,11 @@ And explicitly **not** comptime-known:
   that also has `comptime` parameters — consistent with §3.3's definition-site checking:
   the body is checked once, independent of what any call site happens to supply.
 
+**These exclusions apply to code checked for run time.** **A compile-time context** is code only the evaluator runs:
+a `comptime fun`'s body, an attribute's body (RFC-0298), and a closure written in either. In it every value is known,
+since the evaluator is running it, so `comptime fun outer(n: i64) -> i64 { let m := n; @inner(m) }` is valid and
+`filter_map(|f| f.@get(a))` works in an attribute body. Zig treats code under comptime execution the same way. *(Seventh stage review, language owner, 2026-12-17.)*
+
 **`comptime let`'s initializer (§1, above) must be comptime-known.** `comptime if`'s
 condition (§5) is the same requirement under a different name.
 
@@ -260,7 +265,10 @@ added there.
    `comptime let M: u64 := pow(N);` has one value for each `N` the function is called with. Until then `M` is an
    unknown of type `u64`, as `N` is.
 3. **Code is checked before it is run.** A comptime call runs a function only after that function, and everything it
-   calls, has passed every check a runtime function must pass, ownership included.
+   calls, has passed every check a runtime function must pass, ownership included. Checking a body is a query that
+   completes before the body runs (RFC-0294 section 2), so if `@width()` calls `f` and `f`'s body mentions
+   `[u8; @width()]`, the program is a query cycle, an error naming the chain, even though the run would have reached a
+   base case. Rust type-checks a `const fn` completely before evaluating it in the same way. *(Seventh stage review, language owner, 2026-12-17.)*
 4. **A value that needs itself is an error.** Computing a value can need another function's signature, body or
    implementations. If that leads back to the value, the program is rejected and the error lists the steps.
 5. **A failed computation is an error where the value is needed.** For a value that depends on a parameter, that is the
@@ -305,27 +313,33 @@ restriction and the rule that lifts it:
 | RFC-0297 restriction (v0.18.0) | Lifted by |
 |---|---|
 | No call during evaluation (`as`, interpolation and non-scalar operators are calls) | Section 1.1, rule 5 and section 4: calls run, within section 4's restrictions |
-| Every value produced is `Copy` with no view, so no destructor runs | Section 4.2: destructors run as usual during evaluation; repeat arrays with a count of zero drop their element |
-| The constant's type is `Copy` with no view | This section: constants of other types, below |
-| Repeat counts and array lengths are constant expressions | Section 3.5a: any comptime-known `u64` |
+| Evaluation runs no `Deinit` | Section 4.2: destructors run as usual during evaluation; repeat arrays with a count of zero drop their element |
+| A run-time use of a constant whose type is not `Copy` with no view is an error | This section: run-time uses of other types, below |
+| Repeat counts and array lengths are constant expressions of type `u64` | Section 3.5a: a closed comptime-known `u64`, or a bare generic parameter `N`; an expression over a generic parameter (`N + 1`) stays an error, in a length and a repeat count alike |
+| RFC-0297's evaluation counts against section 4.2's limits | Nothing: the limits are the same in both, so a v0.18.0 constant within them stays within them |
 
-**Constants of other types.** A constant may have any type whose value can be kept as static data:
+**Run-time uses of constants of other types.** A constant of any type exists in v0.18.0; this section lets run-time
+code use one whose value can be kept as static data:
 
 - **Static blocks.** Each allocation reachable from the value (`List<String>`, `String`) is emitted as a static block:
   read-only data that is never freed. D places values built at compile time in static data in the same way, and Rust's
   design for heap allocation in `const` promotes such allocations to static memory; C++20's transient-only allocation
   would forbid `let NAMES: List<String>`.
-- **Compile time and run time.** During evaluation a constant is the evaluator's data, read directly (`let B: String :=
-  A;`, `@doc(A)`). At each use in run-time code the use is a fresh value **materialized** structurally: a struct,
-  tuple, record, array or enum materializes its fields, elements or active variant, and each leaf by its host
-  descriptor (RFC-0249 section 3).
+- **Each use is a fresh value, at both stages.** In the evaluator a constant is immutable cached data: a use that
+  only reads it (`A.len()`, an attribute argument) reads the cache, and a use that consumes it (passing `C` by value to
+  a consuming function, twice) gets a fresh copy in the evaluator's own memory, which it owns and may drop. In run-time
+  code each use is a fresh value **materialized** structurally: a struct, tuple, record, array or enum materializes its
+  fields, elements or active variant, and each leaf by its host descriptor (RFC-0249 section 3). *(Seventh stage review, language owner, 2026-12-17.)*
 - **Which types.** Every part must be bit-copyable with no host destructor (its bits are its static form), or an opaque
-  type whose descriptor gives a *materialize* operation (`String`, a copy of the bytes). A type containing a view or a
+  type whose descriptor gives a **static form** (how a static instance is laid out so that it is a valid value of the
+  type, on which no destructor ever runs) and a *materialize* operation that builds an owned value from it (`String`,
+  a copy of the bytes). A type containing a view or a
   reference is rejected until views into static blocks, which are sound since a block is never freed, are admitted with
   the evaluator's integration. Any other part is an error at the constant naming the type.
 - **Borrowing.** `&C` borrows a fresh temporary, materialized and dropped as any temporary. It may borrow the static data
-  instead when that cannot be observed: when dropping the value would run no `Deinit` and every host destructor in it
-  only releases memory, which its descriptor says. Rust promotes `&CONST` only with no drop glue at all; this is as
+  instead when that cannot be observed: when every opaque part has a static form, so the static data is a valid value
+  to borrow, dropping the value would run no `Deinit`, and every host destructor in it only releases memory, which its
+  descriptor says. Rust promotes `&CONST` only with no drop glue at all; this is as
   strict for what is observable and still promotes `String`.
 
 *(Fourth to sixth stage reviews and the design review, language owner, 2026-12-17.)*
@@ -684,7 +698,10 @@ comptime fun pow2(n: i64) -> i64 {
 comptime let PAGE_SIZE: i64 := pow2(12);   // 4096, computed at compile time
 ```
 
-Restrictions, inherited from RFC-0055: no I/O builtins (`print`, `println`); no calls
+Restrictions, inherited from RFC-0055: a native routine (RFC-0249 section 2) runs during evaluation, destructors
+included, only if its host entry is marked for compile time, which declares it deterministic and free of effects;
+`clock()`, `print` and `println` are run time only, as Zig's comptime cannot call `extern` functions and Rust's const
+evaluation runs only `const` intrinsics *(seventh stage review)*; no I/O builtins (`print`, `println`); no calls
 to run-time allocators: allocation during compile-time evaluation uses the evaluator's own memory, which section 2.1
 emits as static blocks *(sixth stage review, 2026-12-17)*; ~~no calls to non-comptime functions;~~ no recursion
 beyond a compiler-enforced depth limit.
@@ -730,7 +747,9 @@ their axes.
 
 1. **Recursion is allowed.** One comptime evaluation has a limit on call depth and a limit on the number of steps.
    Reaching either is an error that names the limit. The limits are part of the language, not of the machine, so
-   whether a program is accepted does not depend on how fast it was compiled.
+   whether a program is accepted does not depend on how fast it was compiled. They apply already to RFC-0297's
+   evaluation of constants, counted the same way, so the subset principle (section 2.1) holds for them too (seventh
+   stage review).
 2. **Comptime code has its own storage.** Strings, lists and other growing values work in it. It is separate from every
    runtime allocator and ends with the evaluation. An allocator handle is a runtime value and cannot be used.
 3. **A result is copied out as a constant.** It may be a number, a `boolean`, a `Char`, a `String`, a `type`, a `Label`, a

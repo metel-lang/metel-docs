@@ -95,20 +95,33 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      2026-12-17: the tiers were spread over the module, prelude and variant chapters, and each review found an
      interaction between two of them.)*
 
+     **Each module has two sets**, as Rust separates `use` from `pub use`: its **lexical scope**, which the tiers below
+     search, and its **export set**, which other modules see. Its own declarations are in both, the public ones in the
+     export set. An `import` adds to the lexical scope only, an `export` to the export set only (an exported name is
+     not visible locally, as the spec says today), and `export m::*` adds `m`'s exported names that the module's own
+     declarations and explicit exports do not shadow; a plain `import m::*` never exports.
+
      | Tier | Contains | On two candidates |
      |---|---|---|
-     | 1. Local scope | `let` and `var` bindings, parameters, generic parameters, innermost scope first | the inner one |
-     | 2. Module scope | the module's own declarations and its explicit imports and re-exports | an error at the import (`T0011`) |
-     | 3. User globs | names from `import m::*`, public only, after each module's export boundary (below) | `T0011` when the name is used |
-     | 4. Prelude | `std::core`'s names | none: one module |
-     | 5. Bare variant | a variant of the expected type's enum, in a value or pattern position, resolved in the query that has the expected type (step 4) | none: one type |
+     | 1. Local scope | `let` and `var` bindings, parameters, generic parameters and block-local declarations (a local `fun`), innermost scope first, stopping at the boundary of a local function, which sees only its own parameters, locals and type parameters, then module scope (the spec's no-capture rule) | the inner one |
+     | 2. Module scope | the module's own declarations and its explicit imports | an error at the import (`T0011`) |
+     | 3. User globs | names from `import m::*`, from `m`'s export set | `T0011` when the name is used |
+     | 4. Prelude | the export set of `std::prelude`, one module that exports `std::core`'s and `std::attr`'s names, as Rust's prelude is one module; a collision inside it is an ordinary export conflict, reported when std is loaded | none: one module |
+     | 5. Bare variant | in an expression or a type position, a variant of the expected type's enum, resolved in the query that has the expected type (step 4) | none: one type |
 
-     A qualified path (`a::b::C`, `root::`, `super::`) is not looked up in tiers: each segment is resolved in the
-     module the previous one named, against what that module exports. A module exports tier 2's public declarations and
-     re-exports and tier 3's public candidates that tier 2 does not shadow. Visibility never changes which declaration
-     a tier selects inside the queried module; when a declaration stops being visible to an importer, the importer's
-     lookup falls through to a lower tier, as Rust's does when a glob stops supplying a name that the prelude also
-     has. Whether that fall-through warns is metel-core#2564's decision.
+     **Patterns are not looked up in tiers.** A bare name in a pattern is a variant of the scrutinee's enum if it has
+     one by that name, and otherwise a new binding, as the spec says today; `match (m) { On => .. }` with `m: Mode`
+     matches `Mode::On` even if a local `On` is in scope.
+
+     **A qualified path** (`a::b::C`, `root::`, `super::`, `self::`) is resolved as Rust resolves one: the first segment
+     by the tiers, or as a module handle (`root`, `super`, `self`); each further segment in the module named so far, among
+     its declarations and its export set, or, once a type is named, as a member of that type (`lib::Kind::A`, an
+     associated item). Visibility is checked on the declaration selected, so `self::helper` reaches a private helper
+     and `import a::F` of a private `F` is `T0009`.
+
+     Visibility never changes which declaration a tier selects inside the queried module; when a declaration stops
+     being visible to an importer, the importer's lookup falls through to a lower tier, as Rust's does when a glob
+     stops supplying a name the prelude also has. Whether that fall-through warns is metel-core#2564's decision. *(Seventh stage review, language owner, 2026-12-17.)*
    - **A re-export resolves to a declaration.** If a re-export's path names another re-export, resolution follows the
      chain until it reaches a declaration; every reference, visibility check and task edge goes to that declaration. A
      chain that loops without reaching one (`a: export root::b::F;` and `b: export root::a::F;`) is a resolution error
@@ -143,10 +156,14 @@ Missing modules stay load errors, and a bare re-export still loads its target.
    - the **validity of each compiler attribute** on it, reading that attribute's argument values and its receiver's
      kind, never the item's value, so `@doc(TEXT) pub let TEXT: String := "text";` is no cycle, as Java lets an
      annotation read the field it annotates;
+   - the **presence of each written compiler attribute** on it, reading only the item's attribute list, known once
+     names are resolved, so asking whether `f` carries `@deprecated` never evaluates `@deprecated`'s arguments;
    - the **answer for each metadata key** on it, reading only that key's validity, so a key never waits on the item's
      other attributes;
    - its **body**, checked against the signatures of what it calls, not their bodies, so recursive functions, across
-     modules too, read no cycle;
+     modules too, read no cycle. A body's check completes before the body runs at compile time (RFC-0132 section 1.2,
+     rule 3), so a body that mentions a value computed by running that body is a query cycle, whatever branch the run
+     would take, as in Rust;
    - a **compile-time value** (section 4), reading what its evaluation reads.
 
    RFC-0298 adds the application of library attributes and RFC-0132 the general evaluator as queries of the same kind;

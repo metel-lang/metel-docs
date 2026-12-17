@@ -36,8 +36,10 @@ pub declared derivable aspect Copy requires derived Clone, !Deinit { }
 @lang::deinit
 pub aspect Deinit { fun deinit(self); }
 
-@lang::option
-pub enum Option<T> derives Clone(T), Copy(T) { Some { value: T }, None }
+pub enum Option<T> derives Clone(T), Copy(T) {
+    @lang::some Some { pub value: T },
+    @lang::none None,
+}
 
 @lang::i64 @native
 pub copy type i64;                                   // an opaque host type; `copy` grants Copy here
@@ -105,7 +107,7 @@ whose receiver is the kind of item the key accepts (RFC-0095 section 2):
 @std_only pub attribute copy(self: meta::Aspect);
 @std_only pub attribute deinit(self: meta::Aspect);
 @std_only pub attribute display(self: meta::Aspect);
-@std_only pub attribute option(self: meta::Enum);
+@std_only pub attribute some(self: meta::Variant);
 @std_only pub attribute i64(self: meta::Type);
 ..
 ```
@@ -147,9 +149,10 @@ pub declared derivable aspect Copy requires derived Clone, !Deinit { }
   declaration.
 - **Each tagged item is checked against its key's shape.** Section 4 gives, for each key, a reference declaration, the
   shape the compiler relies on. When std is loaded, an item whose shape does not match is an error at the item, so a wrong item can never reach
-  a rule that assumes the shape (`@lang::option` on an enum with no payload variant is rejected before any `?` is
-  checked). Variants are matched by role, given by their shape, not by name: the compiler does not depend on `Some` or
-  `None` being spelled that way. *(Adversarial review, 2026-12-16.)*
+  a rule that assumes the shape (`@lang::some` on a variant with no field is rejected before any `?` is checked). The
+  compiler relies on the variants that carry `some`, `none`, `ok` and `err`, not on the enums' declarations or the
+  variants' names, as Rust marks `Some` and `None` as lang items of their own. *(Adversarial review, 2026-12-16;
+  variant keys, seventh stage review.)*
 - **One declaration per key, one key per declaration.** A second item with the same key is an error at the second, and
   a declaration carrying two keys (`@lang::u8 @lang::i64 pub copy type Word;`) is an error: two roles would share one
   type.
@@ -270,7 +273,9 @@ extend<T: Display> List<T>: Display {
   When std is loaded, a `@native` declaration with no host entry, or whose signature differs from the entry's in any
   part, is an error naming the binding and the part; a host entry that no declaration binds is a warning for the host.
   A host routine registered without an evidence slot, or a compile-time routine registered as a run-time one, is caught
-  here rather than as misread arguments.
+  here rather than as misread arguments. **A run-time routine may also be marked for compile time**, which declares it
+  deterministic and free of effects; only such routines run during compile-time evaluation, destructors included
+  (RFC-0132 section 4). `clock()`, `print` and `println` are run time only. *(Seventh stage review, language owner, 2026-12-17.)*
 - **A by-value parameter moves into the host.** The host routine owns the value; the caller does not drop it
   afterwards. `&` and `&var` parameters are borrows, as in Metel. There is no `@native` `deinit`: a host representation is
   released only by its descriptor's destructor (section 3), and a `Deinit` impl is written in Metel, calling native
@@ -312,8 +317,9 @@ representation can be copied bit for bit, and whether the host releases somethin
 destructor). The kind is one of a closed set: `bool`, `char`, `int(bits, signed)`, `float(bits)`, or `opaque`. For
 every kind but `opaque`, size and alignment follow from the kind, and a scalar key's kind is checked against the key
 (section 4), so an `@lang::i32` registered as `float(32)` is rejected though both are 4 bytes. A descriptor may also
-give a *materialize* operation, which builds an owned value from static data, and say whether its host destructor
-**only releases memory**. Neither is used in v0.18.0, where a module-level constant's type is `Copy` and so bit-copyable
+give a **static form** (how a static instance is laid out so that it is a valid value of the type, on which no
+destructor ever runs), a *materialize* operation, which builds an owned value from it, and say whether its host
+destructor **only releases memory**. Neither is used in v0.18.0, where a module-level constant's type is `Copy` and so bit-copyable
 with no host destructor (RFC-0297 section 1); RFC-0132 section 2.1 uses both for constants of other types (`String`).
 *(Stage reviews and design review, 2026-12-17.)* WebAssembly's value
 types, JNI's and LLVM's primitives are likewise fixed by kind, not by size. *(Adversarial review, 2026-12-17.)* When
@@ -369,15 +375,18 @@ its key**, with the rule, in the same change. *(Decision 5, recommendation appli
 match it: the comparison is the one section 2 defines for native signatures, applied to the whole declaration in its
 elaborated form, so every component is compared and nothing outside the reference is allowed. Properties (`declared`,
 `derivable`), class keywords, type parameters with their bounds, super-aspects (identity, arguments, polarity,
-`derived`), methods with their elaborated signatures, associated types, variants and fields all take part. The
-reference's own names for type parameters, variants and fields are placeholders, matched by position, so the compiler
-relies on roles, not spellings (`Some` and `None` may be spelled otherwise); method and associated type names are
-compared. A key's receiver is the kind of its reference declaration. *(Design review of the stage's findings, language
+`derived`), methods with their elaborated signatures, associated types, variants and fields all take part, names
+included. Only type parameters are compared up to renaming, as any signature comparison renames binders; they are
+written `_T` below. A key's receiver is the kind of its reference declaration. **A key names the smallest declaration
+the compiler relies on**, so the comparison pins nothing else: `for` and `?` rely on two variants of `Option` and two
+of `Result`, so the keys are on those variants, and the enums' derives, methods and other declarations stay free.
+*(Seventh stage review, 2026-12-17: whole-enum references pinned `Option`'s derives and field names, which no rule
+reads, and would have had to change with the `Try` aspect.)* *(Design review of the stage's findings, language
 owner, 2026-12-17: this replaces a prose list of constraints per row, which each review found incomplete: two roles on
 one type, super-aspects, associated types, properties.)*
 
 ```metel
-// reference declarations; `_` names are placeholders matched by position
+// reference declarations; `_T`-style names are type parameters, compared up to renaming
 @lang::copy     declared derivable aspect Copy requires derived Clone, !Deinit { }
 @lang::discard  aspect Discard { }
 @lang::clone    derivable aspect Clone { fun clone(&self) -> Self; }
@@ -390,12 +399,16 @@ one type, super-aspects, associated types, properties.)*
 @lang::call     aspect Call<.._Args, _Ret> requires CallMut<_Args, _Ret> { fun call(&self, args: .{ _Args }) -> _Ret; }
 @lang::i64 @native copy type i64;            // and boolean, char, i8 .. u64, f32, f64: `copy`, kind below
 @lang::string @native type String;
-@lang::option   enum Option<_T> { _Payload(_T), _Empty }
-@lang::result   enum Result<_T, _E> { _Success(_T), _Error(_E) }
+// variant keys: the variant, inside an enum whose type parameters it names
+enum _<_T> { @lang::some Some { pub value: _T }, @lang::none None, .. }     // `..`: the enum's other parts are free
+enum _<_T, _E> { @lang::ok Ok { pub value: _T }, @lang::err Err { pub error: _E }, .. }
 @lang::range    struct Range<_T> { _start: _T, _end: _T }   // and range_inclusive
 ```
 
-`String` and `Option` in a reference mean the declarations tagged `string` and `option`. A scalar key also fixes its
+`String` in a reference means the declaration tagged `string`, and `Option<_T>` the enum whose variants carry `some`
+and `none`. The `..` in a variant key's reference is not syntax: it marks what the key does not pin. A `some`/`none`
+pair, and an `ok`/`err` pair, must be in one enum, and that enum may have no other variant, since `?` and `for` match
+exhaustively. A scalar key also fixes its
 host descriptor's kind (section 3): `boolean` kind `bool`; `char` kind `char`; `iN`/`uN` kind `int(N, signed)`/`int(N,
 unsigned)`; `f32`/`f64` kind `float(32)`/`float(64)`, IEEE 754 binary32/binary64 (sizes beyond these are the Layout and
 representation stage's, #2515).
@@ -413,8 +426,8 @@ representation stage's, #2515).
 | `call_mut` | `CallMut` | `var fun(..)` types | this RFC; RFC-0232 |
 | `call` | `Call` | `fun(..)` types; closures and named functions as values | this RFC; RFC-0232 |
 | `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | Literals and their types | this RFC, #2463 |
-| `option` | `Option` | `?` on options; the type of absent values | this RFC |
-| `result` | `Result` | `?` on results | this RFC |
+| `some`, `none` | `Option`'s variants | `for` loops (`Iterable::next`); `?` on options; the type of absent values | this RFC |
+| `ok`, `err` | `Result`'s variants | `?` on results | this RFC |
 | `range`, `range_inclusive` | The range types | Range syntax | this RFC |
 
 **Every key names a current rule.** Each row's third column names the spec rule that relies on the key; a key no current
@@ -432,7 +445,7 @@ key is not part of the set until the RFC that owns it is integrated with it.
 | `ref`, `ref_var` (naming `&T` and `&var T` for std's impls) | RFC-0242, #2117 |
 | `sized`, `unsized`, `str`, `slice` | RFC-0172, RFC-0124, RFC-0277 |
 | `add`, `sub`, `mul`, `div`, `rem`, `neg`, `not`, the bit operators, `eq`, `partial_eq`, `ord`, `partial_ord`, `hash` | RFC-0011, RFC-0168, RFC-0062, RFC-0176 |
-| `try` | the `Try` aspect RFC (RFC-0190, #1637); once `?` goes through `Try`, `option` and `result` are dropped unless another rule still relies on them (absent values keep `option`) |
+| `try` | the `Try` aspect RFC (RFC-0190, #1637); once `?` goes through `Try`, `ok` and `err` are dropped, and `some` and `none` stay for `for` loops and absent values, as Rust keeps `Some` and `None` as lang items after its `Try` trait |
 | `list` | the RFC that gives the compiler a dependency on `List`, such as list literals; dropped from the set 2026-12-17 because no current rule relies on it |
 | `linear` | RFC-0089 (`discard` is active, 2026-12-17: the current spec already relies on it) |
 

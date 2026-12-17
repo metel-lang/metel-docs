@@ -106,7 +106,9 @@ RFC-0095's `Attribute` form applies an attribute; these forms call any other com
 - **A comptime function runs only at compile time, and may be invoked from any code**, ordinary functions included, when
   every argument is known at compile time: `@pow2(12)`, `@size_of(T)` in a generic function (evaluated per
   instantiation). A run-time argument is an error naming the parameter; code wanted at both stages is an ordinary `fun`,
-  which compile-time code may call (RFC-0132).
+  which compile-time code may call (RFC-0132). In a compile-time context, a comptime function's body, an attribute's
+  body or a closure written in one, every value is known, since the evaluator runs it (RFC-0132 section 1.1), so
+  `let m := n; @inner(m)` there needs nothing more. *(Seventh stage review, language owner, 2026-12-17.)*
 - **Comptime calls through a local.** `let w := width;` holds a value of `width`'s own type, so `@w(..)` in an
   expression is the same call as `@width(..)`. A call through a value of a function's own type is a direct call of the
   declaration it names, resolved through aliases and re-exports: keyword arguments (RFC-0223), `..` for defaults
@@ -293,14 +295,21 @@ comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) ->
 
 - **Attributes apply in order,** from the one nearest the item outward: `@a @b x` is `a(b(x))`, as decorators are.
   Within an attribute, `has` and `get` see the attributes applied before it, including those it applied with `@apply`;
-  everything else sees the item's final form. Producing that form runs every attribute, so every check runs, whether or
+  everything else sees the item's final form. `has` of a compiler attribute is the presence query of RFC-0294 section
+  2: it reads only the attributes written on the item, so `@deprecated(@message())` on `f`, with `message` asking
+  `f.@has(deprecated)`, is no cycle; `get` of it reads the validated arguments. *(Seventh stage review, language owner, 2026-12-17.)* Producing that form runs every attribute, so every check runs, whether or
   not anything reads the metadata: an item's attributes apply in their own task, after what their arguments and bodies
   read (its declared shape or layout, for instance), and every query with a diagnostic runs (RFC-0294 section 2). Order between different attributes is visible only to an attribute that reads
   another. A query from outside the item (another declaration reading `S`) needs `S`'s final form, so a query that
   `S`'s own attributes depend on is a query cycle, reported with its chain (RFC-0294 section 2). *(This
   replaces on-demand evaluation of metadata, 2026-12-16.)*
 - **Cardinality is in the type.** `field.@get(tag)` on a `@repeatable` `tag` is a type error ("`tag` is repeatable; use
-  `get_all`"); `get_all` returns every use in source order.
+  `get_all`"); `get_all` returns every use in source order. **Source order of an application** is the position of
+  the written attribute that leads to it: an attribute written on the item, or applied through composition or
+  `@apply` by one written there, takes that written attribute's position, and the applications one attribute makes
+  follow the order it makes them in; applications inherited from an aspect's member (`@inherited`) come after the
+  item's own. So `@outer @inner`, each applying `tag`, gives `[outer's, inner's]`, whichever module declares them.
+  During the pipeline `get_all` sees only the applications already made. *(Seventh stage review, language owner, 2026-12-17.)*
 - **The metadata type is fixed by the declaration, by scope.** `Meta` is an associated type of the attribute's own
   type, declared by an impl the compiler provides outside the attribute's signature; the attribute's parameters (types,
   values, labels, rows) are not in scope there. A metadata type that mentions one is ill-scoped, the ordinary error for
