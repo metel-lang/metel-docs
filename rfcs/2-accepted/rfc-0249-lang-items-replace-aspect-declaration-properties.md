@@ -119,8 +119,14 @@ pub declared derivable aspect Copy requires derived Clone, !Deinit { }
   unresolved name (`T0003`), and a key on the wrong kind of item (`@lang::copy` on a struct) is a type error on its
   receiver.
 - **Std only.** Each key is marked `@std_only` (RFC-0095 section 6); used outside std it is `T0045`.
+- **`std::lang` is the compiler's table.** Every declaration the compiler gives meaning to lives there: the lang keys
+  of this RFC and the compiler's attributes of RFC-0095 section 6 (`native`, `std_only`, `inline`, `deprecated`, `repr`,
+  ..). `std::attr` re-exports the ones user code writes, so `@inline` still comes from the prelude and resolves to
+  `std::lang::inline` by identity. Each entry is identified by its name in `std::lang` when declarations are registered
+  (RFC-0294 section 2, step 2), before any name is resolved or any tag read; uses are then matched by resolved identity,
+  so `@native` and `@std_only` need no bootstrap of their own. *(Adversarial review, 2026-12-17.)*
 - **The key set is closed and defined by the spec.** The compiler finds the module `std::lang` by its path, the one fixed
-  name it relies on, and maps each attribute declared there to the spec's rule for that key. When std is loaded, a key
+  name it relies on, and maps each attribute declared there to the spec's rule for that key or compiler attribute. When std is loaded, a key
   the spec does not define, or a spec key that `std::lang` does not declare, is an error. The set is the integrated key
   table of the language version the compiler implements; std and the compiler ship together, so the check compares std
   against the compiler's own table. Keys listed as expected from other RFCs (section 4) join it when those RFCs are
@@ -134,8 +140,9 @@ pub declared derivable aspect Copy requires derived Clone, !Deinit { }
   lang keys, `@native` and `@std_only` are recognized first; the key set, key declarations and item shapes are checked
   once the signatures they inspect are complete; native bindings and host signatures once the native declaration's
   signature is complete, including any compile-time value it mentions. *(Adversarial review, 2026-12-16; depends on RFC-0294.)*
-- **Each key declaration is checked.** When std is loaded, every declaration in `std::lang` must be bodyless, marked
-  `@std_only`, and take only its receiver, of the kind section 4 gives for that key. Anything else is an error at the
+- **Each key declaration is checked.** When std is loaded, every lang key in `std::lang` must be bodyless, marked
+  `@std_only`, and take only its receiver, of the kind section 4 gives for that key; every compiler attribute there must
+  have the signature its RFC-0095 section 6 row gives. Anything else is an error at the
   declaration.
 - **Each tagged item is checked against its key's shape.** Section 4 states, for each key, the shape the compiler relies
   on. When std is loaded, an item whose shape does not match is an error at the item, so a wrong item can never reach
@@ -164,7 +171,7 @@ extend<T: Display> List<T>: Display {
 }
 ```
 
-- **Declared** in `std::attr` as `@std_only pub attribute native<I: meta::Native>(self: I);`, where the aspect
+- **Declared** in `std::lang` as `@std_only pub attribute native<I: meta::Native>(self: I);`, where the aspect
   `meta::Native` is implemented by `Fun`, `Type` and `ComptimeFun` (RFC-0095 sections 2 and 3).
 - **Positions:** a function, or a method in an `extend` block, declared without a body (ending with `;`), an opaque type
   (section 3), and a
@@ -372,7 +379,8 @@ v0.18.0, so the two properties stay until they are decided; replacing them then 
 ### 6. Resolution
 
 After name resolution the compiler builds its lang-item table, from key to declaration. Every rule that depends on a std
-item reads the table; no rule names a std item by spelling or module path. This completes resolution by identity (ADR-0054,
+item reads the table; no rule names a std item by spelling or module path, except that the table is the module
+`std::lang`. This completes resolution by identity (ADR-0054,
 ADR-0066, ADR-0067) for std items.
 
 ### 6a. When the checks can be enforced

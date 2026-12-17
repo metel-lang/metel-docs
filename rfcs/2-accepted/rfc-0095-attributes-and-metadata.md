@@ -152,7 +152,7 @@ of type `M`, its metadata, appended. Items of `std::meta` are compile-time handl
 The common shape is declared with `attribute`, which is a sugar for that function:
 
 ```metel
-// std::attr
+// std::lang, the compiler's table (RFC-0249 section 1); std::attr re-exports these
 pub attribute inline(self: meta::Fun);
 pub attribute no_inline(self: meta::Fun);
 pub attribute cold(self: meta::Fun);
@@ -205,7 +205,7 @@ pub attribute json_field(self: meta::Field, name: String) = display::rename(name
   declaration. A bound list means every bound (`Item + Member` matches nothing); a union is a named group:
 
   ```metel
-  // std::attr
+  // std::lang
   aspect MustUseTarget {}
   extend meta::Fun: MustUseTarget;
   extend meta::Struct: MustUseTarget;
@@ -329,7 +329,9 @@ for the kinds it accepts.
 | `@extern(abi)` | `Fun` | Foreign function interface | Interop (RFC-0027, v0.20.0) |
 | `@test` | `Fun` | A test function | reserved |
 
-Attributes only std may use (the lang items, `@native`) are marked `@std_only`; using one outside std is `T0045`, as
+The compiler's attributes are declared in `std::lang`, the compiler's table, and identified there by name (RFC-0249
+section 1); `std::attr`, in the prelude, re-exports those user code writes. Attributes only std may use (the lang items,
+`@native`) are marked `@std_only`; using one outside std is `T0045`, as
 RFC-0212 section 3 rules for std-only features today. `@std_only` is itself std-only by this rule, not by marking its
 own declaration, which is plain; a user attribute marked `@std_only` is `T0045`.
 
