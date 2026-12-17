@@ -65,7 +65,7 @@ A colon-list entry names a visible aspect that is `declared` and has no methods,
 
 ##### Legality Rule {#spec.declarations.aspects.declaration-clauses.legality-2}
 
-A declaration clause has no negative entries. An opt-out of an `auto` aspect is the negative impl `extend T: !A;`.
+A declaration clause has no negative entries. An opt-out is the negative impl `extend T: !A;`.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 

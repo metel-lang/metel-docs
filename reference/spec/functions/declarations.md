@@ -36,7 +36,7 @@ A named function declaration writes the type of each of its parameters, a receiv
 [T0010](../../error-codes.md#t0010--unannotated-declaration). Its return type is written after
 `->`, or is `()` when there is none: the checker does not infer a named declaration's
 signature from its body or from its callers. This holds for free functions (private or
-`pub`), methods and aspect-method declarations. `native` functions are unchanged. A
+`pub`), methods and aspect-method declarations, [native](native-functions.md) ones included. A
 closure's parameter and return types are not subject to this rule.
 
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
