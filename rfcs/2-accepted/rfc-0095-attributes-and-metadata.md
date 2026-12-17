@@ -24,7 +24,7 @@ bucket: extended
 > appended: a comptime function `K -> meta::With<K, M>`. The `attribute` declaration returns as a sugar for that
 > function, with the same receiver syntax and no `on` clause; it adds computed, named metadata (`-> M`), policies
 > (`@repeatable`, `@inherited`) and composition (`= a(..), b(..)`). Attributes apply in order, from the one nearest the
-> item, and every check runs. Attributes that generate code are left to RFC-0296.
+> item, and every check runs. Attributes do not generate code; RFC-0296 proposes generated declarations instead.
 
 ## Summary
 
@@ -211,8 +211,7 @@ pub attribute json_field(self: meta::Field, name: String) = display::rename(name
   a compiler attribute; write `@native` on the item"). The compiler reads them when names are resolved (RFC-0249
   section 1), before any attribute runs. Composition and `@apply` serve library attributes. Every composed application
   is checked as a written one: its receiver type, `@std_only` (`T0045` at the composing declaration) and `@repeatable`,
-  with composed uses counted on the item. This is Java's, C#'s and Kotlin's rule; generated items carrying compiler
-  attributes are RFC-0296's question. *(Adversarial review, 2026-12-17.)*
+  with composed uses counted on the item. This is Java's, C#'s and Kotlin's rule. *(Adversarial review, 2026-12-17.)*
 - **Written directly**, an attribute is a comptime function of that shape; the sugar is the common case of it, as
   `derives` is of a written impl. A comptime function whose receiver is an item but whose result is not
   `meta::With<K, M>` is not an attribute.
@@ -509,17 +508,17 @@ comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) ->
 - **Nominal metadata is a choice.** `-> Range` names the type, with its methods; without it, the record of the
   arguments. Two attributes with one metadata type do not conflict, since the key is the function.
 - **Only metadata changes, by construction.** An attribute returns its own receiver; it cannot replace the item or add
-  items. Generation is RFC-0296's.
+  items. Generation is RFC-0296's: comptime functions whose results written declarations bind.
 - **The compiler's attributes are read the same way:** `item.@get(deprecated)` is `Option<.{ .note: String, .since: Option<String> }>`.
 
 ### 9. What attributes cannot do
 
-- **Generate code.** Code generation is comptime's (`emit`) or a derivation's, and RFC-0296 proposes generating
-  attributes. `@derive` does not exist.
+- **Generate code.** Code generation is comptime's (`emit`) or a derivation's, and RFC-0296 proposes declarations
+  whose types or implementations a comptime function computes. `@derive` does not exist.
 - **Change types or ownership**, except where their spec row says so (`@repr`, the lang items, `@native`). A hint
   can be removed without changing what a program does.
 - **Act as macros.** An attribute cannot replace its item or add items; it appends metadata and may apply other
-  attributes (section 2). Attributes that add items, in declared roles, are proposed in RFC-0296.
+  attributes (section 2). Generated items are named by written declarations (RFC-0296).
 
 ---
 
@@ -557,7 +556,8 @@ compile-time blocks, with item-level generation. Together they would retire the 
 ## Interactions
 
 - **RFC-0132.** Comptime functions; this RFC makes `@` their invocation form, and adds the `attribute` sugar for them.
-- **RFC-0296** (draft). Attributes that generate items, in declared roles.
+- **RFC-0296** (draft). Generated declarations: written names and headers bound to comptime-computed types and
+  implementations, Zig's model, in place of attributes that generate items (2026-12-17).
 - **RFC-0275.** A named function used as a value has a type of its own (section 3); section 8a's lookup depends on it.
 - **RFC-0293.** A function with static parameters is a value of its own type and does not pack into a written function
   type (section 8), which is what lets `display::rename` be passed to `get`. Every parameter of a comptime function is static, and they differ in supply: written ones

@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-16'
+generated_on: '2026-12-17'
 ---
 
 # RFC Registry
@@ -93,7 +93,7 @@ Open RFCs by bucket: 29 core, 38 extended, 21 addition, 18 undecided.
 - **RFC-0293** — Parameters by Stage and Supply (`0-draft` ; rfcs/0-draft/rfc-0293-parameters-by-stage-and-supply.md ; bucket core ; date 2026-12-15)
 - **RFC-0294** — Cyclic Imports, Acyclic Evaluation (`0-draft` ; rfcs/0-draft/rfc-0294-cyclic-imports-acyclic-evaluation.md ; bucket core ; date 2026-12-16)
 - **RFC-0295** — Option Parameters (`0-draft` ; rfcs/0-draft/rfc-0295-option-parameters.md ; bucket core ; date 2026-12-16)
-- **RFC-0296** — Generating Attributes (`0-draft` ; rfcs/0-draft/rfc-0296-generating-attributes.md ; bucket undecided ; date 2026-12-16)
+- **RFC-0296** — Generated Declarations (`0-draft` ; rfcs/0-draft/rfc-0296-generating-attributes.md ; bucket undecided ; date 2026-12-16)
 
 ## Under Review (31)
 

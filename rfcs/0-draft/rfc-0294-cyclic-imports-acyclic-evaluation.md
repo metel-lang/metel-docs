@@ -11,7 +11,8 @@ bucket: core
 Modules may import each other in cycles. What must not form a cycle is evaluation: a module-level initializer, a
 compile-time evaluation (a `comptime let`, an attribute's body) or any other value computed once may not depend, directly
 or transitively, on its own result. The loader registers every declaration of the module graph before it resolves a
-name, module-level values are computed at compile time, on demand, and a cycle of values is an error naming the chain.
+name. Module-level `let` and `var` are declarations, like `fun`: their values are computed at compile time, on demand,
+and a cycle of values is an error naming the chain. No module has statements; `main` is the entry point.
 
 ```metel
 // a.mtl                                   // b.mtl
@@ -115,10 +116,21 @@ Missing modules stay load errors, and a bare re-export still loads its target.
    special case. *(Adversarial review, 2026-12-16: checking by strongly connected components of modules, all signatures
    before all bodies, missed `root::` paths and deadlocked on an acyclic compile-time value in a signature.)*
 
-### 3. Module-level values are computed at compile time
+### 3. Module-level `let` and `var` are declarations
 
-A module-level `let` or `var` initializer is evaluated by the compiler, with the compile-time evaluator (RFC-0132), as
-a `comptime let` is. There is no code before `main`. *(Language owner, 2026-12-16, adversarial review: this replaced
+*(Language owner, 2026-12-17: module-level items are declarations and statements belong to functions, as in Zig, Rust
+and Go. This removed four special cases: a module `let` that was a constant but not comptime-known, a module-level
+`comptime let` meaning the same as `let`, root-module statements, and a staging rule for modules in import cycles.)*
+
+- **A module-level `let` declares a named constant.** Its initializer is evaluated by the compiler, with the
+  compile-time evaluator (RFC-0132), and a reference to it is comptime-known (RFC-0132 section 1.1), so
+  `let WIDTH: u64 := 4; fun f(x: [u8; 2 * WIDTH])` is accepted. Zig's container-level `const`.
+- **A module-level `var` declares a global variable:** an initial value computed at compile time, and run-time storage
+  (below). Zig's container-level `var`, Rust's `static`.
+- **`comptime let` is for local bindings.** At module level it is an error with a fix-it to `let`, which already means
+  it: one spelling.
+- **No module has statements, the root included.** `fun main()` is the entry point, as in Zig, Rust and Go. A root file
+  of statements is migrated mechanically by wrapping them in `fun main() { .. }`. There is no code before `main`. *(Language owner, 2026-12-16, adversarial review: this replaced
 run-time initialization in dependency order, which could either miss a dependency through a function value chosen at run
 time, or needed a run-time guard to catch it.)*
 
@@ -144,9 +156,7 @@ time, or needed a run-time guard to catch it.)*
 - **A value that needs the run time** (a file read, the environment, the clock) is not a module-level initializer. It is
   computed in `main`, or held in a lazily initialized cell from std, initialized on first use at run time (Rust's
   `LazyLock`); the cell itself is a compile-time value.
-- **Module-level statements.** The root module's statements are the program's body and run at run time, as today. An
-  imported module has no module-level statements: an expression statement there is an error suggesting a function or
-  a `comptime let`.
+- **A statement at module level** is an error suggesting a function, or `fun main()` in the root module.
 
 ### 4. Evaluation must not cycle
 
@@ -177,25 +187,16 @@ it is no longer a module "seeded by the runtime" outside these rules (RFC-0249).
 
 ---
 
-### 6. Stages
-
-*(Adversarial review, 2026-12-17.)* This RFC lands in two stages, so std's cutover (RFC-0249) does not wait for the
-general compile-time evaluator:
-
-1. **With std's cutover:** section 2 (cyclic loading, registration, resolution with re-export chains, checking tasks)
-   and section 5. Std's cyclic modules hold declarations, not module-level initializers.
-2. **With RFC-0132's evaluator:** sections 3 and 4 (module-level values computed at compile time, evaluation cycles).
-
-Between the two, module-level initializers keep today's rule, run-time initialization in RFC-0031's dependency order,
-and **a module in an import cycle may not have module-level initializers**: an error naming the cycle and the
-initializer. RFC-0031's order is sound on an acyclic graph, which this keeps it on; the rule goes away in stage 2.
-Programs that work today keep working, since a cycle is an error today.
-
 ## In Metel-Core
 
 Modules and imports are surface structure; Core sees declarations and their dependencies. A Core program is a set of
 mutually recursive declarations whose module-level values are constants, computed by the compiler; the rule that no
 value depends on itself is what makes them well defined. No Core rule changes, and Core has no initialization step.
+
+**Implementation order** (not a language rule; the spec describes the final language). Section 2 and section 5 can land
+with std's cutover (RFC-0249), before RFC-0132's general evaluator; until sections 3 and 4 land, the implementation
+reports a module-level initializer it cannot yet compute at compile time as unsupported, naming it. *(Replaces the
+two-stage language rule of the 2026-12-17 adversarial review, language owner, 2026-12-17.)*
 
 ---
 
@@ -220,7 +221,10 @@ value depends on itself is what makes them well defined. No Core rule changes, a
   4); RFC-0031's order is its acyclic case.
 - **RFC-0095, RFC-0249.** Std's modules may cycle (section 5). An attribute whose evaluation reads another attribute on
   the same item that reads it back is an evaluation cycle (section 4).
-- **RFC-0132.** Module-level values are evaluated by its compile-time evaluator (section 3); `comptime let` follows section 4.
+- **RFC-0132.** Module-level values are evaluated by its compile-time evaluator (section 3); a module-level `let` is
+  comptime-known (its section 1.1), and its section 2's `pub comptime let` is written `pub let`; `comptime let` follows
+  section 4.
+- **RFC-0296.** Generated types are bound by module-level `let` declarations of type `type`.
 - **RFC-0241.** Initialization order in the formal model.
 
 ---
@@ -229,10 +233,12 @@ value depends on itself is what makes them well defined. No Core rule changes, a
 
 - `reference/spec/modules.md`: "Circular Imports" is replaced by section 1; "Module Graph Loading" by section 2;
   `spec.modules.module-graph-loading.legality-2` keeps missing modules and re-exports and drops circular dependencies;
-  a new section on module-level values and evaluation cycles (sections 3 and 4), which also removes module-level
-  statements from imported modules; the "virtual module" sentence for `std::core` (section 5).
+  a new section on module-level declarations and evaluation cycles (sections 3 and 4), which removes module-level
+  statements from every module, the root included, and makes `main` the entry point; the "virtual module" sentence for `std::core` (section 5).
 - `reference/error-codes.md`: the load error for circular imports is retired; a new error for evaluation cycles.
-- `reference/spec/declarations/` or `variables`: module-level `let` and `var` initializers are compile-time values.
+- `reference/spec/declarations/` or `variables`: module-level `let` and `var` are declarations whose initializers are
+  compile-time values; module-level `comptime let` is an error with a fix-it.
+- Every example and fixture whose root file has statements is wrapped in `fun main()`.
 
 ---
 

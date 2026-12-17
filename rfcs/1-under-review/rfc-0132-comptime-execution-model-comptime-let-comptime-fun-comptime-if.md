@@ -212,10 +212,13 @@ An expression is **comptime-known** exactly when it is one of:
    input already is. Such a value never reaches run time: returning it to run-time code, storing it in a run-time binding, or letting a closure holding one
    escape (§4.1) is a stage error naming the static type. So `s.@fields().filter_map(|f| f.@get(a))` in a comptime
    function is legal: `f: meta::Field`. This is Zig's comptime-only types and C++26's consteval-only types.
+8. *(2026-12-17, RFC-0294 section 3.)* **A reference to a module-level `let`.** A module-level `let` is a declaration
+   whose initializer the compiler computes, as Zig's container-level `const`. A module-level `var` is not: its
+   storage exists at run time.
 
 And explicitly **not** comptime-known:
 
-- A reference to an ordinary (non-`comptime`) `let`/`var` binding — **regardless of
+- A reference to an ordinary (non-`comptime`) **local** `let`/`var` binding, or a module-level `var` — **regardless of
   whether its own initializer happens to be a literal or otherwise statically
   computable.** Comptime-ness is a property of the binding's declared kind, checked by
   its keyword, not inferred by constant-propagation over arbitrary runtime code. This is
@@ -257,6 +260,10 @@ added there.
    call that caused the instantiation, with a note at the expression that failed.
 
 ## 2. `pub comptime let`: public value exports
+
+> *(2026-12-17, RFC-0294 section 3.)* Once module-level `let` is a declaration computed at compile time, this section's
+> `pub comptime let` is written `pub let`, and a module-level `comptime let` is an error with a fix-it to `let`;
+> `comptime let` stays for local bindings.
 
 *(Moved from RFC-0092 §0a, which resolved RFC-0083's circular dependency.)*
 
