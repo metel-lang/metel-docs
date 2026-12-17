@@ -182,19 +182,27 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      - **The impl set is program-wide**, read by every selection and every negative proof. Every impl has a header (its
        parameters, target, aspect, bounds and associated-type definitions), whether written in an `extend`, granted by
        a colon list or class keyword, derived, or provided by the compiler; the spec's chapters say which impls exist,
-       and this RFC only gathers them. Headers are read without validating the impl, so validating `extend S: Child`
+       and this RFC only gathers them. An impl std writes in source (`extend i64: Clone`) is that header, once; the
+       compiler adds headers only for what no source declares, and those for types known only during checking (a
+       closure's callable aspects) are schematic, one header per kind whose applicability is decided when the type is,
+       as Rust's built-in closure impls are, so collecting them never waits on checking a body. Headers are read without validating the impl, so validating `extend S: Child`
        with `Child requires Base` reads the set without re-entering itself, as rustc's coherence works on impl headers.
-       Overlap is the spec's current rule (priority of an exact row impl and the disjointness rules included), applied
-       to the whole set instead of one module.
+       Overlap is the spec's current rule, unchanged (`T0015` where two headers cover one instantiation, the row
+       chapter's shape disjointness), applied to the whole set instead of one module.
      - **Negation must be stratified, by aspect.** Each impl adds an edge from its aspect to every aspect its body
        mentions in any bound form, negative for a `!` bound and for every aspect in a negative impl's body
        (`extend<T: B> T: !A` makes `A` depend negatively on `B`). A cycle through a negative edge is an error at the
        impls, before any type is asked about, as Datalog rejects an unstratified program. Aspects are compared without
        their arguments, so `extend<T: !A<String>> W<T>: A<i64>` is rejected too: a documented limitation, the price of a
-       check that needs no types, which RFC-0241's model may refine. An aspect's `requires` is not an edge.
+       check that needs no types, which RFC-0241's model may refine. An aspect's `requires` is not an edge, and neither
+       is `Copy`'s exclusion of `Deinit`: that is checked where grants overlap, at each instantiation, as the drop
+       chapter says (`Copy` for `Reach<T>` beside `Deinit` for `Reach<String>` is legal; beside `Reach<i64>`, `T0015`),
+       so `Deinit` under `T: !Copy` adds only its own bound's edge.
      - **A query has three results: holds, fails, or overflow.** Cyclic imports add no new way to recurse, but the spec
-       gives none for termination. A query that reaches a nesting of 128 distinct goals (Rust's default
-       `recursion_limit`) is an overflow, not a failure: an overflow that would decide an answer, a selection or a
+       gives none for termination. A query whose proof needs a nesting deeper than 128 goals (Rust's default
+       `recursion_limit`), or needs itself (`extend<T: Mark> T: Mark` asked about `i64`), is an overflow, not a
+       failure, as both are E0275 in Rust. Depth is the height of the proof, a cached answer counting at its own
+       height, so whether a query overflows does not depend on what was asked before. An overflow is not a failure: an overflow that would decide an answer, a selection or a
        negative bound (`!Grow<i64>` when proving `Grow<i64>` grows forever), is an error naming the chain, as Rust's
        E0275 is; a candidate already ruled out by a failed bound is not affected by an overflow in another. A chain of
        more than 128 distinct blanket impls is rejected: a compatibility change, listed below.
@@ -327,6 +335,8 @@ two-stage language rule of the 2026-12-17 adversarial review, language owner, 20
   `spec.modules.module-graph-loading.legality-2` keeps missing modules and re-exports and drops circular dependencies;
   a new section on evaluation cycles (section 4); the "virtual module" sentence for `std::core` (section 5).
 - `reference/error-codes.md`: the load error for circular imports is retired; a new error for evaluation cycles.
+- `reference/spec/declarations/aspects/declaration-clauses.md` legality-14: a `Deinit` impl on a type that derives
+  `Copy` is excluded where the two overlap, per instantiation, as the drop chapter and its fixtures already have it.
 - `reference/spec/declarations/aspects/coherence.md` and `negative-bounds.md`: the impl set is program-wide, overlap
   checked over it with the current rules; stratification by aspect, a cycle through negation an error at the impls (a
   compatibility change: one inside a module was accepted before); a query's three results and the overflow error (a
