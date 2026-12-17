@@ -121,7 +121,7 @@ are:
 | Body check | the signatures of what the body names, not their bodies; the compile-time values it mentions in types and repeat counts; and the program's set of aspect implementations where it selects one |
 | Program's set of aspect implementations | the header of every implementation: its parameters, target, aspect, bounds and associated types, not its methods |
 | Compile-time value | what its evaluation reads; a body runs only after its check completes |
-| Use-site warnings (`@deprecated`, `@must_use`) | the resolved declaration's attributes and their validated arguments; nothing reads the warnings |
+| Use-site warnings (`@deprecated`, `@must_use`) | the resolved declaration's attributes and their validated arguments, the checked type of the expression, and for an aspect call the slot and the selected implementation's method; nothing reads the warnings |
 
 So `@doc(TEXT) pub let TEXT: String := "text";` forms no cycle: the attribute's validity reads
 `TEXT`, and `TEXT`'s value does not read its documentation. Recursive functions, across modules too,
@@ -192,8 +192,10 @@ its attribute list alone; the validity of an attribute that attribute's argument
 not the item's value; its body's check the signatures of what the body names, the compile-time values
 it mentions and, where it selects an aspect implementation or proves one absent, the program's set of
 implementation headers; a use-site warning the used declaration's attributes and their validated
-arguments; and a compile-time value what its evaluation reads. A dependency cycle among
-these facts is rejected with `T0051`.
+arguments, the checked type of the expression it is reported at and, for a call through an aspect, the
+declarations it consults; and a compile-time value what its evaluation reads. A dependency cycle among
+these facts is rejected with `T0051`, except a cycle through field layouts alone: that is a type that
+contains itself by value, a different error, not `T0051`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The current interpreter checks modules in dependency order; the query-based checker is part of the cyclic-imports work." -->
 

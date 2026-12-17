@@ -32,7 +32,7 @@ type](#spec.functions.native-declarations.legality-4), and an omitted return typ
 
 ##### Legality Rule {#spec.functions.native-declarations.legality-1}
 
-A declaration carrying `@native` is a function, a method in an `extend` block, or a `type` declaration, and has no body: it ends with `;`. A `@native` declaration with a body is rejected with `T0059`.
+A declaration carrying `@native` is a function, a method in an `extend` block, or an opaque `type` declaration, and has no body: it ends with `;`. A `@native` declaration with a body, and `@native` on a type alias (`@native pub type Word := i64;`) or on an associated type's definition, is rejected with `T0059`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native is not yet implemented; the current interpreter parses native(@key)." -->
 
