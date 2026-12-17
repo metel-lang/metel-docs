@@ -9,12 +9,14 @@ Every pair of an aspect *together with its type arguments* and a type has at mos
 
 **Orphan rule.** `extend Type: Aspect` is permitted only when at least one of `Aspect`
 or `Type`'s outermost type constructor is declared in the same module as the extend
-block. Built-in aspects and built-in types count as local to `std::core`.
+block. The standard library's types and aspects, the primitives and the keyed aspects included, are
+ordinary declarations ([lang items](../../attributes/lang-items.md)): each is local to the std module that
+declares it, and to no other.
 
 ```metel
 extend MyStruct: Display { ... }  // ok: MyStruct is local
 extend i64: MyAspect { ... }      // ok: MyAspect is local
-extend i64: Display { ... }       // ok only inside std::core: both are foreign elsewhere
+extend i64: Display { ... }       // ok only in the std module declaring `i64` or `Display`
 ```
 
 [A violating `extend` block is `T0014 — orphan implementation`](#spec.declarations.aspects.aspect-implementation-coherence.legality-5). A module can only add aspect

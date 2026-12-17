@@ -339,7 +339,7 @@ every kind but `opaque`, size and alignment follow from the kind, and a scalar k
 (section 4), so an `@lang::i32` registered as `float(32)` is rejected though both are 4 bytes. A descriptor may also
 give a **static form** (how a static instance is laid out so that it is a valid value of the type, on which no
 destructor ever runs), a *materialize* operation, which builds an owned value from it, and say whether its host
-destructor **only releases memory**. Neither is used in v0.18.0, where a module-level constant's type is `Copy` and so bit-copyable
+destructor **only releases memory**. Neither is used in v0.18.0, where a module-level constant used at run time has a `Copy` type and so is bit-copyable *(at integration, 2026-12-17: RFC-0297 allows constants of any type, `TEXT: String` read by an attribute included; only run-time uses need `Copy`)*
 with no host destructor (RFC-0297 section 1); RFC-0132 section 2.1 uses both for constants of other types (`String`).
 *(Stage reviews and design review, 2026-12-17.)* WebAssembly's value
 types, JNI's and LLVM's primitives are likewise fixed by kind, not by size. *(Adversarial review, 2026-12-17.)* When

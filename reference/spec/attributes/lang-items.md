@@ -96,7 +96,7 @@ A `some` key and a `none` key are carried by the variants of one enum that has n
 
 ##### Legality Rule {#spec.attributes.lang-items.legality-6}
 
-Every rule of this specification that depends on an item of the standard library finds the item through its lang key; none depends on the item's name or module path.
+Every rule of this specification that depends on an item of the standard library finds the item through its lang key, or, for a compiler attribute, by its name in `std::lang` ([the attribute table](compiler-attributes.md#spec.attributes.the-attribute-table.legality-5)); none depends on any other name or module path.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Testable with a standard library that renames the variant keyed some and its field and then exercises ? and for; lang keys are not yet implemented." -->
 
