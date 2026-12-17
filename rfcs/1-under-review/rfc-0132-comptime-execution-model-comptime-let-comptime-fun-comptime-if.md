@@ -204,9 +204,12 @@ An expression is **comptime-known** exactly when it is one of:
 6. *(2026-12-16, RFC-0095 section 8a.)* A reference to a named declaration used as a value: a function's own type
    (RFC-0275 section 3) has no fields, so the reference is known at compile time (`field.@get(display::rename)`).
 
-7. *(2026-12-17, RFC-0095 review.)* **Any expression whose type mentions a static-only type** (RFC-0293: `type`,
-   `std::meta`'s kinds), including a closure that takes or captures one and a collection of them. Such a value never
-   reaches run time: returning it to run-time code, storing it in a run-time binding, or letting a closure holding one
+7. *(2026-12-17, RFC-0095 review.)* **An expression whose type mentions a static-only type** (RFC-0293: `type`,
+   `std::meta`'s kinds, `Label`), including a closure that takes or captures one and a collection of them, **must be**
+   comptime-known: its inputs must be, by the rules above, or it is an error naming the run-time input
+   (`@index(if flag { .left } else { .right })` in a run-time function: "`flag` is a run-time value, but this expression
+   has static-only type `Label`"), as Zig reports "unable to resolve comptime value". Inside compile-time code every
+   input already is. Such a value never reaches run time: returning it to run-time code, storing it in a run-time binding, or letting a closure holding one
    escape (§4.1) is a stage error naming the static type. So `s.@fields().filter_map(|f| f.@get(a))` in a comptime
    function is legal: `f: meta::Field`. This is Zig's comptime-only types and C++26's consteval-only types.
 
