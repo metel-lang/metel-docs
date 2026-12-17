@@ -285,10 +285,15 @@ for the kinds it accepts.
 - **Before the item.** Several attributes may stack, on one line or one per line; their order does not matter, except that repeated uses of one
   `@repeatable` attribute keep their source order (section 8a).
 - **No brackets.** `@inline`, not `@[inline]`.
-- **Attribute or expression: decided for the whole stack.** In a block, a run of `@path(args)`, each taking its greedy
-  argument list, is attributes when what follows starts a declaration under the declaration grammar: its FIRST set,
-  modifiers included (`pub`, `comptime`, class keywords such as `copy` and `linear`, aspect properties such as
-  `declared`), not a list kept here. Otherwise the first `@` begins an expression. A contextual word that could also be
+- **Attribute or expression: decided for the whole stack.** In a block, a run of attributes, each scanned with the full
+  `Attribute` production (its greedy argument list, or none), is attributes when what follows begins an attribute
+  target: the FIRST set of `AttributeTarget`, the nonterminal for what may carry attributes (item declarations with
+  their modifiers, such as `pub`, `comptime`, class keywords like `copy` and `linear`, aspect properties like
+  `declared`; `let` and `var` statements; and fields, variants and parameters in their own lists), not a list kept
+  here. Expression statements are not targets, so `@width() - 1;` and `@factory()(x);` are expressions, and
+  `@compile_error("..");` stays a statement. Otherwise the first `@` begins an expression. This is how C# decides
+  between an attribute list and a collection expression (adversarial review, 2026-12-17; the FIRST set of
+  `Declaration`, which includes expression statements, was used before). A contextual word that could also be
   an identifier is unambiguous, since an expression is never directly followed by an identifier without `;`; so
   `@doc("point") copy struct Point { x: i64 }` in a block is an attribute on `Point` (adversarial review, 2026-12-16). So `@inline @doc("inner") fun inner() { .. }` in a
   block is two attributes on `inner`. Two expressions cannot follow each other without `;`, so no statement is lost.
@@ -297,7 +302,8 @@ for the kinds it accepts.
 - **A module attribute ends with `;`** because it annotates no following item; the `;` tells it apart from an attribute on
   the first declaration.
 - **The header takes precedence.** A module may contain statements, so `@path(args);` at the top of a file could also
-  be an expression statement. Every `@path(args);` before the first import or declaration is a module attribute. A
+  be an expression statement. Every attribute ending with `;` before the first import or declaration, scanned with the full
+  `Attribute` production, is a module attribute. A
   comptime call meant as a statement there fails the receiver check, and the error says to put it after the imports or
   write `let _ := @f(x);`. *(Adversarial review, 2026-12-16.)*
 
