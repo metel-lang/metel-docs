@@ -107,9 +107,21 @@ time, or needed a run-time guard to catch it.)*
 - **The evaluator follows the actual evaluation.** A value read while another is computed is computed first, on demand.
   Calls through function values, aspect objects and generic bounds are followed as they happen, so no dependency is
   missed, and a branch not taken adds none.
-- **Order is not observable.** Compile-time evaluation performs no I/O and no other effect outside the compiler, so
-  computing values on demand gives the same result in any order. No initialization order is specified, and none is
-  needed.
+- **A module-level `var` is run-time storage.** Its initial value is computed at compile time, as any initializer is,
+  but the variable exists only when the program runs, like a local of `main`. Compile-time code reading or writing it
+  is the stage error compile-time code using any run-time binding gets (RFC-0293), naming the chain: "`n` is run-time
+  storage; `a`'s initializer reaches it through `bump`". A module-level `let` is a constant and is read freely. This is
+  Rust's, Zig's and D's rule. *(Adversarial review, 2026-12-17.)*
+
+  ```metel
+  var n := 0;
+  fun bump() -> i64 { n += 1; n }
+  let a := bump();          // error: `n` is run-time storage, reached through `bump`
+  fun main() -> i64 { bump() }   // fine: run time
+  ```
+- **Order is not observable.** Compile-time evaluation performs no I/O and no other effect outside the compiler, and
+  sees only constants, so computing values on demand gives the same result in any order. No initialization order is
+  specified, and none is needed.
 - **A `var`** starts with its compile-time value and is mutated at run time as today.
 - **A value that needs the run time** (a file read, the environment, the clock) is not a module-level initializer. It is
   computed in `main`, or held in a lazily initialized cell from std, initialized on first use at run time (Rust's
