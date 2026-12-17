@@ -316,7 +316,7 @@ restriction and the rule that lifts it:
 | Evaluation runs no `Deinit` | Section 4.2: destructors run as usual during evaluation; repeat arrays with a count of zero drop their element |
 | A run-time use of a constant whose type is not `Copy` with no view is an error | This section: run-time uses of other types, below |
 | Repeat counts and array lengths are constant expressions of type `u64` | Section 3.5a: a closed comptime-known `u64`, or a bare generic parameter `N`; an expression over a generic parameter (`N + 1`) stays an error, in a length and a repeat count alike |
-| RFC-0297's evaluation counts against section 4.2's limits | Nothing: the limits are the same in both, so a v0.18.0 constant within them stays within them |
+| RFC-0297's evaluation has no loop or call, so it consumes no quota | Nothing: it still consumes none, so a v0.18.0 constant is never rejected by a limit |
 
 **Run-time uses of constants of other types.** A constant of any type exists in v0.18.0; this section lets run-time
 code use one whose value can be kept as static data:
@@ -745,10 +745,13 @@ their axes.
 
 > **Status: proposed 2026-12-04, unreviewed.** Answers Open Questions 1 and 2 if accepted.
 
-1. **Recursion is allowed.** One comptime evaluation has a limit on call depth and a limit on the number of steps.
+1. **Recursion is allowed.** One comptime evaluation has a limit on call depth and a quota of steps. A step is a
+   backward branch (a loop iteration) or a call, as Zig's `@setEvalBranchQuota` counts them, with a default quota the
+   spec states; straight-line code, aggregate construction and reading a value cost nothing. Running out of memory is
+   an implementation limit.
    Reaching either is an error that names the limit. The limits are part of the language, not of the machine, so
    whether a program is accepted does not depend on how fast it was compiled. Each declaration-owned value (a constant,
-   a `comptime let`) has its own budget, and reading another such value costs one step whether or not it has been
+   a `comptime let`) has its own quota, and reading another such value costs nothing whether or not it has been
    computed, so acceptance does not depend on the order values are computed in (RFC-0297 section 1). They apply already to RFC-0297's
    evaluation of constants, counted the same way, so the subset principle (section 2.1) holds for them too (seventh
    stage review).

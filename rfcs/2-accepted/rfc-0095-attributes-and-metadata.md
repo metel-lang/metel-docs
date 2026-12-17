@@ -228,6 +228,12 @@ so reflection and attributes share one model of an item.
   A library's attributes are imported with `import`, and `@display::skip` is `skip` from the module that `display` names.
 - **Unknown names** are `T0003`. A name that resolves to something other than an attribute declaration is an error that
   says so.
+- **Attribute declarations are found only after `@`.** They form their own namespace category, as Rust keeps
+  attribute macros in its macro namespace: `@inline` looks up attributes, through the same tiers, and an ordinary
+  expression, type or pattern never finds one, so `enum Directive { inline }` with `let d: Directive := inline;` keeps
+  meaning the variant. Naming an attribute in an expression is RFC-0298's (`@inline` as a value), which keeps this
+  rule. The converse is the next rule: after `@`, every declaration is a candidate, so a misspelt or shadowed attribute
+  is reported rather than skipped. *(Ninth stage review, 2026-12-17.)*
 - **Shadowing.** A local declaration named like a prelude attribute shadows it; `@inline` then names the local declaration
   and, if that is not an attribute declaration, is an error. The error names the local and the attribute's full path, which
   still works: `@std::attr::inline`.

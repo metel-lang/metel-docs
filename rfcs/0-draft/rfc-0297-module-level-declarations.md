@@ -67,14 +67,17 @@ constants that raise none of those questions and gives the rest to RFC-0132 sect
   at run time until RFC-0132 section 2.1", which adds materialization for other types. Zig draws the same line: a
   comptime value of a comptime-only type is held and computed with at compile time, and using it at run time is an
   error. *(Seventh stage review, language owner, 2026-12-17.)*
+- **The type is written.** A module-level `let` has a type annotation, as Rust's `const` does, so checking one
+  constant never needs another's initializer and `let X: boolean := false && Y; let Y: boolean := X;` has no type
+  cycle. Module-level declarations are visible throughout the module, in any order, as functions are; the spec's
+  sequential scope for `let` applies to statements only. {R}
 - **The initializer is evaluated by the ordinary dynamic semantics**, typed against the declared type, on data the
   compiler owns, as rustc's const evaluator works on its own memory. Short-circuiting applies, so `false && Y` does not
   evaluate `Y`. What would panic at run time (`R0007`: integer overflow, integer division or remainder by zero) is a
   compile-time error at the constant, as Rust reports it; float arithmetic follows IEEE 754, so `1.0 / 0.0` is `inf`.
-  Evaluation counts against RFC-0132 section 4.2's step and depth limits, which are part of the language. **Each
-  constant has its own budget**: reading another constant costs one step, whether or not that constant has been
-  computed yet, and its own evaluation is charged to its own budget, as rustc evaluates each `const` as its own query
-  with its own limit. So whether a constant is accepted does not depend on the order constants are computed in. *(Eighth stage review, 2026-12-17.)*
+  Evaluation consumes none of RFC-0132 section 4.2's quota, which counts backward branches and calls as Zig's
+  `@setEvalBranchQuota` does: v0.18.0 evaluation has neither, so whether a constant is accepted never depends on a
+  budget, in either release. Running out of memory is an implementation limit. *(Ninth stage review, 2026-12-17.)*
 - **What evaluation may do.** The restriction is on the operations the elaborated initializer performs, not on its
   syntax, as Rust's const checker works on the elaborated program and RFC-0132 section 4 restricts "what the evaluator
   actually runs". In v0.18.0 evaluation may:
@@ -91,7 +94,9 @@ constants that raise none of those questions and gives the rest to RFC-0132 sect
 - **Attribute arguments** are evaluated the same way (RFC-0095 section 8). The compiler reads them and never
   materializes them, so `@deprecated("old")` and its `Option<String>` default need no rule of their own.
 - **`pub let`** declares a public constant, imported and exported as any declaration; the spec's module visibility
-  rule is amended to allow it. *(Stage review, language owner, 2026-12-17.)*
+  rule is amended to allow it. Its type is a public signature: the spec's check that a public signature names no
+  private type or field (modules, visibility) applies to it, so `pub let EMPTY: [Ticket.{ .secret }; 0] := [];` is
+  rejected as a public function returning that type would be. *(Ninth stage review, 2026-12-17.)* *(Stage review, language owner, 2026-12-17.)*
 - **Array lengths and repeat counts** are constant expressions of type `u64`: `[u8; 2 * WIDTH]`, `[0; N]`. An array
   type's length is the evaluated value, so `[u8; 1 + 1]` is `[u8; 2]`, and a repeat count's value decides the zero-,
   one- and many-element rules of the spec's repeat arrays. The spec's literal-only grammar for both is widened; generic
@@ -100,7 +105,9 @@ constants that raise none of those questions and gives the rest to RFC-0132 sect
   array length, a generic argument or an attribute argument.
 - **A value, not a place.** Its address is not observable. Each use is a fresh value of the constant, as each use of
   Rust's `const` is: in run-time code a bit copy (v0.18.0), in the evaluator a copy in its own memory (RFC-0132 section
-  2.1). `&C` in run-time code borrows the static data, which is unobservable for a `Copy` value. Once interior
+  2.1). `&C` in run-time code borrows the static data, which is unobservable for a `Copy` value. A constant is immutable as
+  any `let` is: `&var C`, `&var C.field` and assignment to it are errors (Zig's constants are immutable the same way;
+  Rust only lints `&mut CONST`). *(Ninth stage review, 2026-12-17.)* Once interior
   mutability exists (RFC-0281), a module-level `let` whose type contains it is an error suggesting RFC-0145's `static`:
   a cell copied at each use would be a fresh cell each time, the mistake Rust lints for in `const`.
 - **Order is not observable.** Evaluation performs no I/O and no effect outside the compiler, so computing constants on

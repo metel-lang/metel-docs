@@ -280,8 +280,9 @@ extend<T: Display> List<T>: Display {
   afterwards. `&` and `&var` parameters are borrows, as in Metel. There is no `@native` `deinit`: a host representation is
   released only by its descriptor's destructor (section 3), and a `Deinit` impl is written in Metel, calling native
   helpers through borrows (`@native fun log_close(h: &Handle);`). After its body the value's parts end as RFC-0284 rules
-  for every destructor; for an opaque type that part is the representation, ended by the descriptor. `@native` on a
-  `deinit` method is an error suggesting this split, so one place releases a host resource (adversarial review,
+  for every destructor; for an opaque type that part is the representation, ended by the descriptor. `@native` on the
+  method that implements the `deinit` key's aspect (`extend T: Deinit { @native fun deinit(self); }`), identified by
+  resolution, not by spelling, is an error suggesting this split; an unrelated method named `deinit` is unaffected, so one place releases a host resource (adversarial review,
   2026-12-17; this replaces native `deinit` on opaque types).
 - **Native code is trusted.** These checks catch disagreements between std's declarations and the host's table. They do
   not prove the host's code correct: a host destructor that forgets to close a file still leaks. Native routines are
@@ -535,6 +536,9 @@ Old host keys do not map one-to-one onto bindings: today one key often serves ma
     attribute; `T0038`'s rewording keeps the distinction between a type declaration spelled like a primitive,
     forbidden, and a function or `let` with that spelling, allowed; the intrinsic names reserved for std (stage
     reviews, 2026-12-17).
+  - **Std keeps the guarantees the spec states about its types**, which the variant keys do not pin: `Option` and
+    `Result` keep `derives Clone(T), Copy(T)` and `derives Clone(T, E), Copy(T, E)`, which the ownership chapter
+    guarantees. The migration audit (task #41) checks each such guarantee against std (ninth stage review).
   - The grammar's `AspectProperty` loses only `implicit` and `auto`; `declared` and `derivable` stay. One cutover
     removes the two properties, their `T0045` cases and their fixtures together (fifth stage review).
 - **Fixtures** that use `native(@..)` are rewritten against the new rules, not carried over.

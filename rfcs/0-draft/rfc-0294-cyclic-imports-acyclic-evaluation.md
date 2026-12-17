@@ -109,18 +109,23 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      | 4. Prelude | the export set of `std::prelude`, one module that exports `std::core`'s and `std::attr`'s names, as Rust's prelude is one module; a collision inside it is an ordinary export conflict, reported when std is loaded | none: one module |
      | 5. Bare variant | in an expression or a type position, a variant of the expected type's enum, resolved in the query that has the expected type (step 4) | none: one type |
 
-     **Each position searches its own namespace category**, as the spec's scoping rules say today: a type position finds
-     types, so `let i64 := 1; let x: i64 := i64;` resolves the annotation to the type and the initializer to the local.
+     **The tiers order lookup; they change no other rule.** Which namespace category a position sees, how a type and a
+     value of one name conflict (a glob that supplies a type `Foo` and another that supplies a value `Foo` is still
+     `T0011` when `Foo` is used), and local values not shadowing types (`let i64 := 1; let x: i64 := i64;`) stay the
+     spec's current rules (modules, "Unified type and value namespace"; scoping and shadowing). *(Ninth stage review, 2026-12-17.)*
 
-     **Patterns are not looked up in tiers.** A bare name in a pattern is a variant of the scrutinee's enum if it has
-     one by that name, and otherwise a new binding, as the spec says today; `match (m) { On => .. }` with `m: Mode`
-     matches `Mode::On` even if a local `On` is in scope.
+     **Patterns are not looked up in tiers.** They keep the spec's pattern rules: a bare name is a unit variant of the
+     scrutinee's enum if it has one by that name, and otherwise a new binding, so `match (m) { On => .. }` with
+     `m: Mode` matches `Mode::On` even if a local `On` is in scope, and `Payload => ..` for a variant with fields is a
+     binding.
 
-     **A qualified path** starts at one of the spec's path roots (`root::`, `std::`, `self::`, `super::`, or an imported
-     module handle; spec, "Paths"), not at a tier. Each further segment names a submodule, found through the file
-     mapping (`::` is `/`), a declaration or export of the module named so far, or, once a type is named, a member of
-     that type (`lib::Kind::A`, an associated item), as Rust walks modules and then types. *(Eighth stage review, 2026-12-17.)* Visibility is checked on the declaration selected, so `self::helper` reaches a private helper
-     and `import a::F` of a private `F` is `T0009`.
+     **Qualified paths keep the spec's rules** (modules, "Paths"): a path starts at a root (`root::`, `std::`, `self::`,
+     `super::`), an imported module handle, a module path the file mapping finds, or a type in scope (`Option::None`,
+     `Self::new()`); each further segment names a submodule, a declaration or export of the module named so far, or,
+     once a type is named, a member of that type, as Rust walks modules and then types. Visibility is checked on the
+     declaration selected, so `self::helper` reaches a private helper and `import a::F` of a private `F` is `T0009`.
+     This RFC changes only that segments resolve against registered declarations, so a module in an import cycle can be
+     named. *(Ninth stage review, 2026-12-17.)*
 
      Visibility never changes which declaration a tier selects inside the queried module; when a declaration stops
      being visible to an importer, the importer's lookup falls through to a lower tier, as Rust's does when a glob
@@ -163,6 +168,11 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      names are resolved, so asking whether `f` carries `@deprecated` never evaluates `@deprecated`'s arguments;
    - the **answer for each metadata key** on it, reading only that key's validity, so a key never waits on the item's
      other attributes;
+   - the program's **set of aspect implementations**, read by every impl selection and every proof that an impl is
+     absent (a negative bound, `!Deinit`); overlap (`T0015`) is checked over this set, not per module, since with
+     cyclic imports both the type's module and the aspect's module may write `extend S: Tag` and each satisfies the
+     orphan rule. Rust checks coherence over the whole crate, whose modules may cycle, in the same way; the spec's
+     sentence that the check needs no whole-program scan is replaced. *(Ninth stage review, 2026-12-17.)*
    - its **body**, checked against the signatures of what it calls, not their bodies, so recursive functions, across
      modules too, read no cycle. A body's check completes before the body runs at compile time (RFC-0132 section 1.2,
      rule 3), so a body that mentions a value computed by running that body is a query cycle, whatever branch the run
