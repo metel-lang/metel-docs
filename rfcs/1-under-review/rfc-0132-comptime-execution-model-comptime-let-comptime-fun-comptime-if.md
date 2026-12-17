@@ -440,6 +440,13 @@ parameters — never evaluated as a general expression. This is deliberately nar
 still rejects anything there besides a literal or a bare reference to an in-scope
 `comptime N` parameter.
 
+*(Amended 2026-12-17, adversarial review of RFC-0294.)* The slot also admits a **closed** compile-time-known expression
+(§1.1), one that mentions no generic parameter: `[u8; N]` with `comptime let N: u64 := 4`, `[u8; 2 * N]`,
+`[u8; @size_of(Header)]`. It is evaluated to a `u64` and the type is the literal length (`[u8; 4]`). Lengths that
+mention a generic parameter stay a bare parameter, as above: arithmetic on them needs type-level unification of
+expressions. This is Rust's rule for array lengths. The grammar's `array_size` becomes an expression, restricted by
+these rules at typecheck time.
+
 #### 3.5b Representation: `N` is resolved the same way `T` is — a unification variable, not a type-level slot
 
 **Checked directly against `metel-frontend/src/data/types/mod.rs` and
