@@ -83,17 +83,23 @@ fun main() { println(ORIGIN.x); }
   grammar is widened to them; generic value parameters (`comptime N`) stay RFC-0132's. *(Stage review, language owner, 2026-12-17.)*
 - **A reference to a module-level constant is comptime-known** (RFC-0132 section 1.1, rule 8), so it serves as an
   array length, a generic argument or an attribute argument.
-- **A value, not a place.** Its address is not observable, and **each use is a fresh value of the constant**, as each
-  use of Rust's `const` is, **materialized** from the constant's static data structurally: a part whose
-  representation is copied bit for bit and has no host destructor (every scalar, `Copy` aggregates) is copied bit for
-  bit, which is its intrinsic static form; a struct, tuple, record, array or enum materializes its fields, its elements or its active variant; an
-  opaque part with a host destructor (`String`) uses its host descriptor's *materialize* operation (RFC-0249 section 3; for `String`, a copy
-  of the bytes). A type with such a part whose descriptor has none cannot be a constant's type.
+- **A value, not a place.** Its address is not observable. **At compile time a constant's value is data the compiler
+  owns**: evaluating another constant (`let B: String := A;`) or an attribute argument (`@doc(A)`) reads that data
+  directly, and runs nothing, as rustc's const evaluator works on its own memory. **At each use in run-time code** the
+  use is a fresh value of the constant, as each use of Rust's `const` is, **materialized** from the constant's static
+  data structurally: a struct, tuple, record, array or enum materializes its fields, its elements or its active
+  variant, and each leaf by its descriptor (RFC-0249 section 3). *(Sixth stage review, language owner, 2026-12-17.)*
+- **Which types a constant may have**, decided on the type, exhaustively. Every part must be either bit-copyable with
+  no host destructor (every scalar; its bits are its intrinsic static form) or an opaque type whose descriptor gives a
+  *materialize* operation (`String`, a copy of the bytes). **A constant's type contains no view or reference** (`[T]`,
+  `&T`) in v0.18.0, so `let WORDS: [String] := ["x"];`, which would coerce an array to a view of storage with no
+  lifetime, is rejected at the type, whatever coercion produced it. Any other part is an error at the constant naming
+  the type. *(Sixth stage review, language owner, 2026-12-17.)*
 - **Borrowing a constant** (`&C`) borrows a fresh temporary, materialized and dropped as any temporary. It may borrow
-  the static data instead when that cannot be observed: when dropping the value would run no `Deinit` (a host
-  destructor freeing a copy never made is not observable). This is Rust's promotion of `&CONST` to static data, which
-  applies only when the value has no `Drop`. *(Fifth stage review, language owner, 2026-12-17.)* No constant
-  expression produces a view, since borrowing is not one. If the Storage contract stage makes string literals `&str`
+  the static data instead when that cannot be observed: when dropping the value would run no `Deinit`, and every host
+  destructor in it only releases memory (its descriptor says so; `String`'s does), since memory never allocated cannot
+  be observed being freed. Rust promotes `&CONST` only when there is no drop glue at all; this is as strict for what
+  is observable and still promotes `String`. *(Fifth and sixth stage reviews, language owner, 2026-12-17.)* If the Storage contract stage makes string literals `&str`
   (#2113), a constant of that type is a plain copy, as in Rust. *(Stage reviews, 2026-12-17; structural, fourth stage
   review.)* Once
   interior mutability exists (RFC-0281), a module-level `let` whose type contains it is an error suggesting RFC-0145's

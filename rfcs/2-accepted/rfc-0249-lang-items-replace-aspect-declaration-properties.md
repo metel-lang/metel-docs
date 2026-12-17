@@ -313,8 +313,10 @@ destructor). The kind is one of a closed set: `bool`, `char`, `int(bits, signed)
 every kind but `opaque`, size and alignment follow from the kind, and a scalar key's kind is checked against the key
 (section 4), so an `@lang::i32` registered as `float(32)` is rejected though both are 4 bytes. A descriptor whose
 representation is copied bit for bit and that has no host destructor (every scalar key) has an intrinsic **static
-form**, its bits. An opaque type with a host destructor may be part of a module-level constant's type only if its
-descriptor gives a static form with a *materialize* operation, which builds an owned value from static data at each use of the constant; a constant materializes
+form**, its bits. **Any other opaque type** may be part of a module-level constant's type only if its descriptor gives a
+static form with a *materialize* operation; one with neither is rejected at the constant, naming the type (sixth stage
+review). A descriptor with a host destructor also says whether it **only releases memory**, which RFC-0297's promotion
+of `&C` relies on. The *materialize* operation builds an owned value from static data at each run-time use of the constant; a constant materializes
 structurally, so `Option<String>` uses `String`'s (RFC-0297 section 1; for `String`, a copy of the bytes) (stage
 reviews, 2026-12-17). WebAssembly's value
 types, JNI's and LLVM's primitives are likewise fixed by kind, not by size. *(Adversarial review, 2026-12-17.)* When
@@ -370,7 +372,7 @@ its key**, with the rule, in the same change. *(Decision 5, recommendation appli
 |---|---|---|---|---|---|
 | `copy` | `Copy` | `Aspect` | `declared` and `derivable`; no type parameters and no methods; requires the `clone` aspect, derived, and excludes the `deinit` aspect | By-value use duplicates; the `copy` class keyword; sealed `Copy` | ownership chapter, RFC-0206 |
 | `discard` | `Discard` | `Aspect` | No type parameters, no super-aspects and no associated items; the compiler supplies it, and `Copy` implies it | The ownership chapter's `Discard` capability and its entailment from `Copy` (implementation pending, as the spec marks it) | this RFC; RFC-0089 takes it over |
-| `clone` | `Clone` | `Aspect` | No type parameters; one method `clone(&self) -> Self` | The provided `Clone` for `Copy` types; derivation | RFC-0227, RFC-0234 |
+| `clone` | `Clone` | `Aspect` | `derivable`; no type parameters; one method `clone(&self) -> Self` | The provided `Clone` for `Copy` types; derivation | RFC-0227, RFC-0234 |
 | `deinit` | `Deinit` | `Aspect` | No type parameters; one method `deinit(self)` | Runs when a value ends; excluded from `Copy` | RFC-0284, RFC-0213 |
 | `display` | `Display` | `Aspect` | No type parameters; one method `to_string(&self) -> String` | The bound of `print` and `println`; string interpolation | this RFC |
 | `iterable` | `Iterable` | `Aspect` | One type parameter `T`; a method `next(&var self) -> O`, where `O` is the `option` type applied to `T` | `for` loops | this RFC; RFC-0288 (#2455) |
@@ -387,7 +389,8 @@ its key**, with the rule, in the same change. *(Decision 5, recommendation appli
 current rule reads is not in the set, even if a later RFC is expected to need it (adversarial review, 2026-12-17).
 
 The shapes are what the compiler checks when std is loaded (section 1). **An aspect key's shape is exhaustive**: it
-lists the aspect's type parameters, its super-aspects (matched by resolved identity, arguments, polarity and `derived`
+lists the aspect's properties (`declared`, `derivable`; a row that names none requires none), its type parameters with
+their bounds, its super-aspects (matched by resolved identity, arguments, polarity and `derived`
 status), its methods and its associated types, and anything else is rejected at the declaration, since an extra
 obligation could not be met by the compiler's grants (`type Witness;` in `Copy`) and an extra super-aspect would be
 entailed by every rule the key carries since every rule the key carries

@@ -191,8 +191,9 @@ An expression is **comptime-known** exactly when it is one of:
 
 1. A literal (`i64`/`u64`/…, `f32`/`f64`, `String`, `boolean`, `Char`), or a label literal
    (`.name`, `.0`, RFC-0175; §3.6). A string literal with interpolation is not one by this rule: it is comptime-known
-   only when each placeholder is, and its formatting call (`Display::to_string`) meets rule 5 *(fifth stage review,
-   2026-12-17)*.
+   when each placeholder is and its whole lowering (formatting calls such as `Display::to_string`, concatenation,
+   drops) stays within section 4's restrictions, the rule for ordinary functions called at compile time, so
+   `"n=${42}"` is comptime-known and `"${clock()}"` is not *(fifth and sixth stage reviews, 2026-12-17)*.
 2. A reference to an in-scope `comptime let` or `pub comptime let` binding (§1, §2).
 3. A reference to an in-scope `comptime N: u64`-style parameter (§3), or `comptime L: Label`
    (§3.6), declared in the generic list or as a function parameter (§3.6d), within the
@@ -218,7 +219,9 @@ An expression is **comptime-known** exactly when it is one of:
    whose initializer the compiler computes, as Zig's container-level `const` and Rust's `const`.
 9. *(2026-12-17, fourth and fifth stage reviews.)* **A constant expression of RFC-0297 section 1**, so the
    comptime-known expressions contain RFC-0297's, and **a constructor** of a struct, enum variant, tuple, record or
-   array whose arguments are comptime-known (`Point(x = @coordinate())`).
+   array whose arguments are comptime-known (`Point(x = @coordinate())`). A repeat count is a comptime-known `u64`, as a
+   type length is (section 3.5a); with a count of zero the element is evaluated once and dropped, its destructor
+   running as section 4.2 says, replacing RFC-0297's rejection as calls replace its ban on them (sixth stage review).
 
 And explicitly **not** comptime-known:
 
@@ -298,7 +301,8 @@ constant expression. With this RFC, the initializer may be any comptime-known ex
 `comptime fun` calls, and the following rule for allocated constants applies. Every constant expression of RFC-0297
 is comptime-known (section 1.1, rule 9), and RFC-0297's evaluation rules (ordinary semantics, panics as compile-time
 errors) and its use rules (each use is a fresh value, materialized structurally; `&C` borrows a temporary unless
-borrowing the static data is unobservable) carry over unchanged, so no v0.18 program changes meaning. RFC-0297's "a
+borrowing the static data is unobservable) carry over unchanged, so no v0.18 program changes meaning. The boundary carries over too: during evaluation a
+constant is the evaluator's data, read directly; materialization happens only at uses in run-time code. RFC-0297's "a
 constant expression runs no code" is replaced as its ban on calls is: calls are allowed, and destructors run as section
 4.2 says, under the evaluator's rules; a program RFC-0297 accepted ran none, so none changes meaning. *(Fourth and
 fifth stage reviews, language owner, 2026-12-17.)*
@@ -670,8 +674,9 @@ comptime fun pow2(n: i64) -> i64 {
 comptime let PAGE_SIZE: i64 := pow2(12);   // 4096, computed at compile time
 ```
 
-Restrictions, inherited from RFC-0055: no I/O builtins (`print`, `println`); no heap
-allocation via runtime allocators; ~~no calls to non-comptime functions;~~ no recursion
+Restrictions, inherited from RFC-0055: no I/O builtins (`print`, `println`); no calls
+to run-time allocators: allocation during compile-time evaluation uses the evaluator's own memory, which section 2.1
+emits as static blocks *(sixth stage review, 2026-12-17)*; ~~no calls to non-comptime functions;~~ no recursion
 beyond a compiler-enforced depth limit.
 
 *(2026-12-16.)* The restrictions apply to what the evaluator actually runs, not to declarations. An ordinary function

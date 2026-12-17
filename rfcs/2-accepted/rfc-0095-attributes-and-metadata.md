@@ -172,7 +172,10 @@ pub attribute doc<I: meta::Any>(self: I, text: String);
 | `Named` | the kinds other code refers to by name: `Module`, `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Const`, `ComptimeFun`, `Field`, `Variant`, `AspectFun`, `AspectType` |
 | `Any` | every kind |
 
-The types exist only at compile time. This RFC needs only their names and the aspects, as receivers. Values of them,
+The types exist only at compile time. This RFC needs only their names and the aspects, as receivers. **In v0.18.0 the kinds and their aspects may be written only in an attribute declaration's receiver
+and in the `extend` lines that define a group** (`extend meta::Fun: MustUseTarget;`); any other position, such as
+`let x: [meta::Const; 0] := [];`, is an error. RFC-0132's static-only rule (section 1.1, rule 7) replaces this
+restriction with the general one, and no v0.18.0 program changes meaning. *(Sixth stage review, language owner, 2026-12-17.)* Values of them,
 and their methods (`self.@return_type()`, `self.@fields()`), are the reflection API that RFC-0092 and RFC-0298 define,
 so reflection and attributes share one model of an item.
 
@@ -257,8 +260,9 @@ so reflection and attributes share one model of an item.
 `@doc`, `@repeatable`, `@std_only`, the lang keys and `@native`. Reserved: `@inherited`, `@allow`, `@warn`, `@deny`,
 `@repr`, `@extern` and `@test`, each declared in `std::lang` with the receiver `meta::Any` and no parameters
 (`pub attribute repr<I: meta::Any>(self: I);`), so the name cannot be taken, and given its parameters by the RFC that
-activates it. **A use of a reserved entry is an error**, "`@repr` is reserved", reported as soon as the name resolves
-to it, before its receiver, arity or arguments are checked; rustc's reserved attribute names work the same way.
+activates it. **A use of a reserved entry is an error**, "`@repr` is reserved", reported as soon as the attribute's path
+resolves to it, before the names in its arguments and turbofish are resolved (RFC-0294 section 2, step 3) and before
+its receiver, arity or arguments are checked; rustc's reserved attribute names work the same way.
 *(Fourth and fifth stage reviews, 2026-12-17.)* Every `attribute` declaration's kind is `ComptimeFun` (section 2), the receiver of `@repeatable` and
 `@std_only`.
 

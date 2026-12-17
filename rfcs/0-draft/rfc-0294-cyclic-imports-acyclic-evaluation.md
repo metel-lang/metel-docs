@@ -80,7 +80,9 @@ Missing modules stay load errors, and a bare re-export still loads its target.
 2. **Register declarations.** Every declaration of every module is entered with its name and kind; no signature is
    checked yet.
 3. **Resolve names.** Imports, re-exports, qualified and lexical paths, and attribute identities are resolved against
-   the registered declarations. A reference whose meaning depends on a type is resolved later, in the checking task
+   the registered declarations. An attribute's path is resolved before the names inside it; if it is a reserved entry
+   (RFC-0095 section 6), that error is reported and its arguments and turbofish are not resolved, as rustc resolves an
+   attribute's path first (sixth stage review). A reference whose meaning depends on a type is resolved later, in the checking task
    that has the expected type or signature it needs (step 4): a variant written by its short name (`None` with an
    expected `Option<i64>`), a method, an associated item. Swift resolves its implicit member expressions (`.none`) in
    type checking the same way. *(Stage review, language owner, 2026-12-17.)* Every name already
@@ -150,7 +152,9 @@ Missing modules stay load errors, and a bare re-export still loads its target.
    - **metadata queries** (`get`, `get_all`, `has`, the item's final form), after attribute application.
 
    *(These examples use library attributes and comptime calls, RFC-0298 and RFC-0132, v0.19.0; in v0.18.0 only the
-   compiler's attributes and the first two tasks exist.)* So `@limit(@size_of(Header)) struct Header` is no cycle, while `@repr(align = @size_of(Header))` is one, reported
+   compiler's attributes exist, with the tasks declared shape, layout and attribute validation.)* A metadata query for
+   a compiler attribute's key depends only on that key's validation task, as RFC-0298 makes library queries depend per
+   key (sixth stage review, 2026-12-17). So `@limit(@size_of(Header)) struct Header` is no cycle, while `@repr(align = @size_of(Header))` is one, reported
    with its chain. An attribute that rejects the item still runs, since every task runs. *(Adversarial review,
    2026-12-17; this replaces applying attributes as part of signature completion.)*
 
