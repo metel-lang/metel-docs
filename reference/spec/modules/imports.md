@@ -167,6 +167,18 @@ fun main() -> i64 {
 
 `export` and `import` share the same path and tree syntax. Re-exported names are indistinguishable from names defined directly in the re-exporting module.
 
+[A re-export of a re-export resolves to the declaration at the end of the
+chain](#spec.modules.re-exports.legality-3), so a name has one identity however many modules forward
+it. A chain that loops without reaching a declaration (`a: export root::b::F;` beside `b: export
+root::a::F;`) is `T0063`. [A glob re-export forwards the public names of its source that the module
+does not declare or export itself](#spec.modules.re-exports.legality-4); when glob re-exports form a
+cycle, each module exports the smallest set consistent with them all.
+
+[So](#spec.modules.re-exports.legality-4) `a: export root::b::*;`
+beside `b: export root::a::*;` exports what `a` and `b` declare and nothing more. If `a` declares a
+private `F` and `b` a public one, `a` does not export `F` and `import a::F` is `T0009`, while a module
+that glob-re-exports both exports `b::F`.
+
 <details>
 <summary>Formal rules</summary>
 
@@ -201,6 +213,37 @@ public API, including under an alias; importers may use it as a declaration of t
 <p class="rigor-backlink"><em>Tested by</em></p>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6Im1haW4ubXRsIiwic291cmNlIjoiaW1wb3J0IGZhY2FkZTo6YW5zd2VyO1xuZnVuIG1haW4oKSAtPiBpNjQgeyByZXR1cm4gYW5zd2VyKCk7IH1cbiJ9LHsibmFtZSI6ImZhY2FkZS5tdGwiLCJzb3VyY2UiOiJpbXBvcnQgaGVscGVyOjphbnN3ZXI7XG5leHBvcnQgaGVscGVyOjphbnN3ZXI7XG4ifSx7Im5hbWUiOiJoZWxwZXIubXRsIiwic291cmNlIjoicHViIGZ1biBhbnN3ZXIoKSAtPiBpNjQgeyByZXR1cm4gNDI7IH1cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvbW9kdWxlX3NlbWFudGljcy9mYWNhZGVfcmVfZXhwb3J0c19pdGVtX2FuZF9jb25zdW1lcl9jYW5fdXNlX2l0IiwibmFtZSI6ImZhY2FkZV9yZV9leHBvcnRzX2l0ZW1fYW5kX2NvbnN1bWVyX2Nhbl91c2VfaXQifQ=="></details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.modules.re-exports.legality-3}
+
+> **Pending** metel-core#2567 the current interpreter rejects the import cycle such a chain needs.
+
+A re-export whose path names another re-export resolves through the chain to the declaration it
+reaches; every use, visibility check and dependency goes to that declaration, and visibility is checked
+at each step of the chain. A chain that returns to a re-export already on it without reaching a
+declaration is rejected with `T0063` at the re-export that closes it, naming the chain.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="Re-export chains across a cycle need cyclic imports, which the current interpreter rejects." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2567: Re-export chains across a cycle need cyclic imports, which the current interpreter rejects._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.modules.re-exports.legality-4}
+
+> **Pending** metel-core#2567 the current interpreter rejects the import cycle mutual glob re-exports need.
+
+The names `export m::*` contributes are the pairs of a name and a declaration in `m`'s export set that
+the module's own declarations and explicit exports do not shadow, shadowing by name before visibility.
+Only public declarations are in an export set. Across glob re-exports that form a cycle, each module's
+export set is the smallest one satisfying these rules. One declaration reached by two routes is one
+candidate; two different declarations under one name conflict, with `T0011` where the name is used.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="Mutual glob re-exports need cyclic imports, which the current interpreter rejects." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2567: Mutual glob re-exports need cyclic imports, which the current interpreter rejects._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 </details>
 

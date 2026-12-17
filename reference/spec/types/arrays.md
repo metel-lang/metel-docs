@@ -223,8 +223,9 @@ the rules below. In a repeat array expression `[expr; N]` with `N` greater than 
 
 ##### Dynamic Semantics {#spec.types.fixed-size-arrays.dynamics-1}
 
-A repeat array expression `[expr; N]` evaluates `expr` once, then copies that result to
-produce all `N` elements.
+A repeat array expression `[expr; N]` evaluates `expr` once. With `N` greater than one it copies
+the result to produce all `N` elements; with `N` of one the result is moved into the single element;
+with `N` of zero the result is dropped.
 
 <!-- rfc.py:last_reviewed e7d2c1d4 -->
 

@@ -89,9 +89,24 @@ library is loaded, including two impls with disjoint conditions; such a method i
 native free function, whose binding is unique. [The host's table gives each binding's elaborated
 signature](#spec.functions.native-bindings.legality-3), and the declaration must agree with it in every part: its stage, its
 static parameters with their sorts, one evidence slot per bound, its value parameters with their
-passing modes, and its result. A projection on a type parameter that no bound fixes stays abstract and
-is compared by the aspect that declares it. A host entry that no declaration binds is a warning for
-the host.
+passing modes, and its result. [The signature is compared in a canonical form](#spec.functions.native-bindings.legality-5).
+
+An associated type the impl fixes is substituted, a projection a bound fixes by equality (`S::Item` with
+`S: Source<Item = i64>`) is replaced by its value, and a remaining projection is encoded by the aspect
+instance that declares the associated type, applied to the parameter, and the associated type's
+identity, whatever route through super-aspects reaches it.
+
+Evidence slots follow the bounds in
+declaration order, and the host receives a projection's evidence through the first route in
+declaration order, depth first. A method's own generic parameters are numbered after the impl's, and
+an impl parameter that occurs in neither the target nor the aspect instance after those that do. A
+host entry that no declaration binds is a warning for the host.
+
+[A host routine may be marked for compile time](#spec.functions.native-bindings.dynamics-2), which
+declares it deterministic and free of effects; only such routines run during compile-time evaluation.
+`print`, `println` and `clock` are not. A relation a signature cannot express yet, such as the storage
+`List<T>::as_slice` borrows, is the binding's documented contract: the host must honour it, the check
+does not verify it, and callers are not checked against it.
 
 [A by-value parameter moves into the host](#spec.functions.native-bindings.dynamics-1), which owns the value from then on. There
 is no native `deinit`: a `Deinit` implementation is written in Metel and calls native helpers through
@@ -152,6 +167,32 @@ An argument passed by value to a native function moves into the host routine; th
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: @native bindings are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
+##### Legality Rule {#spec.functions.native-bindings.legality-5}
+
+Before comparison, a native signature substitutes the associated types its impl fixes and the
+projections its bounds fix by equality; each remaining projection is encoded by the declaring aspect
+instance applied to its parameter and the associated type's identity, independent of the super-aspect
+route. Evidence slots are ordered by the bounds' declaration order; a method's own generic parameters
+are numbered after the impl's, and impl parameters absent from the binding's parts after those present.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native bindings are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: @native bindings are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Dynamic Semantics {#spec.functions.native-bindings.dynamics-2}
+
+Only a host routine marked for compile time runs during compile-time evaluation; such a routine is
+deterministic and has no effect outside the compiler. A relation of a native signature that the
+signature cannot express is the binding's documented contract and is not checked.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native bindings are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: @native bindings are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 </details>
 
 ## Opaque Host Types
@@ -175,7 +216,7 @@ Each opaque type has a host *descriptor*: its representation kind (`bool`, `char
 unsigned integer of some width, a float of some width, or `opaque`), its size and alignment, whether
 its representation can be copied bit for bit, and whether the host releases something when a value
 ends, a *host destructor*. [A `Copy` opaque type is bit-copyable and has no host destructor, and a type
-with a host destructor is not `Copy`](#spec.functions.opaque-host-types.legality-2). [The host destructor ends the
+with a host destructor is not `Copy`](#spec.functions.opaque-host-types.legality-2). [The host destructor ends a run-time
 representation](#spec.functions.opaque-host-types.dynamics-1) as the last step of the ordinary end of a value; it is not a `Deinit`
 impl, so `String: !Deinit` holds.
 
@@ -223,7 +264,7 @@ An opaque type accepts a class keyword, a colon list and a `derives` clause. Its
 
 ##### Dynamic Semantics {#spec.functions.opaque-host-types.dynamics-1}
 
-When a value of an opaque type with a host destructor ends, the host destructor runs once, as the last step of ending the value. It is not an implementation of `Deinit`.
+When a run-time value of an opaque type with a host destructor ends, the host destructor runs once, as the last step of ending the value. It is not an implementation of `Deinit`. A value the compiler holds during compile-time evaluation is the compiler's data: ending it runs no host code.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Opaque host types are not yet implemented." -->
 

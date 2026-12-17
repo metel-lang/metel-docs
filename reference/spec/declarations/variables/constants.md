@@ -44,17 +44,15 @@ constant. Writing the variant qualified, `Mode::Red`, keeps its meaning.
 A module-level `let` declares a constant. Its type annotation is required; a module-level `let`
 without one is rejected with `T0002`.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2568" reason="The current interpreter infers module-level let types." -->
+<!-- rfc.py:last_reviewed 203b78831b751987789f7620cd188e542b160573 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0297](../../../../rfcs/3-integrated/rfc-0297-module-level-declarations.md)_</span>
 <!-- rfc.py:origins:end -->
 
-<!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2568: The current interpreter infers module-level let types._</span>
-<!-- rfc.py:exemption:rendered:end -->
-
 <!-- rfc.py:fixtures:start -->
+<p class="rigor-backlink"><em>Tested by</em></p>
+<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDAyIiwiY29sIjpudWxsLCJjb250YWlucyI6Im5vdCBkZXRlcm1pbmVkIGJ5IGl0cyBpbml0aWFsaXplciIsImxpbmUiOm51bGwsInN0YXR1cyI6InR5cGVjaGVja19lcnJvciJ9LCJmaWxlcyI6W3sibmFtZSI6InYwXzE1XzBfbmVnX3RvcF9sZXZlbF9jbG9zdXJlX3VuZGV0ZXJtaW5lZF9ieV9pbml0aWFsaXplci5tdGwiLCJzb3VyY2UiOiIvLyBBIG1vZHVsZS1sZXZlbCBgbGV0YCBkZWNsYXJlcyBhIGNvbnN0YW50IGFuZCBuZWVkcyBhIHdyaXR0ZW4gdHlwZTsgYSBjbG9zdXJlIGlzIG5vdCBhIGNvbnN0YW50IGVpdGhlclxuLy8gKGNsb3N1cmVzLmxlZ2FsaXR5LTM3KS4gQmVmb3JlIGNvbnN0YW50cywgbWV0ZWwtY29yZSMxNzE4IHJlcXVpcmVkIGEgdG9wLWxldmVsIGNsb3N1cmUgdG8gYmUgZGV0ZXJtaW5lZCBieSBpdHMgaW5pdGlhbGl6ZXIuXG5sZXQgaWQgOj0gfHh8IHsgeCB9O1xuXG5mdW4gbWFpbigpIHsgYXNzZXJ0KGlkKDEpID09IDEpOyB9XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL2V2YWx1YXRvci9jbG9zdXJlcy92MF8xNV8wX25lZ190b3BfbGV2ZWxfY2xvc3VyZV91bmRldGVybWluZWRfYnlfaW5pdGlhbGl6ZXIubXRsIiwibmFtZSI6InYwXzE1XzBfbmVnX3RvcF9sZXZlbF9jbG9zdXJlX3VuZGV0ZXJtaW5lZF9ieV9pbml0aWFsaXplci5tdGwifQ=="></details>
 <details class="rigor-fixtures-toggle" open>
 <summary>Not run yet (2)</summary>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDAyIiwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoidHlwZWNoZWNrX2Vycm9yIn0sImZpbGVzIjpbeyJuYW1lIjoibmVnX21vZHVsZV9sZXZlbF9sZXRfd2l0aG91dF9hX3R5cGVfaXNfdDAwMDIubXRsIiwic291cmNlIjoiLy8gQSBtb2R1bGUtbGV2ZWwgYGxldGAgZGVjbGFyZXMgYSBjb25zdGFudCBhbmQgbmVlZHMgYSB3cml0dGVuIHR5cGUsIGBwdWJgIG9yIG5vdDtcbi8vIGJlZm9yZSBjb25zdGFudHMsIG1ldGVsLWNvcmUjMTcxMyByZWplY3RlZCBgcHViYCBoZXJlIGluc3RlYWQuXG5wdWIgbGV0IGYgOj0gfHg6IGk2NHwgeDtcbmZ1biBtYWluKCkgeyB9XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL2V2YWx1YXRvci9mdW5jdGlvbnMvbmVnX21vZHVsZV9sZXZlbF9sZXRfd2l0aG91dF9hX3R5cGVfaXNfdDAwMDIubXRsIiwibmFtZSI6Im5lZ19tb2R1bGVfbGV2ZWxfbGV0X3dpdGhvdXRfYV90eXBlX2lzX3QwMDAyLm10bCJ9"></details>
@@ -96,7 +94,8 @@ error at the constant instead.
 
 [Anything else is rejected at the constant with `T0055`](#spec.declarations.variables.constants.legality-3): a call, which includes an `as` conversion, an
 interpolated string and an operator on a type that is not a primitive scalar; a coercion to a view
-such as `[T]`; and a drop that would run a `Deinit`. A variant written by its short name (`None`)
+such as `[T]`; and a drop that would run a `Deinit`, such as `[S(x = 0); 0]` where `S` has one. Values
+the compiler holds run no host code when they end, so `["x"; 0]` is a constant. A variant written by its short name (`None`)
 resolves through the declared type.
 
 [Computing constants on demand, in any order, gives the same results](#spec.declarations.variables.constants.dynamics-1), and [a constant that depends on

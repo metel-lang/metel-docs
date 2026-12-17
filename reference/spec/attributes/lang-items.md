@@ -98,14 +98,14 @@ A `some` key and a `none` key are carried by the variants of one enum that has n
 
 Every rule of this specification that depends on an item of the standard library finds the item through its lang key; none depends on the item's name or module path.
 
-<!-- rfc.py:exemption kind="untestable" reason="A property of how the compiler finds standard-library items; no program can observe it while the standard library is fixed." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Testable with a standard library that renames the variant keyed some and its field and then exercises ? and for; lang keys are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — untestable: A property of how the compiler finds standard-library items; no program can observe it while the standard library is fixed._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: Testable with a standard library that renames the variant keyed some and its field and then exercises ? and for; lang keys are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>

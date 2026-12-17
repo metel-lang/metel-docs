@@ -159,10 +159,12 @@ file header, before the first import or declaration; the `;` tells it apart from
 first declaration.
 
 [In a block, a run of attributes belongs to the statement that
-follows](#spec.attributes.where-attributes-are-written.legality-4) when that statement can carry attributes: a
-declaration with its modifiers (`pub`, `copy`, an aspect property), or a `let` or `var` statement. So
-`@inline @doc("inner") fun inner() { .. }` in a block is two attributes on `inner`. Otherwise the
-first `@` begins an expression, which is reserved.
+follows](#spec.attributes.where-attributes-are-written.legality-4) when that statement is an attribute
+target: an item declaration with its modifiers (`pub`, `comptime`, `copy`, an aspect property), or a
+`let` or `var` statement. Each attribute is read whole, its argument list included, before the
+decision. Expression statements are not attribute targets, so `@inline @doc("inner") fun inner() { .. }`
+in a block is two attributes on `inner`, while `@width() - 1;` begins an expression, which is reserved
+(`T0061`).
 
 <details>
 <summary>Formal rules</summary>
@@ -183,7 +185,7 @@ The kind of an attribute's item is given by its position: an item declaration by
 
 ##### Legality Rule {#spec.attributes.where-attributes-are-written.legality-2}
 
-An attribute whose receiver does not accept the kind of the item it is written on is rejected with `T0059`. Attributes are not written on closure parameters, generic parameters, expressions or expression statements; one written there is rejected with `T0059`.
+An attribute whose receiver does not accept the kind of the item it is written on is rejected with `T0059`. Attributes are not written on closure parameters or generic parameters; one written there is rejected with `T0059`. An `@` that begins an expression is covered by the attribute-form rule, not by this one.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
@@ -203,7 +205,7 @@ An attribute application followed by `;` in the file header, before the first im
 
 ##### Legality Rule {#spec.attributes.where-attributes-are-written.legality-4}
 
-In a block, a sequence of attribute applications annotates the following statement when that statement begins with a token that can start a declaration, its modifiers included, or a `let` or `var` statement. Otherwise the first `@` begins an expression.
+In a block, a sequence of attribute applications, each read with its whole argument list, annotates the following statement when that statement begins with a token that can start an attribute target: an item declaration, its modifiers included, or a `let` or `var` statement. Expression statements are not attribute targets; otherwise the first `@` begins an expression, rejected with `T0061`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
@@ -333,8 +335,9 @@ extend meta::Struct: MustUseTarget;
 
 [An attribute may be applied to an item once](#spec.attributes.attribute-declarations.legality-2), unless its
 declaration carries `@repeatable`; a second use is rejected with `T0060`, naming both. [An `attribute`
-declaration outside the standard library is rejected](#spec.attributes.attribute-declarations.legality-3) with
-`T0061`: library attributes are not part of the language yet.
+declaration anywhere but `std::lang` is rejected](#spec.attributes.attribute-declarations.legality-3) with
+`T0061`, in the standard library's other modules too: library attributes are not part of the language
+yet.
 
 <details>
 <summary>Formal rules</summary>
@@ -365,7 +368,7 @@ An attribute not marked `@repeatable` is applied at most once to one item; a sec
 
 ##### Legality Rule {#spec.attributes.attribute-declarations.legality-3}
 
-An `attribute` declaration outside the standard library is rejected with `T0061`.
+An `attribute` declaration in any module other than `std::lang` is rejected with `T0061`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 

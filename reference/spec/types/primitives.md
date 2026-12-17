@@ -15,7 +15,7 @@ sidebar_position: 2
 | `Char`   | Unicode scalar value      | `'a'`     |
 | `()`     | Unit — represents no value | `()`     |
 
-The primitive types and `String` are declared in the standard library as [opaque host
+The primitive types other than `()`, which is the empty row, and `String` are declared in the standard library as [opaque host
 types](../functions/native-functions.md#opaque-host-types), each with a [lang
 key](../attributes/lang-items.md) by which the compiler finds it: `pub copy type i64;` with the key
 `i64`, `pub type String;` with the key `string`. Literals take their types through these keys.

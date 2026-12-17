@@ -289,7 +289,9 @@ declaration of `name` at all.
 
 `pub` on a module-level `let` declares a public constant. Its written type is a public signature:
 [legality-8](#spec.modules.visibility.legality-8) applies to it as to a `pub` function's return type,
-so `pub let EMPTY: [Ticket.{ .secret }; 0] := [];` is rejected with `T0009`. A module-level `let`
+so `pub let EMPTY: [Ticket.{ .secret }; 0] := [];` is rejected with `T0009`, and its written type may
+not name a declaration private to the module either: with a private `struct Hidden`,
+`pub let NONE: [Hidden; 0] := [];` is `T0009`. A module-level `let`
 always has a written type ([Constants](../declarations/variables/constants.md)), so no inferred type
 crosses a module boundary.
 

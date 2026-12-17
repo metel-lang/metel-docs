@@ -4,6 +4,14 @@
      and grammar-doc.toml -- do not hand-edit. Run
      `cargo run --bin gen_grammar` from metel-frontend/ to regenerate. -->
 
+This is the grammar the current parser accepts, generated from it. Where a chapter states a
+production this grammar does not have yet, the chapter's production is normative: the attribute
+form ([Attributes](attributes/index.md)), `pub let` and constant expressions as array lengths and
+repeat counts ([Constants](declarations/variables/constants.md)), and `@native` in place of
+`NativeBinding` ([Native Declarations](functions/native-functions.md)).
+
+> **Pending** metel-core#2553 the parser still accepts `NativeBinding`, the properties `implicit` and `auto`, and module-level statements and `var`; it does not yet accept attributes, `pub let` or constant array lengths.
+
 ```
 Program → ( ImportDecl | ExportDecl )* Declaration* "EOF"
 

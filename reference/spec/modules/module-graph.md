@@ -101,21 +101,41 @@ bare re-export loads its target module. A cycle in the graph is not an error
 ## Checking Order
 
 A program's modules are loaded once each, then every declaration is registered by name, then names
-are resolved, and only then is anything checked. [The order in which declarations are checked is not
-observable](#spec.modules.checking-order.legality-1): each fact the compiler computes about a
-declaration, its signature, its layout, its body's check, a compile-time value, depends only on the
-facts its computation reads. A body is checked against the signatures of what it calls, so recursion
-across modules needs no order.
+are resolved, and only then is anything checked. A name whose meaning depends on a type, a variant
+written by its short name, a method or an associated item, is resolved by the check that has the
+expected type. [The order in which declarations are checked is not
+observable](#spec.modules.checking-order.legality-1): every check that can report a diagnostic runs,
+whether or not anything uses its result, so an unused `@doc(123) fun f() {}` is still `T0001`.
+
+[Each fact the compiler computes about a declaration depends only on what its computation
+reads](#spec.modules.checking-order.legality-3):
+
+| Fact | Reads |
+|---|---|
+| Declared shape: fields, variants, parameters and types as written | the declaration |
+| Signature | the shape, and any compile-time value it mentions |
+| Layout | the shape, and the arguments of the compiler attributes that affect layout |
+| Whether the item carries a given compiler attribute | the item's attribute list only |
+| Validity of one compiler attribute | its arguments and the item's kind, never the item's value |
+| Body check | the signatures of what the body calls, not their bodies |
+| Compile-time value | what its evaluation reads; a body runs only after its check completes |
+| Use-site warnings (`@deprecated`) | resolved names; nothing reads them |
+
+So `@doc(TEXT) pub let TEXT: String := "text";` forms no cycle: the attribute's validity reads
+`TEXT`, and `TEXT`'s value does not read its documentation. Recursive functions, across modules too,
+form none either.
 
 [A value computed at compile time may not depend on
 itself](#spec.modules.checking-order.legality-2). A constant, a compile-time value in a signature or an
 attribute argument is computed on demand when something reads it; if computing it reads it again, the
-program is rejected with `T0051`, naming the chain:
+program is rejected with `T0051`. The error is reported at the cycle's first value in program order,
+module path first and then position, whichever value was demanded first, and names the chain from
+it:
 
 <!-- doc-example: expect-fail reason="the evaluation cycle is the point" -->
 ```metel
-let A: i64 := B + 1;
-let B: i64 := A;   // T0051: A depends on itself (A -> B -> A)
+let A: i64 := B + 1;   // T0051: A depends on itself (A -> B -> A)
+let B: i64 := A;
 
 fun main() {}
 ```
@@ -132,10 +152,10 @@ Whether a program is accepted, and every diagnostic it receives, does not depend
 which its modules or declarations are checked. Every check that can produce a diagnostic runs,
 whether or not anything else needs its result.
 
-<!-- rfc.py:exemption kind="untestable" reason="A property of the checker as a whole; no single program can demonstrate it." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="Testing it means varying the checker's demand order for one program, which the query-based checker of the cyclic-imports work provides." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — untestable: A property of the checker as a whole; no single program can demonstrate it._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2567: Testing it means varying the checker's demand order for one program, which the query-based checker of the cyclic-imports work provides._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.modules.checking-order.legality-2}
@@ -143,8 +163,10 @@ whether or not anything else needs its result.
 > **Pending** metel-core#2568 module-level constants are not yet computed at compile time.
 
 A compile-time value whose computation reads itself, directly or through other compile-time values,
-signatures or attribute arguments, is rejected with `T0051` at the value that closes the cycle; the
-diagnostic names the chain. Only reads that the computation performs count.
+signatures or attribute arguments, is rejected with `T0051`, reported at the value of the cycle that
+comes first in program order and naming the chain from it. Only reads that the computation performs
+count, and a body's check is complete before the body runs at compile time, so a body that mentions a
+value computed by running that body is a cycle whatever branch the run would take.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2568" reason="Module-level constants are not yet computed at compile time." -->
 
@@ -154,6 +176,23 @@ diagnostic names the chain. Only reads that the computation performs count.
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2568: Module-level constants are not yet computed at compile time._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.modules.checking-order.legality-3}
+
+> **Pending** metel-core#2567 the current interpreter checks modules in dependency order rather than by query.
+
+The checks of a declaration depend only on what each reads: its declared shape on the declaration; its
+signature on the shape and the compile-time values it mentions; its layout on the shape and the
+arguments of the compiler attributes that affect layout; whether it carries a compiler attribute on its
+attribute list alone; the validity of an attribute on that attribute's arguments and the item's kind,
+not the item's value; its body's check on the signatures of what the body calls; and a compile-time
+value on what its evaluation reads. A dependency cycle among these checks is rejected with `T0051`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The current interpreter checks modules in dependency order; the query-based checker is part of the cyclic-imports work." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2567: The current interpreter checks modules in dependency order; the query-based checker is part of the cyclic-imports work._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>

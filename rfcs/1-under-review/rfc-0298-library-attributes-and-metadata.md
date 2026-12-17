@@ -377,7 +377,12 @@ compile-time blocks, with item-level generation. Together they would retire the 
 
 ## Open questions
 
-None. The design was decided as part of RFC-0095 (2026-12-15 to 2026-12-17); what remains is integration with
+1. **Order of inherited repeatable metadata.** With `tag` both `@inherited` and `@repeatable`, `@tag("slot")` on an
+   aspect method and `@tag("impl")` on its implementation: section 2 says the aspect's uses come first, section 4 puts
+   inherited applications after the item's own for `get_all`. One order must be chosen for what `get_all` returns, and
+   stated separately from how the pipeline is seeded. *(Integration cross-check of RFC-0095, 2026-12-17.)*
+
+The rest of the design was decided as part of RFC-0095 (2026-12-15 to 2026-12-17); what remains is integration with
 RFC-0132.
 
 ---

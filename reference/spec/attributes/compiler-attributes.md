@@ -24,12 +24,31 @@ name; `std::attr` re-exports those user code writes, and the prelude exports `st
 | `@native` | `Fun`, `Type` | The host provides the item (standard library only) |
 | `@inherited`, `@allow`, `@warn`, `@deny`, `@repr`, `@extern`, `@test` | `Any` | Reserved |
 
+[`std::lang` declares exactly these attributes, with these signatures](#spec.attributes.the-attribute-table.legality-5);
+each reserved entry takes only a `meta::Any` receiver:
+
+```text
+attribute inline(self: meta::Fun);
+attribute no_inline(self: meta::Fun);
+attribute cold(self: meta::Fun);
+attribute deprecated<I: meta::Named>(self: I, note: String, since: Option<String> := None);
+attribute must_use<I: MustUseTarget>(self: I, note: Option<String> := None);
+attribute doc<I: meta::Any>(self: I, text: String);
+attribute repeatable(self: meta::ComptimeFun);
+attribute std_only(self: meta::ComptimeFun);
+attribute native<I: meta::Native>(self: I);          // meta::Native: Fun and Type
+attribute repr<I: meta::Any>(self: I);               // and every other reserved entry
+```
+
+Each entry of `std::lang` is identified by its name there when declarations are registered, before any
+name is resolved, so the standard library can use `@native` and `@std_only` on its own declarations.
+
 [`@inline` and `@no_inline` on one function](#spec.attributes.the-attribute-table.legality-2) are rejected with
 `T0060`. [An attribute marked `@std_only` used outside the standard
 library](#spec.attributes.the-attribute-table.legality-3) is rejected with `T0045`; `@std_only` is itself std-only.
 
 [A reserved attribute is rejected with `T0061`](#spec.attributes.the-attribute-table.legality-4) as soon as its path
-resolves, before the names in its arguments are resolved and before its receiver or arguments are
+resolves, before the names in its arguments and turbofish are resolved and before its receiver or arguments are
 checked. Reserving a name keeps it from being taken before the feature that will define it.
 
 <details>
@@ -71,7 +90,20 @@ An application outside the standard library of an attribute whose declaration ca
 
 ##### Legality Rule {#spec.attributes.the-attribute-table.legality-4}
 
-An application of a reserved attribute (`@inherited`, `@allow`, `@warn`, `@deny`, `@repr`, `@extern`, `@test`) is rejected with `T0061` once its path resolves, before its arguments are resolved or checked.
+An application of a reserved attribute (`@inherited`, `@allow`, `@warn`, `@deny`, `@repr`, `@extern`, `@test`) is rejected with `T0061` once its path resolves, before its turbofish and arguments are resolved or checked.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.attributes.the-attribute-table.legality-5}
+
+`std::lang` declares exactly the compiler attributes of the attribute table and the lang keys, each
+compiler attribute with the signature the table's declarations give. A missing, extra or differently
+declared entry is an error when the standard library is loaded. Each entry is identified by its name in
+`std::lang` when declarations are registered, before names are resolved.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
@@ -94,14 +126,21 @@ warn. Neither warning can be silenced yet, since there are no lints.
 method](#spec.attributes.must-use-and-deprecation.legality-3), whatever the call's form: method syntax,
 [aspect-qualified](../functions/calls.md), through a bound or through `dyn`. When the implementation
 is known where the call is checked, a concrete receiver type, the implementation's method is consulted
-too. Each deprecated declaration gives its own warning; a discarded result warns once.
+too. Each consulted declaration gives its own deprecation warning when the call is outside that
+declaration's module. A discarded result gives one must-use warning, even when the callee and the
+result's type both carry `@must_use`.
 
 <!-- doc-example: skip reason="pending: attributes are not yet implemented" -->
 ```metel
-aspect A { @deprecated("use new_m") fun m(&self); }
+// shapes.mtl
+pub aspect A { @deprecated("use new_m") fun m(&self); }
+pub struct S {}
 extend S: A { fun m(&self) { } }
 
-fun g<T: A>(t: &T) { t.m(); }   // warns once, at this call
+// main.mtl
+import shapes::{A, S};
+fun g<T: A>(t: &T) { t.m(); }   // warns once: the slot is deprecated
+fun main() { S().m(); }          // warns once: the slot; the impl's method is not deprecated
 ```
 
 <details>
@@ -129,7 +168,7 @@ An expression statement whose value is the result of a call to a function carryi
 
 ##### Legality Rule {#spec.attributes.must-use-and-deprecation.legality-3}
 
-A call to an aspect method consults the method's declaration in the aspect, and, when the implementation is known where the call is checked, the implementation's method as well. Each consulted declaration carrying `@deprecated` produces a warning; `@must_use` applies when any consulted declaration carries it, and warns once.
+A call to an aspect method consults the method's declaration in the aspect, and, when the implementation is known where the call is checked, the implementation's method as well; through a bound or `dyn` only the aspect's declaration is consulted. Each consulted declaration carrying `@deprecated` produces a warning under the conditions of legality-1. `@must_use` applies when any consulted declaration or the result's type carries it, under the conditions of legality-2, and produces one warning.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 

@@ -51,10 +51,11 @@ too. An aspect's `requires` list is not a dependency, and neither is the exclusi
 
 **Termination.** [A query whether an implementation applies holds, fails, or
 overflows](#spec.declarations.aspects.negative-bounds.legality-12). It overflows when its proof would nest more than 128 goals deep,
-or would need itself, as `extend<T: Mark> T: Mark` does for `i64: Mark`. An overflow that decides
-whether a bound holds, positive or negative, is rejected with `T0053`, naming the chain; an
-implementation already ruled out because one of its bounds fails is unaffected by an overflow in
-another.
+or would need itself, as `extend<T: Mark> T: Mark` does for `i64: Mark` when that implementation is
+the one the proof needs. A cached answer counts at its own height, so a subproof of height 100 under 30
+more goals still overflows. An overflow that decides whether a bound holds, positive or negative, or
+which implementation is selected, is rejected with `T0053`, naming the chain; an implementation already
+ruled out because one of its bounds fails is unaffected by an overflow in another.
 
 > Negative bounds do not by themselves let a type opt out of an aspect an existing
 > blanket impl would otherwise grant — that's Negative Impls, directly below. Negative
@@ -257,8 +258,9 @@ Super-aspect lists and the exclusion of `Copy` and `Deinit` add no dependency.
 > **Pending** metel-core#2567 the current interpreter has no proof depth limit.
 
 A query whether an implementation applies holds, fails or overflows. It overflows when its proof would
-nest more than 128 goals deep, counting the height of the proof, or would need itself. An overflow that
-decides whether a bound holds is rejected with `T0053`, naming the chain. An implementation one of whose
+nest more than 128 goals deep, counting the height of the proof with a cached answer at its own height,
+or would need itself. An overflow that decides whether a bound holds, positive or negative, or which
+implementation is selected, is rejected with `T0053`, naming the chain. An implementation one of whose
 bounds fails is ruled out whatever another of its bounds gives, and an overflow met only because a goal
 on the current proof recurs is not kept as any goal's answer.
 

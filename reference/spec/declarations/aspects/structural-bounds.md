@@ -215,8 +215,9 @@ function-pointer type.
 
 ##### Legality Rule {#spec.declarations.structural-aspect-bounds.legality-9}
 
-Function values are copyable for move checking, but do not satisfy aspect bounds such as
-`Copy` or `Clone`, except a callable object that adds `+ Copy`, which satisfies both
+A reference to a named function is copyable for move checking; a value of a written function type is
+moved unless it adds `+ Copy`. Neither satisfies aspect bounds such as `Copy` or `Clone`, except a
+callable object that adds `+ Copy`, which satisfies both
 ([Callable Types](../../functions/callable-types.md#spec.functions.callable-types.legality-7)).
 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->

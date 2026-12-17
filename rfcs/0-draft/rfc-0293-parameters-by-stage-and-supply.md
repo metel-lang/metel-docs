@@ -310,6 +310,11 @@ section 5.7).
 5. **Written static parameters and partial application.** Whether `get(.name, _)` produces a function value directly,
    instead of a closure.
 6. **Effect capabilities as resolved parameters**, decided with the effect RFCs.
+8. **The stage of an attribute's parameters.** The sort table calls any other value dynamic (`x: String`), while
+   RFC-0298 makes every parameter of a comptime function static, and the integrated compiler attributes take compiler
+   data (`@deprecated("old")`'s `note: String`). State that "dynamic" is about run-time function signatures, and how
+   stage and supply take part in the native-signature comparison (RFC-0249, `native-bindings.legality-3`).
+   *(Integration cross-check of RFC-0095 and RFC-0249, 2026-12-17.)*
 7. ~~Type arguments in parentheses~~ (`typeinfo(fun(i64): i64)`, `@size_of(Box<i64>)`), for every call. Decided
    (language owner, 2026-12-17; recorded as the direction in the RFC-0095 review): C++'s rule for template arguments. An argument that parses as both a type and
    an expression is one node, resolved by the parameter's sort after name resolution; a form that parses only as a type

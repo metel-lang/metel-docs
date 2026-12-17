@@ -27,7 +27,7 @@ fun main() -> i64 {
 }
 ```
 
-You can still write `import std::core::Option;` or `import std::core::*;` explicitly — the result is the same. If a local declaration or explicit import shadows a `std::core` name, [the local binding wins silently](#spec.modules.std-core-auto-import.legality-2).
+You can still write `import std::core::Option;` or `import std::core::*;` explicitly. An explicit import takes the module-scope tier, and an explicit glob the user-glob tier, so it can conflict with another glob (`T0011`) where the prelude would simply lose. If a local declaration or explicit import shadows a `std::core` name, [the local binding wins silently](#spec.modules.std-core-auto-import.legality-2).
 
 The standard library is Metel source shipped with the toolchain. Its modules are ordinary modules:
 they import one another, in cycles too ([Circular Imports](module-graph.md#circular-imports)), and the rules of this
@@ -124,7 +124,7 @@ a miss falls through to the next.
 | 2. Module scope | the module's own declarations and its explicit imports | [`T0011` at the import](imports.md#spec.modules.import-conflicts.legality-1) |
 | 3. User globs | the names of `import m::*`, from `m`'s export set | [`T0011` where the name is used](imports.md#spec.modules.import-conflicts.legality-2) |
 | 4. Prelude | the export set of `std::prelude` ([The Prelude](#the-prelude)) | none: it is one module |
-| 5. Bare variant | a unit variant of the expected type's enum, when the name means nothing else in scope ([Unqualified variant constructors](../expressions/patterns/variant-constructors-and-patterns.md)) | none: it is one type |
+| 5. Bare variant | a variant of the expected type's enum, with or without fields (`None`, `Some(value = 5)`), when the name means nothing else in scope ([Unqualified variant constructors](../expressions/patterns/variant-constructors-and-patterns.md)) | none: it is one type |
 
 [An explicit import and an `export` that bring different declarations under one name
 conflict](#spec.modules.name-resolution-order.legality-3), so a module's two sets never disagree on a
@@ -164,7 +164,7 @@ and explicit exports do not shadow; `import m::*` exports nothing.
 
 An unqualified name in an expression or a type is looked up in the local scope, then the module
 scope, then the user globs, then the prelude, then, in an expression or type position with an expected
-enum type, among that enum's unit variants. The first tier holding the name selects its declaration;
+enum type, among that enum's variants, with or without fields. The first tier holding the name selects its declaration;
 the tiers change no namespace-category or conflict rule.
 
 <!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 -->
