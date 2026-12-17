@@ -353,7 +353,8 @@ of `Copy` types (RFC-0227), which copies the representation and needs no host fu
 (`Display`, `From`) are implemented in `extend` blocks with `@native` methods; the operator impls come with Operators
 through aspects. **The operators the spec defines on `String` today**, `+` and `==`/`!=`, are intrinsic operations on
 the type keyed `string`, as on the scalars, until Operators through aspects gives `String` its impls; a constant still
-may not use them, since they allocate (RFC-0297 section 1). *(Twelfth stage review, 2026-12-17.)*
+may not use them, since RFC-0297 section 1 admits operators on primitive scalars only (`"a" == "a"` in a constant waits
+for RFC-0132). *(Twelfth stage review, 2026-12-17.)*
 **An operator on primitive scalars stays an intrinsic operation** at every stage (the arithmetic,
 bitwise, comparison and logical operators and unary `-` and `!`; `as` is not among them: it is a `From` call, as the
 spec defines it), whatever impl

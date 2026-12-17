@@ -178,18 +178,29 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      cycle check catches. A proof nested deeper than a limit the spec states (128, Rust's default `recursion_limit`) is an
      overflow error naming the chain, as Rust's E0275 is. The limit is part of the language, so acceptance does not
      depend on the implementation. *(Eleventh stage review, 2026-12-17.)*
-     **Negation is stratified, by declaration.** Each impl adds edges from its aspect to the aspects its bounds name,
-     marked negative for a `!` bound. A cycle through a negative edge (`extend<T: !B + Gate> T: A` beside
-     `extend<T: !A> T: B`) is an error at the impls, whatever types are later asked about and in whichever order their
-     bounds are tried, as Datalog requires stratified programs before it evaluates any query. Aspects are compared by
-     declaration, ignoring their arguments. Cyclic imports make such cycles reachable across modules; one inside a
-     module was not diagnosed before, so this is a compatibility change, listed for the negative-bounds chapter.
-     *(Tenth and twelfth stage reviews, 2026-12-17.)*
+     **Negation is stratified, over impls.** Each impl's bounds (its parameters' bounds and `where` clauses, not the
+     aspect's `requires`, which validation checks) point at the impls whose heads they unify with, marked negative for a
+     `!` bound. A cycle through a negative edge (`extend<T: !B + Gate> T: A` beside `extend<T: !A> T: B`) is an error at
+     the impls, whatever types are later asked about and in whichever order their bounds are tried, as Datalog requires
+     stratified programs before it evaluates any query. Comparing heads with their arguments, not aspects by name, keeps
+     `extend<T: !A<String>> W<T>: A<i64>` legal, since `A<String>` meets no `A<i64>` head; and `Copy`'s exclusion of
+     `Deinit` stays a check at the grant, as the spec has it, so `extend<T: !Copy> W<T>: Deinit` beside a conditional
+     `Copy` grant is unaffected. Cyclic imports make such cycles reachable across modules; one inside a module was not
+     diagnosed before, so this is a compatibility change, listed below. *(Tenth and twelfth stage reviews and Confirmation review, 2026-12-17.)*
 
-     **The impl set is built from headers.** The set query reads each impl's header (its parameters, target, aspect and
-     bounds), never its validation, so validating an impl, which proves its super-aspects (`S: Base` for
-     `extend S: Child`), reads the set without re-entering itself; overlap is a check on the headers, run once the set is
-     built, as rustc's coherence works on impl headers. *(Twelfth stage review, 2026-12-17.)*
+     **Proof results do not depend on order.** A candidate impl is ruled out if any of its bounds fails, whatever
+     another bound does; an overflow (the depth limit above) is an error only for a candidate none of whose bounds fails.
+     So `extend<T: Missing + A<i64>> W<T>: Ready` is ruled out by `Missing` even when proving `A<i64>` would overflow. *(Confirmation review, 2026-12-17.)*
+
+     **The impl set is built from headers.** The set query reads each impl's header, never its validation: its
+     parameters, target, aspect, bounds and its associated types' definitions (`type Out = S;`), which selection and
+     negative proofs read before the definition's own bound is checked, as rustc normalizes projections from an impl
+     before checking it. **Every impl the language provides has a header**, not only written `extend` blocks: colon
+     grants, class keywords (`copy struct P` gives `Copy` and its derived `Clone`), `derives` clauses with their field
+     conditions as bounds (`derives Clone(T)` is `Clone` when `T: Clone`), and built-in impls such as the callable aspects
+     of function types. So validating `extend S: Child` with `Child requires Base` reads the set without re-entering
+     itself, and `P: !Clone` fails for a `copy struct P`. Overlap is a check on the headers, run once the set is built, as
+     rustc's coherence works on impl headers. *(Twelfth stage review and Confirmation review, 2026-12-17.)*
    - its **body**, checked against the signatures of what it calls, not their bodies, so recursive functions, across
      modules too, read no cycle. A body's check completes before the body runs at compile time (RFC-0132 section 1.2,
      rule 3), so a body that mentions a value computed by running that body is a query cycle, whatever branch the run
@@ -315,6 +326,10 @@ two-stage language rule of the 2026-12-17 adversarial review, language owner, 20
   `spec.modules.module-graph-loading.legality-2` keeps missing modules and re-exports and drops circular dependencies;
   a new section on evaluation cycles (section 4); the "virtual module" sentence for `std::core` (section 5).
 - `reference/error-codes.md`: the load error for circular imports is retired; a new error for evaluation cycles.
+- `reference/spec/declarations/aspects/negative-bounds.md` and `coherence.md`: stratification over impls, a cycle
+  through a negative bound an error at the impls (a compatibility change: one inside a module was accepted before);
+  the proof depth limit and overflow error; order-independent proof results; overlap over the program's impl set,
+  built from headers, including provided impls; the sentence that coherence needs no whole-program scan is removed.
 - `reference/spec/modules.md`, the prelude section and the variant-constructor chapter: the resolution order of section
   2, step 3 replaces the tier table, the prelude's "lowest priority" sentence and the bare-variant "last resort" rule,
   which become its rows.
