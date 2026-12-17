@@ -236,12 +236,12 @@ extend<T: Display> List<T>: Display {
   slot and name; the host routine resolves it through the evidence it receives (adversarial review, 2026-12-16). And a method's own generic parameters are static
   parameters numbered after the impl's `_0, _1, ..`, in their own scope. It has these parts:
 
-  | Part | `println<T: Display>(x: T)` | `size_of(T: type) -> u64` | `deinit(self)` on `Handle` |
+  | Part | `println<T: Display>(x: T)` | `size_of(T: type) -> u64` | `log_close(h: &Handle)` |
   |---|---|---|---|
   | Stage | run time | compile time | run time |
   | Static parameters, with sorts | `T: type` | `T: type` | none |
   | Evidence, one per bound, in declaration order | `Display` at `T` | none | none |
-  | Value parameters, with passing mode | `x: T`, by value | none | `self: Handle`, by value |
+  | Value parameters, with passing mode | `x: T`, by value | none | `h: Handle`, shared borrow |
   | Result | `()` | `u64` | `()` |
 
   When std is loaded, a `@native` declaration with no host entry, or whose signature differs from the entry's in any
@@ -249,12 +249,14 @@ extend<T: Display> List<T>: Display {
   A host routine registered without an evidence slot, or a compile-time routine registered as a run-time one, is caught
   here rather than as misread arguments.
 - **A by-value parameter moves into the host.** The host routine owns the value; the caller does not drop it
-  afterwards. `&` and `&var` parameters are borrows, as in Metel. A native `deinit(self)` is allowed only on an opaque type,
-  which has no Metel fields, so the host never has to end a Metel value; a type with Metel fields writes its `deinit`
-  in Metel, calling native helpers through borrows, and its fields end under RFC-0284 (adversarial review,
-  2026-12-16).
+  afterwards. `&` and `&var` parameters are borrows, as in Metel. There is no `@native` `deinit`: a host representation is
+  released only by its descriptor's destructor (section 3), and a `Deinit` impl is written in Metel, calling native
+  helpers through borrows (`@native fun log_close(h: &Handle);`). After its body the value's parts end as RFC-0284 rules
+  for every destructor; for an opaque type that part is the representation, ended by the descriptor. `@native` on a
+  `deinit` method is an error suggesting this split, so one place releases a host resource (adversarial review,
+  2026-12-17; this replaces native `deinit` on opaque types).
 - **Native code is trusted.** These checks catch disagreements between std's declarations and the host's table. They do
-  not prove the host's code correct: a host `deinit` that forgets to close a file still leaks. Native routines are
+  not prove the host's code correct: a host destructor that forgets to close a file still leaks. Native routines are
   trusted code, as library primitives are in the formal model (RFC-0241 section 5.4).
 - **Sharing is the host's.** One host routine may serve several bindings (`to_string` for each primitive, the numeric
   `from` conversions) by being registered under each binding, each with its own signature.
