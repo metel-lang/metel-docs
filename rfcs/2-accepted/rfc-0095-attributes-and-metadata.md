@@ -131,8 +131,14 @@ ComptimeCall   → "@" Path "(" Arguments? ")"             // in an expression
   every argument is known at compile time: `@pow2(12)`, `@size_of(T)` in a generic function (evaluated per
   instantiation). A run-time argument is an error naming the parameter; code wanted at both stages is an ordinary `fun`,
   which compile-time code may call (RFC-0132).
-- **Through a local.** `let r := display::rename;` holds a value of `rename`'s own type (section 8a), so `@r("x")` is
-  the same application as `@display::rename("x")`. A call through a value of a function's own type is a direct call of the
+- **An attribute is applied by name.** The path of an attribute application must resolve, by name resolution alone, to
+  an attribute declaration: through imports, `import .. as` and re-exports, never through a `let`, a `comptime let` or a
+  parameter. Which attributes an item carries is then known once names are resolved, before anything is evaluated.
+  `let r := display::rename; @r("x") struct S {}` is an error suggesting `import display::rename as r;`. This is the
+  rule of Java, C#, Kotlin, Swift and Rust; attribute values remain keys for reflection (section 8a). *(Adversarial
+  review, 2026-12-17.)*
+- **Comptime calls through a local.** `let w := width;` holds a value of `width`'s own type, so `@w(..)` in an
+  expression is the same call as `@width(..)`. A call through a value of a function's own type is a direct call of the
   declaration it names, resolved through aliases and re-exports: keyword arguments (RFC-0223), `..` for defaults
   (RFC-0248) and `@std_only` and `@repeatable` checks apply as to the declaration itself. This holds for every function,
   not only comptime ones; a value packed into a written function type stays positional (adversarial review,
