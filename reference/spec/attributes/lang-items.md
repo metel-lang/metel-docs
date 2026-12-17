@@ -38,7 +38,7 @@ These are checked when the standard library is loaded, whether or not a program 
 
 ##### Legality Rule {#spec.attributes.lang-items.legality-1}
 
-Each lang key is an attribute declared in `std::lang`, without a body, marked `@std_only`, whose only parameter is its receiver, of the kind of item the key's reference declaration declares.
+Each lang key is a `pub` attribute declared in `std::lang`, without a body, marked `@std_only`, whose only parameter is its receiver, of the kind of item the key's reference declaration declares.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Lang keys are not yet implemented in the current interpreter." -->
 
