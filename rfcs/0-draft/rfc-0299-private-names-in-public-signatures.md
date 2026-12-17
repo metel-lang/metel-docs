@@ -67,7 +67,8 @@ type alias or aspect. The rule is stated by comparison so that a later visibilit
 new rule, as C#'s "at least as accessible" rule is.
 
 A violation is `T0009` at the name, naming the private declaration and the signature, with a fix-it that adds `pub` to
-the declaration, and a second that removes `pub` from the signature.
+the declaration and, where the signature is written with `pub`, a second that removes it. An implementation's aspect
+arguments and associated-type definitions have no `pub` of their own, so for them only the first is offered.
 
 A private declaration of **another** module cannot be named at all
 ([visibility legality-1](../../reference/spec/modules/visibility.md#spec.modules.visibility.legality-1)), so in practice
@@ -94,8 +95,25 @@ this RFC does not change.
 | `pub type` alias | the expansion as written |
 | `pub aspect` | its methods' signatures, its `requires` super-aspects, its associated types' bounds |
 | `pub attribute` (only in `std::lang` until library attributes, RFC-0298) | its receiver, parameters, generic parameters' bounds and `where` clauses, as a `pub fun`'s: `pub attribute must_use<I: MustUseTarget>` requires a public `MustUseTarget` |
-| **an implementation of a public aspect**, whatever its target | its aspect arguments (`extend S: Supply<Hidden>`) and its associated-type definitions (`type Item := Hidden;`). The implementation is visible wherever the aspect is: a concrete call (`S().get()`) or a call on an opaque result (`open().get()` with `-> extends Source`) substitutes them into the aspect's public signature, so a client would hold a concrete `Hidden` |
+| **an implementation of a public aspect**, whatever its target | its aspect arguments (`extend S: Supply<Hidden>`) and its associated-type definitions (`type Item := Hidden;`). The implementation is visible wherever the aspect is: a concrete call (`S().get()`) or a call on an opaque result (`open().get()` with `-> extends Source`) substitutes them into the aspect's public signature, so a client would hold a concrete `Hidden`. They are read **after substitution** (section 2a) |
 | `export` of a declaration | nothing new: re-exporting does not change a declaration's visibility, and the declaration's own signature was checked where it is declared |
+
+#### 2a. What an implementation's types mean
+
+An aspect argument or associated-type definition can denote a type without writing its name. Before the check reads
+them, two substitutions make every such type written:
+
+- **`Self`** is replaced by the implementation's target. `extend Hidden: Source { type Item := Self; }` names
+  `Hidden`, so with `Hidden` private it is `T0009`; without this, `open().get()` on `-> extends Source` would give a
+  client a value of static type `Hidden`.
+- **A type parameter fixed by an equality bound** is replaced by the projection it equals, which names the bound's
+  aspect. In `extend<C, F: Secret<Out = C>> Wrapper<F>: Read { type Item := C; }`, `C` is `F`'s `Out` under `Secret`,
+  so with `Secret` private the definition is `T0009`; without this, `Wrapper(inner = Seed()).get()` would give a
+  client the `Hidden` that `Seed`'s implementation of `Secret` defines.
+
+A type parameter that no equality bound fixes stays a parameter, chosen by the caller, who names it. A projection
+through a public aspect needs no more: that aspect's implementations are checked by the same rule, so whatever they
+define is public. The check is therefore by induction over implementations, and still reads only names.
 
 Not checked:
 
