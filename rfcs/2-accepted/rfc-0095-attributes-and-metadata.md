@@ -89,8 +89,8 @@ item it is attached to.
 ### 1. `@f(args)` invokes a comptime function
 
 ```text
-Attribute      → "@" Path ( "(" Arguments? ")" )?       // before an item, or a module attribute ending with `;`
-ComptimeCall   → "@" Path "(" Arguments? ")"             // in an expression
+Attribute      → "@" Path Turbofish? ( "(" Arguments? ")" )?   // before an item, or a module attribute ending with `;`
+ComptimeCall   → "@" Path Turbofish? "(" Arguments? ")"         // in an expression
 ```
 
 - **Two forms, one per function.** An attribute (a comptime function from an item to `meta::With<K, M>`, section 2) is applied only
@@ -113,7 +113,10 @@ ComptimeCall   → "@" Path "(" Arguments? ")"             // in an expression
 
   *(Adversarial review, 2026-12-16: `"@" Path` alone gave no way to call a comptime method on a value. Writing calls
   plainly inside compile-time code was considered and set aside: one call would be spelled two ways by context.)*
-- **Arguments** follow call syntax: positional, then named (RFC-0223). Every parameter of a comptime function is static
+- **Arguments** follow call syntax: positional, then named (RFC-0223), with a turbofish for inferred parameters as on
+  ordinary calls (`@empty::<i64>()`). `Arguments` is the ordinary call production, as extended for every call by
+  RFC-0293 (type arguments) and RFC-0175 (label arguments); until those land, a plain path is the only type argument
+  (`@size_of(i64)`) and label arguments (`@index(.id)`) wait for RFC-0175 (adversarial review, 2026-12-17). Every parameter of a comptime function is static
   (RFC-0293), so an argument may be a value, a label (`@index(.id)`) or a type (`@size_of(i64)`).
 - **Defaults.** A comptime call follows RFC-0248 as any call does: a final `..` uses them (`@width(..)`). An attribute
   application is not a call expression but a form of its own, which desugars to the call of the attribute with the item

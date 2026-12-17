@@ -310,6 +310,10 @@ section 5.7).
 5. **Written static parameters and partial application.** Whether `get(.name, _)` produces a function value directly,
    instead of a closure.
 6. **Effect capabilities as resolved parameters**, decided with the effect RFCs.
+7. **Type arguments in parentheses** (`typeinfo(fun(i64): i64)`, `@size_of(Box<i64>)`), for every call. Recorded
+   direction (RFC-0095 review, 2026-12-17): C++'s rule for template arguments. An argument that parses as both a type and
+   an expression is one node, resolved by the parameter's sort after name resolution; a form that parses only as a type
+   (`fun(i64): i64`, `&T`) is a type. No new syntax, unlike Rust's turbofish-only types or a `type` prefix.
 
 ---
 
