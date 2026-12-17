@@ -24,8 +24,9 @@ name; `std::attr` re-exports those user code writes, and the prelude exports `st
 | `@native` | `Fun`, `Type` | The host provides the item (standard library only) |
 | `@inherited`, `@allow`, `@warn`, `@deny`, `@repr`, `@extern`, `@test` | `Any` | Reserved |
 
-[`std::lang` declares exactly these attributes, with these signatures](#spec.attributes.the-attribute-table.legality-5);
-each reserved entry takes only a `meta::Any` receiver:
+[`std::lang` declares exactly these attributes, with these declarations](#spec.attributes.the-attribute-table.legality-5);
+the block is the authoritative list, receiver groups included, and each reserved entry takes only a
+`meta::Any` receiver:
 
 ```text
 attribute inline(self: meta::Fun);
@@ -35,9 +36,17 @@ attribute deprecated<I: meta::Named>(self: I, note: String, since: Option<String
 attribute must_use<I: MustUseTarget>(self: I, note: Option<String> := None);
 attribute doc<I: meta::Any>(self: I, text: String);
 attribute repeatable(self: meta::ComptimeFun);
-attribute std_only(self: meta::ComptimeFun);
-attribute native<I: meta::Native>(self: I);          // meta::Native: Fun and Type
+@std_only attribute std_only(self: meta::ComptimeFun);
+@std_only attribute native<I: meta::Native>(self: I);
 attribute repr<I: meta::Any>(self: I);               // and every other reserved entry
+// each lang key: @std_only, receiver only (Lang Items)
+
+pub aspect MustUseTarget {}
+extend meta::Fun: MustUseTarget;
+extend meta::AspectFun: MustUseTarget;
+extend meta::Struct: MustUseTarget;
+extend meta::Enum: MustUseTarget;
+// meta::Native is implemented by meta::Fun and meta::Type
 ```
 
 Each entry of `std::lang` is identified by its name there when declarations are registered, before any
@@ -101,9 +110,9 @@ An application of a reserved attribute (`@inherited`, `@allow`, `@warn`, `@deny`
 ##### Legality Rule {#spec.attributes.the-attribute-table.legality-5}
 
 `std::lang` declares exactly the compiler attributes of the attribute table and the lang keys, each
-compiler attribute with the signature the table's declarations give, the attributes on its declaration
-the table gives (`@std_only` on none of them) and, for each receiver group its signature names, exactly
-the implementations the table's declarations give. A missing, extra or differently declared entry,
+compiler attribute declared as the block of this section declares it: its signature, the attributes on
+its declaration (`@std_only` on `std_only`, `native` and every lang key, on no other), and, for each
+receiver group its signature names, exactly the implementations the block gives. A missing, extra or differently declared entry,
 attribute or implementation is an error when the standard library is loaded. Each entry is identified by its name in
 `std::lang` when declarations are registered, before names are resolved.
 
