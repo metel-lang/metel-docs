@@ -187,12 +187,12 @@ naming it (an implementation limit, not a language rule).
 
 ## What changes in the spec
 
-- `reference/spec/modules.md`: module-level declarations; no module-level statements; `main` as the entry point.
+- `reference/spec/modules/index.md`: module-level declarations; no module-level statements; `main` as the entry point.
 - `reference/spec/declarations/variables/scoping-and-shadowing.md`: module-level declarations visible in any order; a
   bare variant written before a same-named module-level `let` now names the constant (a migration note).
 - `reference/spec/declarations/variables`: module-level `let` as a compile-time constant; module-level `var` and
   `comptime let` as errors.
-- `reference/spec/modules.md` (visibility): `pub let` at module level.
+- `reference/spec/modules/index.md` (visibility): `pub let` at module level.
 - `reference/spec/declarations/variables`: the operations a module-level constant's initializer may perform; run-time
   uses of constants whose type is not `Copy` with no view are an error.
 - `reference/spec/types/arrays.md` and the grammar (`BracketArrayType`, `RepeatArray`): array lengths and repeat

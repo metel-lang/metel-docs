@@ -27,7 +27,7 @@ extend i64: Display {
 
 **[`native` is reserved for the standard library](#spec.functions.native-functions-standard-library-only.legality-1).** Using it in any module
 outside the `std` namespace is a compile error, and user projects cannot place
-modules under `std::` (see [Modules](../modules.md)). From the caller's side,
+modules under `std::` (see [Modules](../modules/index.md)). From the caller's side,
 native functions are indistinguishable from ordinary functions: they are
 imported, typechecked, and called exactly like any other declaration — the
 binding key is an implementation detail of the standard library's source.

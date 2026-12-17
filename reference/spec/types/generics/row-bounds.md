@@ -119,7 +119,7 @@ and no `Deinit` impl.
 
 A requirement on a type the code does not know sees the interface row; one anchored on a type
 the code names sees the representation row, and is legal only where that representation is
-visible ([Modules — Visibility](../../modules.md#spec.modules.visibility.legality-3)). Matching never
+visible ([Modules — Visibility](../../modules/visibility.md#spec.modules.visibility.legality-3)). Matching never
 depends on the module doing it, so a value conforms to the same bounds wherever it is used.
 
 Public fields are part of a struct's interface: adding one widens what satisfies an open bound

@@ -344,7 +344,7 @@ two-stage language rule of the 2026-12-17 adversarial review, language owner, 20
 
 ## What changes in the spec
 
-- `reference/spec/modules.md`: "Circular Imports" is replaced by section 1; "Module Graph Loading" by section 2;
+- `reference/spec/modules/index.md`: "Circular Imports" is replaced by section 1; "Module Graph Loading" by section 2;
   `spec.modules.module-graph-loading.legality-2` keeps missing modules and re-exports and drops circular dependencies;
   a new section on evaluation cycles (section 4); the "virtual module" sentence for `std::core` (section 5).
 - `reference/error-codes.md`: the load error for circular imports is retired; a new error for evaluation cycles.
@@ -362,7 +362,7 @@ two-stage language rule of the 2026-12-17 adversarial review, language owner, 20
   removed, and so are the locality claims under "Orphan rule" and "Overlap detection", since with cyclic imports two
   modules that each pass the orphan rule (`a` declaring `S`, `b` declaring `Tag`, each writing `extend S: Tag`)
   overlap, which is `T0015`.
-- `reference/spec/modules.md`, the prelude section and the variant-constructor chapter: the resolution order of section
+- `reference/spec/modules/index.md`, the prelude section and the variant-constructor chapter: the resolution order of section
   2, step 3 replaces the tier table, the prelude's "lowest priority" sentence and the bare-variant "last resort" rule,
   which become its rows.
 - Module-level declarations are RFC-0297's changes.

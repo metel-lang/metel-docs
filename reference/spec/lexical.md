@@ -34,7 +34,7 @@ return    root      self      std       struct    super     true
 var       where     while
 ```
 
-`pub` is the visibility keyword. `public` is its legacy spelling and stays reserved, so [using it is a parse error](modules.md#spec.modules.visibility.legality-1), as with `impl` and `mut`.
+`pub` is the visibility keyword. `public` is its legacy spelling and stays reserved, so [using it is a parse error](modules/visibility.md#spec.modules.visibility.legality-1), as with `impl` and `mut`.
 
 ## Literals
 

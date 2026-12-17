@@ -136,7 +136,7 @@ The `Clone` of a `Copy` type is derived and cannot be written: a written `extend
 
 ##### Legality Rule {#spec.ownership.copy.legality-5}
 
-For an instantiation `T<A>`, `T<A>: Copy` holds when every field's type is `Copy` there, and the type is not `Deinit`. It is judged per instantiation, not as a bound on the type parameters, so `copy struct View<T> { r: &T }` is `Copy` for every `T`, while `struct Wrapper<T> derives Clone(..), Copy(..) { v: T }` is `Copy` exactly when `T` is.
+For an instantiation `T<A>`, `T<A>: Copy` holds when every field's type is `Copy` there. An instantiation that would receive both `Copy` and `Deinit` is rejected with `T0015` ([drop](drop.md#spec.ownership.copy-and-drop-are-mutually-exclusive.legality-1)); `Deinit` does not silently remove `Copy`. It is judged per instantiation, not as a bound on the type parameters, so `copy struct View<T> { r: &T }` is `Copy` for every `T`, while `struct Wrapper<T> derives Clone(..), Copy(..) { v: T }` is `Copy` exactly when `T` is.
 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 

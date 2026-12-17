@@ -109,7 +109,7 @@ Top-level `extend` blocks follow the same declaration-order rule as the types th
 Each block introduces a lexical scope. A declaration in an inner scope may shadow an outer
 declaration, and the outer declaration is not visible outside its own scope.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -134,8 +134,11 @@ declaration, and the outer declaration is not visible outside its own scope.
 
 ##### Legality Rule {#spec.declarations.variables.scoping-and-shadowing.legality-2}
 
-A `let` or `var` binding is in scope from its declaration through the end of its containing
-block, but not before its declaration.
+A `let` or `var` binding in a block is in scope from its declaration through the end of its
+containing block, but not before its declaration. A module-level `let` is a constant, in scope
+throughout its module ([Constants](constants.md#spec.declarations.variables.constants.legality-2)).
+A bare variant written before a module-level `let` of the same name names the constant, so such
+a variant is written qualified (`Mode::Red`).
 
 <!-- rfc.py:last_reviewed e7d2c1d4 -->
 

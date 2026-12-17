@@ -2,7 +2,7 @@
 id: GAP-MODULES-002
 title: "A directory cannot be a module on its own: there is no `mod.mtl` equivalent"
 summary: "There is no `mod.rs` equivalent: a directory is not a module by itself, so `name/mod.mtl` has no meaning; the facade is a `name.mtl` file beside the `name/` directory."
-scope: "reference/spec/modules.md#spec.modules.file-to-module-mapping.legality-1"
+scope: "reference/spec/modules/files-and-paths.md#spec.modules.file-to-module-mapping.legality-1"
 owner: language
 discovered_by: "maintainer note during the Atlas limitation review"
 disposition: accepted

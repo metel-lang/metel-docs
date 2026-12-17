@@ -158,7 +158,7 @@ its `scope` names. If no record exists yet, write one; do not describe the limit
 `rfcs/tools/spec_lint.py` flags limit phrasing ("not yet", "deferred to", "not supported", "planned", "in this release", "under review") outside a marker as `limit-in-prose`; a new one fails CI (see "Accepting a lint finding").
 
 **Cross-references** between spec files: plain relative markdown links —
-`[Modules — Visibility](modules.md#visibility)`.
+`[Modules — Visibility](modules/visibility.md)`.
 
 **Error-code references** link into `error-codes.md`'s own anchors (an em-dash in the
 heading becomes a double-hyphen in the slug, e.g. `#t0002--annotation-required`) — check

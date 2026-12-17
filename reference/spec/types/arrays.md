@@ -84,9 +84,9 @@ An array index expression must have type `u64`.
 
 ## Fixed-size arrays
 
-[`[T; N]` is an array type whose length `N` is a non-negative integer literal](#spec.types.fixed-size-arrays.legality-3) known at compile time.
-`[T; N]` [coerces to `[T]` (not the reverse)](#spec.types.fixed-size-arrays.legality-2). `N` must be a non-negative integer literal;
-variables are not permitted.
+[`[T; N]` is an array type whose length `N` is a constant expression of type `u64`](#spec.types.fixed-size-arrays.legality-3), evaluated at compile time: a literal, a [constant](../declarations/variables/constants.md), or scalar arithmetic over them (`[u8; 2 * WIDTH]`).
+`[T; N]` [coerces to `[T]` (not the reverse)](#spec.types.fixed-size-arrays.legality-2). `N` is evaluated as a constant is;
+variables and run-time expressions are not permitted.
 
 ```metel
 fun main() {
@@ -183,9 +183,12 @@ is not permitted.
 
 ##### Legality Rule {#spec.types.fixed-size-arrays.legality-3}
 
-`[T; N]` is a fixed-size-array type only when `N` is a non-negative integer literal;
-the element type and literal length both participate in type identity, including for
-`[T; 0]`.
+> **Pending** metel-core#2568 array lengths and repeat counts are still integer literals in the current interpreter.
+
+`[T; N]` is a fixed-size-array type when `N` is a constant expression of type `u64`
+([Constants](../declarations/variables/constants.md#spec.declarations.variables.constants.legality-3)).
+The element type and the length's value both participate in type identity, including for
+`[T; 0]`, so `[u8; 1 + 1]` is `[u8; 2]`. A literal length that does not fit `u64` is `P0002`.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -205,7 +208,8 @@ the element type and literal length both participate in type identity, including
 
 ##### Legality Rule {#spec.types.fixed-size-arrays.legality-10}
 
-In a repeat array expression `[expr; N]` with `N` greater than one, the type of `expr` must be `Copy`: the element is duplicated without running any `clone`. With `N` of zero or one it is not duplicated and needs no bound.
+A repeat count `N` is a constant expression of type `u64`, like an array length, and its value decides
+the rules below. In a repeat array expression `[expr; N]` with `N` greater than one, the type of `expr` must be `Copy`: the element is duplicated without running any `clone`. With `N` of zero or one it is not duplicated and needs no bound.
 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
@@ -307,8 +311,8 @@ different exact count is rejected.
 
 ##### Legality Rule {#spec.types.fixed-size-arrays.legality-8}
 
-The length in `[T; N]` is an integer literal, not a named generic type parameter or an
-arbitrary runtime expression.
+The length in `[T; N]` is a constant expression, not a named generic type parameter or a
+run-time expression.
 
 <!-- rfc.py:last_reviewed e7d2c1d4 -->
 

@@ -2,9 +2,9 @@
 id: GAP-MODULES-003
 title: "Top-level `let` and `var` bindings cannot be exported"
 summary: "A top-level `let` or `var` is always module-private; there are no public value exports."
-scope: "reference/spec/modules.md#visibility"
+scope: "reference/spec/modules/visibility.md#visibility"
 owner: language
-discovered_by: "metel-core#1235 records pass over the limit-phrasing lint of `reference/spec/modules.md`"
+discovered_by: "metel-core#1235 records pass over the limit-phrasing lint of `reference/spec/modules/index.md`"
 disposition: known
 review: null
 ---

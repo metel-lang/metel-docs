@@ -36,8 +36,8 @@ fun kind_and_span(t: Token) -> i64 {
 ```
 
 A field's own visibility applies the same way it does to ordinary field access — see
-[Visibility](../../modules.md#visibility). [An external pattern (outside the struct's declaring
-module) that names a private field is a `T0009` visibility error](../../modules.md#spec.modules.visibility.legality-7); the field must be
+[Visibility](../../modules/visibility.md). [An external pattern (outside the struct's declaring
+module) that names a private field is a `T0009` visibility error](../../modules/visibility.md#spec.modules.visibility.legality-7); the field must be
 omitted, which requires `..`.
 
 A struct pattern's sub-patterns are always plain field bindings — there is no

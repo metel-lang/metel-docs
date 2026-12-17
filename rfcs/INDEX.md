@@ -53,7 +53,7 @@ building a bespoke restricted evaluator now, then reconciling it against `compti
 later once RFC-0092 lands. Resolved instead by folding RFC-0083 into RFC-0092 §0a:
 public value exports are `pub` applied to `comptime let`, not a parallel mechanism.
 Issue #539 closed unimplemented. RFC-0083 is now superseded
-(`5-superseded/rfc-0083-public-value-exports.md`); `reference/spec/modules.md`'s
+(`5-superseded/rfc-0083-public-value-exports.md`); `reference/spec/modules/index.md`'s
 `pub let` section (added when RFC-0083 integrated) was reverted to its pre-integration
 wording ("public value exports are not supported in the current version"), since the
 feature is no longer backed by a settled RFC — the mechanism now lives in draft-stage
