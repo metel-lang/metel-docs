@@ -350,8 +350,10 @@ its key**, with the rule, in the same change. *(Decision 5, recommendation appli
 | `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | `Type` | An opaque `@native` type with no type parameters; the scalar keys (all but `string`) `Copy`, with the representation the key names, which the host descriptor (section 3) must match: `boolean` two values; `char` a Unicode scalar value; `iN`/`uN` N bits, two's complement or unsigned; `f32`/`f64` IEEE 754 binary32/binary64 (sizes beyond these are the Layout and representation stage's, #2515) | Literals and their types | this RFC, #2463 |
 | `option` | `Option` | `Enum` | One type parameter `T`; exactly two variants, one with a single field of type `T` (the payload variant) and one with no fields (the empty variant) | `?` on options; the type of absent values | this RFC |
 | `result` | `Result` | `Enum` | Two type parameters `T`, `E`; exactly two variants, each with a single field, of type `T` (the success variant) and `E` (the error variant) | `?` on results | this RFC |
-| `list` | `List` | `Struct` | One type parameter | The type of list literals | this RFC |
 | `range`, `range_inclusive` | The range types | `Struct` | One type parameter; fields for the two bounds, of that type | Range syntax | this RFC |
+
+**Every key names a current rule.** Each row's last-but-one column names the spec rule that relies on the key; a key no
+current rule reads is not in the set, even if a later RFC is expected to need it (adversarial review, 2026-12-17).
 
 The shapes are what the compiler checks when std is loaded (section 1). An RFC that adds a key gives its shape with it.
 
@@ -365,7 +367,8 @@ key is not part of the set until the RFC that owns it is integrated with it.
 | `ref`, `ref_var` (naming `&T` and `&var T` for std's impls) | RFC-0242, #2117 |
 | `sized`, `unsized`, `str`, `slice` | RFC-0172, RFC-0124, RFC-0277 |
 | `add`, `sub`, `mul`, `div`, `rem`, `neg`, `not`, the bit operators, `eq`, `partial_eq`, `ord`, `partial_ord`, `hash` | RFC-0011, RFC-0168, RFC-0062, RFC-0176 |
-| `try` | the `Try` aspect RFC (#1637) |
+| `try` | the `Try` aspect RFC (RFC-0190, #1637); once `?` goes through `Try`, `option` and `result` are dropped unless another rule still relies on them (absent values keep `option`) |
+| `list` | the RFC that gives the compiler a dependency on `List`, such as list literals; dropped from the set 2026-12-17 because no current rule relies on it |
 | `discard`, `linear` | RFC-0089 |
 
 `send` and `sync` are reserved for the concurrency RFCs.
