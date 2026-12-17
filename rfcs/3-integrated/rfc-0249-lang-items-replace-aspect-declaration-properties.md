@@ -2,10 +2,22 @@
 id: rfc-0249
 title: "Lang Items and Native Bindings"
 date: '2026-11-23'
-status: accepted
+coverage:
+  "1": { spec: "spec.attributes.lang-items.legality-1" }
+  "2": { spec: "spec.functions.native-declarations.legality-1" }
+  "3": { spec: "spec.functions.opaque-host-types.legality-1" }
+  "4": { spec: "spec.attributes.lang-items.legality-4" }
+  "5": { spec: "spec.declarations.aspects.aspect-declaration-properties.legality-5" }
+  "6": { spec: "spec.attributes.lang-items.legality-6" }
+  "6a": { kind: untestable, reason: "A schedule of when each check of sections 1 to 3 becomes enforceable; it states no rule of its own." }
+  "6b": { kind: untestable, reason: "The migration plan; the spec changes it lists are the rules of sections 1 to 5." }
+  "7": { kind: untestable, reason: "States that Metel-Core gains no construct; no rule." }
+status: integrated
 bucket: extended
-updated: '2026-12-15'
+updated: '2026-12-17'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2451'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2553'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-15).** Scheduled into `[v0.18.0] Lang items and metadata`. Revised the same day for
@@ -20,6 +32,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2451'
 > declaration's own path, as a lang item is by its declaration, and the host checks signatures (section 2).
 
 > **Status — accepted (2026-12-15).** v0.18.0 Lang items and metadata: language owner's decisions recorded 2026-12-15
+
+> **Status — integrated (2026-12-17).** spec text landed in reference/spec (stage Lang items and metadata); implementation tracked by metel-core#2553
 
 ## Summary
 

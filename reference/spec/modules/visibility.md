@@ -25,8 +25,6 @@ fun main() -> i64 {
 which [declares a public constant](#spec.modules.visibility.legality-10) whose written type is part of
 the module's API.
 
-> **Gap** GAP-MODULES-003
-
 Struct field visibility is independent from the struct's own visibility. Fields are module-private by default; [add `pub` on each field that should be accessible outside the declaring module](#spec.modules.visibility.legality-1).
 
 ```metel

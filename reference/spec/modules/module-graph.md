@@ -24,6 +24,10 @@ directly or through others. The module graph may contain cycles.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The current interpreter still rejects import cycles; the fixture is skipped as pending." -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2567: The current interpreter still rejects import cycles; the fixture is skipped as pending._</span>
 <!-- rfc.py:exemption:rendered:end -->
@@ -73,8 +77,6 @@ error rather than an import that contributes an empty scope.
 <!-- rfc.py:fixtures:end -->
 
 ##### Legality Rule {#spec.modules.module-graph-loading.legality-2}
-
-> **Gap** GAP-MODULES-001
 
 Imports and re-exports both contribute module-graph edges. A missing module is a load error, and a
 bare re-export loads its target module. A cycle in the graph is not an error
@@ -146,6 +148,10 @@ diagnostic names the chain. Only reads that the computation performs count.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2568" reason="Module-level constants are not yet computed at compile time." -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2568: Module-level constants are not yet computed at compile time._</span>
 <!-- rfc.py:exemption:rendered:end -->
@@ -177,6 +183,10 @@ A statement, a `var` declaration or a `comptime let` declaration at module level
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2568" reason="The current interpreter accepts module-level statements and var." -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md), [rfc-0297](../../../rfcs/3-integrated/rfc-0297-module-level-declarations.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2568: The current interpreter accepts module-level statements and var._</span>
 <!-- rfc.py:exemption:rendered:end -->
@@ -188,6 +198,10 @@ A statement, a `var` declaration or a `comptime let` declaration at module level
 Running a program calls the root module's `main` function; no other code runs before it.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2568" reason="The current interpreter runs root-module statements first." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0297](../../../rfcs/3-integrated/rfc-0297-module-level-declarations.md)_</span>
+<!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2568: The current interpreter runs root-module statements first._</span>

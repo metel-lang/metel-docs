@@ -2,10 +2,18 @@
 id: rfc-0297
 title: "Module-Level Declarations"
 date: '2026-12-17'
-status: accepted
+coverage:
+  "1": { spec: "spec.declarations.variables.constants.legality-1" }
+  "2": { kind: untestable, reason: "Moved to RFC-0132 section 2.1; the section states no rule here." }
+  "3": { spec: "spec.modules.module-level-declarations.legality-1" }
+  "4": { spec: "spec.modules.module-level-declarations.dynamics-1" }
+  "5": { spec: "spec.modules.module-level-declarations.legality-1" }
+status: integrated
 bucket: core
 updated: '2026-12-17'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2565'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2568'
+impl_status: not-started
 ---
 
 > **Draft (language owner, 2026-12-17).** Split out of RFC-0294 section 3, so that cyclic imports do not carry the
@@ -21,6 +29,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2565'
 > **Status — under review (2026-12-17).** reviewed with the stage Lang items and metadata on PR #935
 
 > **Status — accepted (2026-12-17).** stage Lang items and metadata: last confirmation review found no blocker or high finding
+
+> **Status — integrated (2026-12-17).** spec text landed in reference/spec (stage Lang items and metadata); implementation tracked by metel-core#2568
 
 ## Summary
 

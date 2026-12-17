@@ -51,6 +51,10 @@ An attribute application is `@` followed by a path, an optional turbofish and an
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
 <!-- rfc.py:exemption:rendered:end -->
@@ -118,6 +122,10 @@ A kind of item from `std::meta`, or one of its aspects, may be written only as t
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
 <!-- rfc.py:exemption:rendered:end -->
@@ -164,6 +172,10 @@ first `@` begins an expression, which is reserved.
 The kind of an attribute's item is given by its position: an item declaration by what it declares, an item in an `extend` block `Fun` or `Type`, an item in an aspect `AspectFun` or `AspectType`, a field `Field`, a variant `Variant`, a parameter of a function, method or aspect method requirement, its receiver included, `Param`, a module-level `let` `Const`, a `let` or `var` statement `Let`, and a module attribute `Module`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
@@ -240,6 +252,10 @@ An attribute declaration is a candidate only for the path after `@`; an expressi
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
 <!-- rfc.py:exemption:rendered:end -->
@@ -277,6 +293,10 @@ item's attributes, so `@doc(TEXT) pub let TEXT: String := "text";` reads `TEXT` 
 Each argument of an attribute application, and each default its declaration gives, is a constant expression, evaluated by the rules for module-level constants and typed against its parameter.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
@@ -324,6 +344,10 @@ declaration outside the standard library is rejected](#spec.attributes.attribute
 `attribute name<params>(self: K, params);` declares an attribute with no body. `K` is a kind of item or a type parameter whose bounds are aspects implemented by kinds; it is inferred from the annotated item. The other parameters have types and may have defaults.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>

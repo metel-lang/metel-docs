@@ -42,6 +42,10 @@ Each lang key is an attribute declared in `std::lang`, without a body, marked `@
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Lang keys are not yet implemented in the current interpreter." -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: Lang keys are not yet implemented in the current interpreter._</span>
 <!-- rfc.py:exemption:rendered:end -->
@@ -72,6 +76,10 @@ An item carrying a lang key matches the key's reference declaration in every com
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Lang keys are not yet implemented in the current interpreter." -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: Lang keys are not yet implemented in the current interpreter._</span>
 <!-- rfc.py:exemption:rendered:end -->
@@ -91,6 +99,10 @@ A `some` key and a `none` key are carried by the variants of one enum that has n
 Every rule of this specification that depends on an item of the standard library finds the item through its lang key; none depends on the item's name or module path.
 
 <!-- rfc.py:exemption kind="untestable" reason="A property of how the compiler finds standard-library items; no program can observe it while the standard library is fixed." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — untestable: A property of how the compiler finds standard-library items; no program can observe it while the standard library is fixed._</span>

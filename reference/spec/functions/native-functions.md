@@ -4,7 +4,7 @@ sidebar_position: 10
 
 # Native Declarations (Standard Library Only)
 
-> **Pending** metel-core#2559 the current interpreter uses the earlier form `native(@std.core.key)`, keyed by a dotted name.
+> **Pending** metel-core#2553 the current interpreter uses the earlier form `native(@std.core.key)`, keyed by a dotted name.
 
 ## Native Declarations
 
@@ -34,10 +34,14 @@ type](#spec.functions.native-declarations.legality-4), and an omitted return typ
 
 A declaration carrying `@native` is a function, a method in an `extend` block, or a `type` declaration, and has no body: it ends with `;`. A `@native` declaration with a body is rejected with `T0059`.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2559" reason="@native is not yet implemented; the current interpreter parses native(@key)." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native is not yet implemented; the current interpreter parses native(@key)." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2559: @native is not yet implemented; the current interpreter parses native(@key)._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: @native is not yet implemented; the current interpreter parses native(@key)._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.functions.native-declarations.legality-2}
@@ -53,20 +57,20 @@ A declaration carrying `@native` is a function, a method in an `extend` block, o
 
 `@native` applies to a module-level declaration or to a member of a module-level `extend` block whose target mentions no block-local type; elsewhere, and on a member declared in an aspect, it is rejected with `T0059`.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2559" reason="@native is not yet implemented; the current interpreter parses native(@key)." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native is not yet implemented; the current interpreter parses native(@key)." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2559: @native is not yet implemented; the current interpreter parses native(@key)._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: @native is not yet implemented; the current interpreter parses native(@key)._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.functions.native-declarations.legality-4}
 
 Every parameter of a native function has a written type. An omitted return type denotes `()`.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2559" reason="@native is not yet implemented; the current interpreter parses native(@key)." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native is not yet implemented; the current interpreter parses native(@key)." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2559: @native is not yet implemented; the current interpreter parses native(@key)._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: @native is not yet implemented; the current interpreter parses native(@key)._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>
@@ -102,50 +106,50 @@ correct.
 
 The binding of a native declaration is the triple of its resolved target pattern, with an impl's own type parameters numbered by first occurrence in the target and then the aspect instance and record labels sorted, its aspect instance if it is a method of an aspect impl, and its member name. A free function's or type's binding is its resolved path.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2559" reason="@native bindings are not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native bindings are not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2559: @native bindings are not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: @native bindings are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.functions.native-bindings.legality-2}
 
 Two native declarations with the same binding are an error when the standard library is loaded.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2559" reason="@native bindings are not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native bindings are not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2559: @native bindings are not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: @native bindings are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.functions.native-bindings.legality-3}
 
 A native declaration whose binding has no host entry, or whose elaborated signature differs from the entry's in stage, static parameters, evidence slots, value parameters and their passing modes, or result, is an error when the standard library is loaded, naming the binding and the part.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2559" reason="@native bindings are not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native bindings are not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2559: @native bindings are not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: @native bindings are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.functions.native-bindings.legality-4}
 
 `@native` on the method of an implementation of the aspect keyed `deinit` is rejected with `T0059`.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2559" reason="@native bindings are not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native bindings are not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2559: @native bindings are not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: @native bindings are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Dynamic Semantics {#spec.functions.native-bindings.dynamics-1}
 
 An argument passed by value to a native function moves into the host routine; the caller does not drop it. Arguments passed by `&` and `&var` are borrows.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2559" reason="@native bindings are not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native bindings are not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2559: @native bindings are not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: @native bindings are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>
@@ -187,40 +191,44 @@ written in an `extend` with native methods.
 
 A `type` declaration with no definition that carries `@native` declares an opaque type whose representation is the host's, described by a host descriptor of a representation kind, a size, an alignment, a bit-copyable flag and a host-destructor flag.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2463" reason="Opaque host types are not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Opaque host types are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2463: Opaque host types are not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: Opaque host types are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.functions.opaque-host-types.legality-2}
 
 An opaque type that implements `Copy` has a bit-copyable descriptor and no host destructor; an opaque type with a host destructor does not implement `Copy`. A violation is an error when the standard library is loaded.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2463" reason="Opaque host types are not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Opaque host types are not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2463: Opaque host types are not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: Opaque host types are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.functions.opaque-host-types.legality-3}
 
 An opaque type accepts a class keyword, a colon list and a `derives` clause. Its only derivable aspect is `Copy`, with the `Clone` that `Copy` provides; any other `derives` entry is rejected with `T0046`.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2463" reason="Opaque host types are not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Opaque host types are not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2463: Opaque host types are not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: Opaque host types are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Dynamic Semantics {#spec.functions.opaque-host-types.dynamics-1}
 
 When a value of an opaque type with a host destructor ends, the host destructor runs once, as the last step of ending the value. It is not an implementation of `Deinit`.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2463" reason="Opaque host types are not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Opaque host types are not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2463: Opaque host types are not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2553: Opaque host types are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>

@@ -41,6 +41,10 @@ The compiler's attributes are those declared in `std::lang`, each with the meani
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
 <!-- rfc.py:exemption:rendered:end -->

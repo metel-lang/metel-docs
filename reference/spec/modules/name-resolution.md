@@ -95,6 +95,10 @@ loaded, resolved and checked by the rules of this chapter, import cycles include
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The standard library is still seeded by the runtime; std::prelude and std::attr do not exist in the current interpreter." -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2567: The standard library is still seeded by the runtime; std::prelude and std::attr do not exist in the current interpreter._</span>
 <!-- rfc.py:exemption:rendered:end -->
@@ -164,6 +168,10 @@ enum type, among that enum's unit variants. The first tier holding the name sele
 the tiers change no namespace-category or conflict rule.
 
 <!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
+<!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>

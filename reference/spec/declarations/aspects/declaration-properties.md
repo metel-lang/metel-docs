@@ -86,6 +86,10 @@ A property written twice on one aspect declaration is rejected with `T0045`.
 
 The aspect declaration properties are `declared` and `derivable`; `derivable` is accepted only on an aspect declared in the standard library.
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
 <summary>Not run yet (2)</summary>

@@ -5,7 +5,7 @@ summary: "A circular import is a compile error, so two modules cannot depend on 
 scope: "reference/spec/modules/module-graph.md#spec.modules.module-graph-loading.legality-2"
 owner: language
 discovered_by: "metel-core#1211 limitation analysis; re-sorting LIMIT-EVALUATION-002 under ADR-0057"
-disposition: known
+disposition: resolved
 review: null
 ---
 
@@ -27,7 +27,8 @@ implementation shortfall.
 
 - `spec.modules.module-graph-loading.legality-2`
 - `LIMIT-EVALUATION-002`
+- `RFC-0294`
 
 ## Resolution
 
-None recorded: no RFC or issue proposes allowing cyclic module graphs.
+Resolved by RFC-0294 (`3-integrated`): imports may form cycles (`spec.modules.circular-imports.legality-1`), and only evaluation must be acyclic (`spec.modules.checking-order.legality-2`). The current interpreter still rejects a circular graph; that is the implementation's, tracked by metel-core#2567 and the `Pending` marker on the rule, with the fixture `module_loading/a_circular_module_graph_loads` skipped until it lands.

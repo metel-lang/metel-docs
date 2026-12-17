@@ -2,10 +2,18 @@
 id: rfc-0294
 title: "Cyclic Imports, Acyclic Evaluation"
 date: '2026-12-16'
-status: accepted
+coverage:
+  "1": { spec: "spec.modules.circular-imports.legality-1" }
+  "2": { spec: "spec.modules.name-resolution-order.legality-2" }
+  "3": { spec: "spec.modules.module-level-declarations.legality-1" }
+  "4": { spec: "spec.modules.checking-order.legality-2" }
+  "5": { spec: "spec.modules.std-core-auto-import.legality-3" }
+status: integrated
 bucket: core
 updated: '2026-12-17'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2565'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2567'
+impl_status: not-started
 ---
 
 > **Stage (language owner, 2026-12-17).** Joins v0.18.0's stage Lang items and metadata with RFC-0297: RFC-0249's
@@ -14,6 +22,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2565'
 > **Status — under review (2026-12-17).** reviewed with the stage Lang items and metadata on PR #935
 
 > **Status — accepted (2026-12-17).** stage Lang items and metadata: last confirmation review found no blocker or high finding
+
+> **Status — integrated (2026-12-17).** spec text landed in reference/spec (stage Lang items and metadata); implementation tracked by metel-core#2567
 
 ## Summary
 

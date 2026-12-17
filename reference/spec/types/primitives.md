@@ -20,7 +20,7 @@ types](../functions/native-functions.md#opaque-host-types), each with a [lang
 key](../attributes/lang-items.md) by which the compiler finds it: `pub copy type i64;` with the key
 `i64`, `pub type String;` with the key `string`. Literals take their types through these keys.
 
-> **Pending** metel-core#2463 the current interpreter provides the primitive types itself rather than declaring them in the standard library.
+> **Pending** metel-core#2553 the current interpreter provides the primitive types itself rather than declaring them in the standard library.
 
 The unit type `()` is only written explicitly when needed as a type parameter (e.g. `Result<(), Error>`). Functions that return nothing omit the `->` annotation entirely.
 
