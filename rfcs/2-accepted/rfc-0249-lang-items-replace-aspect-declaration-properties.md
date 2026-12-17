@@ -139,7 +139,7 @@ pub declared derivable aspect Copy requires derived Clone, !Deinit { }
   evaluation cycles. The checks of this RFC run after std's names are resolved, as checking tasks (RFC-0294 section 2):
   lang keys, `@native` and `@std_only` are recognized first; the key set, key declarations and item shapes are checked
   once the signatures they inspect are complete; native bindings and host signatures once the native declaration's
-  signature is complete, including any compile-time value it mentions. *(Adversarial review, 2026-12-16; depends on RFC-0294.)*
+  signature is complete, including any compile-time value it mentions. *(Adversarial review, 2026-12-16; depends on RFC-0294 section 2, its first stage, not on compile-time module values, 2026-12-17.)*
 - **Each key declaration is checked.** When std is loaded, every lang key in `std::lang` must be bodyless, marked
   `@std_only`, and take only its receiver, of the kind section 4 gives for that key; every compiler attribute there must
   have the signature its RFC-0095 section 6 row gives. Anything else is an error at the
@@ -481,7 +481,7 @@ host bindings. A property only one aspect could hold was itself the exception.
 - **RFC-0237, RFC-0238** (drafts). Meta-aspects would later replace `declared` and `derivable`.
 - **RFC-0172, #2515.** Kinds and layout of opaque host types.
 - **RFC-0244** (implemented). The `copy` keyword's lookup goes to the `copy` lang item.
-- **RFC-0294** (draft). Import cycles allowed, evaluation cycles forbidden; std's modules refer to each other (section 1).
+- **RFC-0294** (draft). Import cycles allowed, evaluation cycles forbidden; std's modules refer to each other (section 1). The cutover needs its first stage only (RFC-0294 section 6).
 - **#2559.** The migration of `native(@..)`.
 - **ADR-0054, ADR-0066, ADR-0067.** Resolution by identity.
 

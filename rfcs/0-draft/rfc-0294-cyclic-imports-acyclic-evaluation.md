@@ -164,6 +164,20 @@ it is no longer a module "seeded by the runtime" outside these rules (RFC-0249).
 
 ---
 
+### 6. Stages
+
+*(Adversarial review, 2026-12-17.)* This RFC lands in two stages, so std's cutover (RFC-0249) does not wait for the
+general compile-time evaluator:
+
+1. **With std's cutover:** section 2 (cyclic loading, registration, resolution with re-export chains, checking tasks)
+   and section 5. Std's cyclic modules hold declarations, not module-level initializers.
+2. **With RFC-0132's evaluator:** sections 3 and 4 (module-level values computed at compile time, evaluation cycles).
+
+Between the two, module-level initializers keep today's rule, run-time initialization in RFC-0031's dependency order,
+and **a module in an import cycle may not have module-level initializers**: an error naming the cycle and the
+initializer. RFC-0031's order is sound on an acyclic graph, which this keeps it on; the rule goes away in stage 2.
+Programs that work today keep working, since a cycle is an error today.
+
 ## In Metel-Core
 
 Modules and imports are surface structure; Core sees declarations and their dependencies. A Core program is a set of
