@@ -91,6 +91,11 @@ Missing modules stay load errors, and a bare re-export still loads its target.
    - checking a body needs the signatures of what it calls, not their bodies, so recursive functions, across modules
      too, form no task cycle.
 
+   **Every declaration's tasks run**, whether or not anything demands them; demand only orders them, so an unused
+   function is still checked, as today. **A declaration's attributes apply as part of completing its signature**, nearest
+   first (RFC-0095 section 8a), so whatever reads the declaration (its signature, its metadata, `has`) sees its final
+   form, and an attribute that rejects the item does so before anything uses it. *(Adversarial review, 2026-12-17.)*
+
    A cycle among tasks is an error naming the chain, as section 4 reports evaluation cycles: a signature that needs a
    value whose evaluation needs that signature. Modules scope names and visibility; they do not order checking. A
    program with no cycles and no compile-time values in signatures is checked in the order RFC-0031 gives today, as a
