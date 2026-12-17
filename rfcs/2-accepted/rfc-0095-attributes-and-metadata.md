@@ -122,7 +122,10 @@ ComptimeCall   → "@" Path Turbofish? "(" Arguments? ")"         // in an expre
   application is not a call expression but a form of its own, which desugars to the call of the attribute with the item
   as receiver, the written arguments, and every unwritten parameter at its default: `@deprecated("use x")` is
   `deprecated` with `note = "use x"` and `since` at its default, and `@deprecated("use x", since = Some(value = "0.18"))`
-  writes both. A parameter without a default must be written. `..` in an attribute is an error with a fix-it removing
+  writes both. A parameter without a default must be written. A rest parameter (RFC-0247) is collected, not defaulted,
+  as at every call: an open rest takes the extra positional arguments, so none gives an empty row; a closed rest takes
+  them, or with none written takes its default, which is what a final `..` selects in an ordinary call, and without
+  one is a width error unless its width is zero (adversarial review, 2026-12-17). `..` in an attribute is an error with a fix-it removing
   it, so the form has one spelling. The desugared call cannot be written by hand (section 2). Defaults are evaluated as
   RFC-0248 section 3 rules, when the attribute is applied (section 8a). *(Language owner, 2026-12-16; this replaces `..` in
   attributes. Option parameters, RFC-0295, stay an open proposal for ordinary functions.)*
