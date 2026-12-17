@@ -245,7 +245,12 @@ pub attribute json_field(self: meta::Field, name: String) = display::rename(name
   - `@repeatable`: the attribute may be used more than once per item.
   - `@inherited`: on an aspect's method or associated type, the attribute is also seen, through `get` and `has`, on
     each implementation's corresponding member, unless that member carries its own use (for a `@repeatable` attribute,
-    the aspect's uses come first).
+    the aspect's uses come first). Its receiver must accept both the aspect member's kind and the implementation
+    member's (`meta::AspectFun` and `meta::Fun`, `meta::AspectType` and `meta::Type`), for instance through a group
+    aspect, so `Attribute<meta::Fun>` holds by the ordinary rule and `fun.@get(note)` and `get_all` type-check on the
+    implementation's member; otherwise `@inherited` is an error at the declaration naming the missing kind. C#'s
+    `Inherited = true` works for the same reason: base and override are both `MethodInfo`. *(Adversarial review,
+    2026-12-17.)*
   - `@std_only` (section 6).
   There is no retention policy: attributes exist only at compile time, and run-time reflection is not designed.
 - **What a library attribute records is the declaration's `M`;** how derivations read it is section 8.

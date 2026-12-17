@@ -87,6 +87,12 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      different declarations under one name conflict, `T0011` when the name is used; the precedence of local
      declarations, explicit imports and glob tiers is unchanged. This is how ECMAScript's `export *`, Rust's glob
      imports and Haskell's imports compare names. *(Adversarial review, 2026-12-17.)*
+   - **Precedence applies at each module's export boundary.** A module exports its own declarations and explicit
+     re-exports, plus the glob candidates they do not shadow; the fixed point is over these boundary sets, and an
+     explicit re-export resolves against the same fixed point. So if `a` and `b` each declare `F` and glob-re-export
+     each other, `a` exports `a::F` and a module importing `a::*` sees one `F`. ECMAScript's `export *` never re-exports
+     a name the module exports itself, and Rust's `pub use b::*` does not re-export a name the module defines.
+     *(Adversarial review, 2026-12-17.)*
    - Tests at integration: a productive chain inside one cycle loads; the looping chain is an error; mutual globs add no
      names. *(Adversarial review, 2026-12-16.)*
 4. **Check on demand, by declaration.** Each declaration has separate tasks: complete its signature, check its body, and,
@@ -97,7 +103,12 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      too, form no task cycle.
 
    **Every declaration's tasks run**, whether or not anything demands them; demand only orders them, so an unused
-   function is still checked, as today. **A declaration's work is split by what can affect it**, and each task depends
+   function is still checked, as today. **Generic code is checked once, symbolically;** a value that depends on a
+   generic parameter (`comptime let M := N + 1` in `fun f<comptime N: u64>`) is evaluated per instantiation (RFC-0132
+   section 1.2), and an error there is reported at the instantiation with its chain. An uninstantiated generic has no
+   such task. Values that depend on no generic parameter, and attributes, which cannot (RFC-0095 section 8a), are
+   evaluated once. Rust's post-monomorphization constants and C++'s two-phase lookup draw the same line.
+   *(Adversarial review, 2026-12-17.)* **A declaration's work is split by what can affect it**, and each task depends
    only on what it reads:
    - **declared shape**: fields, variants, parameters and types as written, which no attribute can change;
    - **layout**: size, alignment and representation, after the shape and the compiler attributes whose spec row says

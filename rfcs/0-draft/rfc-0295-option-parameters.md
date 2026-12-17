@@ -111,6 +111,12 @@ fun connect(
      let h: fun(i64, String): () := f;
      h(7, "x")                        // mode = 7, xs = .{ "x" }
      ```
+   - **Packed slots** are, in order: the fixed positional parameters, the options in declaration order, then the rest's
+     positions. **Keyword-only parameters after a rest** (RFC-0247 section 1) are never slots: packing binds each to
+     its default, and one without a default makes packing an error suggesting a closure, as RFC-0247 section 4 says.
+     So `fun f<..R>(named mode: i64 := 0, ..xs: .{ R }, suffix: i64 := 1)` packed into `fun(i64, i64): ()` gives
+     `mode`, then `xs = .{ _ }`, with `suffix = 1`. Python's parameters after `*args` are keyword-only for the same
+     reason. *(Adversarial review, 2026-12-17.)*
 5. **Attributes** *(no longer needed, RFC-0095 section 1)* would follow the same rules: `@deprecated("x")`, `@deprecated("x", since = Some(value = "0.18"))`, `@must_use`.
 
 ### 3. A family of supply modifiers

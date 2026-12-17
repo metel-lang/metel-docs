@@ -218,7 +218,11 @@ What this asks of the design:
   `..` for defaults, which RFC-0223 and RFC-0248 forbid only through erased values (RFC-0095 section 1, 2026-12-16).
   A variadic function's arity is chosen at each call, not at the reference (RFC-0247 section 4, 2026-12-17). When this
   RFC is integrated, the spec's rules against keywords and `..` through a function value (calls.md, keyword arguments
-  legality-3 and defaults legality-4) are reworded to name a value of a written function type.
+  legality-3 and defaults legality-4) are reworded to name a value of a written function type. First-Class Functions
+  legality-2, which rejects an uninstantiated generic function as a value, is reworded the same way: a value of a
+  function's own type is the declaration, uninstantiated, and may cross a generic parameter boundary
+  (`item.@get(deprecated)`); each call or packing instantiates it with the existing checks, and packing into a written
+  function type needs concrete types. This is ML's let-polymorphism. *(Adversarial review, 2026-12-17.)*
 
 ## Alternatives considered
 

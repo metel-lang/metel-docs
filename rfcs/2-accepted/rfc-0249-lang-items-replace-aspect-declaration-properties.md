@@ -236,10 +236,13 @@ extend<T: Display> List<T>: Display {
   parameter has no single value when std loads (`S::Item` in `@native fun first<S: Source<i64>>(s: &S) -> S::Item`), so
   it stays abstract, and the host routine resolves it through the evidence it receives (adversarial review, 2026-12-16).
   Projections are first normalized: one a bound fixes by equality (`S: Source<Item = i64>`, where `S::Item` is `i64`)
-  is replaced by its value, as the type checker does. What remains is encoded by the evidence slot, the path of
-  super-aspects from the bound to the aspect declaring the associated type, and that associated type's identity, not
-  its name: `A::Meta` with `A: Attribute<K>` is "slot 0, through `AnyAttribute<K>`, `AnyAttribute::Meta`". Signatures
-  are compared on these encodings; a slot's evidence carries its super-aspects' (adversarial review, 2026-12-17). And a method's own generic parameters are static
+  is replaced by its value, as the type checker does. What remains is encoded canonically, by the aspect instance that declares the
+  associated type, applied to the parameter, and that associated type's identity, not its name: `A::Meta` with
+  `A: Attribute<K>` is "`AnyAttribute<K>::Meta` of `A`", Rust's `<A as AnyAttribute<K>>::Meta`. The route through
+  super-aspects is not part of it, so a diamond (`Both` requiring `Left` and `Right`, each requiring `Source<i64>`)
+  gives one encoding. Signatures are compared on these encodings. Which route the host uses to reach that evidence is a
+  lowering detail fixed by one rule: the first route in declaration order, depth first; a slot's evidence carries its
+  super-aspects' (adversarial review, 2026-12-17, twice). And a method's own generic parameters are static
   parameters numbered after the impl's `_0, _1, ..`, in their own scope. It has these parts:
 
   | Part | `println<T: Display>(x: T)` | `size_of(T: type) -> u64` | `log_close(h: &Handle)` |
@@ -290,8 +293,13 @@ representation belongs to the host, and Metel code reaches them only through std
 is `Sized` unless it says otherwise (RFC-0172, Storage contract), and its size and alignment are given by the Layout and
 representation stage (#2515), which may let std see the layout of the primitives.
 
-**Each opaque type has a host descriptor:** its size, its alignment, whether its representation can be copied bit for
-bit, and whether the host releases something when a value ends (a host destructor). When std is loaded:
+**Each opaque type has a host descriptor:** its representation kind, its size, its alignment, whether its
+representation can be copied bit for bit, and whether the host releases something when a value ends (a host
+destructor). The kind is one of a closed set: `bool`, `char`, `int(bits, signed)`, `float(bits)`, or `opaque`. For
+every kind but `opaque`, size and alignment follow from the kind, and a scalar key's kind is checked against the key
+(section 4), so an `@lang::i32` registered as `float(32)` is rejected though both are 4 bytes. WebAssembly's value
+types, JNI's and LLVM's primitives are likewise fixed by kind, not by size. *(Adversarial review, 2026-12-17.)* When
+std is loaded:
 
 - a type that implements `Copy` must be bit-copyable and have no host destructor, however `Copy` was granted: the
   `copy` keyword or `derives Copy` (RFC-0206 section 2). `pub copy type String;` is rejected;
@@ -350,7 +358,7 @@ its key**, with the rule, in the same change. *(Decision 5, recommendation appli
 | `call_once` | `CallOnce` | `Aspect` | Type parameters `..Args`, `Ret`; one method `call_once(self, args: .{ Args }) -> Ret` | `once fun(..)` types; calling a value | this RFC; RFC-0232 |
 | `call_mut` | `CallMut` | `Aspect` | Type parameters `..Args`, `Ret`; requires `CallOnce<Args, Ret>`; one method `call_mut(&var self, args: .{ Args }) -> Ret` | `var fun(..)` types | this RFC; RFC-0232 |
 | `call` | `Call` | `Aspect` | Type parameters `..Args`, `Ret`; requires `CallMut<Args, Ret>`; one method `call(&self, args: .{ Args }) -> Ret` | `fun(..)` types; closures and named functions as values | this RFC; RFC-0232 |
-| `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | `Type` | An opaque `@native` type with no type parameters; the scalar keys (all but `string`) `Copy`, with the representation the key names, which the host descriptor (section 3) must match: `boolean` two values; `char` a Unicode scalar value; `iN`/`uN` N bits, two's complement or unsigned; `f32`/`f64` IEEE 754 binary32/binary64 (sizes beyond these are the Layout and representation stage's, #2515) | Literals and their types | this RFC, #2463 |
+| `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | `Type` | An opaque `@native` type with no type parameters; the scalar keys (all but `string`) `Copy`, with the representation the key names, which the host descriptor's kind (section 3) must match: `boolean` kind `bool`, two values; `char` kind `char`, a Unicode scalar value; `iN`/`uN` kind `int(N, signed)`/`int(N, unsigned)`, two's complement or unsigned; `f32`/`f64` kind `float(32)`/`float(64)`, IEEE 754 binary32/binary64 (sizes beyond these are the Layout and representation stage's, #2515) | Literals and their types | this RFC, #2463 |
 | `option` | `Option` | `Enum` | One type parameter `T`; exactly two variants, one with a single field of type `T` (the payload variant) and one with no fields (the empty variant) | `?` on options; the type of absent values | this RFC |
 | `result` | `Result` | `Enum` | Two type parameters `T`, `E`; exactly two variants, each with a single field, of type `T` (the success variant) and `E` (the error variant) | `?` on results | this RFC |
 | `range`, `range_inclusive` | The range types | `Struct` | One type parameter; fields for the two bounds, of that type | Range syntax | this RFC |
