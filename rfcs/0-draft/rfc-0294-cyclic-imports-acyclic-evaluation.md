@@ -104,7 +104,7 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      | Tier | Contains | On two candidates |
      |---|---|---|
      | 1. Local scope | `let` and `var` bindings, parameters, generic parameters and block-local declarations (a local `fun`), innermost scope first. Across a local function's boundary only enclosing blocks' *items* stay visible, not the enclosing function's locals or type parameters (the spec's local-function rule), so a local `run` calling `pick()` finds a sibling local `pick` before the module's | the inner one |
-     | 2. Module scope | the module's own declarations and its explicit imports | an error at the import (`T0011`) |
+     | 2. Module scope | the module's own declarations and its explicit imports | an error at the import (`T0011`); an explicit import and an `export` that bring different declarations under one name also conflict, as today and as Rust's `use left::f; pub use right::f;` does, so the two sets never disagree on a name the module writes |
      | 3. User globs | names from `import m::*`, from `m`'s export set | `T0011` when the name is used |
      | 4. Prelude | the export set of `std::prelude`, one module that exports `std::core`'s and `std::attr`'s names, as Rust's prelude is one module; a collision inside it is an ordinary export conflict, reported when std is loaded | none: one module |
      | 5. Bare variant | in an expression or a type position, a variant of the expected type's enum, resolved in the query that has the expected type (step 4) | none: one type |
@@ -173,6 +173,11 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      cyclic imports both the type's module and the aspect's module may write `extend S: Tag` and each satisfies the
      orphan rule. Rust checks coherence over the whole crate, whose modules may cycle, in the same way; the spec's
      sentence that the check needs no whole-program scan is replaced. *(Ninth stage review, 2026-12-17.)*
+     **Negation is stratified.** Deciding whether an impl applies may need a negative bound (`T: !B`), which needs the
+     full answer for `B`; if that answer in turn needs the first one (`extend<T: !B> T: A` beside
+     `extend<T: !A> T: B`), it is a query cycle, an error naming both impls, never a choice between the two consistent
+     answers. Datalog's stratified negation and Rust's negative-reasoning rules draw the same line. Cyclic imports make
+     this reachable across modules; the spec's negative-bounds chapter gains the rule. *(Tenth stage review, 2026-12-17.)*
    - its **body**, checked against the signatures of what it calls, not their bodies, so recursive functions, across
      modules too, read no cycle. A body's check completes before the body runs at compile time (RFC-0132 section 1.2,
      rule 3), so a body that mentions a value computed by running that body is a query cycle, whatever branch the run

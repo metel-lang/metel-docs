@@ -175,6 +175,8 @@ extend<T: Display> List<T>: Display {
 }
 ```
 
+- **Only on module-level declarations and `extend` members.** A block-local `fun` has no path, so `@native` on one is
+  an error, as Rust's `extern` blocks are module items. *(Tenth stage review, 2026-12-17.)*
 - **Declared** in `std::lang` as `@std_only pub attribute native<I: meta::Native>(self: I);`, where the aspect
   `meta::Native` is implemented by `Fun` and `Type` (RFC-0095 sections 2 and 3), and by `ComptimeFun` once RFC-0298
   adds comptime functions.
@@ -346,7 +348,10 @@ The primitives therefore grant `Copy`, a `declared` aspect, in their declaration
 does. `copy` grants `Copy` and derived `Clone` (RFC-0206); for an opaque type the derived `Clone` is the provided `Clone`
 of `Copy` types (RFC-0227), which copies the representation and needs no host function. Aspects that need code
 (`Display`, `From`) are implemented in `extend` blocks with `@native` methods; the operator impls come with Operators
-through aspects.
+through aspects. **An operator on primitive scalars stays an intrinsic operation** at every stage, whatever impl
+Operators declares for it: the impl names the operation, it does not replace it, so a constant built from scalar
+operators is still evaluable with no call and no quota (RFC-0297 section 1), as Rust's built-in operators on primitives
+are not trait calls in constant evaluation. *(Tenth stage review, 2026-12-17.)*
 
 **Deriving on an opaque type.** `Copy` can be derived, and the `Clone` it provides copies the representation, which
 the descriptor allows. No other derivation applies: derivations work field by field (RFC-0227, RFC-0234), and an opaque
@@ -361,8 +366,10 @@ extend String: Clone { @native fun clone(&self) -> String; }
 *(Adversarial review, 2026-12-16.)*
 
 The exception that lets a `declared` aspect be implemented outside a declaration, in the aspect's defining module, now
-covers only types that have no declaration: tuples, arrays, references and anonymous records. The primitives leave it.
-*(Adversarial review, 2026-12-16.)*
+covers types that have no declaration (tuples, arrays, references and anonymous records) and types whose declaration
+cannot name the aspect: a std type's declaration cannot import a user module, so a user's `declared aspect Tagged` may
+still be granted to `i64` in `Tagged`'s module, as the spec's fixture does today. *(Adversarial review, 2026-12-16;
+widened from "the primitives leave it" by the tenth stage review, 2026-12-17.)*
 
 *(Decision 4 of the review, recommendation applied: this form is part of this RFC rather than a separate one.)*
 
@@ -396,6 +403,7 @@ one type, super-aspects, associated types, properties.)*
 @lang::discard  aspect Discard { }
 @lang::clone    derivable aspect Clone { fun clone(&self) -> Self; }
 @lang::deinit   aspect Deinit { fun deinit(self); }
+@lang::eq       aspect Eq { fun eq(&self, other: &Self) -> boolean; }
 @lang::display  aspect Display { fun to_string(&self) -> String; }
 @lang::iterable aspect Iterable<_T> { fun next(&var self) -> Option<_T>; }
 @lang::from     aspect From<_S> { fun from(value: _S) -> Self; }
@@ -423,6 +431,7 @@ representation stage's, #2515).
 | `copy` | `Copy` | By-value use duplicates; the `copy` class keyword; sealed `Copy` | ownership chapter, RFC-0206 |
 | `discard` | `Discard` | The ownership chapter's `Discard` capability, supplied by the compiler, and its entailment from `Copy` (implementation pending, as the spec marks it) | this RFC; RFC-0089 takes it over |
 | `clone` | `Clone` | The provided `Clone` for `Copy` types; derivation | RFC-0227, RFC-0234 |
+| `eq` | `Eq` | `==` and `!=` on a type parameter bounded by `Eq` call its `eq` method (the generics chapter's rule today); `==` on concrete types is unchanged until Operators through aspects, which owns the rest of the key, as Rust's `eq` lang item serves `PartialEq` | this RFC; RFC-0011 takes it over |
 | `deinit` | `Deinit` | Runs when a value ends; excluded from `Copy` | RFC-0284, RFC-0213 |
 | `display` | `Display` | The bound of `print` and `println`; string interpolation | this RFC |
 | `iterable` | `Iterable` | `for` loops | this RFC; RFC-0288 (#2455) |
@@ -449,7 +458,7 @@ key is not part of the set until the RFC that owns it is integrated with it.
 | `deref`, `deref_var`, `index`, `index_var` | RFC-0242 |
 | `ref`, `ref_var` (naming `&T` and `&var T` for std's impls) | RFC-0242, #2117 |
 | `sized`, `unsized`, `str`, `slice` | RFC-0172, RFC-0124, RFC-0277 |
-| `add`, `sub`, `mul`, `div`, `rem`, `neg`, `not`, the bit operators, `eq`, `partial_eq`, `ord`, `partial_ord`, `hash` | RFC-0011, RFC-0168, RFC-0062, RFC-0176 |
+| `add`, `sub`, `mul`, `div`, `rem`, `neg`, `not`, the bit operators, `partial_eq`, `ord`, `partial_ord`, `hash` | RFC-0011, RFC-0168, RFC-0062, RFC-0176 |
 | `try` | the `Try` aspect RFC (RFC-0190, #1637); once `?` goes through `Try`, `ok` and `err` are dropped, and `some` and `none` stay for `for` loops and absent values, as Rust keeps `Some` and `None` as lang items after its `Try` trait |
 | `list` | the RFC that gives the compiler a dependency on `List`, such as list literals; dropped from the set 2026-12-17 because no current rule relies on it |
 | `linear` | RFC-0089 (`discard` is active, 2026-12-17: the current spec already relies on it) |
@@ -474,7 +483,10 @@ v0.18.0, so the two properties stay until they are decided; replacing them then 
 
 After name resolution the compiler builds its lang-item table, from key to declaration. Every rule that depends on a std
 item reads the table; no rule names a std item by spelling or module path, except that the table is the module
-`std::lang`. This completes resolution by identity (ADR-0054,
+`std::lang`. **Everything the compiler reaches in std is declared in `std::lang`**, by a key or as a declaration of that
+module: the lang-keyed items, the compiler's attributes, and `std::meta`'s kinds of item, which `std::lang` declares and
+`std::meta` re-exports, as `std::attr` re-exports the attributes. A public path elsewhere (`std::attr::doc`,
+`std::meta::Fun`) is the library's API; moving it changes nothing the compiler does. *(Tenth stage review, 2026-12-17.)* This completes resolution by identity (ADR-0054,
 ADR-0066, ADR-0067) for std items.
 
 ### 6a. When the checks can be enforced

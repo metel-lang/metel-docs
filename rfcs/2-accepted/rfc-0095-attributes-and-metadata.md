@@ -152,7 +152,8 @@ pub attribute doc<I: meta::Any>(self: I, text: String);
 
 ### 3. `std::meta`: the kinds of item
 
-`std::meta` declares one compile-time-only type per kind of item, and aspects for the usual groups:
+`std::meta` exports one compile-time-only type per kind of item, and aspects for the usual groups. They are declared in
+`std::lang`, since the compiler checks receivers against them, and re-exported here (RFC-0249 section 6):
 
 | Type | The item | Type | The item |
 |---|---|---|---|
@@ -231,8 +232,9 @@ so reflection and attributes share one model of an item.
 - **Attribute declarations are found only after `@`.** They form their own namespace category, as Rust keeps
   attribute macros in its macro namespace: `@inline` looks up attributes, through the same tiers, and an ordinary
   expression, type or pattern never finds one, so `enum Directive { inline }` with `let d: Directive := inline;` keeps
-  meaning the variant. Naming an attribute in an expression is RFC-0298's (`@inline` as a value), which keeps this
-  rule. The converse is the next rule: after `@`, every declaration is a candidate, so a misspelt or shadowed attribute
+  meaning the variant. RFC-0298 adds positions that expect an attribute, such as the key of `get`, `get_all` and `has`
+  (`field.@get(display::rename)`); there lookup is in the attribute category, as Rust resolves a path in its macro
+  namespace by position. Everywhere else the rule stands. The converse is the next rule: after `@`, every declaration is a candidate, so a misspelt or shadowed attribute
   is reported rather than skipped. *(Ninth stage review, 2026-12-17.)*
 - **Shadowing.** A local declaration named like a prelude attribute shadows it; `@inline` then names the local declaration
   and, if that is not an attribute declaration, is an error. The error names the local and the attribute's full path, which
@@ -241,8 +243,8 @@ so reflection and attributes share one model of an item.
   attributes, the meaning of a compiler attribute) apply to an invocation whose name resolves to that declaration,
   however it is spelled: `import std::attr::native as host;` then `@host` is `@native`, and is `T0045` outside std. A
   library's own attribute named `native` is unrelated to `std::attr::native`.
-- **`///` resolves by full path.** A documentation comment is read as `@std::attr::doc("..")`, so no `doc` in scope
-  changes it (section 6b). *(Adversarial review, 2026-12-16.)*
+- **`///` resolves by identity.** A documentation comment is an application of the compiler's `doc` attribute, the
+  declaration in `std::lang`, so no `doc` in scope and no move of `std::attr`'s re-export changes it (section 6b). *(Adversarial review, 2026-12-16.)*
 
 ### 6. The compiler's attributes
 
@@ -303,7 +305,9 @@ reserved in `std::attr`, and using one is an error until a lint RFC defines them
 #### 6b. Documentation comments
 
 A comment starting with `///` documents the item, field or variant that follows. Consecutive `///` lines form one text,
-read as `@std::attr::doc("..")` with that text, resolved by full path (section 5). `@doc` stays available for documentation that generated code carries; both on one
+an application of the compiler's `doc` attribute with that text, by identity (section 5), as if written
+`@std::attr::doc("..")`. A `///` comment with no item, field or variant after it (`1 + /// note` before `2`) is an error,
+as Rust's E0585 is, so documentation is never dropped silently. *(Tenth stage review, 2026-12-17.)* `@doc` stays available for documentation that generated code carries; both on one
 item is an error. Ordinary `//` comments are unchanged.
 
 ### 7. Conditional compilation is excluded

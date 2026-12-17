@@ -82,7 +82,8 @@ constants that raise none of those questions and gives the rest to RFC-0132 sect
   syntax, as Rust's const checker works on the elaborated program and RFC-0132 section 4 restricts "what the evaluator
   actually runs". In v0.18.0 evaluation may:
   - produce a literal;
-  - apply an operator to primitive scalars (the integer, float, `boolean` and `char` types);
+  - apply an operator to primitive scalars (the integer, float, `boolean` and `char` types), an intrinsic operation at
+    every stage, not a call, whatever impl Operators through aspects declares for it (RFC-0249 section 3);
   - read a module-level constant;
   - construct a struct, enum variant, tuple, record or array, repeat arrays included.
 
