@@ -469,11 +469,15 @@ comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) ->
   replaces on-demand evaluation of metadata, 2026-12-16.)*
 - **Cardinality is in the type.** `field.@get(tag)` on a `@repeatable` `tag` is a type error ("`tag` is repeatable; use
   `get_all`"); `get_all` returns every use in source order.
-- **The metadata type is fixed by the declaration.** `M` may not mention any of the attribute's type parameters:
-  neither a generic receiver's (`I` in `deprecated<I: Named>`) nor any other (`T` in
-  `tag<T>(self: meta::Field, value: T)`, whose uses `@tag(1)` and `@tag("one")` would give two metadata types for one
-  `Attribute<K>::Meta`, RFC-0228). It is an error at the declaration. A type parameter that does not reach `M` stays
-  allowed, for a check in the body. *(Adversarial review, 2026-12-16.)*
+- **The metadata type is fixed by the declaration, by scope.** `Meta` is an associated type of the attribute's own
+  type, declared by an impl the compiler provides outside the attribute's signature; the attribute's parameters (types,
+  values, labels, rows) are not in scope there. A metadata type that mentions one is ill-scoped, the ordinary error for
+  a type naming something outside its scope: `I` in `deprecated<I: Named>`, `T` in `tag<T>(self: meta::Field, value:
+  T)` (whose uses `@tag(1)` and `@tag("one")` would give two metadata types), and `n` in
+  `bytes(self: meta::Field, n: u64, data: [u8; n])`. The error is at the declaration and names the parameter. A
+  parameter that does not reach `M` stays usable in the body. This is the effect of Java's, Kotlin's and C#'s
+  declaration-fixed attribute types without their list of allowed element types. *(Adversarial reviews, 2026-12-16 and
+  2026-12-17; the rule first named only type parameters.)*
 - **Identity is in the type.** Two attributes with one signature have different types; a closure or another function is
   never confused with the attribute. A generic receiver (`deprecated<I: Named>`) gives `Attribute<K>` for every `K`
   its bound accepts.
