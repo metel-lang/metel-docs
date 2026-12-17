@@ -2139,6 +2139,82 @@ Such a constant can be read only by other constants and by attribute arguments.
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2568: Module-level constants are not yet computed at compile time._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
+### T0058 — Not an attribute
+
+The path after `@` resolves to a declaration that is not an attribute declaration
+([attribute names](spec/attributes/index.md#spec.attributes.attribute-names.legality-2)). Often a local
+declaration shadows a prelude attribute: a local `fun inline()` makes `@inline` name it. The message
+names the full path that still works, `@std::attr::inline`.
+
+**Fix:** rename the local declaration, or write the attribute's full path.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+### T0059 — Attribute not allowed here
+
+An attribute is written where its receiver kind does not accept the item, as `@inline` before a
+struct ([positions](spec/attributes/index.md#spec.attributes.where-attributes-are-written.legality-2)),
+or on a closure parameter, a generic parameter or an expression; or a `///` comment has no item after
+it ([documentation comments](spec/attributes/compiler-attributes.md#spec.attributes.documentation-comments.legality-2)).
+
+**Fix:** move the attribute or comment to an item it applies to, or remove it.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+### T0060 — Repeated or conflicting attribute
+
+An attribute that is not `@repeatable` is applied twice to one item
+([attribute declarations](spec/attributes/index.md#spec.attributes.attribute-declarations.legality-2)),
+`@inline` and `@no_inline` are both applied to one function, or an item has both a `///` comment and
+`@doc`. The message names both applications.
+
+**Fix:** keep one of the two applications.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+### T0061 — Reserved for a later version
+
+A construct whose syntax is reserved is used: a reserved attribute such as `@repr`
+([attribute table](spec/attributes/compiler-attributes.md#spec.attributes.the-attribute-table.legality-4)),
+an `@` in an expression, an `attribute` declaration outside the standard library, or a kind of item
+from `std::meta` outside an attribute declaration.
+
+**Fix:** remove the construct; the feature that will define it is not part of the language yet.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+### T0062 — Invalid attribute argument
+
+An attribute's argument list contains `..`, which an attribute never needs since every unwritten
+parameter takes its default ([the attribute form](spec/attributes/index.md#spec.attributes.the-attribute-form.legality-2)),
+or an argument mentions a generic parameter in scope at the item
+([attribute arguments](spec/attributes/index.md#spec.attributes.attribute-arguments.legality-2)). An
+attribute applies once per declaration, so its arguments cannot depend on an instantiation.
+
+**Fix:** remove the `..`, or use a constant in place of the generic parameter.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 ### R0001 — No `main` function defined
 
 > **Retired, replaced by `T0031`.** The `main`-existence check now runs

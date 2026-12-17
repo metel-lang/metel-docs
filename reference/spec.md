@@ -37,7 +37,8 @@ The language's core design principles are:
 | [Modules](spec/modules/index.md) | Files, modules, imports, path roots, visibility, re-exports |
 | [Type System](spec/types/index.md) | Primitive types, inference, tuples, [records and rows](spec/types/records/index.md#records-and-rows-at-a-glance), arrays, casting, generics, Never, `Option<T>`, `Result<T,E>` |
 | [Ownership](spec/ownership/index.md) | Moves, `Copy`, `Deinit`, drop order, partial moves |
-| [Declarations](spec/declarations/index.md) | Variables, structs, named records, enums, aspects |
+| [Declarations](spec/declarations/index.md) | Variables, constants, structs, named records, enums, aspects |
+| [Attributes](spec/attributes/index.md) | The attribute form, kinds of item, compiler attributes, documentation comments |
 | [Functions](spec/functions/index.md) | Functions, closures, the `?` operator |
 | [Expressions](spec/expressions/index.md) | Pattern matching, control flow, [pipelines](spec/expressions/pipelines.md) |
 | [Runtime](spec/runtime.md) | Panics, built-in functions |

@@ -9,7 +9,11 @@
    comment */
 ```
 
-Multi-line comments do not nest.
+Multi-line comments do not nest. A comment starting with `///` is a
+[documentation comment](attributes/compiler-attributes.md#documentation-comments): it documents the item
+that follows and is read as an attribute.
+
+`@` begins an [attribute](attributes/index.md) and has no other use.
 
 ## Identifiers
 
