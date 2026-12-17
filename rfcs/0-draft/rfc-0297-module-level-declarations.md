@@ -71,7 +71,10 @@ constants that raise none of those questions and gives the rest to RFC-0132 sect
   compiler owns, as rustc's const evaluator works on its own memory. Short-circuiting applies, so `false && Y` does not
   evaluate `Y`. What would panic at run time (`R0007`: integer overflow, integer division or remainder by zero) is a
   compile-time error at the constant, as Rust reports it; float arithmetic follows IEEE 754, so `1.0 / 0.0` is `inf`.
-  Evaluation counts against RFC-0132 section 4.2's step and depth limits, which are part of the language.
+  Evaluation counts against RFC-0132 section 4.2's step and depth limits, which are part of the language. **Each
+  constant has its own budget**: reading another constant costs one step, whether or not that constant has been
+  computed yet, and its own evaluation is charged to its own budget, as rustc evaluates each `const` as its own query
+  with its own limit. So whether a constant is accepted does not depend on the order constants are computed in. *(Eighth stage review, 2026-12-17.)*
 - **What evaluation may do.** The restriction is on the operations the elaborated initializer performs, not on its
   syntax, as Rust's const checker works on the elaborated program and RFC-0132 section 4 restricts "what the evaluator
   actually runs". In v0.18.0 evaluation may:

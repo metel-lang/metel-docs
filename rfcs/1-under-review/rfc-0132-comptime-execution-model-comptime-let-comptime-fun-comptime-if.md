@@ -747,7 +747,9 @@ their axes.
 
 1. **Recursion is allowed.** One comptime evaluation has a limit on call depth and a limit on the number of steps.
    Reaching either is an error that names the limit. The limits are part of the language, not of the machine, so
-   whether a program is accepted does not depend on how fast it was compiled. They apply already to RFC-0297's
+   whether a program is accepted does not depend on how fast it was compiled. Each declaration-owned value (a constant,
+   a `comptime let`) has its own budget, and reading another such value costs one step whether or not it has been
+   computed, so acceptance does not depend on the order values are computed in (RFC-0297 section 1). They apply already to RFC-0297's
    evaluation of constants, counted the same way, so the subset principle (section 2.1) holds for them too (seventh
    stage review).
 2. **Comptime code has its own storage.** Strings, lists and other growing values work in it. It is separate from every
@@ -757,7 +759,10 @@ their axes.
    value, so a constant whose type is not `Copy` can be used more than once.
 4. **A result may not contain** a reference into comptime storage, an allocator handle or a linear value. The error names
    the part that cannot leave.
-5. **Destructors run as usual** for values that are dropped during the evaluation.
+5. **Destructors run as usual** for values that are dropped during the evaluation: a Metel `Deinit` runs, and the
+   evaluator reclaims its own storage. A host destructor never runs in the evaluator, since comptime values live in
+   comptime storage, not in host representations, so `["x"; 0]` in a constant reclaims the evaluator's string and runs
+   no host code, as RFC-0297 already accepts (eighth stage review, 2026-12-17).
 
 Memory cannot be reinterpreted as another type at comptime. A comptime value has a type and no byte layout.
 

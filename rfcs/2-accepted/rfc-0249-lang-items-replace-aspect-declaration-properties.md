@@ -376,8 +376,12 @@ match it: the comparison is the one section 2 defines for native signatures, app
 elaborated form, so every component is compared and nothing outside the reference is allowed. Properties (`declared`,
 `derivable`), class keywords, type parameters with their bounds, super-aspects (identity, arguments, polarity,
 `derived`), methods with their elaborated signatures, associated types, variants and fields all take part, names
-included. Only type parameters are compared up to renaming, as any signature comparison renames binders; they are
-written `_T` below. A key's receiver is the kind of its reference declaration. **A key names the smallest declaration
+included, with two exceptions, which are what the key replaces: **the tagged declaration's own name and the names of
+its own fields are not compared**, since the compiler reaches them through the key and by position, and type
+parameters are compared up to renaming, as any signature comparison renames binders (written `_T` below). So std may
+rename `Some { pub value: T }` to `Present { pub payload: T }` without a compiler change, as Rust's `Some` lang
+item does not fix the variant's spelling; the public spelling is the library's API, not the compiler's. Method and
+associated type names inside an aspect are compared, since the compiler calls them by name. *(Eighth stage review, 2026-12-17.)* A key's receiver is the kind of its reference declaration. **A key names the smallest declaration
 the compiler relies on**, so the comparison pins nothing else: `for` and `?` rely on two variants of `Option` and two
 of `Result`, so the keys are on those variants, and the enums' derives, methods and other declarations stay free.
 *(Seventh stage review, 2026-12-17: whole-enum references pinned `Option`'s derives and field names, which no rule
@@ -400,8 +404,8 @@ one type, super-aspects, associated types, properties.)*
 @lang::i64 @native copy type i64;            // and boolean, char, i8 .. u64, f32, f64: `copy`, kind below
 @lang::string @native type String;
 // variant keys: the variant, inside an enum whose type parameters it names
-enum _<_T> { @lang::some Some { pub value: _T }, @lang::none None, .. }     // `..`: the enum's other parts are free
-enum _<_T, _E> { @lang::ok Ok { pub value: _T }, @lang::err Err { pub error: _E }, .. }
+enum _<_T> { @lang::some _ { pub _: _T }, @lang::none _, .. }     // `_`: names not compared; `..`: the rest is free
+enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 @lang::range    struct Range<_T> { _start: _T, _end: _T }   // and range_inclusive
 ```
 

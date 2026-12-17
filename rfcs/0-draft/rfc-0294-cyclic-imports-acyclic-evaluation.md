@@ -103,20 +103,23 @@ Missing modules stay load errors, and a bare re-export still loads its target.
 
      | Tier | Contains | On two candidates |
      |---|---|---|
-     | 1. Local scope | `let` and `var` bindings, parameters, generic parameters and block-local declarations (a local `fun`), innermost scope first, stopping at the boundary of a local function, which sees only its own parameters, locals and type parameters, then module scope (the spec's no-capture rule) | the inner one |
+     | 1. Local scope | `let` and `var` bindings, parameters, generic parameters and block-local declarations (a local `fun`), innermost scope first. Across a local function's boundary only enclosing blocks' *items* stay visible, not the enclosing function's locals or type parameters (the spec's local-function rule), so a local `run` calling `pick()` finds a sibling local `pick` before the module's | the inner one |
      | 2. Module scope | the module's own declarations and its explicit imports | an error at the import (`T0011`) |
      | 3. User globs | names from `import m::*`, from `m`'s export set | `T0011` when the name is used |
      | 4. Prelude | the export set of `std::prelude`, one module that exports `std::core`'s and `std::attr`'s names, as Rust's prelude is one module; a collision inside it is an ordinary export conflict, reported when std is loaded | none: one module |
      | 5. Bare variant | in an expression or a type position, a variant of the expected type's enum, resolved in the query that has the expected type (step 4) | none: one type |
 
+     **Each position searches its own namespace category**, as the spec's scoping rules say today: a type position finds
+     types, so `let i64 := 1; let x: i64 := i64;` resolves the annotation to the type and the initializer to the local.
+
      **Patterns are not looked up in tiers.** A bare name in a pattern is a variant of the scrutinee's enum if it has
      one by that name, and otherwise a new binding, as the spec says today; `match (m) { On => .. }` with `m: Mode`
      matches `Mode::On` even if a local `On` is in scope.
 
-     **A qualified path** (`a::b::C`, `root::`, `super::`, `self::`) is resolved as Rust resolves one: the first segment
-     by the tiers, or as a module handle (`root`, `super`, `self`); each further segment in the module named so far, among
-     its declarations and its export set, or, once a type is named, as a member of that type (`lib::Kind::A`, an
-     associated item). Visibility is checked on the declaration selected, so `self::helper` reaches a private helper
+     **A qualified path** starts at one of the spec's path roots (`root::`, `std::`, `self::`, `super::`, or an imported
+     module handle; spec, "Paths"), not at a tier. Each further segment names a submodule, found through the file
+     mapping (`::` is `/`), a declaration or export of the module named so far, or, once a type is named, a member of
+     that type (`lib::Kind::A`, an associated item), as Rust walks modules and then types. *(Eighth stage review, 2026-12-17.)* Visibility is checked on the declaration selected, so `self::helper` reaches a private helper
      and `import a::F` of a private `F` is `T0009`.
 
      Visibility never changes which declaration a tier selects inside the queried module; when a declaration stops
@@ -176,12 +179,19 @@ Missing modules stay load errors, and a bare re-export still loads its target.
 
    **Generic code is checked once, symbolically;** a value that depends on a generic parameter (`comptime let M := N +
    1` in `fun f<comptime N: u64>`) is a query per instantiation (RFC-0132 section 1.2), and an error there is reported
-   at the instantiation with its chain. An uninstantiated generic has no such query. Values that depend on no generic
-   parameter, and attribute arguments, which cannot (RFC-0095 section 8), are computed once, unless they sit inside a
+   at the instantiation with its chain. An uninstantiated generic has no such query. Values owned by a declaration
+   (a constant, a `comptime let`, a signature's value) that depend on no generic parameter, and attribute arguments, which cannot (RFC-0095 section 8), are computed once, unless they sit inside a
    `comptime if` whose condition does: a value in a `comptime if` is computed only when its branch is selected, both
    arms being checked symbolically, as C++'s `if constexpr` discards the untaken branch and Zig does not analyze it.
    Rust's post-monomorphization constants and C++'s two-phase lookup draw the same line. *(Adversarial reviews,
-   2026-12-16 and 2026-12-17.)*
+   2026-12-16 and 2026-12-17.)* A comptime call inside code the evaluator is running (a loop in a `comptime fun`) is
+   not such a value: it is evaluated each time execution reaches it, with the current values, as any call is; only its
+   body's check is a query. *(Eighth stage review, 2026-12-17.)*
+
+   **Diagnostics that nothing reads are rendered last.** A warning such as `@deprecated`'s at each use outside the
+   declaring module is collected from resolved identities and reported in a query that no checking or evaluation
+   depends on, as rustc runs its lints after analysis. So two constants deprecated with each other's text
+   (`@deprecated(B) pub let A ..` and `@deprecated(A) pub let B ..` across modules) form no cycle. *(Eighth stage review, 2026-12-17.)*
 
    Modules scope names and visibility; they do not order checking. A program with no cycles and no compile-time values
    in signatures is checked in the order RFC-0031 gives today, as a special case. *(Adversarial review, 2026-12-16:
