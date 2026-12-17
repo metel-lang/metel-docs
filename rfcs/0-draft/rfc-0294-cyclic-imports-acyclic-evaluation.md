@@ -107,7 +107,7 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      | 2. Module scope | the module's own declarations and its explicit imports | an error at the import (`T0011`); an explicit import and an `export` that bring different declarations under one name also conflict, as today and as Rust's `use left::f; pub use right::f;` does, so the two sets never disagree on a name the module writes |
      | 3. User globs | names from `import m::*`, from `m`'s export set | `T0011` when the name is used |
      | 4. Prelude | the export set of `std::prelude`, one module that exports `std::core`'s and `std::attr`'s names, as Rust's prelude is one module; a collision inside it is an ordinary export conflict, reported when std is loaded | none: one module |
-     | 5. Bare variant | in an expression or a type position, a variant of the expected type's enum, resolved in the query that has the expected type (step 4) | none: one type |
+     | 5. Bare variant | in an expression or a type position, a variant of the expected type's enum, resolved in the query that has the expected type (step 4); reached only under the spec's condition, that the name means nothing else in scope, in any category: no binding, no declaration, and no unit struct, though a struct is not a value there (`struct Red {}` keeps `Red` from meaning `Colour::Red`) | none: one type |
 
      **The tiers order lookup; they change no other rule.** Which namespace category a position sees, how a type and a
      value of one name conflict (a glob that supplies a type `Foo` and another that supplies a value `Foo` is still
@@ -173,6 +173,11 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      cyclic imports both the type's module and the aspect's module may write `extend S: Tag` and each satisfies the
      orphan rule. Rust checks coherence over the whole crate, whose modules may cycle, in the same way; the spec's
      sentence that the check needs no whole-program scan is replaced. *(Ninth stage review, 2026-12-17.)*
+     **Proofs have a depth limit.** Selecting an impl may need further proofs whose types grow without repeating
+     (`extend<T, U> T: A<U> where T: !A<Wrap<U>>` asks about `A<Wrap<i64>>`, then `A<Wrap<Wrap<i64>>>`, ...), which no
+     cycle check catches. A proof nested deeper than a limit the spec states (128, Rust's default `recursion_limit`) is an
+     overflow error naming the chain, as Rust's E0275 is. The limit is part of the language, so acceptance does not
+     depend on the implementation. *(Eleventh stage review, 2026-12-17.)*
      **Negation is stratified.** Deciding whether an impl applies may need a negative bound (`T: !B`), which needs the
      full answer for `B`; if that answer in turn needs the first one (`extend<T: !B> T: A` beside
      `extend<T: !A> T: B`), it is a query cycle, an error naming both impls, never a choice between the two consistent

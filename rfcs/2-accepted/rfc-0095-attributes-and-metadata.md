@@ -173,7 +173,8 @@ pub attribute doc<I: meta::Any>(self: I, text: String);
 | `Named` | the kinds other code refers to by name: `Module`, `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Const`, `ComptimeFun`, `Field`, `Variant`, `AspectFun`, `AspectType` |
 | `Any` | every kind |
 
-The types exist only at compile time. This RFC needs only their names and the aspects, as receivers. **In v0.18.0 the kinds and their aspects may be written only in an attribute declaration's receiver
+The types exist only at compile time. This RFC needs only their names and the aspects, as receivers. **In v0.18.0 the kinds and their aspects may be written only in an attribute declaration's receiver,
+in the bounds of the type parameter that supplies the receiver (`doc<I: meta::Any>(self: I, ..)`; Eleventh stage review, 2026-12-17.),
 and in the `extend` lines that define a group** (`extend meta::Fun: MustUseTarget;`); any other position, such as
 `let x: [meta::Const; 0] := [];`, is an error. RFC-0132's static-only rule (section 1.1, rule 7) replaces this
 restriction with the general one, and no v0.18.0 program changes meaning. *(Sixth stage review, language owner, 2026-12-17.)* Values of them,
@@ -306,7 +307,8 @@ reserved in `std::attr`, and using one is an error until a lint RFC defines them
 
 A comment starting with `///` documents the item, field or variant that follows. Consecutive `///` lines form one text,
 an application of the compiler's `doc` attribute with that text, by identity (section 5), as if written
-`@std::attr::doc("..")`. A `///` comment with no item, field or variant after it (`1 + /// note` before `2`) is an error,
+`@std::attr::doc("..")`, so it attaches wherever `@doc` may be written, a parameter included. A `///` comment with no
+such target after it (`1 + /// note` before `2`) is an error,
 as Rust's E0585 is, so documentation is never dropped silently. *(Tenth stage review, 2026-12-17.)* `@doc` stays available for documentation that generated code carries; both on one
 item is an error. Ordinary `//` comments are unchanged.
 

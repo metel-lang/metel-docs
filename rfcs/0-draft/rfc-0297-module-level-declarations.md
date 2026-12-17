@@ -70,7 +70,10 @@ constants that raise none of those questions and gives the rest to RFC-0132 sect
 - **The type is written.** A module-level `let` has a type annotation, as Rust's `const` does, so checking one
   constant never needs another's initializer and `let X: boolean := false && Y; let Y: boolean := X;` has no type
   cycle. Module-level declarations are visible throughout the module, in any order, as functions are; the spec's
-  sequential scope for `let` applies to statements only. {R}
+  sequential scope for `let` applies to statements only. **This can change an existing program**: a bare variant written
+  before a module-level `let` of the same name (`let FIRST: Mode := Red;` above `let Red: Mode := Mode::Blue;`) now
+  names the constant, as a function named `Red` would. Migration qualifies the variant (`Mode::Red`); the change is
+  listed in "What changes in the spec", and metel-core#2564's warning covers it. *(Eleventh stage review, 2026-12-17.)*
 - **The initializer is evaluated by the ordinary dynamic semantics**, typed against the declared type, on data the
   compiler owns, as rustc's const evaluator works on its own memory. Short-circuiting applies, so `false && Y` does not
   evaluate `Y`. What would panic at run time (`R0007`: integer overflow, integer division or remainder by zero) is a
@@ -83,7 +86,8 @@ constants that raise none of those questions and gives the rest to RFC-0132 sect
   actually runs". In v0.18.0 evaluation may:
   - produce a literal;
   - apply an operator to primitive scalars (the integer, float, `boolean` and `char` types), an intrinsic operation at
-    every stage, not a call, whatever impl Operators through aspects declares for it (RFC-0249 section 3);
+    every stage, not a call, whatever impl Operators through aspects declares for it (RFC-0249 section 3 lists them;
+    `as` is not one);
   - read a module-level constant;
   - construct a struct, enum variant, tuple, record or array, repeat arrays included.
 
@@ -176,6 +180,8 @@ naming it (an implementation limit, not a language rule).
 ## What changes in the spec
 
 - `reference/spec/modules.md`: module-level declarations; no module-level statements; `main` as the entry point.
+- `reference/spec/declarations/variables/scoping-and-shadowing.md`: module-level declarations visible in any order; a
+  bare variant written before a same-named module-level `let` now names the constant (a migration note).
 - `reference/spec/declarations/variables`: module-level `let` as a compile-time constant; module-level `var` and
   `comptime let` as errors.
 - `reference/spec/modules.md` (visibility): `pub let` at module level.

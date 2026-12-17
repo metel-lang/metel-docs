@@ -175,7 +175,9 @@ extend<T: Display> List<T>: Display {
 }
 ```
 
-- **Only on module-level declarations and `extend` members.** A block-local `fun` has no path, so `@native` on one is
+- **Only on module-level declarations and members of module-level `extend` blocks** whose target is a module-level
+  type: a block-local `fun`, or a member of an `extend` of a block-local type, has no path the host can write. *(Eleventh stage review, 2026-12-17.)*
+  A block-local `fun` has no path, so `@native` on one is
   an error, as Rust's `extern` blocks are module items. *(Tenth stage review, 2026-12-17.)*
 - **Declared** in `std::lang` as `@std_only pub attribute native<I: meta::Native>(self: I);`, where the aspect
   `meta::Native` is implemented by `Fun` and `Type` (RFC-0095 sections 2 and 3), and by `ComptimeFun` once RFC-0298
@@ -348,7 +350,9 @@ The primitives therefore grant `Copy`, a `declared` aspect, in their declaration
 does. `copy` grants `Copy` and derived `Clone` (RFC-0206); for an opaque type the derived `Clone` is the provided `Clone`
 of `Copy` types (RFC-0227), which copies the representation and needs no host function. Aspects that need code
 (`Display`, `From`) are implemented in `extend` blocks with `@native` methods; the operator impls come with Operators
-through aspects. **An operator on primitive scalars stays an intrinsic operation** at every stage, whatever impl
+through aspects. **An operator on primitive scalars stays an intrinsic operation** at every stage (the arithmetic,
+bitwise, comparison and logical operators and unary `-` and `!`; `as` is not among them: it is a `From` call, as the
+spec defines it), whatever impl
 Operators declares for it: the impl names the operation, it does not replace it, so a constant built from scalar
 operators is still evaluable with no call and no quota (RFC-0297 section 1), as Rust's built-in operators on primitives
 are not trait calls in constant evaluation. *(Tenth stage review, 2026-12-17.)*
@@ -381,7 +385,10 @@ its key**, with the rule, in the same change. *(Decision 5, recommendation appli
 
 **A key's shape is a reference declaration**, written in Metel below, and the declaration std tags with the key must
 match it: the comparison is the one section 2 defines for native signatures, applied to the whole declaration in its
-elaborated form, so every component is compared and nothing outside the reference is allowed. Properties (`declared`,
+elaborated form, so every component is compared and nothing outside the reference is allowed. **Visibility is not a
+component**: it is the library's API, which the compiler never reads, so std's `pub copy type i64;` matches the reference
+`copy type i64;`, and the public paths the spec guarantees (`std::core::i64`) stay std's obligation, as Rust's lang
+items say nothing of `pub`. *(Eleventh stage review, 2026-12-17.)* Properties (`declared`,
 `derivable`), class keywords, type parameters with their bounds, super-aspects (identity, arguments, polarity,
 `derived`), methods with their elaborated signatures, associated types, variants and fields all take part, names
 included, with two exceptions, which are what the key replaces: **the tagged declaration's own name and the names of
@@ -483,9 +490,11 @@ v0.18.0, so the two properties stay until they are decided; replacing them then 
 
 After name resolution the compiler builds its lang-item table, from key to declaration. Every rule that depends on a std
 item reads the table; no rule names a std item by spelling or module path, except that the table is the module
-`std::lang`. **Everything the compiler reaches in std is declared in `std::lang`**, by a key or as a declaration of that
-module: the lang-keyed items, the compiler's attributes, and `std::meta`'s kinds of item, which `std::lang` declares and
-`std::meta` re-exports, as `std::attr` re-exports the attributes. A public path elsewhere (`std::attr::doc`,
+`std::lang`. **The compiler reaches std only through `std::lang`:** a lang-keyed item, declared anywhere in std (`i64` and `Copy` in
+`std::core`), through its key, and the declarations of `std::lang` itself, which are the keys, the compiler's
+attributes and `std::meta`'s kinds of item; `std::meta` re-exports the kinds and `std::attr` the attributes. So
+`std::lang` declares the attribute `i64`, the key, and never the type `i64`, and no name in it means two declarations.
+*(Eleventh stage review, 2026-12-17: "declared in `std::lang`" was read as moving the keyed items there.)* A public path elsewhere (`std::attr::doc`,
 `std::meta::Fun`) is the library's API; moving it changes nothing the compiler does. *(Tenth stage review, 2026-12-17.)* This completes resolution by identity (ADR-0054,
 ADR-0066, ADR-0067) for std items.
 
