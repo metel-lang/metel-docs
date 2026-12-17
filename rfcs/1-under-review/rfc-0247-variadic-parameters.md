@@ -131,7 +131,9 @@ let f: fun(String, i64, String): () := log;   // R = .{ .0: i64, .1: String }
 The expected positional `Args` row, from a written function type or from the concrete `Args` of a `Callable` bound (RFC-0161), supplies
 every fixed positional parameter and fixes `R` from the remaining positions, renumbered from `.0`. The result is an ordinary
 function value at that arity. Its calls use ordinary function-value binding (RFC-0223 rule 5), so they supply the full positional
-list. A declaration with keyword-only parameters that have no default needs an explicit closure that binds them by name. An absent
+list. A declaration with keyword-only parameters **after the rest** that have no default needs an explicit closure that binds
+them by name; RFC-0295's `named` parameters come before the rest and are packed slots, with one slot map for written
+function types and callable bounds (adversarial review, 2026-12-17). An absent
 expected type, or one whose arity is still unknown, is `T0002` when the value is packed. *(2026-12-17, RFC-0095
 review.)* A reference with no expected type is not packed: it keeps the function's own type (RFC-0275 section 3), with
 no arity chosen, and each call through it binds as a direct call, so `let g := log; g("x", 1)` is legal. Arity is chosen

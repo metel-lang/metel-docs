@@ -92,7 +92,9 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      explicit re-export resolves against the same fixed point. So if `a` and `b` each declare `F` and glob-re-export
      each other, `a` exports `a::F` and a module importing `a::*` sees one `F`. ECMAScript's `export *` never re-exports
      a name the module exports itself, and Rust's `pub use b::*` does not re-export a name the module defines.
-     *(Adversarial review, 2026-12-17.)*
+     *(Adversarial review, 2026-12-17.)* Shadowing is by name, before visibility: if `a` declares a private `F` and
+     glob-exports `b`'s public `F`, `import a::F` finds the private `a::F` and is `T0009`, as in Rust. Visibility never
+     changes which declaration a name means, so adding or removing `pub` never silently changes a resolution. *(Adversarial review, 2026-12-17.)*
    - Tests at integration: a productive chain inside one cycle loads; the looping chain is an error; mutual globs add no
      names. *(Adversarial review, 2026-12-16.)*
 4. **Check on demand, by declaration.** Each declaration has separate tasks: complete its signature, check its body, and,
@@ -107,13 +109,18 @@ Missing modules stay load errors, and a bare re-export still loads its target.
    generic parameter (`comptime let M := N + 1` in `fun f<comptime N: u64>`) is evaluated per instantiation (RFC-0132
    section 1.2), and an error there is reported at the instantiation with its chain. An uninstantiated generic has no
    such task. Values that depend on no generic parameter, and attributes, which cannot (RFC-0095 section 8a), are
-   evaluated once. Rust's post-monomorphization constants and C++'s two-phase lookup draw the same line.
+   evaluated once, unless they sit inside a `comptime if` whose condition does: a value in a `comptime if` is
+   evaluated only when its branch is selected, both arms being checked symbolically, as C++'s `if constexpr` discards
+   the untaken branch and Zig does not analyze it (adversarial review, 2026-12-17). Rust's post-monomorphization constants and C++'s two-phase lookup draw the same line.
    *(Adversarial review, 2026-12-17.)* **A declaration's work is split by what can affect it**, and each task depends
    only on what it reads:
    - **declared shape**: fields, variants, parameters and types as written, which no attribute can change;
    - **layout**: size, alignment and representation, after the shape and the compiler attributes whose spec row says
-     they affect layout (`@repr`, RFC-0249's descriptors);
-   - **attribute application**: RFC-0095 section 8a's pipeline, nearest first, after whatever its arguments and bodies
+     they affect layout (`@repr`, RFC-0249's descriptors). Compiler attributes are outside the attribute pipeline:
+     their arguments are evaluated in the task that uses them, whatever their position in the stack, as Rust reads
+     `#[repr]` directly; so `@repr(align = 8) @limit(@size_of(Header))` works in either order (adversarial review,
+     2026-12-17);
+   - **attribute application**: RFC-0095 section 8a's pipeline of library attributes, nearest first, after whatever its arguments and bodies
      read;
    - **metadata queries** (`get`, `get_all`, `has`, the item's final form), after attribute application.
 

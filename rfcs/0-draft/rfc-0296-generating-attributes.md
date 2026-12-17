@@ -69,8 +69,11 @@ binds its result is evaluated.
    a module-level `let` is a declaration whose value is computed at compile time). `pub let UserBuilder: type :=
    builder(User);` declares `UserBuilder`, registered, imported and exported as any declaration.
 2. **Type identity.** A comptime call is memoized on its arguments, so `builder(User)` is one type wherever it is
-   written and however many declarations bind it, as Zig's generic types are. A type is nominal through the
-   declaration that first computes it; another binding is an alias.
+   written and however many declarations bind it, as Zig's generic types are. Its identity is (generator
+   declaration, arguments), and it is owned by the generator's module, as an applied generic type `Builder<User>` would
+   be (Rust's `Vec<Local>`); every binding is an alias. Coherence and the orphan check use that identity, so two
+   implementations written against two aliases overlap, naming both, and the first binding evaluated decides nothing.
+   *(Adversarial review, 2026-12-17.)*
 3. **An implementation computed by a comptime function** is written `extend T: A := expr;`, where `expr` computes the
    implementation's members. The header is written, so coherence and method lookup see it with every other
    implementation; the members are checked against `A` like written ones.
@@ -84,13 +87,18 @@ binds its result is evaluated.
 
 Decided (language owner, 2026-12-17):
 
-1. ~~The value of a computed implementation.~~ A record of function values labelled by the aspect's methods, checked
-   against the aspect by ordinary record typing, each field's type the method's signature: Zig's interfaces as
-   records of function pointers. A computed type is built from a `meta` description (`meta::struct_type(fields)`),
+1. ~~The value of a computed implementation.~~ A typed implementation value with two kinds of slot: associated types,
+   holding `type` values, and methods, holding own-type references to declared functions (RFC-0275), so a generic
+   method (`fun pass<T: Copy>(x: T) -> T`) fits as declared. It is checked by the ordinary rules for implementations,
+   as if the declarations were written in an `extend` block. (Revised by the adversarial review of 2026-12-17: a record
+   of function values had no place for associated types or generic methods.) A computed type is built from a `meta` description (`meta::struct_type(fields)`),
    Zig's `@Type`. `emit` stays out.
 2. ~~Registration.~~ A comptime query: `root.@items()` lists declarations in a fixed order (module path, then
    declaration order), and a registry is a module-level `let` filtering them by metadata, as Zig iterates
-   `@typeInfo(..).decls`. It depends on the attribute tasks of the items it reads (RFC-0294 section 2).
+   `@typeInfo(..).decls`. It depends on the attribute tasks of the items it reads (RFC-0294 section 2). `@items()`
+   lists only the declarations visible from the querying module, as Zig's lists only `pub` ones, and `item.@value()`
+   gives a function declaration's own-type reference, packed into a written function type for a run-time table with
+   the ordinary checks; a signature mismatch is a type error at the registry naming the handler. *(Adversarial review, 2026-12-17.)*
 3. ~~Hygiene.~~ Generated code is a function body, so its names resolve lexically at the generator, as in Zig; hygiene
    would return only with `emit`.
 4. ~~`derives`.~~ One mechanism: `struct P derives Debug` is sugar for `extend P: Debug := <Debug's derivation>(P)`,

@@ -313,7 +313,8 @@ section 5.7).
 7. ~~Type arguments in parentheses~~ (`typeinfo(fun(i64): i64)`, `@size_of(Box<i64>)`), for every call. Decided
    (language owner, 2026-12-17; recorded as the direction in the RFC-0095 review): C++'s rule for template arguments. An argument that parses as both a type and
    an expression is one node, resolved by the parameter's sort after name resolution; a form that parses only as a type
-   (`fun(i64): i64`, `&T`) is a type. No new syntax, unlike Rust's turbofish-only types or a `type` prefix.
+   (`fun(i64): i64`, `dyn A`, `once fun(..)`) is a type. `&T` and `&var T` parse both ways (a borrow of a value `T`) and
+   are resolved by the sort, so `take_ref(&T)` stays a borrow; a fixture keeps it (adversarial review, 2026-12-17). No new syntax, unlike Rust's turbofish-only types or a `type` prefix.
 
 ---
 

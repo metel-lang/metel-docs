@@ -222,7 +222,11 @@ What this asks of the design:
   legality-2, which rejects an uninstantiated generic function as a value, is reworded the same way: a value of a
   function's own type is the declaration, uninstantiated, and may cross a generic parameter boundary
   (`item.@get(deprecated)`); each call or packing instantiates it with the existing checks, and packing into a written
-  function type needs concrete types. This is ML's let-polymorphism. *(Adversarial review, 2026-12-17.)*
+  function type needs concrete types. This is ML's let-polymorphism. *(Adversarial review, 2026-12-17.)* An own
+  type is the declaration **with the substitutions fixed where it is referenced**: the impl's parameters and an explicit
+  turbofish, so `W::<u8>::marker` and `W::<u64>::marker` have different own types; the function's own inferred
+  parameters stay open for each call. Rust's function item type, `FnDef(declaration, substitutions)`, is the same.
+  *(Adversarial review, 2026-12-17.)*
 
 ## Alternatives considered
 

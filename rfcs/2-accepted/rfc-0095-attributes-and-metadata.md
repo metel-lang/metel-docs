@@ -210,8 +210,11 @@ pub attribute json_field(self: meta::Field, name: String) = display::rename(name
   before its item; composing it, or applying it with `@apply`, is an error at the composing declaration ("`native` is
   a compiler attribute; write `@native` on the item"). The compiler reads them when names are resolved (RFC-0249
   section 1), before any attribute runs. Composition and `@apply` serve library attributes. Every composed application
-  is checked as a written one: its receiver type, `@std_only` (`T0045` at the composing declaration) and `@repeatable`,
-  with composed uses counted on the item. This is Java's, C#'s and Kotlin's rule. *(Adversarial review, 2026-12-17.)*
+  is checked as a written one: its receiver type, `@std_only` and `@repeatable`, with composed uses counted on the
+  item. `@std_only` is checked against the item the application reaches, so a public std attribute composing a
+  std-only one, written on a user item, is `T0045` with the chain through the composer (adversarial review,
+  2026-12-17). Compiler attributes take no place in the pipeline: their arguments are evaluated in the task that uses
+  them (RFC-0294 section 2), whatever their position in the stack. This is Java's, C#'s and Kotlin's rule. *(Adversarial review, 2026-12-17.)*
 - **Written directly**, an attribute is a comptime function of that shape; the sugar is the common case of it, as
   `derives` is of a written impl. A comptime function whose receiver is an item but whose result is not
   `meta::With<K, M>` is not an attribute.
@@ -250,6 +253,9 @@ pub attribute json_field(self: meta::Field, name: String) = display::rename(name
     aspect, so `Attribute<meta::Fun>` holds by the ordinary rule and `fun.@get(note)` and `get_all` type-check on the
     implementation's member; otherwise `@inherited` is an error at the declaration naming the missing kind. C#'s
     `Inherited = true` works for the same reason: base and override are both `MethodInfo`. *(Adversarial review,
+    2026-12-17.)* **Inherited metadata is the starting state** of the implementation member's pipeline, as if those
+    attributes were applied first; its own attributes then run nearest first, a local non-repeatable use replacing the
+    inherited one. So `self.@has(label)` during application agrees with the final view. *(Adversarial review,
     2026-12-17.)*
   - `@std_only` (section 6).
   There is no retention policy: attributes exist only at compile time, and run-time reflection is not designed.
