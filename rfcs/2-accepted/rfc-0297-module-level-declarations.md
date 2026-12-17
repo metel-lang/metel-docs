@@ -2,8 +2,10 @@
 id: rfc-0297
 title: "Module-Level Declarations"
 date: '2026-12-17'
-status: draft
+status: accepted
 bucket: core
+updated: '2026-12-17'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2565'
 ---
 
 > **Draft (language owner, 2026-12-17).** Split out of RFC-0294 section 3, so that cyclic imports do not carry the
@@ -15,6 +17,10 @@ bucket: core
 > import cycle needs both (v0.18.0 review, findings 5 and 6). A module-level constant's initializer calls nothing,
 > and only constants of `Copy` types can be used at run time (section 1). Calls in initializers and run-time uses of constants of other types belong to RFC-0132,
 > which takes them over (split 2026-12-17, PROCESS.md's split rule: they wait on RFC-0132).
+
+> **Status — under review (2026-12-17).** reviewed with the stage Lang items and metadata on PR #935
+
+> **Status — accepted (2026-12-17).** stage Lang items and metadata: last confirmation review found no blocker or high finding
 
 ## Summary
 
@@ -208,4 +214,14 @@ None yet.
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** accepted, 2026-12-17 (language owner), after the stage reviews of v0.18.0's Lang items and metadata
+(metel-docs PR #935, tracking metel-core#2565).
+
+- No module-level statements; `main` is the entry point. A module-level `let` is a constant with a written type,
+  visible throughout its module, immutable; `pub let` is a public signature.
+- A constant may have any type. Its initializer is evaluated on compiler data, with no call, no `Deinit` and no
+  coercion to a view, and consumes no evaluation quota; operators on primitive scalars are intrinsic. In v0.18.0 only
+  a `Copy` constant with no view can be used at run time (Zig's comptime-only line); RFC-0132 section 2.1 extends
+  both, keeping every v0.18.0 constant's meaning.
+- Array lengths and repeat counts are constant `u64` expressions. The compatibility changes are listed in "What changes
+  in the spec".

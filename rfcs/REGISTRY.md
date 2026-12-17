@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**294 RFCs total.** 76 draft, 32 under review, 2 accepted, 8 integrated (118 live), 112 implemented, 36 superseded, 28 refused (176 settled).
+**294 RFCs total.** 74 draft, 32 under review, 4 accepted, 8 integrated (118 live), 112 implemented, 36 superseded, 28 refused (176 settled).
 
-Open RFCs by bucket: 30 core, 39 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 28 core, 39 extended, 21 addition, 18 undecided.
 
-## Draft (76)
+## Draft (74)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-09)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -91,10 +91,8 @@ Open RFCs by bucket: 30 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0291** — Brand Introduction by Binding and Rest-of-Block With (`0-draft` ; rfcs/0-draft/rfc-0291-brand-introduction-by-binding-and-rest-of-block-with.md ; bucket core ; date 2026-12-14)
 - **RFC-0292** — Function Contracts: Preconditions and Postconditions (`0-draft` ; rfcs/0-draft/rfc-0292-function-contracts-preconditions-and-postconditions.md ; bucket extended ; date 2026-12-14)
 - **RFC-0293** — Parameters by Stage and Supply (`0-draft` ; rfcs/0-draft/rfc-0293-parameters-by-stage-and-supply.md ; bucket core ; date 2026-12-15)
-- **RFC-0294** — Cyclic Imports, Acyclic Evaluation (`0-draft` ; rfcs/0-draft/rfc-0294-cyclic-imports-acyclic-evaluation.md ; bucket core ; date 2026-12-16)
 - **RFC-0295** — Option Parameters (`0-draft` ; rfcs/0-draft/rfc-0295-option-parameters.md ; bucket core ; date 2026-12-16)
 - **RFC-0296** — Generated Declarations (`0-draft` ; rfcs/0-draft/rfc-0296-generating-attributes.md ; bucket undecided ; date 2026-12-16)
-- **RFC-0297** — Module-Level Declarations (`0-draft` ; rfcs/0-draft/rfc-0297-module-level-declarations.md ; bucket core ; date 2026-12-17)
 
 ## Under Review (32)
 
@@ -131,10 +129,12 @@ Open RFCs by bucket: 30 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0290** — Shared Mutation as an Effect (`1-under-review` ; rfcs/1-under-review/rfc-0290-shared-mutation-as-an-effect.md ; bucket core ; date 2026-12-14 ; updated 2026-12-15)
 - **RFC-0298** — Library Attributes and Metadata (`1-under-review` ; rfcs/1-under-review/rfc-0298-library-attributes-and-metadata.md ; bucket extended ; date 2026-12-17)
 
-## Accepted (2)
+## Accepted (4)
 
 - **RFC-0095** — Attributes and the Compiler's Attributes (`2-accepted` ; rfcs/2-accepted/rfc-0095-attributes-and-metadata.md ; date 2026-07-09 ; updated 2026-12-17)
 - **RFC-0249** — Lang Items and Native Bindings (`2-accepted` ; rfcs/2-accepted/rfc-0249-lang-items-replace-aspect-declaration-properties.md ; date 2026-11-23 ; updated 2026-12-15)
+- **RFC-0294** — Cyclic Imports, Acyclic Evaluation (`2-accepted` ; rfcs/2-accepted/rfc-0294-cyclic-imports-acyclic-evaluation.md ; date 2026-12-16 ; updated 2026-12-17)
+- **RFC-0297** — Module-Level Declarations (`2-accepted` ; rfcs/2-accepted/rfc-0297-module-level-declarations.md ; date 2026-12-17 ; updated 2026-12-17)
 
 ## Integrated (8)
 

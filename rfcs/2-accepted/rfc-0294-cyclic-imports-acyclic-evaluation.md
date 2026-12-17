@@ -2,12 +2,18 @@
 id: rfc-0294
 title: "Cyclic Imports, Acyclic Evaluation"
 date: '2026-12-16'
-status: draft
+status: accepted
 bucket: core
+updated: '2026-12-17'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2565'
 ---
 
 > **Stage (language owner, 2026-12-17).** Joins v0.18.0's stage Lang items and metadata with RFC-0297: RFC-0249's
 > std has an import cycle (`core → lang → attr → core`), which the current spec rejects (v0.18.0 review, finding 6).
+
+> **Status — under review (2026-12-17).** reviewed with the stage Lang items and metadata on PR #935
+
+> **Status — accepted (2026-12-17).** stage Lang items and metadata: last confirmation review found no blocker or high finding
 
 ## Summary
 
@@ -372,4 +378,14 @@ RFC-0132 section 2.1 (by way of RFC-0297), the lazy cell to RFC-0145 (2026-12-17
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** accepted, 2026-12-17 (language owner), after the stage reviews of v0.18.0's Lang items and metadata
+(metel-docs PR #935, tracking metel-core#2565).
+
+- Modules may import each other in cycles; only evaluation must be acyclic. Checking is a set of queries (rustc and
+  Salsa's model), so the order of checking is not observable; a query cycle is an error naming the chain.
+- One name-resolution order, five tiers, with a lexical scope and an export set per module; namespace categories,
+  patterns and qualified paths keep the spec's rules.
+- Impls: the impl set is program-wide and built from headers, overlap keeps the spec's rule over it, negation is
+  stratified by aspect, and a query has three results (holds, fails, overflow at a proof height of 128). Selection
+  itself stays the spec's chapter rules; a single formal model of the solver is RFC-0241's (a known gap on milestone
+  98). The compatibility changes are listed in "What changes in the spec".
