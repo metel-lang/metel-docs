@@ -139,7 +139,8 @@ pub declared derivable aspect Copy requires derived Clone, !Deinit { }
   evaluation cycles. The checks of this RFC run after std's names are resolved, as checking tasks (RFC-0294 section 2):
   lang keys, `@native` and `@std_only` are recognized first; the key set, key declarations and item shapes are checked
   once the signatures they inspect are complete; native bindings and host signatures once the native declaration's
-  signature is complete, including any compile-time value it mentions. *(Adversarial review, 2026-12-16; depends on RFC-0294 section 2, its first stage, not on compile-time module values, 2026-12-17.)*
+  signature is complete, including any compile-time value it mentions. *(Adversarial review, 2026-12-16; depends on RFC-0294 sections 1, 2 and 5 and on RFC-0297, which join the stage
+  Lang items and metadata in v0.18.0, 2026-12-17.)*
 - **Each key declaration is checked.** When std is loaded, every lang key in `std::lang` must be bodyless, marked
   `@std_only`, and take only its receiver, of the kind section 4 gives for that key; every compiler attribute there must
   have the signature its RFC-0095 section 6 row gives. Anything else is an error at the
@@ -230,8 +231,13 @@ extend<T: Display> List<T>: Display {
   `From<i64>` and `From<Char>` one key with two signatures (found in review, 2026-12-15). Keying by the impl's conditions
   as well would bind every case, but needs a canonical form for bound lists; the uniqueness rule above is chosen instead
   (adversarial review, 2026-12-16).
-- **The host checks signatures, in their Core form.** The host's table gives each binding's signature as the elaborated
-  Core signature (RFC-0293 section 9), not only its surface types. An associated type the impl fixes is
+- **The host checks signatures, in their elaborated form.** The host's table gives each binding's signature as the
+  elaborated signature this section defines, not only its surface types; RFC-0293 section 9 may adopt the definition
+  when it is integrated (v0.18.0 review, 2026-12-17). **The comparison covers every component of the elaborated
+  signature**, so origin constraints and effect rows are compared from the moment those features are integrated, as
+  rustc checks each intrinsic's declared signature, regions included, against its own table. In v0.18.0 the case does
+  not arise: B0 forbids returning or storing references, and effect rows arrive in v0.19.0 (v0.18.0 review, language
+  owner, 2026-12-17). An associated type the impl fixes is
   substituted first (`Self::Item` in `extend Lines: Iterable<String>` becomes `String`). A projection on a type
   parameter has no single value when std loads (`S::Item` in `@native fun first<S: Source<i64>>(s: &S) -> S::Item`), so
   it stays abstract, and the host routine resolves it through the evidence it receives (adversarial review, 2026-12-16).
@@ -505,7 +511,10 @@ host bindings. A property only one aspect could hold was itself the exception.
 - **RFC-0237, RFC-0238** (drafts). Meta-aspects would later replace `declared` and `derivable`.
 - **RFC-0172, #2515.** Kinds and layout of opaque host types.
 - **RFC-0244** (implemented). The `copy` keyword's lookup goes to the `copy` lang item.
-- **RFC-0294** (draft). Import cycles allowed, evaluation cycles forbidden; std's modules refer to each other (section 1). The cutover needs its first stage only (RFC-0294 section 6).
+- **RFC-0294, RFC-0297** (drafts joining this RFC's stage, Lang items and metadata, 2026-12-17). Import cycles allowed,
+  evaluation cycles forbidden; std's modules refer to each other (section 1); nothing at module level runs at run time.
+- **Arrays.** No key needs a generic array length: arrays keep the spec's structural `Copy` rule until comptime
+  (RFC-0132, v0.19.0), when `[T; N]: Copy` can be a std impl (v0.18.0 review, 2026-12-17).
 - **#2559.** The migration of `native(@..)`.
 - **ADR-0054, ADR-0066, ADR-0067.** Resolution by identity.
 

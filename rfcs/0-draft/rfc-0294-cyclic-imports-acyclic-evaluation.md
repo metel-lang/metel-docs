@@ -6,6 +6,9 @@ status: draft
 bucket: core
 ---
 
+> **Stage (language owner, 2026-12-17).** Joins v0.18.0's stage Lang items and metadata with RFC-0297: RFC-0249's
+> std has an import cycle (`core → lang → attr → core`), which the current spec rejects (v0.18.0 review, finding 6).
+
 ## Summary
 
 Modules may import each other in cycles. What must not form a cycle is evaluation: a module-level initializer, a

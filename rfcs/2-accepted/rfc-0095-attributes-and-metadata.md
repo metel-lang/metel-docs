@@ -86,6 +86,21 @@ item it is attached to.
 
 ## Proposal
 
+### 0. What v0.18.0 integrates
+
+*(v0.18.0 review, language owner, 2026-12-17.)* v0.18.0 is a spec release, and comptime evaluation (RFC-0132), function own types (RFC-0275) and parameter
+stages (RFC-0293) are decided in v0.19.0. So v0.18.0 integrates the part of this RFC that needs none of them, as Rust
+stabilized its built-in attributes years before procedural macros and C# had attributes long before source generators:
+
+- **Integrated in v0.18.0:** the attribute form and its resolution (sections 1, 4 and 5, without `@f(args)` in
+  expressions); the compiler's attributes (section 6), including `std::lang`'s keys, `@native`, `@std_only`,
+  `@repeatable` and `@deprecated`; and RFC-0249 whole.
+- **Reserved, integrated with RFC-0132 in v0.19.0:** declaring library attributes (the `attribute` form and attributes
+  written as comptime functions), `@f(args)` in expressions and `value.@name(args)`, `get`, `get_all` and `has`,
+  composition, `@apply`, `@inherited`, and section 8a's metadata model. The spec reserves their syntax: using one is an
+  error, "library attributes are not yet supported". The text of sections 2, 3 and 8a is the recorded design.
+- **Rest parameters in attributes** wait for RFC-0247's integration; until then an attribute may not declare one.
+
 ### 1. `@f(args)` invokes a comptime function
 
 ```text
@@ -214,7 +229,11 @@ pub attribute json_field(self: meta::Field, name: String) = display::rename(name
   item. `@std_only` is checked against the item the application reaches, so a public std attribute composing a
   std-only one, written on a user item, is `T0045` with the chain through the composer (adversarial review,
   2026-12-17). Compiler attributes take no place in the pipeline: their arguments are evaluated in the task that uses
-  them (RFC-0294 section 2), whatever their position in the stack. This is Java's, C#'s and Kotlin's rule. *(Adversarial review, 2026-12-17.)*
+  them (RFC-0294 section 2), whatever their position in the stack. **Metadata queries depend per key.** Whether an item
+  has a compiler attribute is known at name resolution, since none can be composed or applied, so a query for one
+  (`item.@get(deprecated)`) waits only for that attribute's own arguments, never for library attributes. A query for a
+  library attribute waits for the item's pipeline, since any library attribute may apply another. rustc reads a
+  built-in attribute directly from the item (`get_attrs(def_id, sym::repr)`) in the same way. {S} This is Java's, C#'s and Kotlin's rule. *(Adversarial review, 2026-12-17.)*
 - **Written directly**, an attribute is a comptime function of that shape; the sugar is the common case of it, as
   `derives` is of a written impl. A comptime function whose receiver is an item but whose result is not
   `meta::With<K, M>` is not an attribute.
