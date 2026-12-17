@@ -201,7 +201,7 @@ An expression is **comptime-known** exactly when it is one of:
    comptime-known.
 5. *(Full RFC scope, not `#726`'s slice — see below.)* A `comptime fun` call (§4), all of
    whose arguments are comptime-known.
-6. *(2026-12-16, RFC-0095 section 8a.)* A reference to a named declaration used as a value: a function's own type
+6. *(2026-12-16, RFC-0298 section 4, then RFC-0095 section 8a.)* A reference to a named declaration used as a value: a function's own type
    (RFC-0275 section 3) has no fields, so the reference is known at compile time (`field.@get(display::rename)`).
 
 7. *(2026-12-17, RFC-0095 review.)* **An expression whose type mentions a static-only type** (RFC-0293: `type`,
@@ -285,6 +285,23 @@ fun accept(current: u64) -> boolean { current < MAX_CONNECTIONS }
   evaluation order remains unspecified — an implementation detail (evaluate
   top-to-bottom in declaration order; forward reference is a runtime error), exactly as
   RFC-0083 left it.
+
+### 2.1 Module-level constants computed by the evaluator
+
+*(2026-12-17, taken over from RFC-0297 sections 1 and 2.)* RFC-0297 limits a module-level `let` initializer to a
+constant expression. With this RFC, the initializer may be any comptime-known expression (section 1.1), including
+`comptime fun` calls, and the following rule for allocated constants applies.
+
+A constant may be built with allocation (`List<String>`, `String`). Each allocation reachable from the result is
+emitted as a **static block**: read-only data that is never freed. A constant is read through `&`, so nothing mutates
+it; copying it out (`NAMES.clone()`) gives an ordinary owned value. D places values built at compile time in static
+data in the same way, and Rust's design for heap allocation in `const` promotes such allocations to static memory.
+C++20's transient-only allocation would forbid `let NAMES: List<String>`.
+
+An opaque host type (RFC-0249 section 3) may appear in a constant only if its host descriptor gives a static form: how
+a static instance is represented, with no host destructor run on it. Any other is rejected at the constant, naming the
+type. *(Adversarial review, 2026-12-17, finding 3: an owned run-time copy of an allocated value is not needed while
+there are no mutable globals.)*
 
 ## 3. Comptime-known non-type generic parameters — RFC-0053's deferred const generics
 

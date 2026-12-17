@@ -111,7 +111,7 @@ Missing modules stay load errors, and a bare re-export still loads its target.
    function is still checked, as today. **Generic code is checked once, symbolically;** a value that depends on a
    generic parameter (`comptime let M := N + 1` in `fun f<comptime N: u64>`) is evaluated per instantiation (RFC-0132
    section 1.2), and an error there is reported at the instantiation with its chain. An uninstantiated generic has no
-   such task. Values that depend on no generic parameter, and attributes, which cannot (RFC-0095 section 8a), are
+   such task. Values that depend on no generic parameter, and attributes, which cannot (RFC-0095 section 8), are
    evaluated once, unless they sit inside a `comptime if` whose condition does: a value in a `comptime if` is
    evaluated only when its branch is selected, both arms being checked symbolically, as C++'s `if constexpr` discards
    the untaken branch and Zig does not analyze it (adversarial review, 2026-12-17). Rust's post-monomorphization constants and C++'s two-phase lookup draw the same line.
@@ -123,7 +123,7 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      their arguments are evaluated in the task that uses them, whatever their position in the stack, as Rust reads
      `#[repr]` directly; so `@repr(align = 8) @limit(@size_of(Header))` works in either order (adversarial review,
      2026-12-17);
-   - **attribute application**: RFC-0095 section 8a's pipeline of library attributes, nearest first, after whatever its arguments and bodies
+   - **attribute application**: RFC-0298 section 4's pipeline of library attributes, nearest first, after whatever its arguments and bodies
      read;
    - **metadata queries** (`get`, `get_all`, `has`, the item's final form), after attribute application.
 
@@ -234,7 +234,7 @@ two-stage language rule of the 2026-12-17 adversarial review, language owner, 20
 ## Open questions
 
 None. The former questions on the lazy cell and on allocation in module-level values moved with section 3: allocation to
-RFC-0297 section 2, the lazy cell to RFC-0145 (2026-12-17).
+RFC-0132 section 2.1 (by way of RFC-0297), the lazy cell to RFC-0145 (2026-12-17).
 
 ---
 

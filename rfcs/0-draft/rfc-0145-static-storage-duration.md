@@ -64,7 +64,7 @@ globals separates the two; Zig and Go have one form because they check neither.
    evaluator, with no code before `main`, so modules in an import cycle need no initialization order (RFC-0294).
    *(Replaces the first draft's open choice between eager and lazy run-time initializers.)*
 4. **Storage.** The initial value is placed in static data, writable because the type contains cells. Allocations
-   reachable from it are promoted to static blocks, never freed (RFC-0297 section 2); a cell that replaces its content
+   reachable from it are promoted to static blocks, never freed (RFC-0132 section 2.1, taken over from RFC-0297); a cell that replaces its content
    frees the new content normally and never frees a static block. *(Replaces the first draft's `Heap` placement and
    its dependency on RFC-0143.)*
 5. **`Sync`.** `T` must be `Sync` (RFC-0003), so fibers share it without data races, as Rust requires of `static`.

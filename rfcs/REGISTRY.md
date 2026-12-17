@@ -13,9 +13,9 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**293 RFCs total.** 76 draft, 31 under review, 2 accepted, 8 integrated (117 live), 112 implemented, 36 superseded, 28 refused (176 settled).
+**294 RFCs total.** 76 draft, 32 under review, 2 accepted, 8 integrated (118 live), 112 implemented, 36 superseded, 28 refused (176 settled).
 
-Open RFCs by bucket: 30 core, 38 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 30 core, 39 extended, 21 addition, 18 undecided.
 
 ## Draft (76)
 
@@ -96,7 +96,7 @@ Open RFCs by bucket: 30 core, 38 extended, 21 addition, 18 undecided.
 - **RFC-0296** — Generated Declarations (`0-draft` ; rfcs/0-draft/rfc-0296-generating-attributes.md ; bucket undecided ; date 2026-12-16)
 - **RFC-0297** — Module-Level Declarations (`0-draft` ; rfcs/0-draft/rfc-0297-module-level-declarations.md ; bucket core ; date 2026-12-17)
 
-## Under Review (31)
+## Under Review (32)
 
 - **RFC-0011** — Operator Overloading Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0011-operator-overloading.md ; bucket extended ; date 2026-05-21 ; updated 2026-12-15)
 - **RFC-0062** — Ord Comparison Aspect (`1-under-review` ; rfcs/1-under-review/rfc-0062-ord-comparison-aspect.md ; bucket addition ; date 2026-06-11 ; updated 2026-12-15)
@@ -129,10 +129,11 @@ Open RFCs by bucket: 30 core, 38 extended, 21 addition, 18 undecided.
 - **RFC-0286** — Added Aspects on Aspect Objects (`1-under-review` ; rfcs/1-under-review/rfc-0286-added-aspects-on-aspect-objects.md ; bucket core ; date 2026-12-10 ; updated 2026-12-10)
 - **RFC-0289** — Owning Pointer: Box (`1-under-review` ; rfcs/1-under-review/rfc-0289-owning-pointer-box.md ; bucket core ; date 2026-12-14 ; updated 2026-12-15)
 - **RFC-0290** — Shared Mutation as an Effect (`1-under-review` ; rfcs/1-under-review/rfc-0290-shared-mutation-as-an-effect.md ; bucket core ; date 2026-12-14 ; updated 2026-12-15)
+- **RFC-0298** — Library Attributes and Metadata (`1-under-review` ; rfcs/1-under-review/rfc-0298-library-attributes-and-metadata.md ; bucket extended ; date 2026-12-17)
 
 ## Accepted (2)
 
-- **RFC-0095** — Attributes: @ Invocation of Comptime Functions with Item Receivers (`2-accepted` ; rfcs/2-accepted/rfc-0095-attributes-and-metadata.md ; date 2026-07-09 ; updated 2026-12-16)
+- **RFC-0095** — Attributes and the Compiler's Attributes (`2-accepted` ; rfcs/2-accepted/rfc-0095-attributes-and-metadata.md ; date 2026-07-09 ; updated 2026-12-17)
 - **RFC-0249** — Lang Items and Native Bindings (`2-accepted` ; rfcs/2-accepted/rfc-0249-lang-items-replace-aspect-declaration-properties.md ; date 2026-11-23 ; updated 2026-12-15)
 
 ## Integrated (8)

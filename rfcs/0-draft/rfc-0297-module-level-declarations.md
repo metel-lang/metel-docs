@@ -12,8 +12,9 @@ bucket: core
 > module-level constants need.
 
 > **Stage (language owner, 2026-12-17).** Joins v0.18.0's stage Lang items and metadata with RFC-0294, since std's
-> import cycle needs both (v0.18.0 review, findings 5 and 6). Until comptime evaluation (RFC-0132) lands in v0.19.0,
-> a module-level `let` initializer is a constant expression (section 1).
+> import cycle needs both (v0.18.0 review, findings 5 and 6). A module-level `let` initializer is a constant expression
+> (section 1). Widening it to comptime expressions, and allocated constants, belong to RFC-0132, which takes them over
+> (split 2026-12-17, PROCESS.md's split rule: they wait on RFC-0132).
 
 ## Summary
 
@@ -24,11 +25,11 @@ entry point.
 
 ```metel
 let WIDTH: u64 := 4;
-let NAMES: List<String> := default_names();     // computed at compile time, kept as read-only data
+let ORIGIN: Point := Point(x = 0, y = 0);       // a constructor with constant arguments
 
 fun row(cells: [u8; 2 * WIDTH]) { .. }          // a module-level `let` is comptime-known
 
-fun main() { println(NAMES[0]); }
+fun main() { println(ORIGIN.x); }
 ```
 
 ---
@@ -52,10 +53,11 @@ fun main() { println(NAMES[0]); }
 
 ### 1. A module-level `let` is a constant
 
-- **Computed at compile time** by the compile-time evaluator (RFC-0132), on demand (RFC-0294 section 2).
-  **Until RFC-0132 is integrated (v0.19.0), the initializer is a constant expression:** literals, operators, other
-  module-level constants, and constructors of structs and enums whose arguments are constant expressions. Calls arrive
-  with comptime evaluation, as Rust 1.0 limited `const` initializers and added `const fn` later. *(v0.18.0 review, language owner, 2026-12-17.)* A reference to
+- **The initializer is a constant expression:** literals, operators, other module-level constants, and constructors
+  of structs and enums whose arguments are constant expressions. It is computed by the compiler, on demand (RFC-0294
+  section 2). Function calls are not constant expressions here; RFC-0132 widens the rule to comptime expressions,
+  taking it over, as Rust 1.0 limited `const` initializers and added `const fn` later. *(v0.18.0 review, language
+  owner, 2026-12-17.)* A reference to
   it is comptime-known (RFC-0132 section 1.1, rule 8), so it serves as an array length, a generic argument or an
   attribute argument.
 - **A value, not a place.** Its address is not observable, and a use may read a copy, as Rust's `const`. Once
@@ -68,16 +70,7 @@ fun main() { println(NAMES[0]); }
 
 ### 2. Allocated constants
 
-A constant may be built with allocation (`List<String>`, `String`), once calls are allowed in initializers (v0.19.0). Each allocation reachable from the result is
-emitted as a **static block**: read-only data that is never freed. A constant is read through `&`, so nothing mutates
-it; copying it out (`NAMES.clone()`) gives an ordinary owned value. D places values built at compile time in static
-data in the same way, and Rust's design for heap allocation in `const` promotes such allocations to static memory.
-C++20's transient-only allocation would forbid `let NAMES: List<String>`.
-
-An opaque host type (RFC-0249 section 3) may appear in a constant only if its host descriptor gives a static form: how
-a static instance is represented, with no host destructor run on it. Any other is rejected at the constant, naming the
-type. *(Adversarial review, 2026-12-17, finding 3: an owned run-time copy of an allocated value is not needed while
-there are no mutable globals.)*
+Moved to RFC-0132 (2026-12-17): a constant built with allocation needs calls in its initializer, which RFC-0132 adds.
 
 ### 3. No module-level `var`
 

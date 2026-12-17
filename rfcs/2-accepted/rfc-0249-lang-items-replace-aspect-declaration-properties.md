@@ -97,8 +97,8 @@ A host binding is metadata about a declaration, which is what attributes are for
 
 ### 1. Lang items are attributes in `std::lang`
 
-Each key is a std-only attribute declared in the module `std::lang` with RFC-0095's `attribute` sugar, without a
-body, whose receiver is the kind of item the key accepts (RFC-0095 section 2):
+Each key is a std-only attribute declared in the module `std::lang` with RFC-0095's bodyless `attribute` declaration,
+whose receiver is the kind of item the key accepts (RFC-0095 section 2):
 
 ```metel
 // std::lang
@@ -173,7 +173,8 @@ extend<T: Display> List<T>: Display {
 ```
 
 - **Declared** in `std::lang` as `@std_only pub attribute native<I: meta::Native>(self: I);`, where the aspect
-  `meta::Native` is implemented by `Fun`, `Type` and `ComptimeFun` (RFC-0095 sections 2 and 3).
+  `meta::Native` is implemented by `Fun` and `Type` (RFC-0095 sections 2 and 3), and by `ComptimeFun` once RFC-0298
+  adds comptime functions.
 - **Positions:** a function, or a method in an `extend` block, declared without a body (ending with `;`), an opaque type
   (section 3), and a
   comptime function without a body, which is how std declares the compile-time operations the host provides

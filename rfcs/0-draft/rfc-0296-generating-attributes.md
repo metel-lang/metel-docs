@@ -26,14 +26,14 @@ pub let UserBuilder: type := builder(User);         // the name is written; the 
 extend User: Serialize := serialize_impl(User);     // the header is written; the methods are computed
 ```
 
-Attributes keep RFC-0095's model: metadata and checks. A generator reads that metadata (`f.@get(json::rename)`) to
+Attributes keep RFC-0298's model (split from RFC-0095): metadata and checks. A generator reads that metadata (`f.@get(json::rename)`) to
 decide what to compute.
 
 ---
 
 ## Motivation
 
-RFC-0095's attributes record metadata and check items; derivations (`derives`) generate the common implementations.
+Library attributes (RFC-0298) record metadata and check items; derivations (`derives`) generate the common implementations.
 Some uses need more:
 
 - **Companions** (`builder`): a type computed from another, named after it.
@@ -79,7 +79,7 @@ binds its result is evaluated.
    implementation; the members are checked against `A` like written ones.
 4. **No item gains members in place.** A generator computes a new type or an implementation; it never adds to a written
    declaration. Methods that belong to a type are an implementation (3).
-5. **Attributes are unchanged.** They append metadata and check (RFC-0095); a generator reads them.
+5. **Attributes are unchanged.** They append metadata and check (RFC-0298); a generator reads them.
 
 ---
 
@@ -114,7 +114,7 @@ Decided (language owner, 2026-12-17):
 
 ## Interactions
 
-- **RFC-0095.** Attributes stay metadata and checks; generators read their metadata.
+- **RFC-0095, RFC-0298.** Attributes stay metadata and checks; generators read their metadata.
 - **RFC-0094, RFC-0132.** Comptime `emit` and evaluation; memoized comptime calls.
 - **RFC-0207, RFC-0234.** Derivations, the existing way to generate implementations.
 - **RFC-0293.** `type` as a static-only sort, the type of a computed type's binding.
