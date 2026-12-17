@@ -92,6 +92,7 @@ this RFC does not change.
 | `pub let` | the written type |
 | `pub type` alias | the expansion as written |
 | `pub aspect` | its methods' signatures, its `requires` super-aspects, its associated types' bounds |
+| `pub attribute` (only in `std::lang` until library attributes, RFC-0298) | its receiver, parameters, generic parameters' bounds and `where` clauses, as a `pub fun`'s: `pub attribute must_use<I: MustUseTarget>` requires a public `MustUseTarget` |
 | **an associated-type definition** (`type Item := Hidden;`) in an implementation whose aspect and target are both public | the definition: it is the result type at a concrete call, so a client of `S().get()` would hold a concrete `Hidden` |
 | `export` of a declaration | nothing new: re-exporting does not change a declaration's visibility, and the declaration's own signature was checked where it is declared |
 
@@ -107,8 +108,8 @@ Not checked:
   names a client must write, not about what an implementation decides. Rust allows `impl PrivateTrait for PubType` in
   the same way.
 - **Bodies and local declarations**, and any type that is only inferred inside a body.
-- **`std::lang`'s compiler-owned declarations** need no exemption: their receiver groups (`MustUseTarget`) are declared
-  `pub` there.
+- **`std::lang`'s compiler-owned declarations** get no exemption: the attributes are `pub` (`std::attr` re-exports
+  them) and their receiver groups (`MustUseTarget`) are declared `pub` there, so they satisfy the rule as written.
 
 ### 3. Values of private types still travel
 
