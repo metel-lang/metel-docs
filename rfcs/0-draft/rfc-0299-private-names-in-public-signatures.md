@@ -15,7 +15,8 @@ bucket: core
 A public signature may not name a type or aspect that is less visible than the signature itself. A `pub fun` whose
 result is a private struct, a `pub let` whose type is one, a `pub` aspect whose method takes one, or a `pub fun` bounded
 by a private aspect is rejected with `T0009` at the name, with a fix-it that makes the named declaration `pub`. So is an
-associated-type definition that hands a private type to clients of a public aspect's implementation. Only written
+aspect argument or associated-type definition in an implementation of a public aspect, which would hand a private type
+to its callers. Only written
 names are checked; values of private types still reach other modules through `-> extends A` and generic
 instantiation, where they stay opaque.
 
@@ -88,12 +89,12 @@ this RFC does not change.
 | `pub struct`, `pub enum`, `pub type` alias, `pub aspect` | its generic parameters' bounds and `where` clauses |
 | `pub` field of a `pub` struct, and a `pub` named field of a `pub` enum's variant | the field's type |
 | `pub fun` | parameters, result (including `-> extends A`), generic parameters' bounds and `where` clauses |
-| `pub` inherent method or associated function, with or without a receiver | the same, and the bounds and `where` clauses of the enclosing `extend` header, which decide whether a caller may use it |
+| `pub` inherent method or associated function, with or without a receiver | the same, and the enclosing `extend` header: its target, which gives `Self` its meaning (`extend W<Local> { pub fun again(self) -> Self }` names `Local`), and its bounds and `where` clauses, which decide whether a caller may use it |
 | `pub let` | the written type |
 | `pub type` alias | the expansion as written |
 | `pub aspect` | its methods' signatures, its `requires` super-aspects, its associated types' bounds |
 | `pub attribute` (only in `std::lang` until library attributes, RFC-0298) | its receiver, parameters, generic parameters' bounds and `where` clauses, as a `pub fun`'s: `pub attribute must_use<I: MustUseTarget>` requires a public `MustUseTarget` |
-| **an associated-type definition** (`type Item := Hidden;`) in an implementation whose aspect and target are both public | the definition: it is the result type at a concrete call, so a client of `S().get()` would hold a concrete `Hidden` |
+| **an implementation of a public aspect**, whatever its target | its aspect arguments (`extend S: Supply<Hidden>`) and its associated-type definitions (`type Item := Hidden;`). The implementation is visible wherever the aspect is: a concrete call (`S().get()`) or a call on an opaque result (`open().get()` with `-> extends Source`) substitutes them into the aspect's public signature, so a client would hold a concrete `Hidden` |
 | `export` of a declaration | nothing new: re-exporting does not change a declaration's visibility, and the declaration's own signature was checked where it is declared |
 
 Not checked:
@@ -101,8 +102,10 @@ Not checked:
 - **Private declarations**, whatever they name.
 - **Aspect implementation methods.** Their signature is the aspect's, with each associated type replaced by its
   definition, and both are checked: the aspect at the aspect, the definitions by the row above.
-- **Implementation headers.** `extend Hidden: Shown`, and a declaration grant `pub struct Token: Key` of a private
-  aspect, declare an implementation, not an API. Other modules cannot name `Key`, so they can neither call through it
+- **The rest of an implementation header**: its target and its bounds. `extend Hidden: Shown`, and a declaration grant
+  `pub struct Token: Key` of a private aspect, declare an implementation, not an API. A private target is reached only
+  through values that arrive opaque (section 3), and an implementation of a private aspect cannot be called or bounded
+  by another module. Other modules cannot name `Key`, so they can neither call through it
   nor bound by it. The grant can still be observed: if a public aspect has a conditional implementation
   `extend<T: Key> T: Pub`, whether `Token: Pub` holds depends on it. That effect is permitted; the rule is about
   names a client must write, not about what an implementation decides. Rust allows `impl PrivateTrait for PubType` in
@@ -123,8 +126,9 @@ else.
 [Visibility legality-1](../../reference/spec/modules/visibility.md#spec.modules.visibility.legality-1) says a `pub`
 field of a private struct is unreachable across a module boundary "regardless of how a value of that struct's type was
 obtained", with the example of a `pub` function that returns the struct. Under this RFC that function is an error, and
-no written route gives another module a value whose static type is the private struct, so direct field access cannot
-be written. The sentence stays, as the statement of what visibility means; its example becomes this RFC's rule.
+no written route gives another module a value whose static type is the private struct: a method called on an opaque
+value returns the aspect's signature with the implementation's aspect arguments and associated types substituted, and
+section 2 checks those. Direct field access therefore cannot be written. The sentence stays, as the statement of what visibility means; its example becomes this RFC's rule.
 
 ### 4. Every module, imported or not
 
@@ -220,6 +224,9 @@ None. The rule is a check on declarations before elaboration; Core has no visibi
 
 ## What changes in the spec
 
+- `reference/spec/declarations/type-aliases.md`, legality-1: an alias use is still replaced by its expansion, after
+  name resolution records which declaration each written name resolves to, so that this RFC's check reads the alias
+  itself (section 1). Nothing else about aliases changes.
 - `reference/spec/modules/visibility.md`: a new legality rule with section 1's statement and section 2's table; the
   prose before legality-8 introduces it beside the private-field rule; legality-1's example names the `-> extends A`
   route; legality-10's sentence that a constant's type is checked as a function's signature stays and now includes the
