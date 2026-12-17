@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**294 RFCs total.** 74 draft, 32 under review, 0 accepted, 12 integrated (118 live), 112 implemented, 36 superseded, 28 refused (176 settled).
+**295 RFCs total.** 75 draft, 32 under review, 0 accepted, 12 integrated (119 live), 112 implemented, 36 superseded, 28 refused (176 settled).
 
-Open RFCs by bucket: 28 core, 39 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 29 core, 39 extended, 21 addition, 18 undecided.
 
-## Draft (74)
+## Draft (75)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-09)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -93,6 +93,7 @@ Open RFCs by bucket: 28 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0293** — Parameters by Stage and Supply (`0-draft` ; rfcs/0-draft/rfc-0293-parameters-by-stage-and-supply.md ; bucket core ; date 2026-12-15)
 - **RFC-0295** — Option Parameters (`0-draft` ; rfcs/0-draft/rfc-0295-option-parameters.md ; bucket core ; date 2026-12-16)
 - **RFC-0296** — Generated Declarations (`0-draft` ; rfcs/0-draft/rfc-0296-generating-attributes.md ; bucket undecided ; date 2026-12-16)
+- **RFC-0299** — Private names in public signatures (`0-draft` ; rfcs/0-draft/rfc-0299-private-names-in-public-signatures.md ; bucket core ; date 2026-12-17)
 
 ## Under Review (32)
 
