@@ -36,7 +36,7 @@ pub attribute deprecated<I: meta::Named>(self: I, note: String, since: Option<St
 pub attribute must_use<I: MustUseTarget>(self: I, note: Option<String> := None);
 pub attribute doc<I: meta::Any>(self: I, text: String);
 pub attribute repeatable(self: meta::ComptimeFun);
-@std_only pub attribute std_only(self: meta::ComptimeFun);
+pub attribute std_only(self: meta::ComptimeFun);         // std-only by legality-3, not by a mark
 @std_only pub attribute native<I: meta::Native>(self: I);
 pub attribute repr<I: meta::Any>(self: I);               // and every other reserved entry
 // each lang key: @std_only pub attribute, receiver only (Lang Items)
@@ -46,7 +46,7 @@ extend meta::Fun: MustUseTarget;
 extend meta::AspectFun: MustUseTarget;
 extend meta::Struct: MustUseTarget;
 extend meta::Enum: MustUseTarget;
-// meta::Native is implemented by meta::Fun and meta::Type
+// std::meta's groups (Any, Named, Item, Member, Native): the Kinds of Item tables
 ```
 
 Each entry of `std::lang` is identified by its name there when declarations are registered, before any
@@ -111,8 +111,10 @@ An application of a reserved attribute (`@inherited`, `@allow`, `@warn`, `@deny`
 
 `std::lang` declares exactly the compiler attributes of the attribute table and the lang keys, each
 compiler attribute declared as the block of this section declares it: `pub`, its signature, the attributes on
-its declaration (`@std_only` on `std_only`, `native` and every lang key, on no other), and, for each
-receiver group its signature names, exactly the implementations the block gives. A missing, extra or differently declared entry,
+its declaration (`@std_only` on `native` and every lang key, on no other), and, for each receiver group
+its signature names, exactly the implementations the block gives for `std::lang`'s own groups
+(`MustUseTarget`) and the [Kinds of Item](index.md#kinds-of-item) tables give for `std::meta`'s
+(`Any`, `Named`, `Item`, `Member`, `Native`). A missing, extra or differently declared entry,
 attribute or implementation is an error when the standard library is loaded. Each entry is identified by its name in
 `std::lang` when declarations are registered, before names are resolved.
 

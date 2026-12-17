@@ -392,7 +392,8 @@ The exception that lets a `declared` aspect be implemented outside a declaration
 covers types that have no declaration (tuples, arrays, references and anonymous records) and std's types when the
 aspect is a user's: std cannot import a user module, so a user's `declared aspect Tagged` may still be granted to `i64`
 in `Tagged`'s module, as the spec's fixture does today. A user type is granted a user aspect in its own declaration,
-as now, even when the aspect is private to another module (twelfth stage review). *(Adversarial review, 2026-12-16;
+as now (twelfth stage review). *(At integration, 2026-12-17: the review's "even when the aspect is private to another
+module" is not kept; such an aspect cannot be named there (visibility legality-1), so it cannot be granted.)* *(Adversarial review, 2026-12-16;
 widened from "the primitives leave it" by the tenth stage review, 2026-12-17.)*
 
 *(Decision 4 of the review, recommendation applied: this form is part of this RFC rather than a separate one.)*
