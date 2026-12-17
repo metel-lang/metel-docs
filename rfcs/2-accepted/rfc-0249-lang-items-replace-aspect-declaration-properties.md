@@ -232,8 +232,12 @@ extend<T: Display> List<T>: Display {
   Core signature (RFC-0293 section 9), not only its surface types. An associated type the impl fixes is
   substituted first (`Self::Item` in `extend Lines: Iterable<String>` becomes `String`). A projection on a type
   parameter has no single value when std loads (`S::Item` in `@native fun first<S: Source<i64>>(s: &S) -> S::Item`), so
-  it stays abstract, written against the evidence slot of its bound ("`Item` of evidence slot 0"), and is compared by
-  slot and name; the host routine resolves it through the evidence it receives (adversarial review, 2026-12-16). And a method's own generic parameters are static
+  it stays abstract, and the host routine resolves it through the evidence it receives (adversarial review, 2026-12-16).
+  Projections are first normalized: one a bound fixes by equality (`S: Source<Item = i64>`, where `S::Item` is `i64`)
+  is replaced by its value, as the type checker does. What remains is encoded by the evidence slot, the path of
+  super-aspects from the bound to the aspect declaring the associated type, and that associated type's identity, not
+  its name: `A::Meta` with `A: Attribute<K>` is "slot 0, through `AnyAttribute<K>`, `AnyAttribute::Meta`". Signatures
+  are compared on these encodings; a slot's evidence carries its super-aspects' (adversarial review, 2026-12-17). And a method's own generic parameters are static
   parameters numbered after the impl's `_0, _1, ..`, in their own scope. It has these parts:
 
   | Part | `println<T: Display>(x: T)` | `size_of(T: type) -> u64` | `log_close(h: &Handle)` |
