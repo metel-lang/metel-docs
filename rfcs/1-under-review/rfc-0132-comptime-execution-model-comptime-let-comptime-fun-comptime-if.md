@@ -221,7 +221,7 @@ An expression is **comptime-known** exactly when it is one of:
    comptime-known expressions contain RFC-0297's, and **a constructor** of a struct, enum variant, tuple, record or
    array whose arguments are comptime-known (`Point(x = @coordinate())`). A repeat count is a comptime-known `u64`, as a
    type length is (section 3.5a); with a count of zero the element is evaluated once and dropped, its destructor
-   running as section 4.2 says, replacing RFC-0297's rejection as calls replace its ban on them (sixth stage review).
+   running as section 4.2 says (section 2.1's table).
 
 And explicitly **not** comptime-known:
 
@@ -296,29 +296,39 @@ fun accept(current: u64) -> boolean { current < MAX_CONNECTIONS }
 
 ### 2.1 Module-level constants computed by the evaluator
 
-*(2026-12-17, taken over from RFC-0297 sections 1 and 2.)* RFC-0297 limits a module-level `let` initializer to a
-constant expression. With this RFC, the initializer may be any comptime-known expression (section 1.1), including
-`comptime fun` calls, and the following rule for allocated constants applies. Every constant expression of RFC-0297
-is comptime-known (section 1.1, rule 9), and RFC-0297's evaluation rules (ordinary semantics, panics as compile-time
-errors) and its use rules (each use is a fresh value, materialized structurally; `&C` borrows a temporary unless
-borrowing the static data is unobservable) carry over unchanged, so no v0.18 program changes meaning. The boundary carries over too: during evaluation a
-constant is the evaluator's data, read directly; materialization happens only at uses in run-time code. RFC-0297's "a
-constant expression runs no code" is replaced as its ban on calls is: calls are allowed, and destructors run as section
-4.2 says, under the evaluator's rules; a program RFC-0297 accepted ran none, so none changes meaning. *(Fourth and
-fifth stage reviews, language owner, 2026-12-17.)*
+*(2026-12-17, taken over from RFC-0297 sections 1 and 2; rewritten by the stage's design review.)*
 
-A constant may be built with allocation (`List<String>`, `String`). Each allocation reachable from the result is
-emitted as a **static block**: read-only data that is never freed, from which each use materializes its fresh value
-(RFC-0297 section 1), so nothing mutates it; `&NAMES` borrows the static data instead of a copy when RFC-0297's
-promotion rule allows it. A view into a static block is
-sound, since the block is never freed; admitting views in constants is left to the evaluator's integration. D places values built at compile time in static
-data in the same way, and Rust's design for heap allocation in `const` promotes such allocations to static memory.
-C++20's transient-only allocation would forbid `let NAMES: List<String>`.
+**The subset principle.** Every restriction RFC-0297 places on module-level constants is an error on a subset of this
+RFC's language: a program RFC-0297 accepts has the same meaning here, and this RFC only removes errors. Each
+restriction and the rule that lifts it:
 
-An opaque host type (RFC-0249 section 3) may appear in a constant only if its host descriptor gives a static form: how
-a static instance is represented, with no host destructor run on it. Any other is rejected at the constant, naming the
-type. *(Adversarial review, 2026-12-17, finding 3: an owned run-time copy of an allocated value is not needed while
-there are no mutable globals.)*
+| RFC-0297 restriction (v0.18.0) | Lifted by |
+|---|---|
+| No call during evaluation (`as`, interpolation and non-scalar operators are calls) | Section 1.1, rule 5 and section 4: calls run, within section 4's restrictions |
+| Every value produced is `Copy` with no view, so no destructor runs | Section 4.2: destructors run as usual during evaluation; repeat arrays with a count of zero drop their element |
+| The constant's type is `Copy` with no view | This section: constants of other types, below |
+| Repeat counts and array lengths are constant expressions | Section 3.5a: any comptime-known `u64` |
+
+**Constants of other types.** A constant may have any type whose value can be kept as static data:
+
+- **Static blocks.** Each allocation reachable from the value (`List<String>`, `String`) is emitted as a static block:
+  read-only data that is never freed. D places values built at compile time in static data in the same way, and Rust's
+  design for heap allocation in `const` promotes such allocations to static memory; C++20's transient-only allocation
+  would forbid `let NAMES: List<String>`.
+- **Compile time and run time.** During evaluation a constant is the evaluator's data, read directly (`let B: String :=
+  A;`, `@doc(A)`). At each use in run-time code the use is a fresh value **materialized** structurally: a struct,
+  tuple, record, array or enum materializes its fields, elements or active variant, and each leaf by its host
+  descriptor (RFC-0249 section 3).
+- **Which types.** Every part must be bit-copyable with no host destructor (its bits are its static form), or an opaque
+  type whose descriptor gives a *materialize* operation (`String`, a copy of the bytes). A type containing a view or a
+  reference is rejected until views into static blocks, which are sound since a block is never freed, are admitted with
+  the evaluator's integration. Any other part is an error at the constant naming the type.
+- **Borrowing.** `&C` borrows a fresh temporary, materialized and dropped as any temporary. It may borrow the static data
+  instead when that cannot be observed: when dropping the value would run no `Deinit` and every host destructor in it
+  only releases memory, which its descriptor says. Rust promotes `&CONST` only with no drop glue at all; this is as
+  strict for what is observable and still promotes `String`.
+
+*(Fourth to sixth stage reviews and the design review, language owner, 2026-12-17.)*
 
 ## 3. Comptime-known non-type generic parameters — RFC-0053's deferred const generics
 

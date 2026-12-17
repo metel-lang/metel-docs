@@ -295,9 +295,9 @@ comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) ->
   Within an attribute, `has` and `get` see the attributes applied before it, including those it applied with `@apply`;
   everything else sees the item's final form. Producing that form runs every attribute, so every check runs, whether or
   not anything reads the metadata: an item's attributes apply in their own task, after what their arguments and bodies
-  read (its declared shape or layout, for instance), and every declaration's tasks run (RFC-0294 section 2). Order between different attributes is visible only to an attribute that reads
+  read (its declared shape or layout, for instance), and every query with a diagnostic runs (RFC-0294 section 2). Order between different attributes is visible only to an attribute that reads
   another. A query from outside the item (another declaration reading `S`) needs `S`'s final form, so a query that
-  `S`'s own attributes depend on is a checking-task cycle, reported with its chain (RFC-0294 section 2). *(This
+  `S`'s own attributes depend on is a query cycle, reported with its chain (RFC-0294 section 2). *(This
   replaces on-demand evaluation of metadata, 2026-12-16.)*
 - **Cardinality is in the type.** `field.@get(tag)` on a `@repeatable` `tag` is a type error ("`tag` is repeatable; use
   `get_all`"); `get_all` returns every use in source order.
@@ -360,7 +360,7 @@ compile-time blocks, with item-level generation. Together they would retire the 
   type (section 8), which is what lets `display::rename` be passed to `get`. Every parameter of a comptime function is
   static.
 - **RFC-0092.** `std::meta`'s values are what reflection returns; `typeinfo` is invoked as `@typeinfo(..)`.
-- **RFC-0294.** Attribute application and metadata queries are checking tasks (section 2 there).
+- **RFC-0294.** Attribute application and metadata queries are queries (section 2 there).
 - **RFC-0207, RFC-0238, RFC-0094.** Derivations read attributes; generated code may carry them.
 - **RFC-0248, RFC-0247.** Default and variadic parameters of comptime functions and attributes.
 

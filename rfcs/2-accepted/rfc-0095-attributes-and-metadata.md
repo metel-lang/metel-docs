@@ -145,7 +145,7 @@ pub attribute doc<I: meta::Any>(self: I, text: String);
   arguments directly: `@deprecated`'s warning text is its `note`. No compiler attribute runs code.
 - **Applied directly.** A compiler attribute is applied only by writing it before its item; RFC-0298's composition and
   `@apply` may not apply one. Whether an item carries a compiler attribute is therefore known when names are resolved,
-  and a compiler attribute's arguments are evaluated in the task that uses them (RFC-0294 section 2), whatever their
+  and a compiler attribute's arguments are evaluated in the query that uses them (RFC-0294 section 2), whatever their
   position among the item's attributes, as rustc reads `#[repr]` directly. *(Adversarial reviews, 2026-12-17.)*
 - **Attributes on these declarations.** `@std_only` and `@repeatable` are written on an `attribute` declaration; its
   kind is `meta::ComptimeFun`, since RFC-0298 makes every attribute a comptime function and these are its bodyless case.

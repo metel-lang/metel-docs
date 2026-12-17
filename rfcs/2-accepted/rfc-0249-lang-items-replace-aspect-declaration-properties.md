@@ -136,7 +136,7 @@ pub declared derivable aspect Copy requires derived Clone, !Deinit { }
   `lang`'s keys and `attr`'s `@native`; `lang`'s keys use `meta`'s receivers and `attr`'s `@std_only`; `attr` uses
   `core`'s `Option`), which RFC-0294 allows for every program: declarations are registered before names are resolved.
   The compiler attributes std uses on itself are bodyless and recognized by resolved identity, not evaluated, so no
-  evaluation cycles. The checks of this RFC run after std's names are resolved, as checking tasks (RFC-0294 section 2):
+  evaluation cycles. The checks of this RFC run after std's names are resolved, as queries (RFC-0294 section 2):
   lang keys, `@native` and `@std_only` are recognized first; the key set, key declarations and item shapes are checked
   once the signatures they inspect are complete; native bindings and host signatures once the native declaration's
   signature is complete, including any compile-time value it mentions. *(Adversarial review, 2026-12-16; depends on RFC-0294 sections 1, 2 and 5 and on RFC-0297, which join the stage
@@ -145,8 +145,8 @@ pub declared derivable aspect Copy requires derived Clone, !Deinit { }
   `@std_only`, and take only its receiver, of the kind section 4 gives for that key; every compiler attribute there must
   have the signature its RFC-0095 section 6 row gives. Anything else is an error at the
   declaration.
-- **Each tagged item is checked against its key's shape.** Section 4 states, for each key, the shape the compiler relies
-  on. When std is loaded, an item whose shape does not match is an error at the item, so a wrong item can never reach
+- **Each tagged item is checked against its key's shape.** Section 4 gives, for each key, a reference declaration, the
+  shape the compiler relies on. When std is loaded, an item whose shape does not match is an error at the item, so a wrong item can never reach
   a rule that assumes the shape (`@lang::option` on an enum with no payload variant is rejected before any `?` is
   checked). Variants are matched by role, given by their shape, not by name: the compiler does not depend on `Some` or
   `None` being spelled that way. *(Adversarial review, 2026-12-16.)*
@@ -311,14 +311,11 @@ representation stage (#2515), which may let std see the layout of the primitives
 representation can be copied bit for bit, and whether the host releases something when a value ends (a host
 destructor). The kind is one of a closed set: `bool`, `char`, `int(bits, signed)`, `float(bits)`, or `opaque`. For
 every kind but `opaque`, size and alignment follow from the kind, and a scalar key's kind is checked against the key
-(section 4), so an `@lang::i32` registered as `float(32)` is rejected though both are 4 bytes. A descriptor whose
-representation is copied bit for bit and that has no host destructor (every scalar key) has an intrinsic **static
-form**, its bits. **Any other opaque type** may be part of a module-level constant's type only if its descriptor gives a
-static form with a *materialize* operation; one with neither is rejected at the constant, naming the type (sixth stage
-review). A descriptor with a host destructor also says whether it **only releases memory**, which RFC-0297's promotion
-of `&C` relies on. The *materialize* operation builds an owned value from static data at each run-time use of the constant; a constant materializes
-structurally, so `Option<String>` uses `String`'s (RFC-0297 section 1; for `String`, a copy of the bytes) (stage
-reviews, 2026-12-17). WebAssembly's value
+(section 4), so an `@lang::i32` registered as `float(32)` is rejected though both are 4 bytes. A descriptor may also
+give a *materialize* operation, which builds an owned value from static data, and say whether its host destructor
+**only releases memory**. Neither is used in v0.18.0, where a module-level constant's type is `Copy` and so bit-copyable
+with no host destructor (RFC-0297 section 1); RFC-0132 section 2.1 uses both for constants of other types (`String`).
+*(Stage reviews and design review, 2026-12-17.)* WebAssembly's value
 types, JNI's and LLVM's primitives are likewise fixed by kind, not by size. *(Adversarial review, 2026-12-17.)* When
 std is loaded:
 
@@ -368,34 +365,62 @@ Each key names what the compiler relies on, and the spec states that rule once, 
 defines the mechanism and the keys the language has today. **An RFC that adds a compiler dependency on a std item adds
 its key**, with the rule, in the same change. *(Decision 5, recommendation applied.)*
 
-| Key | Declaration | Receiver | Required shape | What the compiler relies on | Owner |
-|---|---|---|---|---|---|
-| `copy` | `Copy` | `Aspect` | `declared` and `derivable`; no type parameters and no methods; requires the `clone` aspect, derived, and excludes the `deinit` aspect | By-value use duplicates; the `copy` class keyword; sealed `Copy` | ownership chapter, RFC-0206 |
-| `discard` | `Discard` | `Aspect` | No type parameters, no super-aspects and no associated items; the compiler supplies it, and `Copy` implies it | The ownership chapter's `Discard` capability and its entailment from `Copy` (implementation pending, as the spec marks it) | this RFC; RFC-0089 takes it over |
-| `clone` | `Clone` | `Aspect` | `derivable`; no type parameters; one method `clone(&self) -> Self` | The provided `Clone` for `Copy` types; derivation | RFC-0227, RFC-0234 |
-| `deinit` | `Deinit` | `Aspect` | No type parameters; one method `deinit(self)` | Runs when a value ends; excluded from `Copy` | RFC-0284, RFC-0213 |
-| `display` | `Display` | `Aspect` | No type parameters; one method `to_string(&self) -> String` | The bound of `print` and `println`; string interpolation | this RFC |
-| `iterable` | `Iterable` | `Aspect` | One type parameter `T`; a method `next(&var self) -> O`, where `O` is the `option` type applied to `T` | `for` loops | this RFC; RFC-0288 (#2455) |
-| `from` | `From` | `Aspect` | One type parameter `S`; one method `from(value: S) -> Self` | Conversions, including the numeric ones | this RFC |
-| `call_once` | `CallOnce` | `Aspect` | Type parameters `..Args`, `Ret`; one method `call_once(self, args: .{ Args }) -> Ret` | `once fun(..)` types; calling a value | this RFC; RFC-0232 |
-| `call_mut` | `CallMut` | `Aspect` | Type parameters `..Args`, `Ret`; requires `CallOnce<Args, Ret>`; one method `call_mut(&var self, args: .{ Args }) -> Ret` | `var fun(..)` types | this RFC; RFC-0232 |
-| `call` | `Call` | `Aspect` | Type parameters `..Args`, `Ret`; requires `CallMut<Args, Ret>`; one method `call(&self, args: .{ Args }) -> Ret` | `fun(..)` types; closures and named functions as values | this RFC; RFC-0232 |
-| `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | `Type` | An opaque `@native` type with no type parameters; the scalar keys (all but `string`) `Copy`, with the representation the key names, which the host descriptor's kind (section 3) must match: `boolean` kind `bool`, two values; `char` kind `char`, a Unicode scalar value; `iN`/`uN` kind `int(N, signed)`/`int(N, unsigned)`, two's complement or unsigned; `f32`/`f64` kind `float(32)`/`float(64)`, IEEE 754 binary32/binary64 (sizes beyond these are the Layout and representation stage's, #2515) | Literals and their types | this RFC, #2463 |
-| `option` | `Option` | `Enum` | One type parameter `T`; exactly two variants, one with a single field of type `T` (the payload variant) and one with no fields (the empty variant) | `?` on options; the type of absent values | this RFC |
-| `result` | `Result` | `Enum` | Two type parameters `T`, `E`; exactly two variants, each with a single field, of type `T` (the success variant) and `E` (the error variant) | `?` on results | this RFC |
-| `range`, `range_inclusive` | The range types | `Struct` | One type parameter; fields for the two bounds, of that type | Range syntax | this RFC |
+**A key's shape is a reference declaration**, written in Metel below, and the declaration std tags with the key must
+match it: the comparison is the one section 2 defines for native signatures, applied to the whole declaration in its
+elaborated form, so every component is compared and nothing outside the reference is allowed. Properties (`declared`,
+`derivable`), class keywords, type parameters with their bounds, super-aspects (identity, arguments, polarity,
+`derived`), methods with their elaborated signatures, associated types, variants and fields all take part. The
+reference's own names for type parameters, variants and fields are placeholders, matched by position, so the compiler
+relies on roles, not spellings (`Some` and `None` may be spelled otherwise); method and associated type names are
+compared. A key's receiver is the kind of its reference declaration. *(Design review of the stage's findings, language
+owner, 2026-12-17: this replaces a prose list of constraints per row, which each review found incomplete: two roles on
+one type, super-aspects, associated types, properties.)*
 
-**Every key names a current rule.** Each row's last-but-one column names the spec rule that relies on the key; a key no
-current rule reads is not in the set, even if a later RFC is expected to need it (adversarial review, 2026-12-17).
+```metel
+// reference declarations; `_` names are placeholders matched by position
+@lang::copy     declared derivable aspect Copy requires derived Clone, !Deinit { }
+@lang::discard  aspect Discard { }
+@lang::clone    derivable aspect Clone { fun clone(&self) -> Self; }
+@lang::deinit   aspect Deinit { fun deinit(self); }
+@lang::display  aspect Display { fun to_string(&self) -> String; }
+@lang::iterable aspect Iterable<_T> { fun next(&var self) -> Option<_T>; }
+@lang::from     aspect From<_S> { fun from(value: _S) -> Self; }
+@lang::call_once aspect CallOnce<.._Args, _Ret> { fun call_once(self, args: .{ _Args }) -> _Ret; }
+@lang::call_mut aspect CallMut<.._Args, _Ret> requires CallOnce<_Args, _Ret> { fun call_mut(&var self, args: .{ _Args }) -> _Ret; }
+@lang::call     aspect Call<.._Args, _Ret> requires CallMut<_Args, _Ret> { fun call(&self, args: .{ _Args }) -> _Ret; }
+@lang::i64 @native copy type i64;            // and boolean, char, i8 .. u64, f32, f64: `copy`, kind below
+@lang::string @native type String;
+@lang::option   enum Option<_T> { _Payload(_T), _Empty }
+@lang::result   enum Result<_T, _E> { _Success(_T), _Error(_E) }
+@lang::range    struct Range<_T> { _start: _T, _end: _T }   // and range_inclusive
+```
 
-The shapes are what the compiler checks when std is loaded (section 1). **An aspect key's shape is exhaustive**: it
-lists the aspect's properties (`declared`, `derivable`; a row that names none requires none), its type parameters with
-their bounds, its super-aspects (matched by resolved identity, arguments, polarity and `derived`
-status), its methods and its associated types, and anything else is rejected at the declaration, since an extra
-obligation could not be met by the compiler's grants (`type Witness;` in `Copy`) and an extra super-aspect would be
-entailed by every rule the key carries since every rule the key carries
-would entail it (`requires Display` on `Discard` would make every `Copy` type `Display`). Rust checks each lang item
-against an expected shape in the same way. *(Fourth and fifth stage reviews, 2026-12-17.)* An RFC that adds a key gives its shape with it.
+`String` and `Option` in a reference mean the declarations tagged `string` and `option`. A scalar key also fixes its
+host descriptor's kind (section 3): `boolean` kind `bool`; `char` kind `char`; `iN`/`uN` kind `int(N, signed)`/`int(N,
+unsigned)`; `f32`/`f64` kind `float(32)`/`float(64)`, IEEE 754 binary32/binary64 (sizes beyond these are the Layout and
+representation stage's, #2515).
+
+| Key | Declaration | What the compiler relies on | Owner |
+|---|---|---|---|
+| `copy` | `Copy` | By-value use duplicates; the `copy` class keyword; sealed `Copy` | ownership chapter, RFC-0206 |
+| `discard` | `Discard` | The ownership chapter's `Discard` capability, supplied by the compiler, and its entailment from `Copy` (implementation pending, as the spec marks it) | this RFC; RFC-0089 takes it over |
+| `clone` | `Clone` | The provided `Clone` for `Copy` types; derivation | RFC-0227, RFC-0234 |
+| `deinit` | `Deinit` | Runs when a value ends; excluded from `Copy` | RFC-0284, RFC-0213 |
+| `display` | `Display` | The bound of `print` and `println`; string interpolation | this RFC |
+| `iterable` | `Iterable` | `for` loops | this RFC; RFC-0288 (#2455) |
+| `from` | `From` | Conversions, including the numeric ones | this RFC |
+| `call_once` | `CallOnce` | `once fun(..)` types; calling a value | this RFC; RFC-0232 |
+| `call_mut` | `CallMut` | `var fun(..)` types | this RFC; RFC-0232 |
+| `call` | `Call` | `fun(..)` types; closures and named functions as values | this RFC; RFC-0232 |
+| `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | Literals and their types | this RFC, #2463 |
+| `option` | `Option` | `?` on options; the type of absent values | this RFC |
+| `result` | `Result` | `?` on results | this RFC |
+| `range`, `range_inclusive` | The range types | Range syntax | this RFC |
+
+**Every key names a current rule.** Each row's third column names the spec rule that relies on the key; a key no current
+rule reads is not in the set, even if a later RFC is expected to need it (adversarial review, 2026-12-17). The
+declarations are checked when std is loaded (section 1). **An RFC that adds a key gives its reference declaration with
+it.**
 
 Keys that v0.18.0's other RFCs are expected to add, listed so the set is reviewed as one. This table is informative: a
 key is not part of the set until the RFC that owns it is integrated with it.

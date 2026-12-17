@@ -82,13 +82,33 @@ Missing modules stay load errors, and a bare re-export still loads its target.
 3. **Resolve names.** Imports, re-exports, qualified and lexical paths, and attribute identities are resolved against
    the registered declarations. An attribute's path is resolved before the names inside it; if it is a reserved entry
    (RFC-0095 section 6), that error is reported and its arguments and turbofish are not resolved, as rustc resolves an
-   attribute's path first (sixth stage review). A reference whose meaning depends on a type is resolved later, in the checking task
+   attribute's path first (sixth stage review). A reference whose meaning depends on a type is resolved later, in the query
    that has the expected type or signature it needs (step 4): a variant written by its short name (`None` with an
    expected `Option<i64>`), a method, an associated item. Swift resolves its implicit member expressions (`.none`) in
-   type checking the same way. *(Stage review, language owner, 2026-12-17.)* Every name already
+   type checking the same way (tier 5 of the resolution order below). *(Stage review, language owner, 2026-12-17.)* Every name already
    exists, so the order of modules does not matter. Every reference becomes an edge to the declaration it names,
    whether written as an import, an export, a qualified path or a `root::` or `super::` path; visibility is checked on
    each as today.
+   - **One resolution order.** An unqualified name is looked up in these tiers, in order; a hit ends the lookup, and a
+     miss falls through to the next. This table is the only statement of the order; the spec's import-conflict rules,
+     the prelude and bare variants become its rows. *(Design review of the stage's findings, language owner,
+     2026-12-17: the tiers were spread over the module, prelude and variant chapters, and each review found an
+     interaction between two of them.)*
+
+     | Tier | Contains | On two candidates |
+     |---|---|---|
+     | 1. Local scope | `let` and `var` bindings, parameters, generic parameters, innermost scope first | the inner one |
+     | 2. Module scope | the module's own declarations and its explicit imports and re-exports | an error at the import (`T0011`) |
+     | 3. User globs | names from `import m::*`, public only, after each module's export boundary (below) | `T0011` when the name is used |
+     | 4. Prelude | `std::core`'s names | none: one module |
+     | 5. Bare variant | a variant of the expected type's enum, in a value or pattern position, resolved in the query that has the expected type (step 4) | none: one type |
+
+     A qualified path (`a::b::C`, `root::`, `super::`) is not looked up in tiers: each segment is resolved in the
+     module the previous one named, against what that module exports. A module exports tier 2's public declarations and
+     re-exports and tier 3's public candidates that tier 2 does not shadow. Visibility never changes which declaration
+     a tier selects inside the queried module; when a declaration stops being visible to an importer, the importer's
+     lookup falls through to a lower tier, as Rust's does when a glob stops supplying a name that the prelude also
+     has. Whether that fall-through warns is metel-core#2564's decision.
    - **A re-export resolves to a declaration.** If a re-export's path names another re-export, resolution follows the
      chain until it reaches a declaration; every reference, visibility check and task edge goes to that declaration. A
      chain that loops without reaching one (`a: export root::b::F;` and `b: export root::a::F;`) is a resolution error
@@ -106,63 +126,50 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      each other, `a` exports `a::F` and a module importing `a::*` sees one `F`. ECMAScript's `export *` never re-exports
      a name the module exports itself, and Rust's `pub use b::*` does not re-export a name the module defines.
      *(Adversarial review, 2026-12-17.)* Shadowing is by name, before visibility: if `a` declares a private `F` and
-     glob-exports `b`'s public `F`, `import a::F` finds the private `a::F` and is `T0009`, as in Rust. Visibility never
-     changes which declaration a name means within the declaring module's lookup; adding or removing `pub` never
-     silently changes how a path or import resolves. A bare variant (`On` for `Mode::On`) is a fallback only on a
-     genuine lexical miss, so an importer that loses a constant `On` when it stops being `pub` falls back to the
-     variant, and an importer that loses a glob-imported `clock` falls back through the glob tiers to the prelude's
-     `std::core::clock`, as in Rust, where glob imports shadow the prelude. The guarantee covers selecting a candidate
-     inside the module being queried; an importer's fallback through the bare-variant rule and the tiers is tracked in
-     metel-core#2564 (fourth and fifth stage reviews, 2026-12-17). *(Adversarial review, 2026-12-17.)* **Only public candidates propagate** across a glob boundary: a private declaration
+     glob-exports `b`'s public `F`, `import a::F` finds the private `a::F` and is `T0009`, as in Rust. Visibility never changes which declaration a tier selects (the resolution order above). *(Adversarial review, 2026-12-17.)* **Only public candidates propagate** across a glob boundary: a private declaration
      blocks its name locally and is not exported. So if `a` and `b` glob-re-export each other, `a::F` is private and
      `b::F` public, and `c` glob-re-exports both, `import c::F` finds `b::F`; `import a::F` stays `T0009`. Rust's
      glob re-export of a module carries only its public names in the same way. *(Stage review, language owner, 2026-12-17.)*
    - Tests at integration: a productive chain inside one cycle loads; the looping chain is an error; mutual globs add no
      names. *(Adversarial review, 2026-12-16.)*
-4. **Check on demand, by declaration.** Each declaration has separate tasks: complete its signature, check its body, and,
-   for a compile-time value, evaluate it (sections 3 and 4). A task first runs the tasks it needs:
-   - a signature that mentions a compile-time value (`fun buf() -> [u8; N]`) needs that value evaluated;
-   - evaluating a value needs the bodies of the comptime functions it runs checked;
-   - checking a body needs the signatures of what it calls, not their bodies, so recursive functions, across modules
-     too, form no task cycle.
+4. **Check on demand, by query.** *(Rewritten by the design review of the stage's findings, language owner,
+   2026-12-17: a hand-written list of tasks gained one entry per review.)* **Every fact the compiler computes about a
+   declaration is a query**, and a query depends exactly on the queries its computation reads, as in rustc's query
+   system and Salsa. The facts are not listed here; each rule that computes one defines a query. Those of v0.18.0:
+   - a declaration's **declared shape**: fields, variants, parameters and types as written, which no attribute changes;
+   - its **signature**, with any compile-time value it mentions (`fun buf() -> [u8; N]` reads `N`'s value);
+   - its **layout**: size, alignment and representation, reading the shape and the arguments of the compiler
+     attributes whose spec row says they affect layout (`@repr`, RFC-0249's descriptors);
+   - the **validity of each compiler attribute** on it, reading that attribute's argument values and its receiver's
+     kind, never the item's value, so `@doc(TEXT) pub let TEXT: String := "text";` is no cycle, as Java lets an
+     annotation read the field it annotates;
+   - the **answer for each metadata key** on it, reading only that key's validity, so a key never waits on the item's
+     other attributes;
+   - its **body**, checked against the signatures of what it calls, not their bodies, so recursive functions, across
+     modules too, read no cycle;
+   - a **compile-time value** (section 4), reading what its evaluation reads.
 
-   **Every declaration's tasks run**, whether or not anything demands them; demand only orders them, so an unused
-   function is still checked, as today. **Generic code is checked once, symbolically;** a value that depends on a
-   generic parameter (`comptime let M := N + 1` in `fun f<comptime N: u64>`) is evaluated per instantiation (RFC-0132
-   section 1.2), and an error there is reported at the instantiation with its chain. An uninstantiated generic has no
-   such task. Values that depend on no generic parameter, and attributes, which cannot (RFC-0095 section 8), are
-   evaluated once, unless they sit inside a `comptime if` whose condition does: a value in a `comptime if` is
-   evaluated only when its branch is selected, both arms being checked symbolically, as C++'s `if constexpr` discards
-   the untaken branch and Zig does not analyze it (adversarial review, 2026-12-17). Rust's post-monomorphization constants and C++'s two-phase lookup draw the same line.
-   *(Adversarial review, 2026-12-17.)* **A declaration's work is split by what can affect it**, and each task depends
-   only on what it reads:
-   - **declared shape**: fields, variants, parameters and types as written, which no attribute can change;
-   - **layout**: size, alignment and representation, after the shape and the compiler attributes whose spec row says
-     they affect layout (`@repr`, RFC-0249's descriptors). Compiler attributes are outside the attribute pipeline:
-     their arguments are evaluated in the task that uses them, whatever their position in the stack, as Rust reads
-     `#[repr]` directly; so `@repr(align = 8) @limit(@size_of(Header))` works in either order (adversarial review,
-     2026-12-17);
-   - **attribute validation**: one task per compiler attribute that layout does not consume (`@doc`, `@deprecated`,
-     `@must_use`, the hints), depending on its arguments' values and its receiver's kind, never on the item's value,
-     so `@doc(TEXT) pub let TEXT: String := "text";` is no cycle, as Java allows an annotation to read the field it
-     annotates. Every task runs, so an invalid `@doc` is reported even when no documentation is generated (fifth stage
-     review, 2026-12-17);
-   - **attribute application**: RFC-0298 section 4's pipeline of library attributes, nearest first, after whatever its arguments and bodies
-     read;
-   - **metadata queries** (`get`, `get_all`, `has`, the item's final form), after attribute application.
+   RFC-0298 adds the application of library attributes and RFC-0132 the general evaluator as queries of the same kind;
+   nothing here changes when they do.
 
-   *(These examples use library attributes and comptime calls, RFC-0298 and RFC-0132, v0.19.0; in v0.18.0 only the
-   compiler's attributes exist, with the tasks declared shape, layout and attribute validation.)* A metadata query for
-   a compiler attribute's key depends only on that key's validation task, as RFC-0298 makes library queries depend per
-   key (sixth stage review, 2026-12-17). So `@limit(@size_of(Header)) struct Header` is no cycle, while `@repr(align = @size_of(Header))` is one, reported
-   with its chain. An attribute that rejects the item still runs, since every task runs. *(Adversarial review,
-   2026-12-17; this replaces applying attributes as part of signature completion.)*
+   **Every query with a diagnostic runs**, whether or not anything demands it; demand only orders them, so an unused
+   function is still checked and an invalid `@doc` is reported though no documentation is generated. **A cycle among
+   queries is an error naming the chain**, as section 4 reports evaluation cycles. Compiler attributes are read by the
+   queries that use them, whatever their position among the item's attributes, as Rust reads `#[repr]` directly.
 
-   A cycle among tasks is an error naming the chain, as section 4 reports evaluation cycles: a signature that needs a
-   value whose evaluation needs that signature. Modules scope names and visibility; they do not order checking. A
-   program with no cycles and no compile-time values in signatures is checked in the order RFC-0031 gives today, as a
-   special case. *(Adversarial review, 2026-12-16: checking by strongly connected components of modules, all signatures
-   before all bodies, missed `root::` paths and deadlocked on an acyclic compile-time value in a signature.)*
+   **Generic code is checked once, symbolically;** a value that depends on a generic parameter (`comptime let M := N +
+   1` in `fun f<comptime N: u64>`) is a query per instantiation (RFC-0132 section 1.2), and an error there is reported
+   at the instantiation with its chain. An uninstantiated generic has no such query. Values that depend on no generic
+   parameter, and attribute arguments, which cannot (RFC-0095 section 8), are computed once, unless they sit inside a
+   `comptime if` whose condition does: a value in a `comptime if` is computed only when its branch is selected, both
+   arms being checked symbolically, as C++'s `if constexpr` discards the untaken branch and Zig does not analyze it.
+   Rust's post-monomorphization constants and C++'s two-phase lookup draw the same line. *(Adversarial reviews,
+   2026-12-16 and 2026-12-17.)*
+
+   Modules scope names and visibility; they do not order checking. A program with no cycles and no compile-time values
+   in signatures is checked in the order RFC-0031 gives today, as a special case. *(Adversarial review, 2026-12-16:
+   checking by strongly connected components of modules, all signatures before all bodies, missed `root::` paths and
+   deadlocked on an acyclic compile-time value in a signature.)*
 
 ### 3. Module-level values
 
@@ -254,6 +261,9 @@ two-stage language rule of the 2026-12-17 adversarial review, language owner, 20
   `spec.modules.module-graph-loading.legality-2` keeps missing modules and re-exports and drops circular dependencies;
   a new section on evaluation cycles (section 4); the "virtual module" sentence for `std::core` (section 5).
 - `reference/error-codes.md`: the load error for circular imports is retired; a new error for evaluation cycles.
+- `reference/spec/modules.md`, the prelude section and the variant-constructor chapter: the resolution order of section
+  2, step 3 replaces the tier table, the prelude's "lowest priority" sentence and the bare-variant "last resort" rule,
+  which become its rows.
 - Module-level declarations are RFC-0297's changes.
 
 ---
