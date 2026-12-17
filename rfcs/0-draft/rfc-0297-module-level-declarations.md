@@ -67,23 +67,32 @@ fun main() { println(ORIGIN.x); }
   **Evaluation follows the ordinary dynamic semantics**, short-circuiting included, so `false && Y` does not evaluate
   `Y`. What would panic at run time (`R0007`: integer overflow, integer division or remainder by zero) is a
   compile-time error at the constant, as Rust reports it in `const` evaluation; float arithmetic follows IEEE 754, so
-  `1.0 / 0.0` is `inf`. **No destructor runs** while a constant is evaluated: an expression whose evaluation would drop a
-  value whose type has a `Deinit` or a host destructor (`[S(x = 0); 0]`, whose element is evaluated once and dropped)
-  is an error at the constant, as Rust's E0493. *(Fourth stage review, language owner, 2026-12-17.)* RFC-0132 widens the rule to comptime expressions, taking it over, as Rust 1.0 limited `const`
+  `1.0 / 0.0` is `inf`. **A constant expression runs no code**: no call, and no drop that runs a destructor. An expression
+  that discards a value is an error at the constant if dropping it would run a `Deinit` or a host destructor anywhere
+  in it, through its fields, its elements and its active variant: `[S(x = 0); 0]` and `[("x", 1); 0]` (whose `String`
+  field would be freed) are both rejected, as Rust's E0493 looks through the whole drop. *(Fourth and fifth stage
+  reviews, language owner, 2026-12-17.)* RFC-0132 widens the rule to comptime expressions, taking it over, as Rust 1.0 limited `const`
   initializers and added `const fn` later. RFC-0095 section 8 uses the same definition for attribute arguments.
   *(v0.18.0 review, language owner, 2026-12-17; the operator list, typing and errors, stage review, 2026-12-17.)*
 - **`pub let`** declares a public constant, imported and exported as any declaration; the spec's module visibility
   rule is amended to allow it. *(Stage review, language owner, 2026-12-17.)*
-- **Array lengths** are constant expressions of type `u64`: `[u8; 2 * WIDTH]`. An array type's length is the evaluated
+- **Array lengths and repeat counts** are constant expressions of type `u64`: `[u8; 2 * WIDTH]`, `[0; N]`. A repeat
+  count's evaluated value decides the zero-, one- and many-element rules of the spec's repeat arrays (fifth stage
+  review). An array type's length is the evaluated
   value, so `[u8; 1 + 1]` is `[u8; 2]` (fourth stage review). The spec's literal-only array-length
   grammar is widened to them; generic value parameters (`comptime N`) stay RFC-0132's. *(Stage review, language owner, 2026-12-17.)*
 - **A reference to a module-level constant is comptime-known** (RFC-0132 section 1.1, rule 8), so it serves as an
   array length, a generic argument or an attribute argument.
 - **A value, not a place.** Its address is not observable, and **each use is a fresh value of the constant**, as each
-  use of Rust's `const` is, **materialized** from the constant's static data structurally: a `Copy` part is copied bit
-  for bit; a struct, tuple, record, array or enum materializes its fields, its elements or its active variant; an
-  opaque part (`String`) uses its host descriptor's *materialize* operation (RFC-0249 section 3; for `String`, a copy
-  of the bytes). A type with an opaque part whose descriptor has none cannot be a constant's type. No constant
+  use of Rust's `const` is, **materialized** from the constant's static data structurally: a part whose
+  representation is copied bit for bit and has no host destructor (every scalar, `Copy` aggregates) is copied bit for
+  bit, which is its intrinsic static form; a struct, tuple, record, array or enum materializes its fields, its elements or its active variant; an
+  opaque part with a host destructor (`String`) uses its host descriptor's *materialize* operation (RFC-0249 section 3; for `String`, a copy
+  of the bytes). A type with such a part whose descriptor has none cannot be a constant's type.
+- **Borrowing a constant** (`&C`) borrows a fresh temporary, materialized and dropped as any temporary. It may borrow
+  the static data instead when that cannot be observed: when dropping the value would run no `Deinit` (a host
+  destructor freeing a copy never made is not observable). This is Rust's promotion of `&CONST` to static data, which
+  applies only when the value has no `Drop`. *(Fifth stage review, language owner, 2026-12-17.)* No constant
   expression produces a view, since borrowing is not one. If the Storage contract stage makes string literals `&str`
   (#2113), a constant of that type is a plain copy, as in Rust. *(Stage reviews, 2026-12-17; structural, fourth stage
   review.)* Once
@@ -155,7 +164,8 @@ naming it (an implementation limit, not a language rule).
 - `reference/spec/declarations/variables`: module-level `let` as a compile-time constant; module-level `var` and
   `comptime let` as errors.
 - `reference/spec/modules.md` (visibility): `pub let` at module level.
-- `reference/spec/types/arrays.md`: array lengths are constant expressions of type `u64`.
+- `reference/spec/types/arrays.md` and the grammar (`BracketArrayType`, `RepeatArray`): array lengths and repeat
+  counts are constant expressions of type `u64`.
 - `reference/error-codes.md`: errors for a module-level `var`, statement and `comptime let`, and for overflow or
   division by zero in a constant expression.
 - **Root files and the entry point**, changed together with the root grammar and single-file programs: a root file

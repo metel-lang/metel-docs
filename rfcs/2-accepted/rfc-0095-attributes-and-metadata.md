@@ -141,7 +141,7 @@ pub attribute doc<I: meta::Any>(self: I, text: String);
   ```
 - **Checks at the use, immediately.** When names are resolved and the arguments checked, the compiler checks the
   receiver, the arguments against the parameter types, cardinality (a second use of an attribute not marked
-  `@repeatable` on one item is an error naming both) and provenance (`@std_only`, section 6). It reads the validated
+  `@repeatable` on one item is an error naming both, with a code of its own, RFC-0249 section 6b) and provenance (`@std_only`, section 6). It reads the validated
   arguments directly: `@deprecated`'s warning text is its `note`. No compiler attribute runs code.
 - **Applied directly.** A compiler attribute is applied only by writing it before its item; RFC-0298's composition and
   `@apply` may not apply one. Whether an item carries a compiler attribute is therefore known when names are resolved,
@@ -160,15 +160,16 @@ pub attribute doc<I: meta::Any>(self: I, text: String);
 | `Import` | an `import` | `Field` | a struct or record field, or a variant's field |
 | `Fun` | a function, or a method in an `extend` block: one concrete function | `Variant` | an enum variant |
 | `Struct`, `Record`, `Enum` | a type declaration | `Param` | a function parameter |
-| `Aspect` | an aspect | `Let` | a module-level `let`, or a `let` or `var` statement |
+| `Aspect` | an aspect | `Let` | a `let` or `var` statement |
 | `Type` | a type alias, an opaque type, or an associated type's definition in an `extend` | `ComptimeFun` | a comptime function, and an `attribute` declaration (section 2), for attributes on attributes |
 | `AspectFun` | a method declared in an aspect: a requirement, or a default body generic over `Self` | `AspectType` | an associated type declared in an aspect |
+| `Const` | a module-level `let`, a declaration (RFC-0297) | | |
 
 | Aspect | Implemented by |
 |---|---|
-| `Item` | `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Extend`, `Import`, `ComptimeFun` |
+| `Item` | `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Const`, `Extend`, `Import`, `ComptimeFun` |
 | `Member` | `Field`, `Variant`, `AspectFun`, `AspectType` |
-| `Named` | the kinds other code refers to by name: `Module`, `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `ComptimeFun`, `Field`, `Variant`, `AspectFun`, `AspectType` |
+| `Named` | the kinds other code refers to by name: `Module`, `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Const`, `ComptimeFun`, `Field`, `Variant`, `AspectFun`, `AspectType` |
 | `Any` | every kind |
 
 The types exist only at compile time. This RFC needs only their names and the aspects, as receivers. Values of them,
@@ -184,7 +185,8 @@ so reflection and attributes share one model of an item.
 | Items inside `aspect` blocks | `AspectFun`, `AspectType` | `@doc("the element type") type Item;` |
 | Fields and variants | `Field`, `Variant` | `@deprecated("use name") full_name: String` |
 | Parameters (below) | `Param` | `fun run(@doc("print every step") verbose: boolean)` |
-| Module-level `let`, `let` and `var` statements | `Let` | `/// Default width` before `pub let WIDTH: u64 := 4;` |
+| Module-level `let` | `Const` | `@deprecated("use WIDTH") pub let OLD_WIDTH: u64 := 4;` |
+| `let` and `var` statements | `Let` | `@doc("cached for the whole run") let table := build();` |
 | The module: at the top of the file, before its imports, each ending with `;` | `Module` | `@doc("Parsing utilities.");` |
 
 - **Aspect members are their own kinds.** An item declared in an aspect is a requirement on every implementation, not one
@@ -242,18 +244,22 @@ so reflection and attributes share one model of an item.
 | `@deprecated(note)`, `@deprecated(note, since = Some(..))` | `Named` | Warns at each use outside the declaring module | this RFC |
 | `@doc(text)` | `Any` | Documentation; `///` comments are read as it (section 6b) | this RFC |
 | `@repeatable` | `ComptimeFun` | The attribute may be used more than once per item | this RFC |
-| `@inherited` | `ComptimeFun` | Reserved; library attributes (RFC-0298) | RFC-0298 |
+| `@inherited` | `Any` | Reserved; library attributes (RFC-0298) | RFC-0298 |
 | `@std_only` | `ComptimeFun` | The attribute may be used only in std (`T0045` elsewhere) | this RFC |
-| `@allow`, `@warn`, `@deny` | | Reserved; lints are deferred (section 6a) | a lint RFC |
-| `@repr(..)` | `Struct`, `Enum` | Representation | Layout and representation (#2515) |
+| `@allow`, `@warn`, `@deny` | `Any` | Reserved; lints are deferred (section 6a) | a lint RFC |
+| `@repr` | `Any` | Reserved until Layout and representation (#2515) defines it | #2515 |
 | `@lang::copy`, `@lang::option`, .. | per key | The compiler knows the item as that lang item | RFC-0249 |
 | `@native` | `Fun`, `Type` (`ComptimeFun` with RFC-0298) | The host provides the item | RFC-0249 |
-| `@extern(abi)` | `Fun` | Foreign function interface | Interop (RFC-0027, v0.20.0) |
-| `@test` | `Fun` | A test function | reserved |
+| `@extern` | `Any` | Reserved until Interop (RFC-0027, v0.20.0) defines it | RFC-0027 |
+| `@test` | `Any` | Reserved for test functions | a testing RFC |
 
-**A reserved entry is an error at each use**: "`@test` is reserved" (and likewise `@inherited`, `@allow`, `@warn`,
-`@deny`), whatever its receiver. Its declaration and row exist so the name cannot be taken. *(Fourth stage review,
-2026-12-17.)* Every `attribute` declaration's kind is `ComptimeFun` (section 2), the receiver of `@repeatable` and
+**Active and reserved entries in v0.18.0.** Active: `@inline`, `@no_inline`, `@cold`, `@must_use`, `@deprecated`,
+`@doc`, `@repeatable`, `@std_only`, the lang keys and `@native`. Reserved: `@inherited`, `@allow`, `@warn`, `@deny`,
+`@repr`, `@extern` and `@test`, each declared in `std::lang` with the receiver `meta::Any` and no parameters
+(`pub attribute repr<I: meta::Any>(self: I);`), so the name cannot be taken, and given its parameters by the RFC that
+activates it. **A use of a reserved entry is an error**, "`@repr` is reserved", reported as soon as the name resolves
+to it, before its receiver, arity or arguments are checked; rustc's reserved attribute names work the same way.
+*(Fourth and fifth stage reviews, 2026-12-17.)* Every `attribute` declaration's kind is `ComptimeFun` (section 2), the receiver of `@repeatable` and
 `@std_only`.
 
 The compiler's attributes are declared in `std::lang`, the compiler's table, and identified there by name (RFC-0249
@@ -306,7 +312,7 @@ directions) may serve instead of an attribute. `cfg` is not reserved.
   an error naming the binder:
 
   ```metel
-  @repr(align = SIZE_OF_T) struct S<T> { .. }      // fine only if SIZE_OF_T is a module constant, not derived from T
+  @repr(align = SIZE_OF_T) struct S<T> { .. }      // once #2515 activates `@repr`: fine only if SIZE_OF_T is a module constant
   ```
 
   *(Adversarial review, 2026-12-16.)*

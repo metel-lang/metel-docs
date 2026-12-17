@@ -311,9 +311,10 @@ representation stage (#2515), which may let std see the layout of the primitives
 representation can be copied bit for bit, and whether the host releases something when a value ends (a host
 destructor). The kind is one of a closed set: `bool`, `char`, `int(bits, signed)`, `float(bits)`, or `opaque`. For
 every kind but `opaque`, size and alignment follow from the kind, and a scalar key's kind is checked against the key
-(section 4), so an `@lang::i32` registered as `float(32)` is rejected though both are 4 bytes. An opaque type may
-be part of a module-level constant's type only if its descriptor gives a **static form** with a *materialize*
-operation, which builds an owned value from static data at each use of the constant; a constant materializes
+(section 4), so an `@lang::i32` registered as `float(32)` is rejected though both are 4 bytes. A descriptor whose
+representation is copied bit for bit and that has no host destructor (every scalar key) has an intrinsic **static
+form**, its bits. An opaque type with a host destructor may be part of a module-level constant's type only if its
+descriptor gives a static form with a *materialize* operation, which builds an owned value from static data at each use of the constant; a constant materializes
 structurally, so `Option<String>` uses `String`'s (RFC-0297 section 1; for `String`, a copy of the bytes) (stage
 reviews, 2026-12-17). WebAssembly's value
 types, JNI's and LLVM's primitives are likewise fixed by kind, not by size. *(Adversarial review, 2026-12-17.)* When
@@ -385,10 +386,13 @@ its key**, with the rule, in the same change. *(Decision 5, recommendation appli
 **Every key names a current rule.** Each row's last-but-one column names the spec rule that relies on the key; a key no
 current rule reads is not in the set, even if a later RFC is expected to need it (adversarial review, 2026-12-17).
 
-The shapes are what the compiler checks when std is loaded (section 1). **A shape lists an aspect's super-aspects
-exactly**: a key's aspect with a super-aspect its shape does not name is rejected, since every rule the key carries
+The shapes are what the compiler checks when std is loaded (section 1). **An aspect key's shape is exhaustive**: it
+lists the aspect's type parameters, its super-aspects (matched by resolved identity, arguments, polarity and `derived`
+status), its methods and its associated types, and anything else is rejected at the declaration, since an extra
+obligation could not be met by the compiler's grants (`type Witness;` in `Copy`) and an extra super-aspect would be
+entailed by every rule the key carries since every rule the key carries
 would entail it (`requires Display` on `Discard` would make every `Copy` type `Display`). Rust checks each lang item
-against an expected shape in the same way. *(Fourth stage review, 2026-12-17.)* An RFC that adds a key gives its shape with it.
+against an expected shape in the same way. *(Fourth and fifth stage reviews, 2026-12-17.)* An RFC that adds a key gives its shape with it.
 
 Keys that v0.18.0's other RFCs are expected to add, listed so the set is reviewed as one. This table is informative: a
 key is not part of the set until the RFC that owns it is integrated with it.
@@ -480,11 +484,14 @@ Old host keys do not map one-to-one onto bindings: today one key often serves ma
   - `grammar.pest`: `NativeBinding` removed, regenerating `grammar.md`.
   - `reference/error-codes.md`: `T0038` reworded, since std declares the primitive types; `T0045` is kept
     and retitled "Misused std-only attribute or aspect property", since codes are never reused for another meaning:
-    its `implicit`/`auto` case continues as the std-only attribute case, its `declared`-aspect `extend` case stays, a
-    property written twice becomes an attribute that is not `@repeatable` written twice, and the cases of retired
-    properties are listed as retired; `T0038`'s rewording keeps the distinction between a type declaration spelled
-    like a primitive, forbidden, and a function or `let` with that spelling, allowed (fourth stage review); the aspect-property
-    grammar removed; the intrinsic names reserved for std (stage review, 2026-12-17).
+    its `implicit`/`auto` case continues as the std-only attribute case, its `declared`-aspect `extend` case and its
+    property-written-twice case stay, and the cases of the retired properties are listed as retired; a second use of
+    an attribute that is not `@repeatable` (`@inline @inline`) is a new code of its own, since it applies to every
+    attribute; `T0038`'s rewording keeps the distinction between a type declaration spelled like a primitive,
+    forbidden, and a function or `let` with that spelling, allowed; the intrinsic names reserved for std (stage
+    reviews, 2026-12-17).
+  - The grammar's `AspectProperty` loses only `implicit` and `auto`; `declared` and `derivable` stay. One cutover
+    removes the two properties, their `T0045` cases and their fixtures together (fifth stage review).
 - **Fixtures** that use `native(@..)` are rewritten against the new rules, not carried over.
 
 *(Adversarial review, 2026-12-16.)*

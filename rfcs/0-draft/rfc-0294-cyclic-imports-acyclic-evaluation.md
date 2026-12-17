@@ -108,8 +108,10 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      changes which declaration a name means within the declaring module's lookup; adding or removing `pub` never
      silently changes how a path or import resolves. A bare variant (`On` for `Mode::On`) is a fallback only on a
      genuine lexical miss, so an importer that loses a constant `On` when it stops being `pub` falls back to the
-     variant: that hazard is the current bare-variant rule's (spec, variant constructors), tracked in metel-core#2564, not
-     glob propagation's (fourth stage review, 2026-12-17). *(Adversarial review, 2026-12-17.)* **Only public candidates propagate** across a glob boundary: a private declaration
+     variant, and an importer that loses a glob-imported `clock` falls back through the glob tiers to the prelude's
+     `std::core::clock`, as in Rust, where glob imports shadow the prelude. The guarantee covers selecting a candidate
+     inside the module being queried; an importer's fallback through the bare-variant rule and the tiers is tracked in
+     metel-core#2564 (fourth and fifth stage reviews, 2026-12-17). *(Adversarial review, 2026-12-17.)* **Only public candidates propagate** across a glob boundary: a private declaration
      blocks its name locally and is not exported. So if `a` and `b` glob-re-export each other, `a::F` is private and
      `b::F` public, and `c` glob-re-exports both, `import c::F` finds `b::F`; `import a::F` stays `T0009`. Rust's
      glob re-export of a module carries only its public names in the same way. *(Stage review, language owner, 2026-12-17.)*
@@ -138,6 +140,11 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      their arguments are evaluated in the task that uses them, whatever their position in the stack, as Rust reads
      `#[repr]` directly; so `@repr(align = 8) @limit(@size_of(Header))` works in either order (adversarial review,
      2026-12-17);
+   - **attribute validation**: one task per compiler attribute that layout does not consume (`@doc`, `@deprecated`,
+     `@must_use`, the hints), depending on its arguments' values and its receiver's kind, never on the item's value,
+     so `@doc(TEXT) pub let TEXT: String := "text";` is no cycle, as Java allows an annotation to read the field it
+     annotates. Every task runs, so an invalid `@doc` is reported even when no documentation is generated (fifth stage
+     review, 2026-12-17);
    - **attribute application**: RFC-0298 section 4's pipeline of library attributes, nearest first, after whatever its arguments and bodies
      read;
    - **metadata queries** (`get`, `get_all`, `has`, the item's final form), after attribute application.

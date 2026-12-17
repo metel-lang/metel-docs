@@ -190,7 +190,9 @@ that true.)*
 An expression is **comptime-known** exactly when it is one of:
 
 1. A literal (`i64`/`u64`/…, `f32`/`f64`, `String`, `boolean`, `Char`), or a label literal
-   (`.name`, `.0`, RFC-0175; §3.6).
+   (`.name`, `.0`, RFC-0175; §3.6). A string literal with interpolation is not one by this rule: it is comptime-known
+   only when each placeholder is, and its formatting call (`Display::to_string`) meets rule 5 *(fifth stage review,
+   2026-12-17)*.
 2. A reference to an in-scope `comptime let` or `pub comptime let` binding (§1, §2).
 3. A reference to an in-scope `comptime N: u64`-style parameter (§3), or `comptime L: Label`
    (§3.6), declared in the generic list or as a function parameter (§3.6d), within the
@@ -214,9 +216,9 @@ An expression is **comptime-known** exactly when it is one of:
    function is legal: `f: meta::Field`. This is Zig's comptime-only types and C++26's consteval-only types.
 8. *(2026-12-17, RFC-0297 section 1.)* **A reference to a module-level `let`.** A module-level `let` is a constant
    whose initializer the compiler computes, as Zig's container-level `const` and Rust's `const`.
-9. *(2026-12-17, fourth stage review.)* **A constant expression of RFC-0297 section 1**: constructors of
-   structs, enum variants, tuples, records and arrays with comptime-known arguments included, so the comptime-known
-   expressions contain RFC-0297's.
+9. *(2026-12-17, fourth and fifth stage reviews.)* **A constant expression of RFC-0297 section 1**, so the
+   comptime-known expressions contain RFC-0297's, and **a constructor** of a struct, enum variant, tuple, record or
+   array whose arguments are comptime-known (`Point(x = @coordinate())`).
 
 And explicitly **not** comptime-known:
 
@@ -295,12 +297,16 @@ fun accept(current: u64) -> boolean { current < MAX_CONNECTIONS }
 constant expression. With this RFC, the initializer may be any comptime-known expression (section 1.1), including
 `comptime fun` calls, and the following rule for allocated constants applies. Every constant expression of RFC-0297
 is comptime-known (section 1.1, rule 9), and RFC-0297's evaluation rules (ordinary semantics, panics as compile-time
-errors, no destructor run during evaluation) and its use rule (each use is a fresh value, materialized structurally)
-carry over unchanged, so no v0.18 program changes meaning. *(Fourth stage review, language owner, 2026-12-17.)*
+errors) and its use rules (each use is a fresh value, materialized structurally; `&C` borrows a temporary unless
+borrowing the static data is unobservable) carry over unchanged, so no v0.18 program changes meaning. RFC-0297's "a
+constant expression runs no code" is replaced as its ban on calls is: calls are allowed, and destructors run as section
+4.2 says, under the evaluator's rules; a program RFC-0297 accepted ran none, so none changes meaning. *(Fourth and
+fifth stage reviews, language owner, 2026-12-17.)*
 
 A constant may be built with allocation (`List<String>`, `String`). Each allocation reachable from the result is
 emitted as a **static block**: read-only data that is never freed, from which each use materializes its fresh value
-(RFC-0297 section 1), so nothing mutates it; a use that should not copy takes `&NAMES`. A view into a static block is
+(RFC-0297 section 1), so nothing mutates it; `&NAMES` borrows the static data instead of a copy when RFC-0297's
+promotion rule allows it. A view into a static block is
 sound, since the block is never freed; admitting views in constants is left to the evaluator's integration. D places values built at compile time in static
 data in the same way, and Rust's design for heap allocation in `const` promotes such allocations to static memory.
 C++20's transient-only allocation would forbid `let NAMES: List<String>`.
