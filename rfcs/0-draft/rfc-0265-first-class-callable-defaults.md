@@ -290,7 +290,9 @@ still lacks the required `host`.
 - **RFC-0275, RFC-0095** (2026-12-16). A call through a value of a function's own type is a direct call of its
   declaration, so `..` and keyword arguments work there statically. That is the static case of this RFC; `CallDefaults`
   carries defaults through erased values, where the declaration is not known. A function's own type would satisfy
-  `CallDefaults` for its declared defaults.
+  `CallDefaults` for its declared defaults only where it implements the run-time `Call` that `CallDefaults` refines:
+  an ordinary function without static parameters. A comptime function, or one with written static parameters, gets
+  neither (RFC-0293 section 8), so no bound calls it at run time without `@` (adversarial review, 2026-12-17).
 - **RFC-0248** owns declaration defaults, the final bare marker and the rules for evaluation,
   inference and loans. This RFC preserves its rules for ordinary declarations. The treatment of a
   redundant `..` on a plain function-value call belongs to RFC-0248.
