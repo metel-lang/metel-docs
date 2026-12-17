@@ -347,6 +347,9 @@ its key**, with the rule, in the same change. *(Decision 5, recommendation appli
 | `display` | `Display` | `Aspect` | No type parameters; one method `to_string(&self) -> String` | The bound of `print` and `println`; string interpolation | this RFC |
 | `iterable` | `Iterable` | `Aspect` | One type parameter `T`; a method `next(&var self) -> O`, where `O` is the `option` type applied to `T` | `for` loops | this RFC; RFC-0288 (#2455) |
 | `from` | `From` | `Aspect` | One type parameter `S`; one method `from(value: S) -> Self` | Conversions, including the numeric ones | this RFC |
+| `call_once` | `CallOnce` | `Aspect` | Type parameters `..Args`, `Ret`; one method `call_once(self, args: .{ Args }) -> Ret` | `once fun(..)` types; calling a value | this RFC; RFC-0232 |
+| `call_mut` | `CallMut` | `Aspect` | Type parameters `..Args`, `Ret`; requires `CallOnce<Args, Ret>`; one method `call_mut(&var self, args: .{ Args }) -> Ret` | `var fun(..)` types | this RFC; RFC-0232 |
+| `call` | `Call` | `Aspect` | Type parameters `..Args`, `Ret`; requires `CallMut<Args, Ret>`; one method `call(&self, args: .{ Args }) -> Ret` | `fun(..)` types; closures and named functions as values | this RFC; RFC-0232 |
 | `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | The primitive types and `String` | `Type` | An opaque `@native` type with no type parameters; the scalar keys (all but `string`) `Copy`, with the representation the key names, which the host descriptor (section 3) must match: `boolean` two values; `char` a Unicode scalar value; `iN`/`uN` N bits, two's complement or unsigned; `f32`/`f64` IEEE 754 binary32/binary64 (sizes beyond these are the Layout and representation stage's, #2515) | Literals and their types | this RFC, #2463 |
 | `option` | `Option` | `Enum` | One type parameter `T`; exactly two variants, one with a single field of type `T` (the payload variant) and one with no fields (the empty variant) | `?` on options; the type of absent values | this RFC |
 | `result` | `Result` | `Enum` | Two type parameters `T`, `E`; exactly two variants, each with a single field, of type `T` (the success variant) and `E` (the error variant) | `?` on results | this RFC |
@@ -440,6 +443,10 @@ Old host keys do not map one-to-one onto bindings: today one key often serves ma
   - `modules.md`: `std::core` as embedded source, and circular imports with RFC-0294;
   - `types/primitives.md`: the primitives declared in std (#2463);
   - a new lang-items page holding the key table of section 4;
+  - **an audit, before integrating:** every spec rule that names a std item is listed against the key table, and each
+    either has a key or is recorded as resolved by ordinary name lookup (as `List::from` is). It is the converse of
+    "every key names a current rule": every current rule that needs a std item names a key (adversarial review,
+    2026-12-17, after the callable aspects were found missing);
   - `grammar.pest`: `NativeBinding` removed, regenerating `grammar.md`.
 - **Fixtures** that use `native(@..)` are rewritten against the new rules, not carried over.
 
