@@ -206,8 +206,10 @@ extend<T: Display> List<T>: Display {
     target pattern and then the aspect instance left to right, not by declaration order. Renaming or reordering them
     does not change the binding: `extend<T: Display> List<T>: Display` binds `std::core::List<_0>::Display::to_string`,
     and `extend<A: Copy, B> Pair<A, B>: Serialize` and `extend<B, A: !Copy> Pair<A, B>: Serialize` both bind
-    `Pair<_0, _1>`, so they collide as the uniqueness rule below requires. A parameter occurring in neither is numbered
-    after the others, in declaration order. The host signature keeps the declaration's order for static parameters and
+    `Pair<_0, _1>`, so they collide as the uniqueness rule below requires. Records and rows are unordered, so the normalized pattern
+    sorts their labels first: positional labels (`.0`, `.1`) numerically, then named labels by spelling. With that,
+    `.{ .left: A, .right: B }` and `.{ .right: B, .left: A }` both read `.{ .left: _0, .right: _1 }` (adversarial
+    review, 2026-12-17). A parameter occurring in neither is numbered after the others, in declaration order. The host signature keeps the declaration's order for static parameters and
     evidence; the compiler maps between the two (adversarial review, 2026-12-16).
 
   - **Resolved, not as written.** The binding is built from what the declaration means: paths resolved and type aliases
