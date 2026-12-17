@@ -189,8 +189,11 @@ Missing modules stay load errors, and a bare re-export still loads its target.
        with `Child requires Base` reads the set without re-entering itself, as rustc's coherence works on impl headers.
        Overlap is the spec's current rule, unchanged (`T0015` where two headers cover one instantiation, the row
        chapter's shape disjointness), applied to the whole set instead of one module.
-     - **Negation must be stratified, by aspect.** Each impl adds an edge from its aspect to every aspect its body
-       mentions in any bound form, negative for a `!` bound and for every aspect in a negative impl's body
+     - **Negation must be stratified, by aspect.** Each impl adds an edge from its aspect to every aspect its
+       applicability depends on: the bounds of its parameters and its `where` clauses, in any bound form, and the bounds
+       its target's declaration imposes on its arguments (`extend<T> W<T>: B` with `struct W<T: !A>` depends negatively
+       on `A`, as if the bound were written). A method's own bounds (`fun test<T: !Mark>`) constrain calls, not the
+       impl, and add no edge. An edge is negative for a `!` bound and for every aspect in a negative impl's body
        (`extend<T: B> T: !A` makes `A` depend negatively on `B`). A cycle through a negative edge is an error at the
        impls, before any type is asked about, as Datalog rejects an unstratified program. Aspects are compared without
        their arguments, so `extend<T: !A<String>> W<T>: A<i64>` is rejected too: a documented limitation, the price of a
@@ -202,7 +205,11 @@ Missing modules stay load errors, and a bare re-export still loads its target.
        gives none for termination. A query whose proof needs a nesting deeper than 128 goals (Rust's default
        `recursion_limit`), or needs itself (`extend<T: Mark> T: Mark` asked about `i64`), is an overflow, not a
        failure, as both are E0275 in Rust. Depth is the height of the proof, a cached answer counting at its own
-       height, so whether a query overflows does not depend on what was asked before. An overflow is not a failure: an overflow that would decide an answer, a selection or a
+       height, so whether a query overflows does not depend on what was asked before. An overflow met because a goal
+       on the current proof stack recurs is provisional: it is not the recurring goal's answer, and it is not kept as
+       the answer of any goal between them, since that goal may still fail finitely on its own (as rustc's solver
+       treats cycle results as provisional). A candidate one of whose bounds fails is ruled out, whatever order its
+       bounds are tried in and whatever another bound gives. An overflow is not a failure: an overflow that would decide an answer, a selection or a
        negative bound (`!Grow<i64>` when proving `Grow<i64>` grows forever), is an error naming the chain, as Rust's
        E0275 is; a candidate already ruled out by a failed bound is not affected by an overflow in another. A chain of
        more than 128 distinct blanket impls is rejected: a compatibility change, listed below.
@@ -335,13 +342,20 @@ two-stage language rule of the 2026-12-17 adversarial review, language owner, 20
   `spec.modules.module-graph-loading.legality-2` keeps missing modules and re-exports and drops circular dependencies;
   a new section on evaluation cycles (section 4); the "virtual module" sentence for `std::core` (section 5).
 - `reference/error-codes.md`: the load error for circular imports is retired; a new error for evaluation cycles.
-- `reference/spec/declarations/aspects/declaration-clauses.md` legality-14: a `Deinit` impl on a type that derives
-  `Copy` is excluded where the two overlap, per instantiation, as the drop chapter and its fixtures already have it.
+- `reference/spec/declarations/aspects/declaration-clauses.md` legality-11 and legality-14, and
+  `reference/spec/ownership/copy.md` legality-5: the exclusion of `Copy` and `Deinit` is a coherence rule, not a
+  condition of holding `Copy`: coherence finds each instantiation where both grants apply and reports `T0015` there
+  (`Reach<i64>`), and accepts the rest (`Reach<String>`), as the drop chapter and its fixtures already have it.
+- `reference/spec/declarations/aspects/structural-bounds.md` legality-9 and `reference/spec/ownership/clone.md`
+  legality-2: the `copy fun` exception of `callable-types.md` legality-7, under which a `copy fun(..)` type is `Copy`
+  and `Clone`, so the impl set has both headers (an existing contradiction the integration resolves).
 - `reference/spec/declarations/aspects/coherence.md` and `negative-bounds.md`: the impl set is program-wide, overlap
   checked over it with the current rules; stratification by aspect, a cycle through negation an error at the impls (a
   compatibility change: one inside a module was accepted before); a query's three results and the overflow error (a
   compatibility change for chains deeper than 128 goals); the sentence that coherence needs no whole-program scan is
-  removed.
+  removed, and so are the locality claims under "Orphan rule" and "Overlap detection", since with cyclic imports two
+  modules that each pass the orphan rule (`a` declaring `S`, `b` declaring `Tag`, each writing `extend S: Tag`)
+  overlap, which is `T0015`.
 - `reference/spec/modules.md`, the prelude section and the variant-constructor chapter: the resolution order of section
   2, step 3 replaces the tier table, the prelude's "lowest priority" sentence and the bare-variant "last resort" rule,
   which become its rows.
