@@ -108,7 +108,7 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      changes which declaration a name means within the declaring module's lookup; adding or removing `pub` never
      silently changes how a path or import resolves. A bare variant (`On` for `Mode::On`) is a fallback only on a
      genuine lexical miss, so an importer that loses a constant `On` when it stops being `pub` falls back to the
-     variant: that hazard is the current bare-variant rule's (spec, variant constructors), tracked separately, not
+     variant: that hazard is the current bare-variant rule's (spec, variant constructors), tracked in metel-core#2564, not
      glob propagation's (fourth stage review, 2026-12-17). *(Adversarial review, 2026-12-17.)* **Only public candidates propagate** across a glob boundary: a private declaration
      blocks its name locally and is not exported. So if `a` and `b` glob-re-export each other, `a::F` is private and
      `b::F` public, and `c` glob-re-exports both, `import c::F` finds `b::F`; `import a::F` stays `T0009`. Rust's
