@@ -475,8 +475,8 @@ comptime fun collect<A: meta::Attribute<meta::Field>>(s: &meta::Struct, a: A) ->
 - **Attributes apply in order,** from the one nearest the item outward: `@a @b x` is `a(b(x))`, as decorators are.
   Within an attribute, `has` and `get` see the attributes applied before it, including those it applied with `@apply`;
   everything else sees the item's final form. Producing that form runs every attribute, so every check runs, whether or
-  not anything reads the metadata: an item's attributes apply when its signature is completed, and every declaration's
-  tasks run (RFC-0294 section 2). Order between different attributes is visible only to an attribute that reads
+  not anything reads the metadata: an item's attributes apply in their own task, after what their arguments and bodies
+  read (its declared shape or layout, for instance), and every declaration's tasks run (RFC-0294 section 2). Order between different attributes is visible only to an attribute that reads
   another. A query from outside the item (another declaration reading `S`) needs `S`'s final form, so a query that
   `S`'s own attributes depend on is a checking-task cycle, reported with its chain (RFC-0294 section 2). *(This
   replaces on-demand evaluation of metadata, 2026-12-16.)*
