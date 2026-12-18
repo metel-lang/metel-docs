@@ -4,7 +4,7 @@ title: "Existential Types"
 date: '2026-12-04'
 status: under-review
 bucket: core
-updated: '2026-12-15'
+updated: '2026-12-18'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 ---
 
@@ -46,6 +46,11 @@ negative bounds. `Body` is any type, and `T` may occur several times in it.
 
 Two existential types are equal when they are equal up to the names of their parameters. The order of the bounds does
 not matter.
+
+**A hidden parameter can be a brand.** `exists<#b> Arena<#b>` hides a brand: an identity that has no values, no size and
+no evidence (RFC-0291, RFC-0076). Opening it gives a fresh brand by the rules of section 3, and RFC-0291 opens one at a
+`let`, naming it after the binding. A brand is its own kind, written `#name`, so it is never mistaken for a type
+parameter; code that is generic over a brand is compiled once, since a brand carries nothing to compile against.
 
 ## 2. Packing
 
@@ -171,7 +176,9 @@ Each of these needs a clear answer before acceptance:
 - **RFC-0237** (aspects as comptime values). `Dynamic<Shape>` can be a library type when an aspect can be an argument:
   `type Dynamic<A: Aspect> := exists<T: A> T`. This RFC does not need it.
 - **RFC-0089, RFC-0147.** Linearity, `Discard` and destruction.
-- **RFC-0067, RFC-0122, RFC-0159.** Origins and loans of section 5.
+- **RFC-0067, RFC-0122, RFC-0159.** Origins and loans of section 5; a loan under a brand, `&#b`, is RFC-0067's.
+- **RFC-0291, RFC-0076.** Brands are hidden parameters of existentials (section 1); RFC-0291's freshness and scope rules
+  are rules 1 and 2 of section 3.
 - **RFC-0265, RFC-0270.** They need a method that is generic only over rows on a hidden value (question 5).
 
 ## Non-goals
@@ -192,7 +199,8 @@ Downcasts, reflection on a hidden type, implicit opening at any generic call, an
 1. Is there a surface form, and is it a type (`exists<..>`), a kind of struct, or both?
 2. How is opening written? Candidates are a block as above, a pattern in `match` and `let`, and a method call that opens
    by itself.
-3. Can the hidden parameter be a row, a label, an aspect or an origin?
+3. Can the hidden parameter be a row, a label or an aspect? A brand can (section 1); an anchor cannot be hidden, since a
+   reference that borrows from an unknown place could not be checked.
 4. Can an aspect be implemented for an existential type (GAP-DECLARATIONS-008)? `extend exists<T: Shape> T: Shape` is the
    obvious candidate, and it must not conflict with `extend<T: Shape> T: ..`.
 5. Which methods can be called through evidence? Keeping methods that are generic only over rows needs one compiled entry

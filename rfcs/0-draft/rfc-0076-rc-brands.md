@@ -4,7 +4,7 @@ title: "Brand Types"
 date: '2026-06-29'
 status: draft
 tracking: 'https://github.com/metel-lang/metel-core/issues/849'
-updated: '2026-12-04'
+updated: '2026-12-18'
 bucket: core
 ---
 
@@ -21,7 +21,7 @@ bucket: core
 > fixed: the "Why regions do not need explicit brands" section rests on RFC-0063's
 > abandoned triple-duty premise and needs re-derivation (see the note there). Added:
 > Unresolved Question on binding-site brands, raised while asking whether `&T` could become
-> `Ref<T, 'b>`.
+> `Ref<T, #b>`.
 
 > **Status — under review (2026-08-27).** Scheduled for v0.20.0 identity-substrate work under metel-core#849
 
@@ -47,8 +47,8 @@ brand** for types that opt in. Brand parameters propagate through type inference
 are erased at compile time.
 
 Beyond simple identity, brands enable a general pattern — **token-gated access** —
-where a linear token `Token<'b>` holds the permission to access a set of branded
-resources, and `&var Token<'b>` is the access key enforced by the standard borrow
+where a linear token `Token<#b>` holds the permission to access a set of branded
+resources, and `&var Token<#b>` is the access key enforced by the standard borrow
 checker. This pattern applies to RC memory cells, effect handlers, concurrent fibers,
 and shared mutable state. In every case the soundness argument is the same: ordinary
 `&var` exclusivity, no runtime check required.
@@ -60,7 +60,7 @@ and shared mutable state. In every case the soundness argument is the same: ordi
 Several language features need to distinguish values of the same type by identity
 rather than by structure:
 
-- `Rc<T, 'b>` and `Rc<T, 'c>` are smart pointers of the same structural type but to
+- `Rc<T, #b>` and `Rc<T, #c>` are smart pointers of the same structural type but to
   different cells. Without brands, there is no type-level way to express "does not
   alias this specific cell."
 - Two `BumpAlloc` handles in the same scope allocate into different arenas. Without
@@ -100,8 +100,8 @@ token is needed because aliasing cannot occur.
 
 `Rc<T>` and `Arc<T>` are not regions — they are library smart pointer structs (RFC-0074).
 They require explicit brand parameters because aliasing is their entire purpose and they
-have no runtime handle to serve as an implicit identity token. The brand parameter `'b`
-in `Rc<T, 'b>` fills exactly the role that the runtime handle fills for scoped regions:
+have no runtime handle to serve as an implicit identity token. The brand parameter `#b`
+in `Rc<T, #b>` fills exactly the role that the runtime handle fills for scoped regions:
 it makes two pointers to the same cell type-distinguishable from two pointers to
 different cells.
 
@@ -115,13 +115,13 @@ A brand parameter is declared like a lifetime parameter but prefixed with the `b
 keyword in type definitions:
 
 ```metel
-struct Branded<brand 'b, T> {
+struct Branded<#b, T> {
     value: T,
-    _marker: PhantomBrand<'b>,
+    _marker: PhantomBrand<#b>,
 }
 ```
 
-`PhantomBrand<'b>` is a zero-size stdlib type that carries a brand parameter with no
+`PhantomBrand<#b>` is a zero-size stdlib type that carries a brand parameter with no
 runtime content — the brand equivalent of `PhantomData` in Rust.
 
 Types do not need to hold a `PhantomBrand` field; the brand parameter may appear only
@@ -129,7 +129,7 @@ in the context of another type that uses it:
 
 ```metel
 // Rc carries the brand as a type parameter — no field needed at runtime
-struct Rc<T, brand 'b> { inner: @[Heap] RcInner<T>, _brand: PhantomBrand<'b> }
+struct Rc<T, #b> { inner: @[Heap] RcInner<T>, _brand: PhantomBrand<#b> }
 ```
 
 ### Brand introduction — explicit form
@@ -140,21 +140,21 @@ struct Rc<T, brand 'b> { inner: @[Heap] RcInner<T>, _brand: PhantomBrand<'b> }
 The `brand` block introduces a fresh brand into a lexical scope:
 
 ```metel
-brand 'b {
-    // 'b is a fresh, rigid brand inside this block
-    let token: PhantomBrand<'b> = PhantomBrand::new();
+brand #b {
+    // #b is a fresh, rigid brand inside this block
+    let token: PhantomBrand<#b> = PhantomBrand::new();
     use_branded(token);
 }
-// 'b is no longer in scope
+// #b is no longer in scope
 ```
 
-The brand `'b` is rigid within the block — it does not unify with any other brand,
+The brand `#b` is rigid within the block — it does not unify with any other brand,
 including brands introduced by other `brand` blocks of identical structure. Two `brand`
 blocks in the same function produce two distinct brands.
 
 The explicit form is the desugaring target for all other forms. It corresponds to
 rank-2 brand introduction in type theory: the brand is universally quantified over the
-block body, preventing any value carrying `'b` from escaping the block.
+block body, preventing any value carrying `#b` from escaping the block.
 
 #### Brand introduction — function form
 
@@ -164,15 +164,15 @@ primitive:
 ```metel
 // Standard library
 fun with_brand<R, F>(f: F) -> R
-    where F: forall<brand 'b> fun(PhantomBrand<'b>): R
+    where F: forall<#b> fun(PhantomBrand<#b>): R
 
 // Usage
-let result = with_brand(fun<brand 'b>(token: PhantomBrand<'b>) -> I32 {
+let result = with_brand(fun<#b>(token: PhantomBrand<#b>) -> I32 {
     ...
 });
 ```
 
-`forall<brand 'b>` is the rank-2 quantifier. It ensures `'b` cannot be unified with
+`forall<#b>` is the rank-2 quantifier. It ensures `#b` cannot be unified with
 any brand outside the closure.
 
 ### Brand introduction — allocation-site form
@@ -182,16 +182,16 @@ brand. This is the **allocation-site brand** mechanism. A type opts in by declar
 brand parameter that the compiler fills with a fresh brand per call site:
 
 ```metel
-let a: Rc<Node> := Rc::new(Node { val = 1 });   // a: Rc<Node, '_>, brand inferred as fresh
-let b: Rc<Node> := Rc::new(Node { val = 2 });   // b: Rc<Node, '_>, different fresh brand
+let a: Rc<Node> := Rc::new(Node { val = 1 });   // a: Rc<Node, #_>, brand inferred as fresh
+let b: Rc<Node> := Rc::new(Node { val = 2 });   // b: Rc<Node, #_>, different fresh brand
 ```
 
 The compiler desugars this as if each construction were wrapped in a `brand` block:
 
 ```metel
 // Conceptual desugaring:
-brand 'a { let a: Rc<Node, 'a> = Rc::new(Node { val = 1 }); ... }
-brand 'b { let b: Rc<Node, 'b> = Rc::new(Node { val = 2 }); ... }
+brand #a { let a: Rc<Node, #a> = Rc::new(Node { val = 1 }); ... }
+brand #b { let b: Rc<Node, #b> = Rc::new(Node { val = 2 }); ... }
 ```
 
 The allocation-site form is the ergonomic entry point for types like `Rc` and `Arc`.
@@ -204,7 +204,7 @@ visible to callers:
 
 ```metel
 // Clone preserves the brand — caller knows the result aliases the input
-fun clone<T, brand 'b>(self: &Rc<T, 'b>) -> Rc<T, 'b>
+fun clone<T, #b>(self: &Rc<T, #b>) -> Rc<T, #b>
 
 // Constructor — fresh brand per call (existential return)
 fun new<T>(val: T) -> Rc<T>   // brand is existential, fresh per call site
@@ -220,7 +220,7 @@ The compiler enforces two rules:
 
 1. **Non-unification.** Two distinct brand introduction sites produce brands that the
    type checker never unifies, even if both appear in the same type position. A function
-   that returns `Rc<T, 'b>` for some `'b` cannot return values from two different
+   that returns `Rc<T, #b>` for some `#b` cannot return values from two different
    brand introduction sites without a type error.
 
 2. **Non-escape.** A value carrying a brand from a `brand` block cannot escape the
@@ -229,7 +229,7 @@ The compiler enforces two rules:
 
 ### Brand inference
 
-Brands are inferred in the common case. The programmer does not write `Rc<'b>` in
+Brands are inferred in the common case. The programmer does not write `Rc<#b>` in
 normal code; the compiler assigns internal brand constants and uses binding names in
 error messages:
 
@@ -248,18 +248,18 @@ Brands appear in error messages only when relevant to the reported issue.
 
 ### Shared pointer alias analysis (RFC-0074)
 
-`Rc<T, 'b>` and `Arc<T, 'b>` carry a brand identifying their backing cell. Clone
-preserves the brand. `NotCapturing<Rc<T, 'b>>` becomes a precise alias exclusion: it
+`Rc<T, #b>` and `Arc<T, #b>` carry a brand identifying their backing cell. Clone
+preserves the brand. `NotCapturing<Rc<T, #b>>` becomes a precise alias exclusion: it
 excludes same-brand bindings (aliases of the same cell) and allows different-brand
 bindings (independent cells).
 
 ```metel
-let a := Rc::new(Node { val = 1 });   // a: Rc<Node, 'a>
-let b := a.clone();                   // b: Rc<Node, 'a> — same cell
-let c := Rc::new(Node { val = 2 });   // c: Rc<Node, 'c> — different cell
+let a := Rc::new(Node { val = 1 });   // a: Rc<Node, #a>
+let b := a.clone();                   // b: Rc<Node, #a> — same cell
+let c := Rc::new(Node { val = 2 });   // c: Rc<Node, #c> — different cell
 
-// NotCapturing<Rc<Node, 'a>> excludes b (same brand), allows c (different brand)
-// Future: RcToken<'a> gates exclusive write access to the 'a cell (RFC-0074 §6.1)
+// NotCapturing<Rc<Node, #a>> excludes b (same brand), allows c (different brand)
+// Future: RcToken<#a> gates exclusive write access to the #a cell (RFC-0074 §6.1)
 // Present: a.get_mut() returns None because b is a live alias
 ```
 
@@ -269,13 +269,13 @@ A `BumpAlloc` could carry a brand to prevent mixing pointers from different aren
 
 ```metel
 // Two arenas — same type, different brands
-brand 'r1 {
-    let arena1 = BumpAlloc::new<'r1>();
-    brand 'r2 {
-        let arena2 = BumpAlloc::new<'r2>();
+brand #r1 {
+    let arena1 = BumpAlloc::new<#r1>();
+    brand #r2 {
+        let arena2 = BumpAlloc::new<#r2>();
         let x = @[arena1] Node { val = 1 };
         let y = @[arena2] Node { val = 2 };
-        // x: @arena1 Node — cannot be used where 'r2 is expected
+        // x: @arena1 Node — cannot be used where #r2 is expected
     }
 }
 ```
@@ -289,14 +289,14 @@ A brand on a capability type creates an unforgeable token that cannot be confuse
 other capability tokens of the same structural type:
 
 ```metel
-struct FileCapability<brand 'b> {
+struct FileCapability<#b> {
     fd: I32,
-    _brand: PhantomBrand<'b>,
+    _brand: PhantomBrand<#b>,
 }
 
 // Two file capabilities have different brands — cannot be mixed accidentally
-brand 'f1 { let log_cap: FileCapability<'f1> = open_file("log.txt"); ... }
-brand 'f2 { let data_cap: FileCapability<'f2> = open_file("data.bin"); ... }
+brand #f1 { let log_cap: FileCapability<#f1> = open_file("log.txt"); ... }
+brand #f2 { let data_cap: FileCapability<#f2> = open_file("data.bin"); ... }
 ```
 
 ### Token-gated access
@@ -304,10 +304,10 @@ brand 'f2 { let data_cap: FileCapability<'f2> = open_file("data.bin"); ... }
 A brand token held uniquely proves exclusive access to all resources carrying the
 same brand. The pattern has three components:
 
-- A **token** `Token<'b>` — a non-`Copy`, non-`Clone` struct; holds no data, only
+- A **token** `Token<#b>` — a non-`Copy`, non-`Clone` struct; holds no data, only
   the brand. Its linearity means exactly one live binding exists at any time.
-- **Cells** — resource holders of any kind, each parameterised by `'b`.
-- **`&var Token<'b>`** — the access key. The borrow checker ensures only one
+- **Cells** — resource holders of any kind, each parameterised by `#b`.
+- **`&var Token<#b>`** — the access key. The borrow checker ensures only one
   `&var token` exists at a time, granting exclusive access to all same-brand cells.
   No runtime check. Soundness is ordinary `&var` exclusivity.
 
@@ -319,21 +319,21 @@ This pattern generalises the GhostCell design (Yanovski et al., 2021) to any res
 that needs scoped, exclusive, identity-specific access. Three concrete instantiations
 follow.
 
-#### RC memory — `RcToken<'b>`
+#### RC memory — `RcToken<#b>`
 
 ```metel
-struct RcToken<brand 'b> { _brand: PhantomBrand<'b> }
-struct RcCell<brand 'b, T> { value: T, _brand: PhantomBrand<'b> }
+struct RcToken<#b> { _brand: PhantomBrand<#b> }
+struct RcCell<#b, T> { value: T, _brand: PhantomBrand<#b> }
 
-extend<brand 'b, T> RcCell<'b, T> {
-    fun borrow_mut<'s>(self: &'s RcCell<'b, T>, _token: &var RcToken<'b>) -> &'s var T {
+extend<#b, T> RcCell<#b, T> {
+    fun borrow_mut<&s>(self: Ref<&s, RcCell<#b, T>>, _token: &var RcToken<#b>) -> RefVar<&s, T> {
         &var self.value
     }
 }
 
-brand 'b {
-    let token = RcToken::<'b>::new();
-    let cell_a: Rc<RcCell<'b, I32>, 'b> = Rc::new(RcCell { value = 0, _brand = PhantomBrand });
+brand #b {
+    let token = RcToken::<#b>::new();
+    let cell_a: Rc<RcCell<#b, I32>, #b> = Rc::new(RcCell { value = 0, _brand = PhantomBrand });
     let alias_a = cell_a.clone();   // multiple RC owners — fine
 
     cell_a.borrow_mut(&var token).value = 42;
@@ -341,30 +341,30 @@ brand 'b {
 }
 ```
 
-`RcToken<'b>` is the future direction for static exclusive mutable access to
-`Rc<T, 'b>` cells, as described in RFC-0074 §6.1. It does not require proving
+`RcToken<#b>` is the future direction for static exclusive mutable access to
+`Rc<T, #b>` cells, as described in RFC-0074 §6.1. It does not require proving
 the RC count is one; it requires holding the token exclusively.
 
-#### Effect handlers — `HandlerToken<'b, E>`
+#### Effect handlers — `HandlerToken<#b, E>`
 
 An effect handler with mutable state has the same aliasing problem as an RC cell:
 multiple call sites may reference the same handler concurrently. A `HandlerToken`
 separates the permission from the handler state:
 
 ```metel
-struct HandlerToken<brand 'b, E> { _brand: PhantomBrand<'b> }
-struct HandlerCell<brand 'b, E, S> { state: S, _brand: PhantomBrand<'b> }
+struct HandlerToken<#b, E> { _brand: PhantomBrand<#b> }
+struct HandlerCell<#b, E, S> { state: S, _brand: PhantomBrand<#b> }
 
-extend<brand 'b> HandlerCell<'b, Logger, List<String>> {
-    fun record(self: &HandlerCell<'b, Logger, List<String>>, msg: String,
-               _token: &var HandlerToken<'b, Logger>) {
+extend<#b> HandlerCell<#b, Logger, List<String>> {
+    fun record(self: &HandlerCell<#b, Logger, List<String>>, msg: String,
+               _token: &var HandlerToken<#b, Logger>) {
         self.state.push(msg);
     }
 }
 
-brand 'h {
-    let token = HandlerToken::<'h, Logger>::new();
-    let handler: Rc<HandlerCell<'h, Logger, List<String>>, 'h> =
+brand #h {
+    let token = HandlerToken::<#h, Logger>::new();
+    let handler: Rc<HandlerCell<#h, Logger, List<String>>, #h> =
         Rc::new(HandlerCell { state = List::new(), _brand = PhantomBrand });
 
     // Explicit dispatch to this specific handler:
@@ -375,35 +375,35 @@ brand 'h {
 }
 ```
 
-`&var HandlerToken<'h, Logger>` is the proof that no other caller is currently
-accessing handler `'h`'s state. Non-reentrant handlers become statically
+`&var HandlerToken<#h, Logger>` is the proof that no other caller is currently
+accessing handler `#h`'s state. Non-reentrant handlers become statically
 non-reentrant: attempting to call `handler.record` while already holding `&var token`
 is a borrow error. See §Algebraic effects for how this integrates with `perform` dispatch.
 
-#### Structured concurrency — `JoinToken<'b>`
+#### Structured concurrency — `JoinToken<#b>`
 
-A fork produces a `JoinToken<'b>` that must be consumed at the join point. The token
+A fork produces a `JoinToken<#b>` that must be consumed at the join point. The token
 is linear — it cannot be dropped without joining:
 
 ```metel
-struct JoinToken<brand 'b, T> { _brand: PhantomBrand<'b> }
+struct JoinToken<#b, T> { _brand: PhantomBrand<#b> }
 
-fun fork<brand 'b, T, F>(f: F) -> JoinToken<'b, T>
-    where F: forall<brand 'b> fun(): T + Send
+fun fork<#b, T, F>(f: F) -> JoinToken<#b, T>
+    where F: forall<#b> fun(): T + Send
 
-fun join<brand 'b, T>(token: JoinToken<'b, T>) -> T
+fun join<#b, T>(token: JoinToken<#b, T>) -> T
 
-brand 'fiber {
-    let join_token: JoinToken<'fiber, I32> = fork::<'fiber>(|| heavy_computation());
+brand #fiber {
+    let join_token: JoinToken<#fiber, I32> = fork::<#fiber>(|| heavy_computation());
     do_other_work();
     let result: I32 = join(join_token);   // consumes token; waits for fiber
 }
-// brand 'fiber is gone; no dangling fiber handle
+// brand #fiber is gone; no dangling fiber handle
 ```
 
-The brand `'fiber` ensures a join token can only be paired with the fork that produced
+The brand `#fiber` ensures a join token can only be paired with the fork that produced
 it — you cannot accidentally join the wrong fiber when multiple forks are in scope with
-different brands. The linearity of `JoinToken<'b, T>` makes fiber abandonment a compile
+different brands. The linearity of `JoinToken<#b, T>` makes fiber abandonment a compile
 error: the only way to consume the token is to join. This gives structured concurrency
 the same static guarantee that scoped regions give to allocation.
 
@@ -416,9 +416,9 @@ All three instantiations follow the same structure:
 
 | Resource | Token | Cells | `&var token` grants |
 |---|---|---|---|
-| RC-aliased memory | `RcToken<'b>` | `Rc<T, 'b>` | Exclusive write to all `'b` cells |
-| Effect handler state | `HandlerToken<'b, E>` | `HandlerCell<'b, E, S>` | Exclusive write to handler state |
-| Concurrent fiber | `JoinToken<'b, T>` | Fiber-local values | Join and collect result |
+| RC-aliased memory | `RcToken<#b>` | `Rc<T, #b>` | Exclusive write to all `#b` cells |
+| Effect handler state | `HandlerToken<#b, E>` | `HandlerCell<#b, E, S>` | Exclusive write to handler state |
+| Concurrent fiber | `JoinToken<#b, T>` | Fiber-local values | Join and collect result |
 
 In every case: the token is unique, the cells are freely shareable, and `&var token`
 is the access key enforced entirely by the existing borrow checker.
@@ -444,16 +444,16 @@ Brands answer the identity question. Adding a brand parameter gives each instanc
 unique type that persists through state transitions:
 
 ```metel
-struct File<brand 'b, State> { fd: I32, _brand: PhantomBrand<'b> }
+struct File<#b, State> { fd: I32, _brand: PhantomBrand<#b> }
 
-fun open<brand 'b>(path: &String) -> File<'b, Open>
-fun read<brand 'b>(f: &File<'b, Open>) -> Bytes
-fun close<brand 'b>(f: File<'b, Open>) -> File<'b, Closed>
+fun open<#b>(path: &String) -> File<#b, Open>
+fun read<#b>(f: &File<#b, Open>) -> Bytes
+fun close<#b>(f: File<#b, Open>) -> File<#b, Closed>
 //                                               ^^
 //                       same brand — provably the same file in a new state
 ```
 
-Two open files are now `File<'f1, Open>` and `File<'f2, Open>` — different types.
+Two open files are now `File<#f1, Open>` and `File<#f2, Open>` — different types.
 A cursor, lock guard, or read buffer that was opened against a specific file can carry
 that file's brand, making it a type error to use it with a different file even in the
 same state. Typestate expresses *what*; brands express *which*.
@@ -465,14 +465,14 @@ A mutex and its guard can share a brand, proving at compile time that the guard 
 to the mutex that issued it:
 
 ```metel
-struct Mutex<brand 'b, T> { ... }
-struct MutexGuard<brand 'b, T> { ... }   // same brand as the Mutex it locked
+struct Mutex<#b, T> { ... }
+struct MutexGuard<#b, T> { ... }   // same brand as the Mutex it locked
 
-extend<brand 'b, T> Mutex<'b, T> {
-    fun lock(self: &'b Mutex<'b, T>) -> MutexGuard<'b, T> { ... }
+extend<#b, T> Mutex<#b, T> {
+    fun lock(self: &#b Mutex<#b, T>) -> MutexGuard<#b, T> { ... }
 }
 
-// MutexGuard<'m1, T> cannot be used to unlock Mutex<'m2, T>
+// MutexGuard<#m1, T> cannot be used to unlock Mutex<#m2, T>
 ```
 
 No runtime ID comparison needed — the type system enforces guard–mutex pairing.
@@ -490,12 +490,12 @@ each nesting level a distinct type, so dispatch is resolved at the type level ra
 than by lexical search at runtime:
 
 ```metel
-brand 'h1 {
-    handle<Fail<'h1>> {               // outer handler — brand 'h1
-        brand 'h2 {
-            handle<Fail<'h2>> {       // inner handler — brand 'h2
-                perform Fail<'h2>::throw("inner");   // type directs to 'h2
-                perform Fail<'h1>::throw("outer");   // type directs to 'h1
+brand #h1 {
+    handle<Fail<#h1>> {               // outer handler — brand #h1
+        brand #h2 {
+            handle<Fail<#h2>> {       // inner handler — brand #h2
+                perform Fail<#h2>::throw("inner");   // type directs to #h2
+                perform Fail<#h1>::throw("outer");   // type directs to #h1
             }
         }
     }
@@ -511,14 +511,14 @@ stack search.
 
 When a handler carries mutable state — accumulating results, tracking budgets — the
 token-gated access pattern from §Token-gated access applies directly. A
-`HandlerToken<'h, E>` is the proof of exclusive access to handler `'h`'s state; the
+`HandlerToken<#h, E>` is the proof of exclusive access to handler `#h`'s state; the
 `perform` desugaring passes this token to the handler cell, which requires `&var token`
 to mutate its state. Non-reentrant handlers (handlers that must not be called while
 already running) become statically non-reentrant: re-entrant calls would require a
-second `&var HandlerToken<'h, E>`, which the borrow checker rejects.
+second `&var HandlerToken<#h, E>`, which the borrow checker rejects.
 
 Stateless handlers (those that only read or that produce fresh values on each invocation)
-need only `&HandlerToken<'h, E>` — shared read access, which supports multiple concurrent
+need only `&HandlerToken<#h, E>` — shared read access, which supports multiple concurrent
 `perform` calls at the same handler.
 
 #### Capability-based effects
@@ -534,18 +534,18 @@ threaded implicitly using the `given`/`using` mechanism from the capability-obje
 report:
 
 ```metel
-struct IO<brand 'io> { _brand: PhantomBrand<'io> }
+struct IO<#io> { _brand: PhantomBrand<#io> }
 
-fun println<brand 'io>(given cap: IO<'io>, s: String) { ... }
+fun println<#io>(given cap: IO<#io>, s: String) { ... }
 
-// A sandboxed function receives no IO<'_> in its scope — cannot perform IO
-// A function in the normal context receives IO<'main> implicitly
+// A sandboxed function receives no IO<#_> in its scope — cannot perform IO
+// A function in the normal context receives IO<#main> implicitly
 ```
 
-The brand `'io` identifies the specific IO context. Two separate IO contexts — a test
+The brand `#io` identifies the specific IO context. Two separate IO contexts — a test
 harness that captures output and the real standard output — have different brands and
 are type-incompatible even though both are `IO<_>`. The effect annotation `^IO` is
-replaced by the presence or absence of an `IO<'io>` in scope; the brand makes that
+replaced by the presence or absence of an `IO<#io>` in scope; the brand makes that
 presence context-specific and unforgeable.
 
 #### The unifying pattern
@@ -565,12 +565,12 @@ dimension.
 | Brands alone | No | Yes | No |
 | Brands + typestate | Yes | Yes | No |
 | Brands + capabilities | Yes | Yes | Via `&var cap` |
-| Brands + token-gated access | No | Yes | Yes — `&var token` over all `'b` cells |
+| Brands + token-gated access | No | Yes | Yes — `&var token` over all `#b` cells |
 | Brands + typestate + token | Yes | Yes | Yes |
 
 The combinations compose without new primitives:
 - **Brands + typestate**: linear state machines where identity is preserved across
-  transitions (`File<'f, Open>` → `File<'f, Closed>`, same file, different state).
+  transitions (`File<#f, Open>` → `File<#f, Closed>`, same file, different state).
 - **Brands + capabilities**: effect systems where each handler instance is type-distinct
   and unforgeable.
 - **Brands + token-gated access**: exclusive mutable access to arbitrarily-aliased cells
@@ -611,7 +611,7 @@ naturally with the lifetime/borrow system.
 
 ## Unresolved questions
 
-1. **Brand introduction mechanism.** The `brand` block and `forall<brand 'b>` require
+1. **Brand introduction mechanism.** The `brand` block and `forall<#b>` require
    the language to support rank-2 polymorphism. Whether this is the right mechanism,
    or whether fresh brands can be introduced via a simpler rule (e.g., each binding of
    a brand-parameterised type gets a fresh brand from the compiler), is unresolved.
@@ -620,14 +620,14 @@ naturally with the lifetime/borrow system.
 2. **Brand kind.** Brands and region lifetime tags are both phantom type parameters
    but represent different things. Whether they share a syntactic kind or are
    distinguished (`brand 'b` vs. `'r` for lifetimes) is a surface design question.
-   Deferred.
+   Answered 2026-12-18: they are different kinds. A brand is written `#b`; a borrow's anchor is written `&a` (RFC-0067).
 
 3. **Brand inference at function boundaries.** The rule for inferring whether a brand
    parameter is existential (fresh per call) or propagating (shared with input) must be
    specified precisely, especially for recursive functions and trait objects. Deferred.
 
 4. **Binding-site brands — required if references are ever branded** (raised 2026-07-21
-   while asking whether `&T` could become `Ref<T, 'b>`; recorded here, not proposed).
+   while asking whether `&T` could become `Ref<T, #b>`; recorded here, not proposed).
    Neither introduction mechanism in this RFC fits references. Allocation-site brands are
    fresh **per construction site**, and for a reference the construction site is the `&`
    expression — so `&x` written twice would mint two *different* brands for the same
@@ -642,7 +642,7 @@ naturally with the lifetime/borrow system.
    allocation and would share a brand. Branded references therefore would *not* answer the
    "should two references be equal only when pointing at the same variable" question
    (metel-core#259, deliberately open). Second, **ergonomics is the gating constraint**:
-   `Ref<T, 'b>` on the language's most-used type needs near-total brand elision — Rust's
+   `Ref<T, #b>` on the language's most-used type needs near-total brand elision — Rust's
    lifetime elision exists for exactly this — and that is the same verbosity objection
    already raised against the allocator annotations in RFC-0065. Establish elision before
    committing, not after.
@@ -651,16 +651,16 @@ naturally with the lifetime/borrow system.
    structural `Type::Reference(Box<Type>)` with exactly one slot, so no brand parameter can
    be added to it at all until references become nominal. Not proposed here either.
 
-5. **`RcToken<'b>` and `Arc<'b>` across fiber boundaries.** `RcToken<'b>`
-   grants exclusive access to all `Rc<T, 'b>` cells within a single fiber. When
-   `Arc<T, 'b>` clones are distributed across fibers, the brand correctly identifies
-   them as aliases, but a single `RcToken<'b>` cannot be the access key — it would
+5. **`RcToken<#b>` and `Arc<#b>` across fiber boundaries.** `RcToken<#b>`
+   grants exclusive access to all `Rc<T, #b>` cells within a single fiber. When
+   `Arc<T, #b>` clones are distributed across fibers, the brand correctly identifies
+   them as aliases, but a single `RcToken<#b>` cannot be the access key — it would
    need to coordinate across fiber boundaries. Whether this requires a distinct
-   `SharedToken<'b>` with lock-like semantics, or whether `Arc<'b>` simply does not
+   `SharedToken<#b>` with lock-like semantics, or whether `Arc<#b>` simply does not
    participate in token-gated access and remains runtime-only (`get_mut`), is unresolved.
    Deferred to the concurrency RFC cluster (RFC-0064).
 
-5. **Brand equality across modules.** If a library returns `Rc<T, 'b>` from an
+5. **Brand equality across modules.** If a library returns `Rc<T, #b>` from an
    opaque function, the caller cannot inspect the brand's origin. Whether opaque brands
    from library functions are treated as always-distinct or sometimes-equal requires a
    visibility rule. Deferred.
@@ -677,8 +677,8 @@ naturally with the lifetime/borrow system.
 - RFC-0071 (Ownership and Move Semantics) — `Clone`; clone-preserving brands make the
   alias relationship visible in the type.
 - RFC-0072 (Negative Bounds) — `NotCapturing<T>`; with brands, this bound becomes a
-  precise alias exclusion for `Rc<T, 'b>`.
-- RFC-0074 (Shared Pointers — Rc and Arc) — `Rc<T, 'b>`, `Arc<T, 'b>` as library
+  precise alias exclusion for `Rc<T, #b>`.
+- RFC-0074 (Shared Pointers — Rc and Arc) — `Rc<T, #b>`, `Arc<T, #b>` as library
   smart pointer structs with brand parameters; the RC alias analysis application of brands.
 - Report: `algebraic-effects-and-memory-model.md` — evidence-passing model for
   algebraic effects; brands on handler instances enable O(1) type-directed dispatch.
@@ -689,8 +689,8 @@ naturally with the lifetime/borrow system.
   application in §Applications.
 - Haskell `ST` monad — the original rank-2 brand introduction (`runST`) that ensures
   brands cannot escape their introduction scope.
-- RFC-0064 (Fork-Join Parallelism) — `JoinToken<'b>` structured concurrency application
+- RFC-0064 (Fork-Join Parallelism) — `JoinToken<#b>` structured concurrency application
   (§Token-gated access) is contingent on this RFC being accepted.
 - Report: `shared-ownership-survey-2026-06-29` — survey of Ante, Rust RC APIs, Pony
-  reference capabilities, and GhostCell/qcell; establishes that `RcToken<'b>` is the
-  correct future direction for static exclusive access to `Rc<T, 'b>` (RFC-0074 §6.1).
+  reference capabilities, and GhostCell/qcell; establishes that `RcToken<#b>` is the
+  correct future direction for static exclusive access to `Rc<T, #b>` (RFC-0074 §6.1).

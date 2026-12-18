@@ -23,8 +23,8 @@ written and what it means:
   path of one (`&self.count`), a union of these (`&(x, y)`), or an abstract anchor declared among the generic parameters
   (`<&a>`).
 - Every type that borrows takes its anchor the same way: `Ref<&a, T>`, `Iter<&a, T>`, `Guard<&m, T>`.
-- A brand (RFC-0291) is an identity and holds no loan. `&'g` is the anchor that is a loan under a brand: a loan of the
-  value the brand was opened for, which keeps the brand's identity where it is declared (`Gc<&'g, T>`).
+- A brand, written `#name` (RFC-0291), is an identity and holds no loan. `&#g` is the anchor that is a loan under a brand: a loan of the
+  value the brand was opened for, which keeps the brand's identity where it is declared (`Gc<&#g, T>`).
 - The one bound on anchors is an outlives bound, `X: &a`, where `X` is an anchor or a type: `where &long: &short`,
   `where T: &a`. Aspect objects and function types state their anchor this way on their hidden type.
 - An anchor may be left out of any type. Elision (section 4) infers it, and most signatures write none.
@@ -107,7 +107,7 @@ An anchor argument is `&` followed by one of:
 | a field path | `&self.count`, `&p.pos.0` | that field only |
 | an abstract anchor | `&a`, declared as `<&a>` | what the user of the declaration supplies |
 | a union | `&(x, y.name)` | any of the listed anchors |
-| a loan under a brand | `&'g` | the value brand `'g` was opened for |
+| a loan under a brand | `&#g` | the value brand `#g` was opened for |
 
 **A binding or field path.**
 
@@ -132,34 +132,36 @@ struct Pair<&a, &b, T> { left: Ref<&a, T>, right: Ref<&b, T> }
 fun lefts<&a, &b, T>(p: Pair<&a, &b, T>) -> Ref<&a, T> { p.left }
 ```
 
-**Loans under a brand.** A brand `'g` (RFC-0291) is an identity: a value that carries it, such as a token, a cell, a root
-or the arena itself, holds no loan, so an exclusive borrow of the arena or token does not conflict with it. `&'g` is the
+**Loans under a brand.** A brand is written `#name` and declared `<#g>`. It is a kind of its own, neither a type nor an
+anchor, and it is opened as the hidden parameter of an existential (RFC-0274 section 1, RFC-0291): `let heap :=
+GcArena::new();` opens `#heap`. A brand is an identity: a value that carries it, such as a token, a cell, a root or the
+arena itself, holds no loan, so an exclusive borrow of the arena or token does not conflict with it. `&#g` is the
 anchor that adds a loan to the identity:
 
 | Written | Identity | Loan | Example |
 |---|---|---|---|
 | `&heap` | no | a loan of `heap` | `Ref<&heap, Node>` |
-| `'g` | yes | none | `Root<'g, T>`, `Cell<'b, T>`, `GcArena<'g>` |
-| `&'g` | yes | a loan of `'g`'s owner | `Gc<&'g, T>` |
+| `#g` | yes | none | `Root<#g, T>`, `Cell<#b, T>`, `GcArena<#g>` |
+| `&#g` | yes | a loan of `#g`'s owner | `Gc<&#g, T>` |
 
-1. **The owner.** A brand opened from `exists<'g> X<'g>` (RFC-0274, RFC-0291) has the owner type `X<'g>`. A loan under
-   `'g` is a loan of a value of that type. A brand that is not opened for a value, such as one introduced by a block, has
-   no owner, and `&'g` with it is an error.
-2. **The conflict.** An exclusive borrow of any place whose type is `'g`'s owner type conflicts with every live loan under
-   `'g`. The rule is stated by type, so it holds in a function that receives only `&var GcArena<'g>`, and it stays sound
+1. **The owner.** A brand opened from `exists<#g> X<#g>` (RFC-0274, RFC-0291) has the owner type `X<#g>`. A loan under
+   `#g` is a loan of a value of that type. A brand that is not opened for a value, such as one introduced by a block, has
+   no owner, and `&#g` with it is an error.
+2. **The conflict.** An exclusive borrow of any place whose type is `#g`'s owner type conflicts with every live loan under
+   `#g`. The rule is stated by type, so it holds in a function that receives only `&var GcArena<#g>`, and it stays sound
    if values of the owner type can be copied.
-3. **Variance is the declaration's.** A parameter declared `<&'g>` introduces the brand `'g` and takes loans under it; it
-   cannot be shortened or unified with another brand, so a `Gc<&'g, T>` stays in its arena. A `&'g` given for an ordinary
+3. **Variance is the declaration's.** A parameter declared `<&#g>` introduces the brand `#g` and takes loans under it; it
+   cannot be shortened or unified with another brand, so a `Gc<&#g, T>` stays in its arena. A `&#g` given for an ordinary
    `<&a>` parameter is a loan like any other: it can be shortened and joined in a union, and the identity is not kept.
-   `Ref<&('g, 'h), T>`, a reference into an object of either of two arenas, is accepted.
-4. **Storage the owner owns.** A loan under `'g` held inside a value that the owner itself stores (a handle in a field of
-   an arena object) is not a live loan of the owner. A loan under `'g` held anywhere else follows the ordinary rules, and
-   elision and anchor flow carry it: `&n.value` for `n: Gc<&'g, Node<'g>>` is a `Ref<&'g, i64>`, and a closure that
-   captures `n` carries `&'g`.
-5. **Bounds** take it like any anchor: `where &a: &'g`, `where T: &'g`.
+   `Ref<&(#g, #h), T>`, a reference into an object of either of two arenas, is accepted.
+4. **Storage the owner owns.** A loan under `#g` held inside a value that the owner itself stores (a handle in a field of
+   an arena object) is not a live loan of the owner. A loan under `#g` held anywhere else follows the ordinary rules, and
+   elision and anchor flow carry it: `&n.value` for `n: Gc<&#g, Node<#g>>` is a `Ref<&#g, i64>`, and a closure that
+   captures `n` carries `&#g`.
+5. **Bounds** take it like any anchor: `where &a: &#g`, `where T: &#g`.
 
-RFC-0139's collection rule is rule 2 with `collect(&var self)` on `GcArena<'g>`: "a value exposes `'g`" is "its anchors
-include `&'g`".
+RFC-0139's collection rule is rule 2 with `collect(&var self)` on `GcArena<#g>`: "a value exposes `#g`" is "its anchors
+include `&#g`".
 
 **Outlives bounds** are written `X: &a` in a `where` clause and mean that `X` stays valid wherever `a` is. `X` is an
 anchor or a type:
@@ -313,7 +315,7 @@ as RFC-0122's diagnostics do), and whether anchors are names for origins (they a
 | Anchor beside the mode (the earlier text) | `&r T`, `&r var T` | The anchor reads as part of the mode |
 | Braces | `&{items} T` | A notation used only by references; every other borrowing type takes its anchor in `< >` |
 | Angle brackets after the sigil | `&<items> T` | Looks like type arguments without a type; the same split as braces |
-| A tick | `&'items T`, `&'(x, y) T` | `'` already starts a character literal; a union needs a second form |
+| A tick | `&'items T`, `&'(x, y) T` | `'` already starts a character literal; a union needs a second form; Rust's lifetimes look the same and mean a region of code |
 | A trailing word | `&T from items` | A keyword inside types; the anchor sits far from the `&` it qualifies |
 | Square brackets | `&[items] T` | `&[u8]` is a slice reference: the two are told apart only by what follows `]` |
 | A keyword with brackets (Mojo) | `ref[items] T` | A second way to write a reference |
@@ -367,8 +369,8 @@ Two parts of this design have no shipped precedent, and review should test them 
 - **RFC-0242.** Guards, iterators and arena boxes take anchors as in section 3; option A of its section 7.
 - **RFC-0159.** Abstract regions: an abstract anchor is the region-index substrate's lifetime role, and a brand its
   identity role.
-- **RFC-0291, RFC-0076.** Brands, opened at a binding; `&'g` is a loan under one (section 2).
-- **RFC-0139.** Garbage-collected arenas: handles are `Gc<&'g, T>`, and the collection rule is section 2's rule 2.
+- **RFC-0291, RFC-0076.** Brands, opened at a binding; `&#g` is a loan under one (section 2).
+- **RFC-0139.** Garbage-collected arenas: handles are `Gc<&#g, T>`, and the collection rule is section 2's rule 2.
 - **RFC-0249.** `Ref` and `RefVar` are declared in `std` and found by lang keys.
 - **RFC-0274, RFC-0275.** Aspect objects, function types and closure environments are existentials; their anchor is an
   outlives bound on the hidden type (section 3), whose place in RFC-0274's syntax that RFC settles.
@@ -391,9 +393,9 @@ Two parts of this design have no shipped precedent, and review should test them 
 5. **What a left-out anchor of a returned existential means.** Rule 3 asks for the anchor when two parameters could
    supply it. The alternative is the union of every parameter's anchors, as Rust's return-position `impl Trait` captures
    every lifetime in scope: never an error, but the result keeps every argument borrowed.
-6. **Loans under a brand.** How a brand parameter is declared (`<'g>` or RFC-0139's `<brand 'g>`, RFC-0291's to decide);
-   whether `<&'g>` introduces the brand or needs `'g` declared beside it (`<'g, &'g>`); and whether rule 4 of "Loans
-   under a brand" holds for every owner or needs the owner type to declare what it stores.
+6. **Loans under a brand.** Whether a parameter declared `<&#g>` introduces the brand or needs `#g` declared beside it
+   (`<#g, &#g>`), and whether rule 4 of "Loans under a brand" holds for every owner or needs the owner type to declare
+   what it stores.
 7. **Interior references.** A field that borrows from another field of the same value needs a rule that moving the value
    keeps the reference valid. It is out of this RFC's scope.
 

@@ -33,7 +33,7 @@ no reference kinds or validity effects of the library's own:
   or resetting the arena, which takes it exclusively, conflicts with every live box under the ordinary borrow rules.
 - **A brand is an identity, not a loan.** When dependents must be told apart by which anchor they came from
   (garbage-collected arenas, branded cells, keys checked against one arena), they carry the anchor's brand, opened at its
-  binding (RFC-0291). A dependent that must also keep the anchor valid holds a loan under the brand, `&'g` (RFC-0067).
+  binding (RFC-0291). A dependent that must also keep the anchor valid holds a loan under the brand, `&#g` (RFC-0067).
 
 ```metel
 fun total(m: &Mutex<List<i64>>) -> i64 {
@@ -218,16 +218,16 @@ hold one:
 
 | Dependent | Identity | Loan | Why |
 |---|---|---|---|
-| a token's cells (`Cell<'b, T>`) | yes | no | Opening a cell takes `&var token`; a loan per cell would conflict with it |
-| an arena's roots and the arena (`Root<'g, T>`, `GcArena<'g>`) | yes | no | Roots must survive `collect(&var self)` |
+| a token's cells (`Cell<#b, T>`) | yes | no | Opening a cell takes `&var token`; a loan per cell would conflict with it |
+| an arena's roots and the arena (`Root<#g, T>`, `GcArena<#g>`) | yes | no | Roots must survive `collect(&var self)` |
 | a key checked against one arena | yes | no | The arena may be reset while keys exist; each use checks the key |
-| a collected handle (`Gc<&'g, T>`) | yes | yes | Identity keeps edges in one arena; the loan blocks collection |
+| a collected handle (`Gc<&#g, T>`) | yes | yes | Identity keeps edges in one arena; the loan blocks collection |
 | a box of a branded arena | yes | yes | The same |
 
-A dependent that needs both holds a **loan under the brand**, `&'g` (RFC-0067 section 2): a loan of the value the brand was
-opened for, whose identity is kept where the parameter is declared `<&'g>`. An exclusive borrow of a value of the brand's
+Brands are written `#name` (RFC-0291). A dependent that needs both holds a **loan under the brand**, `&#g` (RFC-0067 section 2): a loan of the value the brand was
+opened for, whose identity is kept where the parameter is declared `<&#g>`. An exclusive borrow of a value of the brand's
 owner type conflicts with every live loan under the brand, so RFC-0139's collection rule is the ordinary borrow rule:
-collecting needs exclusive access, and a live handle is a live loan under `'g`. Brand and loan stay two things in the
+collecting needs exclusive access, and a live handle is a live loan under `#g`. Brand and loan stay two things in the
 substrate as well: RFC-0159's identity role and lifetime role.
 
 ### 5. What a trusted implementation must guarantee
@@ -328,7 +328,7 @@ computed places, which neither guards nor lending cover well (open question 3).
 | Option | How | For | Against |
 |---|---|---|---|
 | **Loans of the anchor** (proposed) | Dependents hold the origin of a shared borrow of the anchor | No new rule; the borrow checker does it | An anchor cannot move while dependents exist |
-| **Brand anchors** (proposed where identity matters) | Dependents carry the anchor's brand, and a loan under it (`&'g`) when they must also keep it valid | Tells anchors apart; keeps edges within one anchor | A dependent cannot leave the scope where the brand was opened, except packed with its anchor |
+| **Brand anchors** (proposed where identity matters) | Dependents carry the anchor's brand, and a loan under it (`&#g`) when they must also keep it valid | Tells anchors apart; keeps edges within one anchor | A dependent cannot leave the scope where the brand was opened, except packed with its anchor |
 | **Storage identities** (`@s`, the earlier draft) | A separate kind of identity parameter with validity effects | Precise | Refused (#2116): a third identity kind beside origins and brands |
 | **Checks at run time** (generational references in Vale, slot generations) | Each access checks that the storage is still the same | No static restriction | A cost on every access; an error is found when the program runs |
 
@@ -348,7 +348,7 @@ computed places, which neither guards nor lending cover well (open question 3).
 
 - **RFC-0067.** Anchor syntax and elision, `Ref` and `RefVar`, and the decision on #2117 (section 7).
 - **RFC-0122, RFC-0159.** Origins, returned and stored references; brands as a region-index role.
-- **RFC-0139.** Garbage-collected arenas: handles hold a loan under the arena's brand, `Gc<&'g, T>`.
+- **RFC-0139.** Garbage-collected arenas: handles hold a loan under the arena's brand, `Gc<&#g, T>`.
 - **RFC-0143.** Raw storage and typed layers; non-invalidating allocation.
 - **RFC-0289.** `Box` keeps its place rules for moving out; its dereference is a `Deref`. `Box<T, A>` is an arena's
   dependent (section 3).
