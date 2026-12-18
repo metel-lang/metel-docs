@@ -172,7 +172,10 @@ neither had gotten there yet. A worked example combining a still-in-flight sibli
 consequences with this RFC's own stated invariants counts, and is often exactly where
 this kind of contradiction lives. Exit criterion: no known unsoundness or contradiction
 between this RFC and the rest of the currently-integrated spec, *and* no known
-contradiction with sibling RFCs still active in the same cluster. If a worked example
+contradiction with sibling RFCs still active in the same cluster. A contradiction counts
+against this criterion when the integration introduces it or the RFC's own text decides it; one
+that already stood in spec text the RFC does not change is recorded as a gap and does not hold
+the integration (see "Bound review rounds" below). If a worked example
 surfaces a real problem (as happened repeatedly this session — the comptime/structural-
 records circular dependency, the `Linear` auto-impl-vs-derive miscategorization,
 RFC-0080 shipping syntax RFC-0012 had already rejected), that's this phase doing its
@@ -589,6 +592,33 @@ outcome, so that a reviewer with nothing to report does not manufacture somethin
 invented objection costs a real amendment cycle to disprove. This is the design-stage
 instance of the same practice `metel-core`'s `AGENTS.md` specifies for branch review, and
 the two should stay recognisably the same discipline.
+
+**Bound review rounds (adopted 2026-12-18).** The stage-1 integration (RFC-0095, 0249, 0294,
+0297) ran seven review rounds, and every one found a high finding, because each asked for "any
+remaining contradiction with the rest of the spec", a question a large spec always answers.
+Many findings were older contradictions the integration only exposed, some were caused by
+the previous round's fixes, and several fixes were design decisions made inside a patch.
+Five rules follow:
+
+1. **Scope.** A round reviews the change: the diff, the rules it adds or edits, and the rules that
+   cite them or that they cite. A contradiction found outside that scope becomes a gap record or
+   an issue, not a fix in the same pull request.
+2. **Classification.** Each finding is either *introduced* (by this change, or by a fix in an
+   earlier round) or *pre-existing*. Only introduced high or blocker findings hold the change.
+3. **Stopping.** The change leaves review after one round with no introduced high or blocker
+   finding, or after the number of rounds the language owner set, whichever comes first. What
+   is left is listed in the pull request, not reviewed again.
+4. **Decisions are not fixes.** When a fix needs a new concept, a new rule or a choice between
+   designs, it is written up as a decision for the language owner, with the options and a
+   recommendation, and listed in the pull request description. It is not folded into a fix
+   commit.
+5. **General rule first.** A new design starts from the most general rule; it is narrowed only by
+   a decision, not widened one counterexample at a time. RFC-0299 went from written names
+   through four substitution patches to type privacy at each use, the rule it could have started
+   from.
+
+Reviews of a draft RFC are design exploration and run on their own, not in an integration's
+rounds.
 
 **An RFC body is a living design document of the *current* design, not its history
 (adopted 2026-09-01).** Do not accumulate dated amendment notes, "adversarial-review
