@@ -312,6 +312,21 @@ as RFC-0122's diagnostics do), and whether anchors are names for origins (they a
   anchors do.
 - **C#** lets the library type `Span<T>` follow the compiler's reference rules by declaring it a `ref struct`.
 
+### Where this goes past shipped precedent
+
+Two parts of this design have no shipped precedent, and review should test them rather than rely on the languages above:
+
+1. **Field-path anchors in stored types.** Mojo ships place origins on references and function results
+   (`ref[self.names[0]]`), and Rust's place-based lifetimes (`&'self.model str`) are an idea in a 2024 blog post, not a
+   proposal. No language checks a field path as the anchor of a struct's field or a type argument
+   (`Iter<&self.items, T>`), or through a library type's projection (RFC-0242 section 1a). What needs showing: that
+   field-path anchors survive moving the value that holds them, reborrowing, and the variance of the types that carry
+   them, and that RFC-0122's per-field loans are precise enough to make them useful.
+2. **An allocator parameter that is also an anchor.** `Box<T, ArenaRef<&a>>` (RFC-0289 section 10.1) puts an arena's
+   borrow in the allocator type, and elision makes the parameter generic. No language ships this: Rust's
+   `Box<T, A = Global>` has been unstable since 2016, and its arena boxes (`bumpalo`'s `Box<'a, T>`) are separate handle
+   types. See RFC-0289's prior art for what has to be shown.
+
 ---
 
 ## Interactions

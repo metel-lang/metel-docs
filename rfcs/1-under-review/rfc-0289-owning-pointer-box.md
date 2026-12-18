@@ -321,6 +321,22 @@ removed it in favour of reference counting with a cycle collector (ARC and ORC),
 for users. Metel already has affine values and borrowed references, so a `Box` adds no new kind of reference: it is an
 owner, like a struct field, not a second reference.
 
+**Where section 10.1 goes past shipped precedent.** No language ships an allocator parameter that is also an anchor, with
+elision making it generic. Rust's `Box<T, A = Global>` (`allocator_api`) has been unstable since 2016, for the reasons in
+section 10.1's table; Rust's arena boxes (`bumpalo`'s `Box<'a, T>`, `typed-arena`) are a separate handle type per arena,
+the option set aside in alternative 10; Zig and Odin pass or install allocators but check no ownership. Each answer in
+section 10.1's table is untested in any language, and review should test them before they are specified:
+
+- **Elision as "any allocator".** That generic code over a left-out `A` does not split, that its extra instantiations are
+  acceptable, and that a result's left-out `A` is always determined (RFC-0067 section 4 states the same rules for anchors).
+- **The anchor inside `A`.** That an `ArenaRef<&a>` holding the arena's borrow gives the same guarantees as a box with its
+  own anchor slot: no box outlives a reset, and a branded arena's boxes are never mixed with another's (RFC-0242
+  section 4).
+- **Storing only the free capability.** That one pointer is enough for the global heap and arenas, and that the layout
+  rule behind it (#2515) holds for every zero-sized allocator.
+- **Allocators resolved from scope.** That the mechanism (RFC-0113, RFC-0140, RFC-0245) resolves the constructing
+  allocator without ambiguity, and that failure handled where an allocator is installed (rule 5) composes with effects.
+
 ---
 
 ## Interactions
