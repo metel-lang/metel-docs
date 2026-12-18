@@ -19,7 +19,8 @@ extend Handle: Deinit {
 ```
 
 `Deinit` is opt in. A type without a `Deinit` implementation is reclaimed by recursively dropping
-its fields.
+its fields. A value of an [opaque host type](../functions/native-functions.md#opaque-host-types) has no
+fields; at run time its host destructor, if it has one, ends its representation last.
 
 [`deinit` takes `self` by value](#spec.ownership.drop.legality-2): it owns the value it ends, may borrow
 `self`, move fields out of it or take it apart, and the fields it does not take end after its body.

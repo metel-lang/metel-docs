@@ -2,10 +2,22 @@
 id: rfc-0095
 title: "Attributes and the Compiler's Attributes"
 date: '2026-07-09'
-status: accepted
+coverage:
+  "1": { spec: "spec.attributes.the-attribute-form.legality-1" }
+  "2": { spec: "spec.attributes.attribute-declarations.legality-1" }
+  "3": { spec: "spec.attributes.kinds-of-item.legality-1" }
+  "4": { spec: "spec.attributes.where-attributes-are-written.legality-1" }
+  "5": { spec: "spec.attributes.attribute-names.legality-2" }
+  "6": { spec: "spec.attributes.the-attribute-table.legality-1" }
+  "7": { kind: untestable, reason: "Conditional compilation is excluded; the section states no rule." }
+  "8": { spec: "spec.attributes.attribute-arguments.legality-1" }
+  "9": { kind: untestable, reason: "A statement of what attributes are not (code generation, macros); the positive rules are sections 1 to 6." }
+status: integrated
 updated: '2026-12-17'
 tracking: 'https://github.com/metel-lang/metel-core/issues/934'
 bucket: extended
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2566'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-15).** Pulled whole into `[v0.18.0] Lang items and metadata` by the language owner.
@@ -33,6 +45,8 @@ bucket: extended
 > metadata model (`get`, `get_all`, `has`, the former section 8a) moved to RFC-0298, under review for v0.19.0 with
 > RFC-0132, on which they depend. PROCESS.md's split rule: the two halves are closed by different things, a decision
 > now and a dated dependency. The text of RFC-0298 is the design this RFC recorded on 2026-12-16 and 2026-12-17.
+
+> **Status — integrated (2026-12-17).** spec text landed in reference/spec (stage Lang items and metadata); implementation tracked by metel-core#2566
 
 ## Summary
 

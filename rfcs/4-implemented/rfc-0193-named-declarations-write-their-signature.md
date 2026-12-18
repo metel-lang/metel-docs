@@ -5,7 +5,7 @@ date: '2026-10-29'
 coverage:
   "1": { spec: "spec.functions.named-function-declarations.legality-2" }
   "2": { kind: untestable, reason: "compiler help text that is advice only: the checker does not type-check the closure rewrite, so the five conditions state when a suggestion is offered, not a rule a program can exhibit" }
-  "3": { spec: "spec.modules.visibility.legality-10" }
+  "3": { kind: blocked, reason: "RFC-0297 replaced this rule: a module-level let is a typed constant and pub let declares a public one, so its written type still keeps inferred types from crossing a module boundary. The amended visibility legality-10 has only a fixture skipped as pending until module-level constants are implemented.", ref: "metel-core#2568" }
   "4": { kind: untestable, reason: "a cross-check against other RFCs; it states no new rule" }
 status: implemented
 updated: '2026-10-30'
@@ -321,7 +321,7 @@ This lands as a hard cut (Open Questions, 1).
 Spec text lands only at `3-integrated`. `reference/spec/functions/index.md`: *Named Function
 Declarations* (`dynamics-1` now correct; `legality-2` rewritten so a named declaration writes every
 parameter's type and its return type, or returns `()`), *Closures* (inference unchanged; the known limit that a stand-alone closure
-cannot name a row parameter in a written return annotation). `reference/spec/modules.md`
+cannot name a row parameter in a written return annotation). `reference/spec/modules/index.md`
 visibility: the targeted error for `pub let`, and the written-function-type rule (§3).
 `reference/spec/types/index.md`: *Type Inference* (GAP-TYPES-001) says "Hindley-Milner with let-polymorphism.
 Annotations are optional for all bindings, including function parameters and return types"; it is

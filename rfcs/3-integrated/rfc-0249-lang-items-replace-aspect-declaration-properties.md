@@ -2,10 +2,22 @@
 id: rfc-0249
 title: "Lang Items and Native Bindings"
 date: '2026-11-23'
-status: accepted
+coverage:
+  "1": { spec: "spec.attributes.lang-items.legality-1" }
+  "2": { spec: "spec.functions.native-declarations.legality-1" }
+  "3": { spec: "spec.functions.opaque-host-types.legality-1" }
+  "4": { spec: "spec.attributes.lang-items.legality-4" }
+  "5": { spec: "spec.declarations.aspects.aspect-declaration-properties.legality-5" }
+  "6": { spec: "spec.attributes.lang-items.legality-6" }
+  "6a": { kind: untestable, reason: "A schedule of when each check of sections 1 to 3 becomes enforceable; it states no rule of its own." }
+  "6b": { kind: untestable, reason: "The migration plan; the spec changes it lists are the rules of sections 1 to 5." }
+  "7": { kind: untestable, reason: "States that Metel-Core gains no construct; no rule." }
+status: integrated
 bucket: extended
-updated: '2026-12-15'
+updated: '2026-12-17'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2451'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2553'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-15).** Scheduled into `[v0.18.0] Lang items and metadata`. Revised the same day for
@@ -20,6 +32,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2451'
 > declaration's own path, as a lang item is by its declaration, and the host checks signatures (section 2).
 
 > **Status — accepted (2026-12-15).** v0.18.0 Lang items and metadata: language owner's decisions recorded 2026-12-15
+
+> **Status — integrated (2026-12-17).** spec text landed in reference/spec (stage Lang items and metadata); implementation tracked by metel-core#2553
 
 ## Summary
 
@@ -325,7 +339,7 @@ every kind but `opaque`, size and alignment follow from the kind, and a scalar k
 (section 4), so an `@lang::i32` registered as `float(32)` is rejected though both are 4 bytes. A descriptor may also
 give a **static form** (how a static instance is laid out so that it is a valid value of the type, on which no
 destructor ever runs), a *materialize* operation, which builds an owned value from it, and say whether its host
-destructor **only releases memory**. Neither is used in v0.18.0, where a module-level constant's type is `Copy` and so bit-copyable
+destructor **only releases memory**. Neither is used in v0.18.0, where a module-level constant used at run time has a `Copy` type and so is bit-copyable *(at integration, 2026-12-17: RFC-0297 allows constants of any type, `TEXT: String` read by an attribute included; only run-time uses need `Copy`)*
 with no host destructor (RFC-0297 section 1); RFC-0132 section 2.1 uses both for constants of other types (`String`).
 *(Stage reviews and design review, 2026-12-17.)* WebAssembly's value
 types, JNI's and LLVM's primitives are likewise fixed by kind, not by size. *(Adversarial review, 2026-12-17.)* When
@@ -378,7 +392,8 @@ The exception that lets a `declared` aspect be implemented outside a declaration
 covers types that have no declaration (tuples, arrays, references and anonymous records) and std's types when the
 aspect is a user's: std cannot import a user module, so a user's `declared aspect Tagged` may still be granted to `i64`
 in `Tagged`'s module, as the spec's fixture does today. A user type is granted a user aspect in its own declaration,
-as now, even when the aspect is private to another module (twelfth stage review). *(Adversarial review, 2026-12-16;
+as now (twelfth stage review). *(At integration, 2026-12-17: the review's "even when the aspect is private to another
+module" is not kept; such an aspect cannot be named there (visibility legality-1), so it cannot be granted.)* *(Adversarial review, 2026-12-16;
 widened from "the primitives leave it" by the tenth stage review, 2026-12-17.)*
 
 *(Decision 4 of the review, recommendation applied: this form is part of this RFC rather than a separate one.)*

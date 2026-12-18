@@ -2,10 +2,18 @@
 id: rfc-0297
 title: "Module-Level Declarations"
 date: '2026-12-17'
-status: accepted
+coverage:
+  "1": { spec: "spec.declarations.variables.constants.legality-1" }
+  "2": { kind: untestable, reason: "Moved to RFC-0132 section 2.1; the section states no rule here." }
+  "3": { spec: "spec.modules.module-level-declarations.legality-1" }
+  "4": { spec: "spec.modules.module-level-declarations.dynamics-1" }
+  "5": { spec: "spec.modules.module-level-declarations.legality-1" }
+status: integrated
 bucket: core
 updated: '2026-12-17'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2565'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2568'
+impl_status: not-started
 ---
 
 > **Draft (language owner, 2026-12-17).** Split out of RFC-0294 section 3, so that cyclic imports do not carry the
@@ -21,6 +29,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2565'
 > **Status — under review (2026-12-17).** reviewed with the stage Lang items and metadata on PR #935
 
 > **Status — accepted (2026-12-17).** stage Lang items and metadata: last confirmation review found no blocker or high finding
+
+> **Status — integrated (2026-12-17).** spec text landed in reference/spec (stage Lang items and metadata); implementation tracked by metel-core#2568
 
 ## Summary
 
@@ -106,7 +116,7 @@ constants that raise none of those questions and gives the rest to RFC-0132 sect
   materializes them, so `@deprecated("old")` and its `Option<String>` default need no rule of their own.
 - **`pub let`** declares a public constant, imported and exported as any declaration; the spec's module visibility
   rule is amended to allow it. Its type is a public signature: the spec's check that a public signature names no
-  private type or field (modules, visibility) applies to it, so `pub let EMPTY: [Ticket.{ .secret }; 0] := [];` is
+  private type or field (modules, visibility) applies to it *(at integration, 2026-12-17: the spec's check covers private fields and opaque residual tails, not private types, for functions and constants alike; whether public signatures may name private types is a question for all of them, not for constants alone)*, so `pub let EMPTY: [Ticket.{ .secret }; 0] := [];` is
   rejected as a public function returning that type would be. *(Ninth stage review, 2026-12-17.)* *(Stage review, language owner, 2026-12-17.)*
 - **Array lengths and repeat counts** are constant expressions of type `u64`: `[u8; 2 * WIDTH]`, `[0; N]`. A literal
   length beyond `u64`'s range (`[(); 18446744073709551616]`), accepted by today's wording, becomes an error: a
@@ -187,12 +197,12 @@ naming it (an implementation limit, not a language rule).
 
 ## What changes in the spec
 
-- `reference/spec/modules.md`: module-level declarations; no module-level statements; `main` as the entry point.
+- `reference/spec/modules/index.md`: module-level declarations; no module-level statements; `main` as the entry point.
 - `reference/spec/declarations/variables/scoping-and-shadowing.md`: module-level declarations visible in any order; a
   bare variant written before a same-named module-level `let` now names the constant (a migration note).
 - `reference/spec/declarations/variables`: module-level `let` as a compile-time constant; module-level `var` and
   `comptime let` as errors.
-- `reference/spec/modules.md` (visibility): `pub let` at module level.
+- `reference/spec/modules/index.md` (visibility): `pub let` at module level.
 - `reference/spec/declarations/variables`: the operations a module-level constant's initializer may perform; run-time
   uses of constants whose type is not `Copy` with no view are an error.
 - `reference/spec/types/arrays.md` and the grammar (`BracketArrayType`, `RepeatArray`): array lengths and repeat

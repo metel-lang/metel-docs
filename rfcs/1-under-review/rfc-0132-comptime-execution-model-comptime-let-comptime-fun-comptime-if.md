@@ -317,6 +317,7 @@ restriction and the rule that lifts it:
 | A run-time use of a constant whose type is not `Copy` with no view is an error | This section: run-time uses of other types, below |
 | Repeat counts and array lengths are constant expressions of type `u64` | Section 3.5a: a closed comptime-known `u64`, or a bare generic parameter `N`; an expression over a generic parameter (`N + 1`) stays an error, in a length and a repeat count alike |
 | RFC-0297's evaluation has no loop or call, so it consumes no quota | Nothing: it still consumes none, so a v0.18.0 constant is never rejected by a limit |
+| A module-level `let` cannot hold a closure (spec `closures.legality-37`, `T0055`) | Proposed: closures in constants, below |
 
 **Run-time uses of constants of other types.** A constant of any type exists in v0.18.0; this section lets run-time
 code use one whose value can be kept as static data:
@@ -343,6 +344,37 @@ code use one whose value can be kept as static data:
   strict for what is observable and still promotes `String`.
 
 *(Fourth to sixth stage reviews and the design review, language owner, 2026-12-17.)*
+
+**Closures in constants (proposed, 2026-12-17; for the language owner's decision).** In v0.18.0 a module-level `let`
+cannot hold a closure: building one is not among the operations RFC-0297 section 1 admits, so
+`let inc: fun(i64): i64 := |x: i64| { x + 1 };` is `T0055`, and a named `fun` is written instead. Other languages:
+
+| Language | A closure as a module-level value | How |
+|---|---|---|
+| Rust | `const F: fn(i32) -> i32 = \|x\| x + 1;` | Only a non-capturing closure, coerced to a function pointer; a closure's own type cannot be named, so the constant's type is `fn(..)`. `static` is the same. |
+| C++17 | `constexpr auto f = [](int x) { return x + 1; };` | Lambdas are `constexpr`; a global lambda is an ordinary constant. |
+| Zig | none: Zig has no closures | Functions are comptime-known values; the idiom is a named function, as in v0.18.0 Metel. |
+| C# | `const` cannot hold a delegate | `const` takes primitives and strings only; `static readonly Func<..>` is set by run-time static initialization. |
+| Go | `var f = func(x int) int { .. }` | Run-time package initialization, ordered by dependency analysis. |
+| Swift, Kotlin, Java | allowed | Run-time global initialization: lazy and thread-safe in Swift, class initializers in Kotlin and Java. |
+| OCaml, Haskell | `let f = fun x -> ..` is how a function is defined | OCaml's value restriction limits how polymorphic such a binding is. |
+
+v0.18.0 Metel sits with C#'s `const` and Zig: a module-level value is compile-time data and a function is a named
+`fun`. The languages that admit a closure at module level do so either by run-time initialization (Go, Swift, Kotlin,
+Java, C#'s `static readonly`), which RFC-0294 rejects because modules in an import cycle would need an initialization
+order, or by a compile-time constant that holds code (Rust, C++).
+
+The proposed relaxation is Rust's: a closure with an empty environment. Module level has no locals, but a closure
+can still carry state through a capture initializer (`[n = 41] || { n + 1 }`), so the condition is written, not
+implied: a constant whose written type is a function type (`fun(i64): i64`, or `copy fun(..)` for a `Copy` value)
+may be initialized with a closure literal that has no capture list and captures nothing: every name it uses is one of
+its own parameters or locals, a constant or an item. Its
+value is then the closure's code alone, a static function, and each run-time use materializes a fresh callable that
+calls it, as this section materializes any constant. A closure with captures, including one returned by a
+`comptime fun` (section 4.2), stays an error in a constant: its environment would need a static form for every
+captured type, which this section admits only for data. The type stays written (RFC-0297 section 1), so no inferred closure type crosses a
+declaration, and RFC-0196's rule that polymorphism is written or declared is unchanged. Whether to adopt it, or to keep
+one spelling for a module-level function (`fun`), is open.
 
 ## 3. Comptime-known non-type generic parameters — RFC-0053's deferred const generics
 

@@ -8,7 +8,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/1795'
 coverage:
   "1": { spec: "spec.declarations.aspects.aspect-declaration-properties.legality-1" }
   "2": { kind: untestable, reason: "The structural rule is a std template that waits for the row machinery (metel-core#1823); the native rule is covered by the Copy rules." }
-  "3": { spec: "spec.declarations.aspects.aspect-declaration-properties.legality-2" }
+  "3": { kind: elsewhere, reason: "RFC-0249 removed the implicit property: Copy's copying is the copy lang key, and implicit is no longer a property (aspect-declaration-properties legality-5).", ref: "rfc-0249" }
   "4": { spec: "spec.declarations.aspects.declaration-clauses.legality-3" }
   "5": { kind: untestable, reason: "A table of how the existing aspects are declared; the std declarations are the evidence." }
   "6": { kind: untestable, reason: "The worked examples are fixtures citing the property rules." }

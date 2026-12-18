@@ -13,7 +13,7 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**294 RFCs total.** 74 draft, 32 under review, 4 accepted, 8 integrated (118 live), 112 implemented, 36 superseded, 28 refused (176 settled).
+**294 RFCs total.** 74 draft, 32 under review, 0 accepted, 12 integrated (118 live), 112 implemented, 36 superseded, 28 refused (176 settled).
 
 Open RFCs by bucket: 28 core, 39 extended, 21 addition, 18 undecided.
 
@@ -129,23 +129,24 @@ Open RFCs by bucket: 28 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0290** — Shared Mutation as an Effect (`1-under-review` ; rfcs/1-under-review/rfc-0290-shared-mutation-as-an-effect.md ; bucket core ; date 2026-12-14 ; updated 2026-12-15)
 - **RFC-0298** — Library Attributes and Metadata (`1-under-review` ; rfcs/1-under-review/rfc-0298-library-attributes-and-metadata.md ; bucket extended ; date 2026-12-17)
 
-## Accepted (4)
+## Accepted (0)
 
-- **RFC-0095** — Attributes and the Compiler's Attributes (`2-accepted` ; rfcs/2-accepted/rfc-0095-attributes-and-metadata.md ; date 2026-07-09 ; updated 2026-12-17)
-- **RFC-0249** — Lang Items and Native Bindings (`2-accepted` ; rfcs/2-accepted/rfc-0249-lang-items-replace-aspect-declaration-properties.md ; date 2026-11-23 ; updated 2026-12-15)
-- **RFC-0294** — Cyclic Imports, Acyclic Evaluation (`2-accepted` ; rfcs/2-accepted/rfc-0294-cyclic-imports-acyclic-evaluation.md ; date 2026-12-16 ; updated 2026-12-17)
-- **RFC-0297** — Module-Level Declarations (`2-accepted` ; rfcs/2-accepted/rfc-0297-module-level-declarations.md ; date 2026-12-17 ; updated 2026-12-17)
+*(none)*
 
-## Integrated (8)
+## Integrated (12)
 
 - **RFC-0071** — Ownership and Move Semantics (`3-integrated` ; rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md ; date 2026-06-28 ; updated 2026-11-02 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/795)
+- **RFC-0095** — Attributes and the Compiler's Attributes (`3-integrated` ; rfcs/3-integrated/rfc-0095-attributes-and-metadata.md ; date 2026-07-09 ; updated 2026-12-17 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2566)
 - **RFC-0161** — Callable Object Contract (dyn Callable) (`3-integrated` ; rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md ; date 2026-09-01 ; updated 2026-12-03 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2442)
 - **RFC-0228** — Aspects with type arguments: impl identity, bound satisfaction and method selection (`3-integrated` ; rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md ; date 2026-11-13 ; updated 2026-12-14 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2510)
 - **RFC-0232** — Function Types as Regular Types (`3-integrated` ; rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md ; date 2026-11-16 ; updated 2026-12-03 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2442)
+- **RFC-0249** — Lang Items and Native Bindings (`3-integrated` ; rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md ; date 2026-11-23 ; updated 2026-12-17 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2553)
 - **RFC-0258** — Function Composition (`3-integrated` ; rfcs/3-integrated/rfc-0258-function-composition.md ; date 2026-11-27 ; updated 2026-12-14 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2409)
 - **RFC-0259** — Aspect-qualified calls (`3-integrated` ; rfcs/3-integrated/rfc-0259-aspect-qualified-calls.md ; date 2026-11-27 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2278)
 - **RFC-0262** — Inferred Closure Capabilities (`3-integrated` ; rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2389)
 - **RFC-0282** — Calls through Self and type parameters (`3-integrated` ; rfcs/3-integrated/rfc-0282-calls-through-self-and-type-parameters.md ; date 2026-12-06 ; updated 2026-12-11 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2498)
+- **RFC-0294** — Cyclic Imports, Acyclic Evaluation (`3-integrated` ; rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md ; date 2026-12-16 ; updated 2026-12-17 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2567)
+- **RFC-0297** — Module-Level Declarations (`3-integrated` ; rfcs/3-integrated/rfc-0297-module-level-declarations.md ; date 2026-12-17 ; updated 2026-12-17 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2568)
 
 ## Implemented (112)
 

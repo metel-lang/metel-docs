@@ -33,7 +33,7 @@ is available alongside the existing forms shown above.
 
 Variants may be unit (no data) or struct-like (named fields). A struct-like variant's
 named fields follow the [same `pub`/private visibility rules as an ordinary
-struct's](../modules.md#spec.modules.visibility.legality-6).
+struct's](../modules/visibility.md#spec.modules.visibility.legality-6).
 
 When a struct-like variant's field set is empty, it [may be written as its bare path or
 by call, and with empty braces inside the enum's own `extend` blocks](#spec.declarations.enums.legality-1):

@@ -2,10 +2,18 @@
 id: rfc-0294
 title: "Cyclic Imports, Acyclic Evaluation"
 date: '2026-12-16'
-status: accepted
+coverage:
+  "1": { spec: "spec.modules.circular-imports.legality-1" }
+  "2": { spec: "spec.modules.name-resolution-order.legality-2" }
+  "3": { spec: "spec.modules.module-level-declarations.legality-1" }
+  "4": { spec: "spec.modules.checking-order.legality-2" }
+  "5": { spec: "spec.modules.std-core-auto-import.legality-3" }
+status: integrated
 bucket: core
 updated: '2026-12-17'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2565'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2567'
+impl_status: not-started
 ---
 
 > **Stage (language owner, 2026-12-17).** Joins v0.18.0's stage Lang items and metadata with RFC-0297: RFC-0249's
@@ -14,6 +22,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2565'
 > **Status — under review (2026-12-17).** reviewed with the stage Lang items and metadata on PR #935
 
 > **Status — accepted (2026-12-17).** stage Lang items and metadata: last confirmation review found no blocker or high finding
+
+> **Status — integrated (2026-12-17).** spec text landed in reference/spec (stage Lang items and metadata); implementation tracked by metel-core#2567
 
 ## Summary
 
@@ -223,7 +233,9 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      *(Stage reviews ten to twelve and three confirmation reviews, 2026-12-17: each round's case-by-case rule, and then a
      full stratified-Datalog model, disagreed with a spec chapter on selection, so the RFC keeps only what cycles
      change and leaves the solver's formal model to RFC-0241.)*
-   - its **body**, checked against the signatures of what it calls, not their bodies, so recursive functions, across
+   - its **body**, checked against the signatures of what it calls, not their bodies *(at integration, 2026-12-17: except
+     the hidden type of an `-> extends A` result whose associated type the body resolves, which reads the returning
+     function's body check; a cycle through it is `T0051`, as Rust rejects cycles through `impl Trait`)*, so recursive functions, across
      modules too, read no cycle. A body's check completes before the body runs at compile time (RFC-0132 section 1.2,
      rule 3), so a body that mentions a value computed by running that body is a query cycle, whatever branch the run
      would take, as in Rust;
@@ -278,7 +290,10 @@ A **value computed once** is a module-level constant (RFC-0297), a `comptime let
 - **Order is not observable.** Compile-time evaluation performs no I/O and no effect outside the compiler, so computing
   values on demand gives the same result in any order. No initialization order is specified, and none is needed.
 - **A value computed once may not depend on itself.** The evaluator meets the cycle when it reads a value whose
-  computation is in progress; the error is reported at that value and names the chain:
+  computation is in progress; the error is reported at that value and names the chain. *(At integration,
+  2026-12-17: the spec reports it at the cycle's value that comes first in program order instead, so the
+  diagnostic does not depend on which value was demanded first, as section 4's "order is not observable"
+  requires; a looping re-export chain is reported the same way.)*
 
   ```text
   error[L00xx]: `a::X` depends on itself
@@ -344,7 +359,7 @@ two-stage language rule of the 2026-12-17 adversarial review, language owner, 20
 
 ## What changes in the spec
 
-- `reference/spec/modules.md`: "Circular Imports" is replaced by section 1; "Module Graph Loading" by section 2;
+- `reference/spec/modules/index.md`: "Circular Imports" is replaced by section 1; "Module Graph Loading" by section 2;
   `spec.modules.module-graph-loading.legality-2` keeps missing modules and re-exports and drops circular dependencies;
   a new section on evaluation cycles (section 4); the "virtual module" sentence for `std::core` (section 5).
 - `reference/error-codes.md`: the load error for circular imports is retired; a new error for evaluation cycles.
@@ -362,7 +377,7 @@ two-stage language rule of the 2026-12-17 adversarial review, language owner, 20
   removed, and so are the locality claims under "Orphan rule" and "Overlap detection", since with cyclic imports two
   modules that each pass the orphan rule (`a` declaring `S`, `b` declaring `Tag`, each writing `extend S: Tag`)
   overlap, which is `T0015`.
-- `reference/spec/modules.md`, the prelude section and the variant-constructor chapter: the resolution order of section
+- `reference/spec/modules/index.md`, the prelude section and the variant-constructor chapter: the resolution order of section
   2, step 3 replaces the tier table, the prelude's "lowest priority" sentence and the bare-variant "last resort" rule,
   which become its rows.
 - Module-level declarations are RFC-0297's changes.

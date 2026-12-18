@@ -775,7 +775,7 @@ Each stage should include rejecting tests from section 13, not just success-path
 - [RFC-0122 — Borrow Checking](rfc-0122-borrow-checking.md).
 - [RFC-0067 — Lifetime Anchors](rfc-0067-lifetime-anchors.md).
 - [RFC-0076 — Brand Types](rfc-0076-rc-brands.md).
-- [RFC-0026 — Unsafe Blocks](../0-draft/rfc-0026-unsafe-blocks.md).
+- [RFC-0026 — Unsafe Blocks](rfc-0026-unsafe-blocks.md).
 - [RFC-0071 — Ownership and Move Semantics](../3-integrated/rfc-0071-ownership-and-move-semantics.md).
 - [RFC-0089 — Linear Types](../1-under-review/rfc-0089-linear-types.md).
 - [RFC-0185 — Remove Type-Directed Dereference](../4-implemented/rfc-0185-remove-type-directed-dereference.md).
