@@ -2308,6 +2308,20 @@ and `export root::a::F;` in `b`. The diagnostic names the chain.
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2567: Re-export chains across a cycle need cyclic imports, which the current interpreter rejects._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
+### T0064 — Type contains itself by value
+
+A type's fields contain the type itself by value, directly or through other types, so it has no finite
+size ([checking order](spec/modules/module-graph.md#spec.modules.checking-order.legality-3)):
+`struct A { b: B }` beside `struct B { a: A }`. The diagnostic names the chain of fields.
+
+**Fix:** hold one of the fields through a pointer or reference (`Box<B>`, `&B`), or remove the field.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The current interpreter computes no layouts and accepts such types; layout queries are part of the query-based checker." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2567: The current interpreter computes no layouts and accepts such types; layout queries are part of the query-based checker._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 ## Runtime errors (R)
 
 ### R0001 — No `main` function defined

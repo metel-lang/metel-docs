@@ -148,7 +148,8 @@ fun main() {}
 ```
 
 A function that is declared but not called during the computation adds no dependency, and a branch
-not taken adds none. A type that contains itself by value is a different error.
+not taken adds none. [A type that contains itself by value is a different
+error](#spec.modules.checking-order.legality-3), `T0064`.
 
 <details>
 <summary>Formal rules</summary>
@@ -201,7 +202,7 @@ result's hidden type; the hidden type of such a result the body check of the fun
 arguments, the checked type of the expression it is reported at, the attributes of that type's declaration
 and, for a call through an aspect, the declarations it consults; and a compile-time value what its evaluation reads. A dependency cycle among
 these facts is rejected with `T0051`, except a cycle through field layouts alone: that is a type that
-contains itself by value, a different error, not `T0051`.
+contains itself by value, rejected with `T0064`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The current interpreter checks modules in dependency order; the query-based checker is part of the cyclic-imports work." -->
 
