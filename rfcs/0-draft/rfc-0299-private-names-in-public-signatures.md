@@ -16,7 +16,8 @@ A public signature may not name a type or aspect that is less visible than the s
 result is a private struct, a `pub let` whose type is one, a `pub` aspect whose method takes one, or a `pub fun` bounded
 by a private aspect is rejected with `T0009` at the name, with a fix-it that makes the named declaration `pub`. So is an
 aspect argument or associated-type definition in an implementation of a public aspect, which would hand a private type
-to its callers. Only written
+to its callers. As a backstop, no expression in another module may have a static type that names a private
+declaration (type privacy, as in Rust). Only written
 names are checked; values of private types still reach other modules through `-> extends A` and generic
 instantiation, where they stay opaque.
 
@@ -47,9 +48,9 @@ RFC makes the rule general.
 Three facts make the strict rule cheap in Metel:
 
 1. **Signatures are written.** Module-level declarations write their signature (RFC-0193), module-level constants write
-   their type (RFC-0297), and inferred polymorphism was removed (RFC-0196). A check on the names a signature writes,
-   with associated-type definitions (section 2), covers what reaches an API. The imprecision that led Rust to relax
-   its rule, types reaching an API through inference, does not arise.
+   their type (RFC-0297), and inferred polymorphism was removed (RFC-0196). A check on the names a signature writes
+   catches almost every case at the declaration, where the fix belongs. The remaining routes go through substitution,
+   not through a written name, and section 2b closes them at the use.
 2. **Tightening later breaks programs; loosening does not.** Before 1.0 the strict rule can be adopted for free, and
    relaxed later if an idiom needs it.
 3. **The corpus barely uses the pattern.** A scan of the 2,975 `.mtl` files in metel-core (fixtures, standard library,
@@ -115,6 +116,28 @@ A type parameter that no equality bound fixes stays a parameter, chosen by the c
 through a public aspect needs no more: that aspect's implementations are checked by the same rule, so whatever they
 define is public. The check is therefore by induction over implementations, and still reads only names.
 
+Section 2a gives early errors at the implementation for the routes it recognizes; it does not need to be complete.
+Substitution has more routes than it lists: an opaque result's hidden type supplies a generic argument
+(`-> extends Source` returning `Box(value = Hidden())` with `type Item := T`), and a bound fixes a parameter through
+an aspect argument without an equality (`F: Secret<X>` with `Seed: Secret<Hidden>`). Section 2b closes every such
+route.
+
+#### 2b. Type privacy at each use
+
+In a module where a declaration is not visible, **no expression may have a static type that names it**, after
+associated types and aspect arguments are resolved and aliases expanded. The same holds for the type of every binding,
+pattern and temporary the module's code creates, written or inferred. A violation is `T0009` at the expression,
+naming the private declaration and the route that produced the type (the implementation and the substitution).
+
+This is Rust's type privacy (RFC 2145): with it, no private type reaches another module's code by any route, written
+or substituted, and sections 1 to 2a are the earlier, clearer diagnostic at the declaration that causes it. Opaque
+values are unaffected: the static type of `open()` is `extends Source`, not the hidden type, and inside a generic
+function a value's type is its parameter. So `open().get()` is `T0009` when `get` resolves to `Hidden`, and
+`open().get()` is fine when it resolves to a public type.
+
+The check reads each expression's type, which the body check computes anyway; it adds no dependency between modules
+(RFC-0294), since visibility is known once names are resolved.
+
 Not checked:
 
 - **Private declarations**, whatever they name.
@@ -144,9 +167,8 @@ else.
 [Visibility legality-1](../../reference/spec/modules/visibility.md#spec.modules.visibility.legality-1) says a `pub`
 field of a private struct is unreachable across a module boundary "regardless of how a value of that struct's type was
 obtained", with the example of a `pub` function that returns the struct. Under this RFC that function is an error, and
-no written route gives another module a value whose static type is the private struct: a method called on an opaque
-value returns the aspect's signature with the implementation's aspect arguments and associated types substituted, and
-section 2 checks those. Direct field access therefore cannot be written. The sentence stays, as the statement of what visibility means; its example becomes this RFC's rule.
+no route gives another module's code a value whose static type is the private struct: section 2b rejects any
+expression of that type, whatever produced it. Direct field access therefore cannot be written. The sentence stays, as the statement of what visibility means; its example becomes this RFC's rule.
 
 ### 4. Every module, imported or not
 
@@ -169,10 +191,11 @@ depend on who reads it. Rust and C# check every module the same way.
 | Haskell | Allowed: an exported function may mention a type the module does not export. |
 
 Rust relaxed its declaration-side rule because it had a second line of defence, type privacy at every use, and
-because the declaration-side rule was imprecise where types were inferred (`impl Trait`, closures). Metel has no
-use-site type-privacy check, and its module-level signatures are written (Motivation, point 1), so the declaration
-side is where the rule belongs. Rust kept one declaration-side error, for associated-type definitions, and so does
-this RFC (section 2). The other reason Rust gave:
+because the declaration-side rule was imprecise where types were inferred (`impl Trait`, closures). This RFC keeps
+both: type privacy at each use (section 2b) is the guarantee, and the declaration-side rule, which is precise in
+Metel because module-level signatures are written (Motivation, point 1), reports the cause where it is written. Rust
+kept one declaration-side error, for associated-type definitions, and this RFC checks those too (section 2). The other
+reason Rust gave:
 - **Sealed traits.** A public trait with a private supertrait cannot be implemented outside its crate, and the strict
   rule forbade that trick. Metel has no sealing idiom today; if it needs one, it should get its own spelling rather than
   a visibility side effect (Open question 1).
@@ -184,11 +207,13 @@ this RFC (section 2). The other reason Rust gave:
 - **No rule** (Java, Go, Haskell). Leaves APIs with unnameable types, and keeps legality-8 an exception for fields.
 - **A warning** (Rust today). A warning is not part of the language's meaning, and a lint that most code is expected to
   silence does not decide what an API is. A warning could later be offered if the error proves too strict.
-- **Reachability at each use** (Rust's type privacy, which checks at every expression that no private type is reached,
-  including through inference and associated types). It is a second check, at every use instead of every declaration.
-  The written-name rule with associated-type definitions (section 2) covers the routes this RFC knows of; type
-  privacy would also cover routes a later feature opens, at the cost of a check on every expression. Not proposed
-  now; reconsider if a feature lets a type reach an API without being written.
+- **Only the declaration-side rule.** An earlier draft relied on written names, then added substitution cases one by
+  one (section 2a) as reviews found routes through `Self`, equality bounds, opaque results' generic arguments and
+  aspect-argument bounds. Each fix was local. Type privacy at each use (section 2b) is the general rule; the
+  declaration-side rule stays for its earlier diagnostic.
+- **Only type privacy at each use.** It would be sufficient alone, but the error would appear in the client, far
+  from the `pub` signature that caused it. Both are kept, as Rust keeps its associated-type error beside type
+  privacy.
 
 ---
 
@@ -242,6 +267,7 @@ None. The rule is a check on declarations before elaboration; Core has no visibi
 
 ## What changes in the spec
 
+- `reference/spec/modules/visibility.md`: a second legality rule for section 2b, type privacy at each use.
 - `reference/spec/declarations/type-aliases.md`, legality-1: an alias use is still replaced by its expansion, after
   name resolution records which declaration each written name resolves to, so that this RFC's check reads the alias
   itself (section 1). Nothing else about aliases changes.
