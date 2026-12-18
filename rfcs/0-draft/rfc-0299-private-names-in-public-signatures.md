@@ -129,16 +129,32 @@ associated types and aspect arguments are resolved and aliases expanded. The sam
 pattern and temporary the module's code creates, written or inferred. A violation is `T0009` at the expression,
 naming the private declaration and the route that produced the type (the implementation and the substitution).
 
-This is Rust's type privacy (RFC 2145): with it, no private type reaches another module's code by any route, written
-or substituted, and sections 1 to 2a are the earlier, clearer diagnostic at the declaration that causes it. Opaque
-values are unaffected: the static type of `open()` is `extends Source`, not the hidden type, and inside a generic
-function a value's type is its parameter. So `open().get()` is `T0009` when `get` resolves to `Hidden`, and
-`open().get()` is fine when it resolves to a public type.
+This is Rust's type privacy (RFC 2145): with it, no private type becomes the static type of anything in another
+module's code, by any route, written or substituted, and sections 1 to 2a are the earlier, clearer diagnostic at the
+declaration that causes it. Precisely:
+
+- **Static types, as checked.** The check reads the type each expression has in the body check, never the hidden type
+  of an opaque result or the concrete types dispatch substitutes. An `-> extends A` result keeps its opaque type
+  through generic instantiation (`id(open())`), an inherited `Self` result (`.again()`), a closure's inferred result
+  and re-exports. Only resolving an associated type replaces it, which is what makes `open().get()` a `Hidden`.
+- **Every subexpression.** An expression that is then coerced (to `dyn Shown`, or to an opaque bound) or bound to `_`
+  is checked as it is before the coercion: `let x: dyn Shown := open().get();` is `T0009` at `open().get()`. A public
+  type at the end of a chain does not excuse a private intermediate.
+- **Opaque row tails are not entered.** A residual's tail that binds a struct's private fields (`R` in
+  `Token.{ .tag, R }`) is checked as its anchor and the fields it exposes; what `R` holds is the anchor's business, as
+  visibility legality-8 allows forwarding it. So `read(make())` with `read<..R>(t: Token.{ .tag, R })` is legal even
+  when a private field of `Token` has a private type.
+- **Inferred type arguments may be private.** In `inspect(open())` with `fun inspect<S: Source<Item = T>, T: Code>`,
+  `T` is inferred as `Hidden` and `T::code()` selects `Hidden`'s implementation of the public aspect `Code`. No value
+  of type `Hidden` is created in the client: inside `inspect`, `T` is a parameter, checked once for every argument. A
+  type argument is not a static type of the client's code, so it is permitted, as Rust permits it.
+
+So `open().get()` is `T0009` when `get` resolves to `Hidden`, and fine when it resolves to a public type.
 
 The check reads each expression's type, which the body check computes anyway; it adds no dependency between modules
 (RFC-0294), since visibility is known once names are resolved.
 
-Not checked:
+Not checked by sections 1 to 2a (section 2b still checks every expression of another module's code):
 
 - **Private declarations**, whatever they name.
 - **Aspect implementation methods.** Their signature is the aspect's, with each associated type replaced by its
