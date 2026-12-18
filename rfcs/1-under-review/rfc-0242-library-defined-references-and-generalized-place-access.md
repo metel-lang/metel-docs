@@ -43,9 +43,9 @@ fun total(m: &Mutex<List<i64>>) -> i64 {
 
 fun build() -> i64 {
     var arena := Arena::new();
-    var first := arena.alloc(10);                   // ArenaBox<&arena, i64>: holds a shared loan of `arena`
+    var first := arena.alloc(10);                   // Box<i64, ArenaRef<&arena>>: holds a shared loan of `arena`
     var second := arena.alloc(20);
-    let a := &var *first;                           // through ArenaBox's `deref_var`; borrows `first`, not the arena
+    let a := &var *first;                           // through Box's `deref_var`; borrows `first`, not the arena
     let b := &var *second;                          // fine: a second owner, a second borrow
     *a += 1;
     // arena.reset();                               // error: `arena` is borrowed by `first` and `second`, still live
@@ -174,19 +174,21 @@ carry the origin of that shared borrow:
 
 ```metel
 extend Arena {
-    fun alloc<T>(&self, value: T) -> ArenaBox<T>;          // shared: allocating does not invalidate; borrows `self`
+    fun alloc<T>(&self, value: T) -> Box<T, ArenaRef>;     // shared: allocating does not invalidate; borrows `self`
     fun reset(&var self);                                   // exclusive: invalidates every allocation
 }
 ```
 
 The rest is the ordinary borrow rule. `reset` and the arena's drop need exclusive access, which conflicts with every live
-dependent's loan. Dependents can be stored in other values, returned and passed around for as long as the loan lives, which
+dependent's loan. An arena's dependents are ordinary boxes, `Box<T, A>` (RFC-0289 section 10.1): the allocator type
+`ArenaRef<&a>` is zero-sized and carries the loan, so a box of an arena is one pointer and is written once for every
+allocator. Dependents can be stored in other values, returned and passed around for as long as the loan lives, which
 is what the earlier draft's `depends valid(@s)` expressed.
 
 | The earlier draft | This RFC |
 |---|---|
 | storage identity `@s` | the origin of a shared borrow of the anchor |
-| `struct ArenaBox<T, @s> depends valid(@s)` | `struct ArenaBox<&a, T>`, holding a loan of the arena |
+| `struct ArenaBox<T, @s> depends valid(@s)` | `Box<T, ArenaRef<&a>>`, whose allocator holds a loan of the arena |
 | `fun dispose<@s>(owner: StorageOwner<@s>) revokes @s` | `fun reset(&var self)`, or dropping the anchor |
 | `NoOutstandingDependents(@s)` | no live loan conflicts with the exclusive borrow |
 | a fresh-identity introduction, left open | not needed for plain anchors; brands where identity matters (section 4) |
@@ -246,7 +248,8 @@ obligations of the library, stated in the formal model, not values the compiler 
 | `revokes @s` as an effect | exclusive access to the anchor; no effect needed |
 | `&r` borrow regions | origins: RFC-0067, RFC-0122, RFC-0159 (Memory model settlement) |
 | `[T]` as an unsized payload, `&[T]` views | RFC-0124 and RFC-0172 (Storage contract) |
-| arena boxes and keys | RFC-0143's typed layers, anchored as in section 3 |
+| arena boxes | `Box<T, A>` with the arena's allocator (RFC-0289 section 10.1), anchored as in section 3 |
+| keys checked against an arena | RFC-0143's typed layers |
 | `Rc` and branded cells | RFC-0074; shared mutation is RFC-0281 or RFC-0290 (#2518) |
 | tracing GC | RFC-0139 (garbage-collected arenas) |
 | owning custody (a movable owner with handles into itself) | still open research (#2116) |
@@ -288,7 +291,8 @@ holds its storage, a loan of it gives a fraction of that invariant, and exclusiv
 
 1. Origins (RFC-0067, RFC-0122, RFC-0159), in Memory model settlement; #2117 is decided by RFC-0067.
 2. `Deref`, `Index`, the aspects of section 1a and guards with this RFC; linear guards with RFC-0089.
-3. Anchors with RFC-0143's typed layers; brands as invariant origins with RFC-0291 and RFC-0159.
+3. Anchors with `Box<T, A>` (RFC-0289 section 10.1) and RFC-0143's allocators; brands as invariant origins with RFC-0291
+   and RFC-0159.
 4. Implementation follows the rewrite.
 
 ---
@@ -335,7 +339,8 @@ computed places, which neither guards nor lending cover well (open question 3).
 - **RFC-0122, RFC-0159.** Origins, returned and stored references; brands as a region-index role.
 - **RFC-0139.** Garbage-collected arenas: anchors with a brand.
 - **RFC-0143.** Raw storage and typed layers; non-invalidating allocation.
-- **RFC-0289.** `Box` keeps its place rules for moving out; its dereference is a `Deref`.
+- **RFC-0289.** `Box` keeps its place rules for moving out; its dereference is a `Deref`. `Box<T, A>` is an arena's
+  dependent (section 3).
 - **RFC-0110.** Selector auto-dereference goes through `Deref`.
 - **RFC-0089.** Linear guards.
 - **RFC-0291.** Brands opened at a binding; `with` for the B0 forms of section 8.

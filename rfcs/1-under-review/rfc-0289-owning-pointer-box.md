@@ -4,12 +4,13 @@ title: "Owning Pointer: Box"
 date: '2026-12-14'
 status: under-review
 bucket: core
-updated: '2026-12-15'
+updated: '2026-12-18'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2516'
 ---
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 10.1
 > revised the same day: the language owner set the allocator direction, `Box<T, A>` with elision meaning "any allocator".
+> Its anchor spelling follows RFC-0067 (2026-12-18): `ArenaRef<&a>`.
 
 ## Summary
 
@@ -207,9 +208,10 @@ breaks no program. The design avoids the problems that have kept Rust's `Box<T, 
 | An unsafe `Allocator` trait whose promises (memory valid while the allocator is moved, `leak` with a borrowed allocator) each needed a soundness argument | Validity of allocations is not a type | Validity is an origin; the borrow rule enforces it (rule 6) |
 | A proposal that grew to inline storage ("Storage") | One type asked to cover every placement | `Box` stays a heap pointer (rule 7) |
 
-**1. The brand and origin go inside `A`.** An arena's allocator type is a zero-sized `ArenaRef<'b>` that carries the arena's
-brand and origin (RFC-0159: one region index). `Box` has no region slot of its own: a separate `'b` would give every
-global-heap box an unused slot, and `A` holds a region the way any type holding a reference does.
+**1. The anchor goes inside `A`.** An arena's allocator type is a zero-sized `ArenaRef<&a>` whose anchor is a shared
+borrow of the arena (RFC-0067), or the arena's brand where identity matters (RFC-0242 section 4: a brand is an anchor that
+cannot be shortened; RFC-0159: one region index). `Box` has no anchor slot of its own: a separate one would give every
+global-heap box an unused slot, and `A` holds an anchor the way any type holding a reference does.
 
 **2. Allocating and freeing are separate, and only freeing is stored.** A destructor runs with no context to read
 (section 4), so a box stores what it needs to free its allocation, and nothing else:
@@ -225,7 +227,7 @@ pub aspect Alloc {                       // what constructs a box; resolved from
 }
 ```
 
-`Global` and `ArenaRef<'b>` are zero-sized, and an arena's `dealloc` does nothing until the arena is reset. Both boxes are
+`Global` and `ArenaRef<&a>` are zero-sized, and an arena's `dealloc` does nothing until the arena is reset. Both boxes are
 one pointer. Only an allocator that frees each object through a handle (a pool, a slab) makes its boxes wider, and its
 type says so. That a struct of one pointer and zero-sized fields is one pointer is a general layout rule (#2515), not a
 rule for `Box`. The aspect declarations are illustrative; RFC-0143 owns them.
@@ -241,7 +243,8 @@ rule for `Box`. The aspect declarations are illustrative; RFC-0143 owns them.
 
 So `fun len<T>(b: &Box<List<T>>) -> u64` accepts a box from any allocator with no annotation, and std does not repeat
 `A: Dealloc` on every impl. The cost is more instantiations of generic code, which Metel already accepts for types.
-Elision of type parameters is new: RFC-0293 and the origins work (#2557) need to state it, and RFC-0248's default
+Elision of type parameters is new: RFC-0293 needs to state it, and RFC-0067 states the same rules for anchors (its
+section 4; the global heap in a field is its rule 4, an allocator that borrows from nothing), and RFC-0248's default
 parameter *values* are a different feature.
 
 **4. The constructing allocator is resolved from scope.** `Box::new(v)` takes its `A: Alloc` as a resolved parameter
@@ -249,8 +252,8 @@ parameter *values* are a different feature.
 arena installs it:
 
 ```metel
-Arena::with(|arena| {                         // installs `ArenaRef<'b>` for this scope
-    let root := Box::new(Node(value = 1));    // Box<Node, ArenaRef<'b>>
+Arena::with(|arena| {                         // installs `ArenaRef<&arena>` for this scope
+    let root := Box::new(Node(value = 1));    // Box<Node, ArenaRef<&arena>>
     walk(&root);                              // `walk` takes any `Box<Node>` (rule 3)
 });
 ```
@@ -265,7 +268,7 @@ allocation does: panic (the global heap's default, section 8), abort, or end the
 needs the effect design to let an allocator end a scope.
 
 **6. Validity is an origin.** Resetting or dropping an arena needs `&var arena`, which by the ordinary borrow rule ends
-every `ArenaRef<'b>` origin. No box outlives its arena or survives a reset, and `Box::leak` returns a reference bounded by
+every `ArenaRef<&arena>` anchor. No box outlives its arena or survives a reset, and `Box::leak` returns a reference bounded by
 `A`'s origin. Forgetting an arena box is harmless, since its free does nothing. This is the argument RFC-0139's
 garbage-collected arenas use.
 
@@ -274,7 +277,7 @@ option D) is a type of its own over RFC-0143's storage, not a parameter of `Box`
 
 What this needs before it can be specified:
 
-- origins (#2557), for `ArenaRef<'b>`;
+- anchors (RFC-0067, #2557), for `ArenaRef<&a>`;
 - elision of type parameters in RFC-0293's terms (rule 3);
 - allocation as an effect or as resolved parameters, decided with effects (rules 4 and 5);
 - RFC-0143's rewrite, for `Alloc`, `Dealloc` and the allocator families.
@@ -367,7 +370,7 @@ owner, like a struct field, not a second reference.
    time. It replaces the borrow checker rather than the box.
 9. **Allocators passed everywhere, as Zig.** Every allocation names its allocator. Honest about cost, and the reason RFC-0143
    exists, but heavy for the common case that this RFC serves.
-10. **A family of arena handle types (`ArenaBox<'b, T>`).** Needs no elision rule, but each handle repeats sections 2 to 6
+10. **A family of arena handle types (`ArenaBox<&a, T>`).** Needs no elision rule, but each handle repeats sections 2 to 6
     and their implementations, and generic code is written once per handle type. Set aside 2026-12-15 for section 10.1.
 11. **Rust's `Box<T, A = Global>`.** A default that means "the global heap" in every position splits generic code, and
     defaults that do not guide inference double every constructor (section 10.1's table).

@@ -151,7 +151,8 @@ An outlives bound is the only bound on anchors. `+` keeps its one meaning on asp
 ### 3. Anchors in other types
 
 - **Any type** that borrows declares anchor parameters and takes anchor arguments the same way: `Iter<&list, T>`,
-  `Guard<&self, T>` (RFC-0242), `ArenaBox<&arena, T>`.
+  `Guard<&self, T>` (RFC-0242), and an arena's allocator `ArenaRef<&arena>` in `Box<T, ArenaRef<&arena>>` (RFC-0289
+  section 10.1).
 - **Aspect objects and function types** are shorthand for existentials (RFC-0274): `dyn Shape` for
   `exists<T: Shape> T`, and `fun(i64): i64` for an existential over `Call`. Like `&T`, the shorthand leaves the anchor
   out, and elision (section 4) supplies it. The long form states it as an outlives bound on the hidden type, inside the
@@ -178,7 +179,8 @@ Where an anchor is left out:
 4. **In a field of a struct or enum,** a left-out anchor borrows from nothing, so the field holds only values that are
    never freed. This is what an owned `Box<dyn Shape>` field needs. A reference field that should borrow names its
    anchor: storing `&x` of a local in `struct Holder { r: &i64 }` is rejected, with a fix-it that declares
-   `struct Holder<&a> { r: Ref<&a, i64> }`.
+   `struct Holder<&a> { r: Ref<&a, i64> }`. RFC-0289 section 10.1's left-out allocator, the global heap in a field, is
+   this rule: the global heap is the allocator that borrows from nothing.
 5. **In the header of an `extend` block,** each left-out anchor is a fresh abstract anchor of the block, so
    `extend<T> &T: Copy` covers every shared reference.
 
@@ -320,7 +322,8 @@ as RFC-0122's diagnostics do), and whether anchors are names for origins (they a
 - **RFC-0249.** `Ref` and `RefVar` are declared in `std` and found by lang keys.
 - **RFC-0274, RFC-0275.** Aspect objects, function types and closure environments are existentials; their anchor is an
   outlives bound on the hidden type (section 3), whose place in RFC-0274's syntax that RFC settles.
-- **RFC-0289.** `Box<T>` replaces the allocator pointer of the earlier text.
+- **RFC-0289.** `Box<T>` replaces the allocator pointer of the earlier text. Its allocator parameter (section 10.1)
+  carries an arena's anchor, `Box<T, ArenaRef<&a>>`, and its elision rules for `A` follow section 4.
 - **RFC-0124, RFC-0172.** `&[T]` and `&str` are `Ref<[T]>` and `Ref<str>`.
 - **RFC-0109, RFC-0144, RFC-0146.** Views narrow which fields an operation uses; field-path anchors name which fields a
   reference borrows.
