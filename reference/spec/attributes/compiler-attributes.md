@@ -25,7 +25,7 @@ name; `std::attr` re-exports those user code writes, and the prelude exports `st
 | `@inherited`, `@allow`, `@warn`, `@deny`, `@repr`, `@extern`, `@test` | `Any` | Reserved |
 
 [`std::lang` declares exactly these attributes, with these declarations](#spec.attributes.the-attribute-table.legality-5);
-the block is the authoritative list, receiver groups included, and each reserved entry takes only a
+the block is the authoritative list, [receiver groups included](#spec.attributes.the-attribute-table.legality-6), and each reserved entry takes only a
 `meta::Any` receiver:
 
 ```text
@@ -36,7 +36,7 @@ pub attribute deprecated<I: meta::Named>(self: I, note: String, since: Option<St
 pub attribute must_use<I: MustUseTarget>(self: I, note: Option<String> := None);
 pub attribute doc<I: meta::Any>(self: I, text: String);
 pub attribute repeatable(self: meta::ComptimeFun);
-pub attribute std_only(self: meta::ComptimeFun);         // std-only by legality-3, not by a mark
+pub attribute std_only(self: meta::ComptimeFun);         // std-only itself, without the mark
 @std_only pub attribute native<I: meta::Native>(self: I);
 pub attribute repr<I: meta::Any>(self: I);               // and every other reserved entry
 // each lang key: @std_only pub attribute, receiver only (Lang Items)
@@ -49,7 +49,7 @@ extend meta::Enum: MustUseTarget;
 // std::meta's groups (Any, Named, Item, Member, Native): the Kinds of Item tables
 ```
 
-Each entry of `std::lang` is identified by its name there when declarations are registered, before any
+[Each entry of `std::lang` is identified by its name there](#spec.attributes.the-attribute-table.legality-7) when declarations are registered, before any
 name is resolved, so the standard library can use `@native` and `@std_only` on its own declarations.
 
 [`@inline` and `@no_inline` on one function](#spec.attributes.the-attribute-table.legality-2) are rejected with
@@ -109,15 +109,35 @@ An application of a reserved attribute (`@inherited`, `@allow`, `@warn`, `@deny`
 
 ##### Legality Rule {#spec.attributes.the-attribute-table.legality-5}
 
-`std::lang` declares exactly the compiler attributes of the attribute table and the lang keys, each
-compiler attribute declared as the block of this section declares it: `pub`, its signature, the attributes on
-its declaration (`@std_only` on `native` and every lang key, on no other), and every receiver group has
-exactly the implementations that the block gives for `std::lang`'s own groups (`MustUseTarget`) and
-the [Kinds of Item](index.md#kinds-of-item) tables give for the kinds' groups (`Any`, `Named`, `Item`,
-`Member`, `Native`), whether or not a signature names the group. The kinds and their groups are declared
-in `std::lang`; `std::meta` only re-exports them, and the registry reads `std::lang`'s declarations. A missing, extra or differently declared entry,
-attribute or implementation is an error when the standard library is loaded. Each entry is identified by its name in
-`std::lang` when declarations are registered, before names are resolved.
+`std::lang` declares exactly the compiler attributes of the attribute table and the lang keys. Each
+compiler attribute is declared as the block of this section declares it: `pub`, with its signature and
+the attributes on its declaration; `@std_only` is on `native` and every lang key, and on no other. A
+missing, extra or differently declared entry is an error when the standard library is loaded.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.attributes.the-attribute-table.legality-6}
+
+Every receiver group has exactly the implementations that the block of this section gives for
+`std::lang`'s own groups (`MustUseTarget`) and the [Kinds of Item](index.md#kinds-of-item) tables give
+for the kinds' groups (`Any`, `Named`, `Item`, `Member`, `Native`), whether or not a signature names
+the group. A missing or extra implementation is an error when the standard library is loaded.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.attributes.the-attribute-table.legality-7}
+
+The kinds of item and their groups are declared in `std::lang`, and `std::meta` only re-exports them.
+Each entry of `std::lang` is identified by its name there when declarations are registered, before
+names are resolved.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
@@ -134,7 +154,7 @@ module](#spec.attributes.must-use-and-deprecation.legality-1), with its `note` a
 function warns when a call's result is discarded](#spec.attributes.must-use-and-deprecation.legality-2) by an
 expression statement; on a type it reads the result's type, so any expression statement whose value
 has that type warns, whatever produced it. `let _ := check();` is an explicit discard and does not
-warn. Neither warning can be silenced yet, since there are no lints.
+warn. Neither warning can be silenced: `@allow`, `@warn` and `@deny` are reserved.
 
 [A call to an aspect method consults the aspect's declaration of the
 method](#spec.attributes.must-use-and-deprecation.legality-3), whatever the call's form: method syntax,
@@ -162,7 +182,7 @@ fun main() { S().m(); }          // warns once: the slot; the impl's method is n
 
 ##### Legality Rule {#spec.attributes.must-use-and-deprecation.legality-1}
 
-Each use, outside the declaring module, of a declaration carrying `@deprecated` produces a warning whose text is its `note`. A warning is produced after checking and forms no dependency of any check.
+Each use, outside the declaring module, of a declaration carrying `@deprecated` produces a warning whose text is its `note`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 

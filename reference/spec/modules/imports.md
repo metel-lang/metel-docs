@@ -176,8 +176,8 @@ without reaching a declaration (`a: export root::b::F;` beside `b: export root::
 does not declare or export itself](#spec.modules.re-exports.legality-4); when glob re-exports form a
 cycle, each module exports the smallest set consistent with them all.
 
-[So](#spec.modules.re-exports.legality-4) `a: export root::b::*;`
-beside `b: export root::a::*;` exports what `a` and `b` declare and nothing more. If `a` declares a
+So `a: export root::b::*;` beside `b: export root::a::*;` [exports what `a` and `b` declare and
+nothing more](#spec.modules.re-exports.legality-4). If `a` declares a
 private `F` and `b` a public one, `a` does not export `F` and `import a::F` is `T0009`, while a module
 that glob-re-exports both exports `b::F`.
 

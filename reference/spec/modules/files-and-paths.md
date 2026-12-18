@@ -205,8 +205,7 @@ needs `T` or a glob of `m` in scope.
 ## Single-File Compatibility
 
 A `.mtl` file with no `import` or `export` declarations is [a complete program](#spec.modules.single-file-compatibility.legality-1). Like any root module, it holds declarations only and starts at its `fun main()`
-([Module-Level Declarations](module-graph.md#module-level-declarations)); a program whose statements
-sit at module level is migrated by moving them into `main`.
+([Module-Level Declarations](module-graph.md#module-level-declarations)).
 
 <details>
 <summary>Formal rules</summary>

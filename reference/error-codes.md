@@ -2270,7 +2270,7 @@ A construct whose syntax is reserved is used: a reserved attribute such as `@rep
 an `@` in an expression, an `attribute` declaration outside the standard library, or a kind of item
 from `std::meta` outside an attribute declaration.
 
-**Fix:** remove the construct; the feature that will define it is not part of the language yet.
+**Fix:** remove the construct; its syntax is reserved.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
@@ -2311,7 +2311,7 @@ and `export root::a::F;` in `b`. The diagnostic names the chain.
 ### T0064 — Type contains itself by value
 
 A type's fields contain the type itself by value, directly or through other types, so it has no finite
-size ([checking order](spec/modules/module-graph.md#spec.modules.checking-order.legality-3)):
+size ([checking order](spec/modules/module-graph.md#spec.modules.checking-order.legality-4)):
 `struct A { b: B }` beside `struct B { a: A }`. The diagnostic names the chain of fields.
 
 **Fix:** hold one of the fields through a pointer or reference (`Box<B>`, `&B`), or remove the field.

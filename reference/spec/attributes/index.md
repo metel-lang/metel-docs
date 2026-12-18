@@ -97,7 +97,7 @@ kind of item, declared in `std::lang` and re-exported by `std::meta`, where user
 | `AspectFun` | a method declared in an aspect | `AspectType` | an associated type declared in an aspect |
 | `Const` | a module-level `let` | | |
 
-Four aspects name the usual groups:
+Five aspects name the usual groups:
 
 | Aspect | Implemented by |
 |---|---|
@@ -186,7 +186,7 @@ The kind of an attribute's item is given by its position: an item declaration by
 
 ##### Legality Rule {#spec.attributes.where-attributes-are-written.legality-2}
 
-An attribute whose receiver does not accept the kind of the item it is written on is rejected with `T0059`. Attributes are not written on closure parameters or generic parameters; one written there is rejected with `T0059`. An `@` that begins an expression is covered by the attribute-form rule, not by this one.
+An attribute whose receiver does not accept the kind of the item it is written on is rejected with `T0059`. Attributes are not written on closure parameters or generic parameters; one written there is rejected with `T0059`. An `@` that begins an expression is governed by [the attribute form](#spec.attributes.the-attribute-form.legality-3).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
@@ -339,8 +339,7 @@ extend meta::Enum: MustUseTarget;
 [An attribute may be applied to an item once](#spec.attributes.attribute-declarations.legality-2), unless its
 declaration carries `@repeatable`; a second use is rejected with `T0060`, naming both. [An `attribute`
 declaration anywhere but `std::lang` is rejected](#spec.attributes.attribute-declarations.legality-3) with
-`T0061`, in the standard library's other modules too: library attributes are not part of the language
-yet.
+`T0061`, in the standard library's other modules too: only the compiler declares attributes.
 
 <details>
 <summary>Formal rules</summary>

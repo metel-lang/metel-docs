@@ -107,7 +107,7 @@ that no declaration binds is a warning for the host.
 
 [A host routine may be marked for compile time](#spec.functions.native-bindings.dynamics-2), which
 declares it deterministic and free of effects; only such routines run during compile-time evaluation.
-`print`, `println` and `clock` are not. A relation a signature cannot express yet, such as the storage
+`print`, `println` and `clock` are not. A relation a signature cannot express, such as the storage
 `List<T>::as_slice` borrows, is the binding's documented contract: the host must honour it, the check
 does not verify it, and callers are not checked against it.
 
@@ -189,8 +189,7 @@ the declaration's order, each mapped to its number, and the comparison is made t
 ##### Dynamic Semantics {#spec.functions.native-bindings.dynamics-2}
 
 Only a host routine marked for compile time runs during compile-time evaluation; such a routine is
-deterministic and has no effect outside the compiler. A relation of a native signature that the
-signature cannot express is the binding's documented contract and is not checked.
+deterministic and has no effect outside the compiler.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native bindings are not yet implemented." -->
 

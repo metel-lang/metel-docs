@@ -108,8 +108,7 @@ observable](#spec.modules.checking-order.legality-1): every check that can repor
 whether or not anything uses its result, so an unused `@doc(123) fun f() {}` is still `T0001`.
 
 [Each fact the compiler computes about a declaration depends only on what its computation
-reads](#spec.modules.checking-order.legality-3); the facts of the language today and what each reads
-are:
+reads](#spec.modules.checking-order.legality-3). The facts, and what each reads, are:
 
 | Fact | Reads |
 |---|---|
@@ -129,8 +128,7 @@ So `@doc(TEXT) pub let TEXT: String := "text";` forms no cycle: the attribute's 
 form none either. One cycle is specific to opaque results: resolving an associated type of
 `open()`'s `-> extends Read` result reads `open`'s body check, so if `open`'s body calls a function
 whose body does that, [the checks form a cycle and the program is rejected with
-`T0051`](#spec.modules.checking-order.legality-3), as Rust
-rejects a cycle through an `impl Trait` it must look into.
+`T0051`](#spec.modules.checking-order.legality-3).
 
 [A value computed at compile time may not depend on
 itself](#spec.modules.checking-order.legality-2). A constant, a compile-time value in a signature or an
@@ -149,7 +147,7 @@ fun main() {}
 
 A function that is declared but not called during the computation adds no dependency, and a branch
 not taken adds none. [A type that contains itself by value is a different
-error](#spec.modules.checking-order.legality-3), `T0064`.
+error](#spec.modules.checking-order.legality-4), `T0064`.
 
 <details>
 <summary>Formal rules</summary>
@@ -191,23 +189,27 @@ value computed by running that body is a cycle whatever branch the run would tak
 > **Pending** metel-core#2567 the current interpreter checks modules in dependency order rather than by query.
 
 Each fact the compiler computes about a declaration depends exactly on the facts its computation
-reads. In particular: its declared shape reads the declaration; its signature the shape and the
-compile-time values it mentions; its layout the shape, the compile-time values its types mention, the
-layouts of its fields' types and the arguments of the compiler attributes that affect layout; whether it carries a compiler attribute
-its attribute list alone; the validity of an attribute that attribute's arguments and the item's kind,
-not the item's value; its body's check the signatures of what the body names, the compile-time values
-it mentions and, where it selects an aspect implementation or proves one absent, the program's set of
-implementation headers, and, where it resolves an associated type of an `-> extends A` result, that
-result's hidden type; the hidden type of such a result the body check of the function returning it; a use-site warning the used declaration's attributes and their validated
-arguments, the checked type of the expression it is reported at, the attributes of that type's declaration
-and, for a call through an aspect, the declarations it consults; and a compile-time value what its evaluation reads. A dependency cycle among
-these facts is rejected with `T0051`, except a cycle through field layouts alone: that is a type that
-contains itself by value, rejected with `T0064`.
+reads, which for each kind of fact are those the table of this section lists. A dependency cycle among
+these facts is rejected with `T0051`, unless it runs through field layouts alone
+([legality-4](#spec.modules.checking-order.legality-4)).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The current interpreter checks modules in dependency order; the query-based checker is part of the cyclic-imports work." -->
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2567: The current interpreter checks modules in dependency order; the query-based checker is part of the cyclic-imports work._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.modules.checking-order.legality-4}
+
+> **Pending** metel-core#2567 the current interpreter accepts a type that contains itself by value.
+
+A type whose layout depends on its own layout, through the types of its fields held by value,
+directly or through other types, is rejected with `T0064`, naming the chain of fields.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The current interpreter computes no layouts and accepts such types; layout queries are part of the query-based checker." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2567: The current interpreter computes no layouts and accepts such types; layout queries are part of the query-based checker._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>
@@ -222,8 +224,7 @@ part of the language, and a module-level `let` is already a constant
 starts, so modules need no initialization order, in a cycle or not.
 
 [The root module's `fun main()`](../functions/declarations.md#spec.functions.program-entry-point.legality-1) is
-the program's entry point, and [no code runs before it](#spec.modules.module-level-declarations.dynamics-1). A file that held statements at module level
-is migrated by moving them into `fun main() { .. }`.
+the program's entry point, and [no code runs before it](#spec.modules.module-level-declarations.dynamics-1).
 
 <details>
 <summary>Formal rules</summary>

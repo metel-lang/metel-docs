@@ -289,7 +289,7 @@ different declarations under `name` ([re-exports legality-4](imports.md#spec.mod
 `pub` on a module-level `let` declares a public constant. Its written type is a public signature:
 [legality-8](#spec.modules.visibility.legality-8) applies to it as to a `pub` function's return type,
 so `pub let EMPTY: [Ticket.{ .secret }; 0] := [];` is rejected with `T0009`. A constant's written type
-is checked exactly as a `pub` function's signature is, no more. A module-level `let`
+is checked exactly as a `pub` function's signature is. A module-level `let`
 always has a written type ([Constants](../declarations/variables/constants.md)), so no inferred type
 crosses a module boundary.
 

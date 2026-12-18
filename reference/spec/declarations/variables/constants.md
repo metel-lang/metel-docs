@@ -39,8 +39,6 @@ constant. Writing the variant qualified, `Mode::Red`, keeps its meaning.
 
 ##### Legality Rule {#spec.declarations.variables.constants.legality-1}
 
-> **Pending** metel-core#2568 module-level constants are not yet computed at compile time.
-
 A module-level `let` declares a constant. Its type annotation is required; a module-level `let`
 without one is rejected with `T0002`.
 
@@ -61,8 +59,6 @@ without one is rejected with `T0002`.
 <!-- rfc.py:fixtures:end -->
 
 ##### Legality Rule {#spec.declarations.variables.constants.legality-2}
-
-> **Pending** metel-core#2568 module-level constants are not yet computed at compile time.
 
 A constant is in scope throughout its module, before its declaration included. Within the module it
 takes precedence over a bare variant of the same name.
@@ -106,8 +102,6 @@ itself](../../modules/module-graph.md#checking-order) is an error.
 
 ##### Dynamic Semantics {#spec.declarations.variables.constants.dynamics-1}
 
-> **Pending** metel-core#2568 module-level constants are not yet computed at compile time.
-
 A constant's initializer is evaluated during compilation by the dynamic semantics of its
 expressions, typed against the declared type. The result does not depend on the order in which
 constants are evaluated.
@@ -119,8 +113,6 @@ constants are evaluated.
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.declarations.variables.constants.legality-3}
-
-> **Pending** metel-core#2568 module-level constants are not yet computed at compile time.
 
 A constant's initializer may perform only literals, the operators on primitive scalar types (the
 integer, float, `boolean` and `char` types; arithmetic, bitwise, comparison and logical operators,
@@ -136,8 +128,6 @@ restriction applies to the operations evaluation performs, not to the syntax wri
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.declarations.variables.constants.legality-4}
-
-> **Pending** metel-core#2568 module-level constants are not yet computed at compile time.
 
 An evaluation of a constant that would raise `R0007` at run time, an integer overflow or an integer
 division or remainder by zero, is rejected at the constant with `T0056`.
@@ -166,8 +156,6 @@ but using it in a function body is rejected with `T0057`.
 
 ##### Legality Rule {#spec.declarations.variables.constants.legality-5}
 
-> **Pending** metel-core#2568 module-level constants are not yet computed at compile time.
-
 A reference to a constant is a compile-time value: it may appear in an array length, a repeat count
 or an attribute argument.
 
@@ -179,8 +167,6 @@ or an attribute argument.
 
 ##### Legality Rule {#spec.declarations.variables.constants.legality-6}
 
-> **Pending** metel-core#2568 module-level constants are not yet computed at compile time.
-
 A use of a constant in code evaluated at run time is rejected with `T0057` unless the constant's
 type is `Copy` and contains no view (`[T]`) and no reference.
 
@@ -191,8 +177,6 @@ type is `Copy` and contains no view (`[T]`) and no reference.
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Dynamic Semantics {#spec.declarations.variables.constants.dynamics-2}
-
-> **Pending** metel-core#2568 module-level constants are not yet computed at compile time.
 
 Each use of a constant in run-time code produces a bit copy of its value. Borrowing a constant
 (`&C`) borrows a value no code can mutate; its address is not observable.
