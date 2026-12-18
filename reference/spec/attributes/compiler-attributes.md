@@ -113,8 +113,9 @@ An application of a reserved attribute (`@inherited`, `@allow`, `@warn`, `@deny`
 compiler attribute declared as the block of this section declares it: `pub`, its signature, the attributes on
 its declaration (`@std_only` on `native` and every lang key, on no other), and every receiver group has
 exactly the implementations that the block gives for `std::lang`'s own groups (`MustUseTarget`) and
-the [Kinds of Item](index.md#kinds-of-item) tables give for `std::meta`'s (`Any`, `Named`, `Item`,
-`Member`, `Native`), whether or not a signature names the group. A missing, extra or differently declared entry,
+the [Kinds of Item](index.md#kinds-of-item) tables give for the kinds' groups (`Any`, `Named`, `Item`,
+`Member`, `Native`), whether or not a signature names the group. The kinds and their groups are declared
+in `std::lang`; `std::meta` only re-exports them, and the registry reads `std::lang`'s declarations. A missing, extra or differently declared entry,
 attribute or implementation is an error when the standard library is loaded. Each entry is identified by its name in
 `std::lang` when declarations are registered, before names are resolved.
 

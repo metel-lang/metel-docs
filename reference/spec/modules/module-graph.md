@@ -118,14 +118,19 @@ are:
 | Layout | the shape, the compile-time values its types mention (`[u8; N]`), the layouts of its fields' types, and the arguments of the compiler attributes that affect layout |
 | Whether the item carries a given compiler attribute | the item's attribute list only |
 | Validity of one compiler attribute | its arguments and the item's kind, never the item's value |
-| Body check | the signatures of what the body names, not their bodies; the compile-time values it mentions in types and repeat counts; and the program's set of aspect implementations where it selects one |
+| Body check | the signatures of what the body names, not their bodies; the compile-time values it mentions in types and repeat counts; the program's set of aspect implementations where it selects one; and, where it resolves an associated type of an `-> extends A` result, the hidden type of that result |
+| Hidden type of an `-> extends A` result | the body check of the function that returns it |
 | Program's set of aspect implementations | the header of every implementation: its parameters, target, aspect, bounds and associated types, not its methods |
 | Compile-time value | what its evaluation reads; a body runs only after its check completes |
 | Use-site warnings (`@deprecated`, `@must_use`) | the resolved declaration's attributes and their validated arguments, the checked type of the expression and its declaration's attributes, and for an aspect call the slot and the selected implementation's method; nothing reads the warnings |
 
 So `@doc(TEXT) pub let TEXT: String := "text";` forms no cycle: the attribute's validity reads
 `TEXT`, and `TEXT`'s value does not read its documentation. Recursive functions, across modules too,
-form none either.
+form none either. One cycle is specific to opaque results: resolving an associated type of
+`open()`'s `-> extends Read` result reads `open`'s body check, so if `open`'s body calls a function
+whose body does that, [the checks form a cycle and the program is rejected with
+`T0051`](#spec.modules.checking-order.legality-3), as Rust
+rejects a cycle through an `impl Trait` it must look into.
 
 [A value computed at compile time may not depend on
 itself](#spec.modules.checking-order.legality-2). A constant, a compile-time value in a signature or an
@@ -191,7 +196,8 @@ layouts of its fields' types and the arguments of the compiler attributes that a
 its attribute list alone; the validity of an attribute that attribute's arguments and the item's kind,
 not the item's value; its body's check the signatures of what the body names, the compile-time values
 it mentions and, where it selects an aspect implementation or proves one absent, the program's set of
-implementation headers; a use-site warning the used declaration's attributes and their validated
+implementation headers, and, where it resolves an associated type of an `-> extends A` result, that
+result's hidden type; the hidden type of such a result the body check of the function returning it; a use-site warning the used declaration's attributes and their validated
 arguments, the checked type of the expression it is reported at, the attributes of that type's declaration
 and, for a call through an aspect, the declarations it consults; and a compile-time value what its evaluation reads. A dependency cycle among
 these facts is rejected with `T0051`, except a cycle through field layouts alone: that is a type that

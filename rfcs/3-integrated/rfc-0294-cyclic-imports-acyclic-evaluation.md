@@ -233,7 +233,9 @@ Missing modules stay load errors, and a bare re-export still loads its target.
      *(Stage reviews ten to twelve and three confirmation reviews, 2026-12-17: each round's case-by-case rule, and then a
      full stratified-Datalog model, disagreed with a spec chapter on selection, so the RFC keeps only what cycles
      change and leaves the solver's formal model to RFC-0241.)*
-   - its **body**, checked against the signatures of what it calls, not their bodies, so recursive functions, across
+   - its **body**, checked against the signatures of what it calls, not their bodies *(at integration, 2026-12-17: except
+     the hidden type of an `-> extends A` result whose associated type the body resolves, which reads the returning
+     function's body check; a cycle through it is `T0051`, as Rust rejects cycles through `impl Trait`)*, so recursive functions, across
      modules too, read no cycle. A body's check completes before the body runs at compile time (RFC-0132 section 1.2,
      rule 3), so a body that mentions a value computed by running that body is a query cycle, whatever branch the run
      would take, as in Rust;

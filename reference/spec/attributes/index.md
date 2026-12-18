@@ -84,7 +84,7 @@ Each parameter of the attribute that no argument supplies takes its default; a p
 ## Kinds of Item
 
 Each attribute declares which items it accepts by a *receiver kind*: one compile-time-only type per
-kind of item, exported by `std::meta`.
+kind of item, declared in `std::lang` and re-exported by `std::meta`, where user code names them.
 
 | Kind | The item | Kind | The item |
 |---|---|---|---|

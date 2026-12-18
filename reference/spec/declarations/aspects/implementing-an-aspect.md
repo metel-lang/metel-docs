@@ -504,8 +504,9 @@ Conditional implementations participate in the ordinary coherence and orphan-rul
 ##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-8}
 
 Two conditional implementations of the same aspect and target are disjoint only when an
-explicit negative bound in one directly negates a positive bound in the other, or, for row
-targets, when their row conditions are disjoint by shape
+explicit negative bound in one directly negates a positive bound in the other, or when
+their row conditions, on a row target or on a nominal target's row arguments (`Packet<R>`), are
+disjoint by shape
 ([row-conditional impls](../../types/generics/implementing-an-aspect-for-a-record.md#spec.types.generics.row-conditional-impls.legality-3));
 otherwise an overlapping pair is rejected with `T0015`.
 
@@ -570,9 +571,6 @@ Target-locality is therefore **vacuously unsatisfiable** for this shape: such an
 is permitted only through the aspect side of the orphan rule, never the target side.
 
 ```metel
-// the std module declaring Clone — permitted: Clone is local there
-extend<T: Copy> T: Clone { fun clone(self: &T) -> T { self } }
-
 // user module — permitted: MyAspect is local here
 aspect MyAspect { fun tag(self) -> String; }
 extend<T: Copy> T: MyAspect { fun tag(self) -> String { "copyable" } }

@@ -134,8 +134,9 @@ handle into the importing module's scope.
 ##### Legality Rule {#spec.modules.imports.legality-5}
 
 `import m::name` binds `name` to whichever single declaration `m` provides under it — a
-type or a value, never both, since a module's type and value declarations now share one
-namespace ([legality-1](#spec.modules.unified-type-and-value-namespace.legality-1)) —
+type, a value or an attribute, never two, since a module's declarations share one
+namespace (an attribute is found only after `@`,
+[attribute names](../attributes/index.md#spec.attributes.attribute-names.legality-1)) ([legality-1](#spec.modules.unified-type-and-value-namespace.legality-1)) —
 whether `m` declares it or re-exports it; `export m::name` re-exports it the same way,
 and an alias renames it. A module handle (`import m`) binds in a separate namespace from
 both.
