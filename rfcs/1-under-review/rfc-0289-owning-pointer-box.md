@@ -209,9 +209,10 @@ breaks no program. The design avoids the problems that have kept Rust's `Box<T, 
 | A proposal that grew to inline storage ("Storage") | One type asked to cover every placement | `Box` stays a heap pointer (rule 7) |
 
 **1. The anchor goes inside `A`.** An arena's allocator type is a zero-sized `ArenaRef<&a>` whose anchor is a shared
-borrow of the arena (RFC-0067), or the arena's brand where identity matters (RFC-0242 section 4: a brand is an anchor that
-cannot be shortened; RFC-0159: one region index). `Box` has no anchor slot of its own: a separate one would give every
-global-heap box an unused slot, and `A` holds an anchor the way any type holding a reference does.
+borrow of the arena (RFC-0067): a loan, which keeps the arena from being reset or dropped while the box lives. An arena
+whose boxes must also be told apart from another arena's adds its brand, an identity that holds no loan (RFC-0291,
+RFC-0242 section 4). `Box` has no anchor slot of its own: a separate one would give every global-heap box an unused slot,
+and `A` holds an anchor the way any type holding a reference does.
 
 **2. Allocating and freeing are separate, and only freeing is stored.** A destructor runs with no context to read
 (section 4), so a box stores what it needs to free its allocation, and nothing else:

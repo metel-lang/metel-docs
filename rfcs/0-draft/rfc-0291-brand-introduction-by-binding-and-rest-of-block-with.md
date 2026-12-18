@@ -15,7 +15,7 @@ Two mechanisms replace the written brand introduction of RFC-0076 in ordinary co
 
    ```metel
    let arena := Arena::new();                     // a fresh brand, named 'arena
-   let a := arena.alloc(Node(value = 1));         // Box<Node, ArenaRef<&arena>>, anchored to the arena's brand
+   let a := arena.alloc(Node(value = 1));         // Box<Node, ArenaRef<&arena>>: a loan of `arena`, not its brand
    ```
 
 2. **`with` takes the rest of the block as its body.** `with x := f(args);` calls `f` with the rest of the enclosing
