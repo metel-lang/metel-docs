@@ -141,7 +141,7 @@ applies only where its receiver accepts that kind](#spec.attributes.where-attrib
 
 | Position | Kind | Example |
 |---|---|---|
-| Item declarations | `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Extend`, `Import` | `@inline fun f() { .. }` |
+| Item declarations | `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Extend`, `Import`, `ComptimeFun` | `@inline fun f() { .. }` |
 | Items in `extend` blocks | `Fun`, `Type` | `@cold fun fail(&self) { .. }` |
 | Items in `aspect` blocks | `AspectFun`, `AspectType` | `@doc("the element type") type Item;` |
 | Fields and variants | `Field`, `Variant` | `@deprecated("use name") full_name: String` |
