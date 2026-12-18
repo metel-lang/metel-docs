@@ -4,20 +4,20 @@ title: "Garbage-Collected Arenas"
 date: '2026-08-24'
 status: draft
 tracking: 'https://github.com/metel-lang/metel-core/issues/831'
-updated: '2026-12-15'
+updated: '2026-12-18'
 bucket: extended
 ---
 
 ## Summary
 
-A program can keep values in a **garbage-collected arena**. A value in an arena is reached through `Gc<'g, T>`, a handle
+A program can keep values in a **garbage-collected arena**. A value in an arena is reached through `Gc<&'g, T>`, a handle
 that is `Copy`, has no owner, and needs no `Rc`/`Weak` discipline: cycles are collected. The arena's brand `'g` is opened
 by the binding that makes it (RFC-0291), so every type that can hold a handle says which arena it belongs to.
 
 ```metel
 struct Node<brand 'g> {
     value: i64,
-    next: Cell<Option<Gc<'g, Node<'g>>>>,          // shared mutation: RFC-0281 or RFC-0290 (#2518)
+    next: Cell<Option<Gc<&'g, Node<'g>>>>,          // shared mutation: RFC-0281 or RFC-0290 (#2518)
 }
 
 fun main() {
@@ -29,7 +29,7 @@ fun main() {
     }
 }
 
-fun make_ring<brand 'g>(heap: &GcArena<'g>, n: i64) -> Gc<'g, Node<'g>> {
+fun make_ring<brand 'g>(heap: &GcArena<'g>, n: i64) -> Gc<&'g, Node<'g>> {
     let first := heap.alloc(Node(value = 0, next = Cell::new(None)));
     var last := first;
     for (let i in 1..n) {
@@ -93,8 +93,8 @@ the points where collection happens.
 fun GcArena::new() -> exists<brand 'g> GcArena<'g>;
 
 extend<brand 'g> GcArena<'g> {
-    fun alloc<T: Trace<'g>>(&self, value: T) -> Gc<'g, T>;
-    fun root<T: Trace<'g>>(&self, handle: Gc<'g, T>) -> Root<'g, T>;
+    fun alloc<T: Trace<'g>>(&self, value: T) -> Gc<&'g, T>;
+    fun root<T: Trace<'g>>(&self, handle: Gc<&'g, T>) -> Root<'g, T>;
     fun collect(&var self);
     fun collect_if_due(&var self);         // collects when allocation since the last collection passes a threshold
 }
@@ -102,9 +102,9 @@ extend<brand 'g> GcArena<'g> {
 
 - **The brand comes from the binding.** `var heap := GcArena::new();` opens a fresh brand `'heap` (RFC-0291 section 2). Two
   arenas always have two brands, so a handle of one is never taken for a handle of the other.
-- **`Gc<'g, T>` is `Copy`.** It is one pointer, has no destructor and no count, and is not tracked by the move check.
+- **`Gc<&'g, T>` is `Copy`.** It is one pointer, has no destructor and no count, and is not tracked by the move check.
   Copying it creates no obligation, which is the "relief from ownership tracking" this RFC set out to give.
-- **Reading goes through the handle.** `Gc<'g, T>` dereferences to `T` like a box (RFC-0289 section 2, RFC-0110): `n.value`,
+- **Reading goes through the handle.** `Gc<&'g, T>` dereferences to `T` like a box (RFC-0289 section 2, RFC-0110): `n.value`,
   `n.next.get()`. A reference obtained through a handle carries `'g` in its origin (section 2, "Exposing").
 - **Moving out is not possible.** Other handles may reach the same value. A collected value is changed only through the
   shared-mutation types (section 6).
@@ -117,11 +117,11 @@ extend<brand 'g> GcArena<'g> {
 **Exposing.** A type **exposes** `'g` when a value of it can hold a bare handle of arena `'g` or a reference into it. It is
 computed from the type's contents, like an automatic aspect:
 
-- `Gc<'g, T>` exposes `'g`. A reference whose origin includes a handle of `'g` exposes `'g`, whatever its type: `&n.value`
+- `Gc<&'g, T>` exposes `'g`. A reference whose origin includes a handle of `'g` exposes `'g`, whatever its type: `&n.value`
   is an `&i64` that exposes `'g`.
 - `GcArena<'g>` and `Root<'g, T>` do not expose `'g`; nor does any type that does not mention `'g`.
 - A struct, enum, record, tuple or array exposes `'g` when one of its fields does, after substitution. So
-  `struct World<brand 'g> { heap: GcArena<'g>, player: Root<'g, Player<'g>> }` does not expose `'g`, and a `List<Gc<'g, T>>`
+  `struct World<brand 'g> { heap: GcArena<'g>, player: Root<'g, Player<'g>> }` does not expose `'g`, and a `List<Gc<&'g, T>>`
   does.
 - A type parameter, an existential (`Dyn<A>`, RFC-0274) and a function type expose `'g` when what they hide may. A closure
   that captures an exposing value exposes `'g`, and a function type or existential whose interface does not mention `'g`
@@ -144,7 +144,7 @@ type is the annotation.
 
 ```metel
 fun step<brand 'g>(heap: &var GcArena<'g>, ring: &Root<'g, Node<'g>>) {
-    let n := ring.get();                      // Gc<'g, Node<'g>>
+    let n := ring.get();                      // Gc<&'g, Node<'g>>
     rotate(&heap, n);                         // fine: a shared borrow of the arena cannot collect
     heap.collect_if_due();                    // fine: `n` is not used after this call
     // println(n.value);                      // would make the call above an error: `n` exposes 'g and is still live
@@ -155,13 +155,14 @@ Liveness is the borrow checker's, so a handle in a local that is not used again 
 roots are reached through values that do not expose `'g`, so a program that keeps its long-lived state in roots can collect
 wherever it holds `&var` to the arena.
 
-**This is the borrow rule.** With origins (RFC-0067, RFC-0122, RFC-0159), the rule needs no checker of its own. The brand
-`'g` is an origin that cannot be shortened or unified with another (RFC-0242 section 4), `Gc<'g, T>` holds a shared loan of
-the arena under it, and `collect` takes the arena exclusively. A live handle, a reference obtained through one, a value
-that stores either, and a closure or existential that hides one (which must carry the origin in its type, as
-`dyn A + 'a` does) are live loans, and an exclusive borrow conflicts with them; "exposes `'g`" is "holds a loan under `'g`".
-Values inside the arena's objects are not tracked as loans, which is what lets handles point at each other, and `Root`
-and `GcArena` hold no loan. The rule is stated directly above so that it can be checked before origins exist, under the
+**This is the borrow rule.** With anchors (RFC-0067, RFC-0122, RFC-0159), the rule needs no checker of its own. The brand
+`'g` is an identity and holds no loan; `Gc<&'g, T>` holds a **loan under the brand** (RFC-0067 section 2): a loan of the
+`GcArena<'g>` the brand was opened for. An exclusive borrow of a `GcArena<'g>` conflicts with every live loan under `'g`,
+and `collect` takes the arena exclusively. A live handle, a reference obtained through one (`&n.value` is a
+`Ref<&'g, i64>`), a value that stores either, and a closure or existential that hides one carry `&'g` by RFC-0067's
+anchor flow, so "exposes `'g`" is "its anchors include `&'g`". Handles inside the arena's objects are storage the arena
+owns, not live loans of it (RFC-0067, section 2, rule 4), which is what lets handles point at each other; `Root` and
+`GcArena` carry `'g` without `&` and hold no loan. The rule is stated directly above so that it can be checked before origins exist, under the
 second-class references of the first release (B0, #1349), where it is a fact local to each function.
 
 ### 3. Roots
@@ -171,7 +172,7 @@ A handle that must survive a collection is registered:
 ```metel
 let ring: Root<'heap, Node<'heap>> := heap.root(first);
 heap.collect();                       // fine: a Root does not expose 'heap
-let first := ring.get();              // Gc<'heap, Node<'heap>> again
+let first := ring.get();              // Gc<&'heap, Node<'heap>> again
 ```
 
 - `Root<'g, T>` holds an entry in the arena's root table. It is `Clone` (another entry), not `Copy`, and its destructor
@@ -191,10 +192,10 @@ aspect Trace<brand 'g> {
 ```
 
 - **Derived.** `Trace<'g>` is derived for structs, enums, records, tuples and arrays whose fields implement it
-  (`derives Trace`, or by the same rule as `Copy`, which is open question 2). std implements it for `Gc<'g, T>` (visits the
+  (`derives Trace`, or by the same rule as `Copy`, which is open question 2). std implements it for `Gc<&'g, T>` (visits the
   edge), for `Cell`, `Option`, `List`, `Box`, `Root` (no edge: a root is already in the table) and for every type that does
   not expose `'g` (no edges).
-- **One arena per edge.** `Gc<'h, T>: Trace<'g>` only when `'h` is `'g`. An object of arena `'g` cannot hold a bare handle of
+- **One arena per edge.** `Gc<&'h, T>: Trace<'g>` only when `'h` is `'g`. An object of arena `'g` cannot hold a bare handle of
   another arena. So no edge enters an arena from outside except through its root table, and collecting `'g` looks at
   `'g`'s objects and roots only. This is the first policy of the earlier draft's section 7 ("reject cross-arena handles"),
   enforced by a bound instead of a check at each store. An edge to another arena is a `Root<'h, T>`.
@@ -244,7 +245,7 @@ to sit: the cell's write operation (RFC-0281 section 5, or the `Mutate<'g>` hand
 
 ### 8. Representation
 
-- `Gc<'g, T>` is one pointer to an object with a header: a mark bit and the `trace` and drop functions of its type.
+- `Gc<&'g, T>` is one pointer to an object with a header: a mark bit and the `trace` and drop functions of its type.
 - `GcArena<'g>` owns its chunks, its root table and its allocation counter. Dropping the arena drops every value in it, in
   unspecified order, under the destructor rule of section 5, then frees the chunks. The drop is a call that passes the
   arena by value, so section 2's rule applies to it: no exposing value is live when an arena is dropped.
