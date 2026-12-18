@@ -23,6 +23,8 @@ written and what it means:
   path of one (`&self.count`), a union of these (`&(x, y)`), or an abstract anchor declared among the generic parameters
   (`<&a>`).
 - Every type that borrows takes its anchor the same way: `Ref<&a, T>`, `Iter<&a, T>`, `Guard<&m, T>`.
+- The one bound on anchors is an outlives bound, `X: &a`, where `X` is an anchor or a type: `where &long: &short`,
+  `where T: &a`. Aspect objects and function types state their anchor this way on their hidden type.
 - An anchor may be left out of any type. Elision (section 4) infers it, and most signatures write none.
 - An anchor denotes a set of loans, not a scope. A reference is valid at most while those loans are, and the borrow
   checker (RFC-0122) decides where each loan ends.
@@ -127,19 +129,41 @@ struct Pair<&a, &b, T> { left: Ref<&a, T>, right: Ref<&b, T> }
 fun lefts<&a, &b, T>(p: Pair<&a, &b, T>) -> Ref<&a, T> { p.left }
 ```
 
-**Outlives bounds** relate two abstract anchors: `where &a: &b` requires `a` to stay valid wherever `b` is, so a
-`Ref<&a, T>` may be used as a `Ref<&b, T>`.
+**Outlives bounds** are written `X: &a` in a `where` clause and mean that `X` stays valid wherever `a` is. `X` is an
+anchor or a type:
+
+- `where &long: &short`: a `Ref<&long, T>` may be used as a `Ref<&short, T>`.
+- `where T: &a`: everything a `T` borrows from outlives `a`, so a `T` may be stored where only `a`'s loans are allowed.
 
 ```metel
 fun shorten<&long, &short, T>(x: Ref<&long, T>) -> Ref<&short, T> where &long: &short { x }
+
+struct Handlers<&a, E> { list: List<Box<exists<H: Handler<E> where H: &a> H>> }
+
+extend<&a, E> Handlers<&a, E> {
+    fun add<H: Handler<E>>(&var self, h: H) where H: &a { self.list.push(Box::new(h)); }
+}
 ```
+
+An outlives bound is the only bound on anchors. `+` keeps its one meaning on aspect objects, adding an aspect
+(RFC-0286).
 
 ### 3. Anchors in other types
 
 - **Any type** that borrows declares anchor parameters and takes anchor arguments the same way: `Iter<&list, T>`,
   `Guard<&self, T>` (RFC-0242), `ArenaBox<&arena, T>`.
-- **Closures and aspect objects** state what they may borrow with the same argument after `+`: `fun(i64) -> i64 + &base`,
-  `dyn Shape + &arena`. RFC-0274 and RFC-0275 own those types; this RFC fixes only the spelling of the anchor.
+- **Aspect objects and function types** are shorthand for existentials (RFC-0274): `dyn Shape` for
+  `exists<T: Shape> T`, and `fun(i64): i64` for an existential over `Call`. Like `&T`, the shorthand leaves the anchor
+  out, and elision (section 4) supplies it. The long form states it as an outlives bound on the hidden type, inside the
+  existential's binder so that it cannot be read as the enclosing function's `where`:
+
+  | | Shorthand, anchor left out | Long form, anchor written |
+  |---|---|---|
+  | Reference | `&T` | `Ref<&a, T>` |
+  | Aspect object | `dyn Shape` | `exists<T: Shape where T: &arena> T` |
+  | Function type | `fun(i64): i64` | `exists<F: Call<.{ .0: i64 }, i64> where F: &base> F` |
+
+  RFC-0274 owns the existential's syntax; this RFC fixes only that its anchor is an outlives bound.
 - **Type aliases** may take anchor parameters: `type Names<&a> = List<Ref<&a, String>>`.
 
 ### 4. Elision
@@ -151,17 +175,39 @@ Where an anchor is left out:
 3. **In the result type,** a left-out anchor is the receiver's when the function has a `&self` or `&var self` receiver;
    otherwise it is the one parameter's whose type carries anchors, when exactly one does. Otherwise it is an error that
    lists the parameters the result could borrow from.
-4. **In a field of a struct or enum,** an anchor cannot be left out: a stored reference names what it borrows from.
+4. **In a field of a struct or enum,** a left-out anchor borrows from nothing, so the field holds only values that are
+   never freed. This is what an owned `Box<dyn Shape>` field needs. A reference field that should borrow names its
+   anchor: storing `&x` of a local in `struct Holder { r: &i64 }` is rejected, with a fix-it that declares
+   `struct Holder<&a> { r: Ref<&a, i64> }`.
 5. **In the header of an `extend` block,** each left-out anchor is a fresh abstract anchor of the block, so
    `extend<T> &T: Copy` covers every shared reference.
 
-Rules 2 and 3 apply to aspect methods as to functions.
+Rules 2 and 3 apply to aspect methods as to functions. The rules treat the hidden type of an aspect object or a
+function type as they treat a reference: its anchor is left out, and the rule for its position supplies it. In rule 3 a
+parameter whose type is or contains a type parameter counts as carrying anchors, since its argument may.
 
 ```metel
 fun first<T>(items: &List<T>) -> &T                 // rule 3: from `items`
 fun name(&self) -> &String                          // rule 3: from `self`
 fun either(x: &String, y: &String) -> &String       // error: the result could borrow from `x` or `y`
-struct Holder { r: &i64 }                           // error: write `struct Holder<&a> { r: Ref<&a, i64> }`
+
+fun adder(base: &i64) -> fun(i64): i64 {            // rule 3: the closure borrows from `base`
+    [&base] |x: i64| -> i64 { *base + x }
+}
+fun views(arena: &Arena) -> List<dyn Shape>         // rule 3: from `arena`
+
+struct Shapes { items: List<Box<dyn Shape>> }       // rule 4: the shapes borrow from nothing
+```
+
+When elision cannot decide, the long form is written:
+
+```metel
+fun labeled<&a, T: Show>(prefix: Ref<&a, String>, value: T)
+    -> exists<F: Call<.{}, String> where F: &a> F
+    where T: &a
+{
+    [prefix, value] || -> String { "${prefix}${value.show()}" }
+}
 ```
 
 ### 5. What an anchor means
@@ -244,6 +290,7 @@ as RFC-0122's diagnostics do), and whether anchors are names for origins (they a
 |---|---|
 | Named types only, `Ref<T>` everywhere | Longer for the common case, an unanchored parameter |
 | The shorthand for unanchored references only, a bare `Ref<T>` rejected | A rule for `Ref` alone: every other type may leave out its anchors |
+| Anchors on aspect objects and function types after `+` (Rust's `dyn Shape + 'a`) | `dyn Shape + &arena`, `fun(i64): i64 + &base`: `+` already adds an aspect (RFC-0286), and a second bound form beside `X: &a` |
 | Anchor slots always visible, `Iter<&_, T>` and `Ref<&_, T>` (Rust's `elided_lifetimes_in_paths` lint) | Every guard and iterator signature grows; the formatter's preference gives one written form without it |
 | `&` and `&var` as parameter conventions, with a separate first-class `Ref<&a, T>` (Swift, Mojo) | Two kinds of reference, one of them second-class |
 
@@ -271,7 +318,8 @@ as RFC-0122's diagnostics do), and whether anchors are names for origins (they a
 - **RFC-0242.** Guards, iterators and arena boxes take anchors as in section 3; option A of its section 7.
 - **RFC-0159.** Abstract regions: an abstract anchor is the region-index substrate's lifetime role.
 - **RFC-0249.** `Ref` and `RefVar` are declared in `std` and found by lang keys.
-- **RFC-0274, RFC-0275.** Existentials and closure environments write their anchors as section 3 does.
+- **RFC-0274, RFC-0275.** Aspect objects, function types and closure environments are existentials; their anchor is an
+  outlives bound on the hidden type (section 3), whose place in RFC-0274's syntax that RFC settles.
 - **RFC-0289.** `Box<T>` replaces the allocator pointer of the earlier text.
 - **RFC-0124, RFC-0172.** `&[T]` and `&str` are `Ref<[T]>` and `Ref<str>`.
 - **RFC-0109, RFC-0144, RFC-0146.** Views narrow which fields an operation uses; field-path anchors name which fields a
@@ -287,7 +335,10 @@ as RFC-0122's diagnostics do), and whether anchors are names for origins (they a
    whole value.
 4. **Anchors whose referent moves.** A borrowed value cannot move; RFC-0242's question 2 asks for values whose storage
    does not move with them.
-5. **Interior references.** A field that borrows from another field of the same value needs a rule that moving the value
+5. **What a left-out anchor of a returned existential means.** Rule 3 asks for the anchor when two parameters could
+   supply it. The alternative is the union of every parameter's anchors, as Rust's return-position `impl Trait` captures
+   every lifetime in scope: never an error, but the result keeps every argument borrowed.
+6. **Interior references.** A field that borrows from another field of the same value needs a rule that moving the value
    keeps the reference valid. It is out of this RFC's scope.
 
 ---
