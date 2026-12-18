@@ -248,8 +248,8 @@ section 4; the global heap in a field is its rule 4, an allocator that borrows f
 parameter *values* are a different feature.
 
 **4. The constructing allocator is resolved from scope.** `Box::new(v)` takes its `A: Alloc` as a resolved parameter
-(RFC-0293 section 6): the allocator installed in the nearest enclosing scope, or the global heap when none is. Opening an
-arena installs it:
+(RFC-0293 section 6): the one installed allocator in scope whose type fits, or the global heap when none is installed.
+Opening an arena installs it:
 
 ```metel
 Arena::with(|arena| {                         // installs `ArenaRef<&arena>` for this scope
@@ -258,8 +258,12 @@ Arena::with(|arena| {                         // installs `ArenaRef<&arena>` for
 });
 ```
 
-Brands make two arenas two types, so resolution is never ambiguous. An expected type can still name the allocator. The
-mechanism is RFC-0113's context parameters or an effect handler (RFC-0140, RFC-0245); it should be decided together with
+Resolution is by type, never by depth. Brands make two arenas two types, so an expected type that names one, such as
+`Box<Node, ArenaRef<&outer>>`, chooses it. When two installed allocators fit and nothing names one, as for `Box::new(v)`
+inside two nested `Arena::with` scopes, the call is an error that lists both, and the program names the allocator in the
+expected type or passes it explicitly. The innermost allocator does not win: an arena scope added around existing code
+would silently change where every allocation inside it goes (RFC-0113, which records that the refused RFC-0065 tried
+that rule and reverted it). The mechanism is RFC-0113's context parameters or an effect handler (RFC-0140, RFC-0245); it should be decided together with
 effects, so that where memory comes from has one mechanism.
 
 **5. Running out of memory is decided where the allocator is installed.** The installed allocator chooses what a failed

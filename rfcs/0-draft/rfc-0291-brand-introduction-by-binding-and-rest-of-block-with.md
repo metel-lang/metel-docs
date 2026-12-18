@@ -15,7 +15,7 @@ Two mechanisms replace the written brand introduction of RFC-0076 in ordinary co
 
    ```metel
    let arena := Arena::new();                     // a fresh brand, named 'arena
-   let a := arena.alloc(Node(value = 1));         // ArenaBox<'arena, Node>
+   let a := arena.alloc(Node(value = 1));         // Box<Node, ArenaRef<&arena>>, anchored to the arena's brand
    ```
 
 2. **`with` takes the rest of the block as its body.** `with x := f(args);` calls `f` with the rest of the enclosing
@@ -226,7 +226,7 @@ program may still write it. Ordinary code should not need to.
    keyword.
 2. **A block label is a brand,** `'b: { .. }`, with `break 'b v` as labeled break. Cheaper than `brand 'b { }` and gives a
    labeled break, which Metel lacks. Still a block, and still nesting.
-3. **Path-dependent types,** as Scala: `arena.Box<Node>` instead of `ArenaBox<'arena, Node>`. The most direct surface; it
+3. **Path-dependent types,** as Scala: `arena.Box<Node>` instead of `Box<Node, ArenaRef<&arena>>`. The most direct surface; it
    needs types that mention values, a much larger feature.
 4. **A protocol per use,** as C#'s `using` and Python's `with`. One aspect (enter and exit) instead of a function taking the
    body. It cannot bind a brand that the body is generic over, and cannot handle effects.
