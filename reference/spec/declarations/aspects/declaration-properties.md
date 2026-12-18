@@ -6,15 +6,16 @@ sidebar_position: 22
 
 > **Gap** GAP-DECLARATIONS-005
 
-An aspect declaration may state properties that replace behaviour the compiler otherwise hardcodes for a named
-aspect. The compiler reads them from the aspect's declaration, never from its spelling.
+An aspect declaration may state two properties. The compiler reads them from the aspect's declaration,
+never from its spelling; what the compiler relies on in a particular standard-library aspect, such as
+`Copy`'s copying, it finds through a [lang key](../../attributes/lang-items.md) instead.
+
+> **Pending** metel-core#2553 the current interpreter still accepts the earlier properties `implicit` and `auto` on standard-library aspects.
 
 | Property | Meaning | Who may use it |
 |---|---|---|
 | `declared` | granted to a named type only through its declaration clauses, never by `extend` | any aspect |
 | `derivable` | the compiler writes its implementation, so `derives A` is legal | std only |
-| `auto` | granted structurally with no entry; a type opts out with a negative impl | std only (reserved) |
-| `implicit` | a by-value use of a type satisfying the aspect copies its representation instead of moving | std only |
 
 <!-- doc-example: skip reason="shows a rejected program" -->
 ```metel
@@ -25,17 +26,19 @@ extend Token: Validated;            // error: Validated is declared; grant it in
 ```
 
 A `declared` aspect is [granted only in the declaration](#spec.declarations.aspects.aspect-declaration-properties.legality-1).
-Targets with no declaration of their own (primitives, tuples, arrays, anonymous records, references) cannot carry a
-clause; impls for them are allowed only in the aspect's defining module. `implicit` is the one property that is a
-language semantic and not a constraint: it is [restricted to the standard library](#spec.declarations.aspects.aspect-declaration-properties.legality-2).
-Which types satisfy `Copy`, and what the implicit copy does, are specified in [Ownership and Move Semantics](../../ownership/index.md).
+Targets with no declaration of their own (tuples, arrays, anonymous records, references), and the
+standard library's types when the aspect is a user's, cannot carry the clause; impls for them are
+allowed only in the aspect's defining module. [Only `declared` and `derivable` are
+properties](#spec.declarations.aspects.aspect-declaration-properties.legality-5), and [each is written at
+most once](#spec.declarations.aspects.aspect-declaration-properties.legality-4). Which types satisfy
+`Copy`, and what a copy does, are specified in [Ownership and Move Semantics](../../ownership/index.md).
 
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.declarations.aspects.aspect-declaration-properties.legality-1}
 
-A `declared` aspect is satisfied by a named type only if the type's declaration grants it, through the colon list or `derives`. An `extend T: A` of a `declared` aspect for a named type is an error with a fix-it that moves it into the declaration.
+A `declared` aspect is satisfied by a named type only if the type's declaration grants it, through the colon list or `derives`, or, for a type declared in the standard library and an aspect that is not, an `extend T: A` in the aspect's defining module grants it. Any other `extend T: A` of a `declared` aspect for a named type is an error with a fix-it that moves it into the declaration.
 
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
 
@@ -55,25 +58,6 @@ A `declared` aspect is satisfied by a named type only if the type's declaration 
 </details>
 <!-- rfc.py:fixtures:end -->
 
-##### Legality Rule {#spec.declarations.aspects.aspect-declaration-properties.legality-2}
-
-The properties `implicit` and `auto` are accepted only on an aspect declared in the standard library. An `implicit` aspect must refine `Clone` through a `deriving` super-aspect, and at most one `implicit` aspect exists in a program. A violation is an error at the aspect declaration.
-
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
-
-<!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0212](../../../../rfcs/4-implemented/rfc-0212-aspect-declaration-properties.md)_</span>
-<!-- rfc.py:origins:end -->
-
-<!-- rfc.py:fixtures:start -->
-<details class="rigor-fixtures-toggle" open>
-<summary>Tested by (3)</summary>
-<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDQ1IiwiY29sIjpudWxsLCJjb250YWlucyI6IndyaXR0ZW4gdHdpY2UiLCJsaW5lIjpudWxsLCJzdGF0dXMiOiJ0eXBlY2hlY2tfZXJyb3IifSwiZmlsZXMiOlt7Im5hbWUiOiJhc3BlY3RfcHJvcGVydHlfd3JpdHRlbl90d2ljZV9pc190MDA0NS5tdGwiLCJzb3VyY2UiOiJkZWNsYXJlZCBkZWNsYXJlZCBhc3BlY3QgTWluZTsgLy8gRVJST1JbVDAwNDVdXG5mdW4gbWFpbigpIHt9XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL3R5cGVjaGVja2luZy9hc3BlY3RzL2FzcGVjdF9wcm9wZXJ0eV93cml0dGVuX3R3aWNlX2lzX3QwMDQ1Lm10bCIsIm5hbWUiOiJhc3BlY3RfcHJvcGVydHlfd3JpdHRlbl90d2ljZV9pc190MDA0NS5tdGwifQ=="></details>
-<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDQ1IiwiY29sIjpudWxsLCJjb250YWlucyI6ImFjY2VwdGVkIG9ubHkgb24gYW4gYXNwZWN0IGRlY2xhcmVkIGluIHRoZSBzdGFuZGFyZCBsaWJyYXJ5IiwibGluZSI6bnVsbCwic3RhdHVzIjoidHlwZWNoZWNrX2Vycm9yIn0sImZpbGVzIjpbeyJuYW1lIjoiYXV0b19wcm9wZXJ0eV9vbl9hX3VzZXJfYXNwZWN0X2lzX3QwMDQ1Lm10bCIsInNvdXJjZSI6ImF1dG8gYXNwZWN0IE1pbmU7IC8vIEVSUk9SW1QwMDQ1XVxuZnVuIG1haW4oKSB7fVxuIn1dLCJocmVmIjoiaHR0cHM6Ly9naXRodWIuY29tL21ldGVsLWxhbmcvbWV0ZWwtY29yZS9ibG9iL3YwLjE3LjAvbWV0ZWwtaW50ZXJwcmV0ZXIvdGVzdHMvaW50ZWdyYXRpb24vc291cmNlcy90eXBlY2hlY2tpbmcvYXNwZWN0cy9hdXRvX3Byb3BlcnR5X29uX2FfdXNlcl9hc3BlY3RfaXNfdDAwNDUubXRsIiwibmFtZSI6ImF1dG9fcHJvcGVydHlfb25fYV91c2VyX2FzcGVjdF9pc190MDA0NS5tdGwifQ=="></details>
-<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDQ1IiwiY29sIjpudWxsLCJjb250YWlucyI6ImFjY2VwdGVkIG9ubHkgb24gYW4gYXNwZWN0IGRlY2xhcmVkIGluIHRoZSBzdGFuZGFyZCBsaWJyYXJ5IiwibGluZSI6bnVsbCwic3RhdHVzIjoidHlwZWNoZWNrX2Vycm9yIn0sImZpbGVzIjpbeyJuYW1lIjoiaW1wbGljaXRfcHJvcGVydHlfb25fYV91c2VyX2FzcGVjdF9pc190MDA0NS5tdGwiLCJzb3VyY2UiOiJpbXBsaWNpdCBhc3BlY3QgTWluZTsgLy8gRVJST1JbVDAwNDVdXG5mdW4gbWFpbigpIHt9XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL3R5cGVjaGVja2luZy9hc3BlY3RzL2ltcGxpY2l0X3Byb3BlcnR5X29uX2FfdXNlcl9hc3BlY3RfaXNfdDAwNDUubXRsIiwibmFtZSI6ImltcGxpY2l0X3Byb3BlcnR5X29uX2FfdXNlcl9hc3BlY3RfaXNfdDAwNDUubXRsIn0="></details>
-</details>
-<!-- rfc.py:fixtures:end -->
-
 ##### Legality Rule {#spec.declarations.aspects.aspect-declaration-properties.legality-3}
 
 The properties of an aspect are read from its declaration by identity. A re-export, alias or import of the aspect carries them unchanged.
@@ -83,6 +67,35 @@ The properties of an aspect are read from its declaration by identity. A re-expo
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDQ1IiwiY29sIjpudWxsLCJjb250YWlucyI6ImlzIGEgYGRlY2xhcmVkYCBhc3BlY3QiLCJsaW5lIjpudWxsLCJzdGF0dXMiOiJ0eXBlY2hlY2tfZXJyb3IifSwiZmlsZXMiOlt7Im5hbWUiOiJtYWluLm10bCIsInNvdXJjZSI6ImltcG9ydCBoZWxwZXI6Ok1hcmtlciBhcyBNYXJrO1xuc3RydWN0IFRva2VuIHsgaWQ6IGk2NCB9XG5leHRlbmQgVG9rZW46IE1hcms7IC8vIEVSUk9SW1QwMDQ1XVxuZnVuIG1haW4oKSB7fVxuIn0seyJuYW1lIjoiaGVscGVyLm10bCIsInNvdXJjZSI6InB1YiBkZWNsYXJlZCBhc3BlY3QgTWFya2VyO1xuIn1dLCJocmVmIjoiaHR0cHM6Ly9naXRodWIuY29tL21ldGVsLWxhbmcvbWV0ZWwtY29yZS9ibG9iL3YwLjE3LjAvbWV0ZWwtaW50ZXJwcmV0ZXIvdGVzdHMvaW50ZWdyYXRpb24vc291cmNlcy9tb2R1bGVfc2VtYW50aWNzL2RlY2xhcmVkX2FzcGVjdF9hbGlhc19pbXBvcnRfa2VlcHNfaXRzX3Byb3BlcnR5IiwibmFtZSI6ImRlY2xhcmVkX2FzcGVjdF9hbGlhc19pbXBvcnRfa2VlcHNfaXRzX3Byb3BlcnR5In0="></details>
+<!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.declarations.aspects.aspect-declaration-properties.legality-4}
+
+A property written twice on one aspect declaration is rejected with `T0045`.
+
+<!-- rfc.py:last_reviewed 24bc3c472fb53cef0d90d196a2a962905ddf99f8 -->
+
+<!-- rfc.py:fixtures:start -->
+<p class="rigor-backlink"><em>Tested by</em></p>
+<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDQ1IiwiY29sIjpudWxsLCJjb250YWlucyI6IndyaXR0ZW4gdHdpY2UiLCJsaW5lIjpudWxsLCJzdGF0dXMiOiJ0eXBlY2hlY2tfZXJyb3IifSwiZmlsZXMiOlt7Im5hbWUiOiJhc3BlY3RfcHJvcGVydHlfd3JpdHRlbl90d2ljZV9pc190MDA0NS5tdGwiLCJzb3VyY2UiOiJkZWNsYXJlZCBkZWNsYXJlZCBhc3BlY3QgTWluZTsgLy8gRVJST1JbVDAwNDVdXG5mdW4gbWFpbigpIHt9XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL3R5cGVjaGVja2luZy9hc3BlY3RzL2FzcGVjdF9wcm9wZXJ0eV93cml0dGVuX3R3aWNlX2lzX3QwMDQ1Lm10bCIsIm5hbWUiOiJhc3BlY3RfcHJvcGVydHlfd3JpdHRlbl90d2ljZV9pc190MDA0NS5tdGwifQ=="></details>
+<!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.declarations.aspects.aspect-declaration-properties.legality-5}
+
+> **Pending** metel-core#2553 the current interpreter still accepts `implicit` and `auto` in the standard library.
+
+The aspect declaration properties are `declared` and `derivable`; `derivable` is accepted only on an aspect declared in the standard library.
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:fixtures:start -->
+<details class="rigor-fixtures-toggle" open>
+<summary>Not run yet (2)</summary>
+<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlAwMDAxIiwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoicGFyc2VfZXJyb3IifSwiZmlsZXMiOlt7Im5hbWUiOiJhdXRvX2lzX25vdF9hbl9hc3BlY3RfcHJvcGVydHkubXRsIiwic291cmNlIjoiLy8gYGF1dG9gIGlzIG5vdCBhbiBhc3BlY3QgcHJvcGVydHk6IHRoZSBvbmx5IHByb3BlcnRpZXMgYXJlIGBkZWNsYXJlZGAgYW5kIGBkZXJpdmFibGVgLlxuYXV0byBhc3BlY3QgTWluZTsgLy8gRVJST1JbUDAwMDFdXG5mdW4gbWFpbigpIHt9XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL3R5cGVjaGVja2luZy9hc3BlY3RzL2F1dG9faXNfbm90X2FuX2FzcGVjdF9wcm9wZXJ0eS5tdGwiLCJuYW1lIjoiYXV0b19pc19ub3RfYW5fYXNwZWN0X3Byb3BlcnR5Lm10bCJ9"></details>
+<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlAwMDAxIiwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoicGFyc2VfZXJyb3IifSwiZmlsZXMiOlt7Im5hbWUiOiJpbXBsaWNpdF9pc19ub3RfYW5fYXNwZWN0X3Byb3BlcnR5Lm10bCIsInNvdXJjZSI6Ii8vIGBpbXBsaWNpdGAgaXMgbm90IGFuIGFzcGVjdCBwcm9wZXJ0eTogdGhlIG9ubHkgcHJvcGVydGllcyBhcmUgYGRlY2xhcmVkYCBhbmQgYGRlcml2YWJsZWAuXG5pbXBsaWNpdCBhc3BlY3QgTWluZTsgLy8gRVJST1JbUDAwMDFdXG5mdW4gbWFpbigpIHt9XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL3R5cGVjaGVja2luZy9hc3BlY3RzL2ltcGxpY2l0X2lzX25vdF9hbl9hc3BlY3RfcHJvcGVydHkubXRsIiwibmFtZSI6ImltcGxpY2l0X2lzX25vdF9hbl9hc3BlY3RfcHJvcGVydHkubXRsIn0="></details>
+</details>
 <!-- rfc.py:fixtures:end -->
 
 </details>

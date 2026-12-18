@@ -9,7 +9,11 @@
    comment */
 ```
 
-Multi-line comments do not nest.
+Multi-line comments do not nest. A comment starting with `///` is a
+[documentation comment](attributes/compiler-attributes.md#documentation-comments): it documents the item
+that follows and is read as an attribute.
+
+`@` begins an [attribute](attributes/index.md) and has no other use.
 
 ## Identifiers
 
@@ -34,7 +38,7 @@ return    root      self      std       struct    super     true
 var       where     while
 ```
 
-`pub` is the visibility keyword. `public` is its legacy spelling and stays reserved, so [using it is a parse error](modules.md#spec.modules.visibility.legality-1), as with `impl` and `mut`.
+`pub` is the visibility keyword. `public` is its legacy spelling and stays reserved, so [using it is a parse error](modules/visibility.md#spec.modules.visibility.legality-1), as with `impl` and `mut`.
 
 ## Literals
 
@@ -337,7 +341,7 @@ A character literal has type `Char`.
 | Path            | `::`                                          |
 | Range           | `..`  `..=`  (for use in `for-in` only)       |
 
-[`==` and `!=` compare two operands of one numeric, `boolean`, `String` or `char` type](#spec.lexical.operators.legality-1).
+[`==` and `!=` compare two operands of one numeric, `boolean`, `String` or `char` type](#spec.lexical.operators.legality-1), or of one type parameter bounded by `Eq`, where they call its `eq` ([rigid type parameters](types/generics/rigid-type-parameters.md#spec.types.generics.rigid-type-parameters.legality-3)).
 
 <details>
 <summary>Formal rules</summary>
@@ -346,9 +350,9 @@ A character literal has type `Char`.
 
 > **Limitation** LIMIT-TYPE-CONSTRUCTION-003: `==` does not dispatch through the `Eq` aspect, so only the primitive types are accepted.
 
-`==` and `!=` take two operands of one type, which must be a numeric type, `boolean`, `String` or
-`char`. Two operands of different types are `T0001`; an operand of any other type, a struct, enum,
-array, tuple or reference, is a type error (`T0005`).
+`==` and `!=` take two operands of one type, which must be a numeric type, `boolean`, `String`,
+`char`, or a type parameter bounded by `Eq`. Two operands of different types are `T0001`; an operand
+of any other type, a struct, enum, array, tuple or reference, is a type error (`T0005`).
 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 

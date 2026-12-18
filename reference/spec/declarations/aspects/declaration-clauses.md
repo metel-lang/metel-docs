@@ -65,7 +65,7 @@ A colon-list entry names a visible aspect that is `declared` and has no methods,
 
 ##### Legality Rule {#spec.declarations.aspects.declaration-clauses.legality-2}
 
-A declaration clause has no negative entries. An opt-out of an `auto` aspect is the negative impl `extend T: !A;`.
+A declaration clause has no negative entries. An opt-out is the negative impl `extend T: !A;`.
 
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
 
@@ -343,7 +343,7 @@ A type that derives `Copy` is `Clone` wherever it is `Copy`: the `Clone` flow mu
 
 ##### Legality Rule {#spec.declarations.aspects.declaration-clauses.legality-11}
 
-An entry of a `derives` clause for a field-wise aspect (`Copy`, `Clone`) is written bare or followed by an argument list in parentheses: one or more type parameters of the declaration separated by commas, or the single entry `..`. The named parameters are the type's **flow** for that aspect: `N<A..>` has the aspect exactly when `N` derives it, the exclusions of the aspect hold at the instantiation, and every argument at a position in the flow has it. A bare entry states an empty flow and `(..)` is the flow the compiler computes ([flow of a bare or computed entry](#spec.declarations.aspects.declaration-clauses.legality-13)); `..` does not combine with named parameters, and a postfix `?` after an entry is an error that names `(..)`. The `copy` class keyword takes no list ([class keywords](#spec.declarations.aspects.declaration-clauses.legality-6)); its `?` is `derives Clone(..), Copy(..)`. An argument list on a derivation that takes none, on a negative entry, or naming something that is not a type parameter of the declaration is an error, and so is `(..)` on a derivation that is not field-wise, and so is the former `via` clause. A parameter of row or record kind is not accepted in the flow.
+An entry of a `derives` clause for a field-wise aspect (`Copy`, `Clone`) is written bare or followed by an argument list in parentheses: one or more type parameters of the declaration separated by commas, or the single entry `..`. The named parameters are the type's **flow** for that aspect: `N<A..>` has the aspect exactly when `N` derives it and every argument at a position in the flow has it; an instantiation that would also be `Deinit` is a coherence error, not a type that lacks `Copy` ([Ownership](../../ownership/drop.md#spec.ownership.copy-and-drop-are-mutually-exclusive.legality-1)). A bare entry states an empty flow and `(..)` is the flow the compiler computes ([flow of a bare or computed entry](#spec.declarations.aspects.declaration-clauses.legality-13)); `..` does not combine with named parameters, and a postfix `?` after an entry is an error that names `(..)`. The `copy` class keyword takes no list ([class keywords](#spec.declarations.aspects.declaration-clauses.legality-6)); its `?` is `derives Clone(..), Copy(..)`. An argument list on a derivation that takes none, on a negative entry, or naming something that is not a type parameter of the declaration is an error, and so is `(..)` on a derivation that is not field-wise, and so is the former `via` clause. A parameter of row or record kind is not accepted in the flow.
 
 <!-- doc-example: expect-fail reason="the second declaration is the error the rule shows: `via` is replaced by the argument list" -->
 ```metel
@@ -389,7 +389,7 @@ struct Old<T> derives Copy via T { value: T }   // error: `via` is replaced by t
 
 ##### Legality Rule {#spec.declarations.aspects.declaration-clauses.legality-12}
 
-The stated flow must contain every type parameter that a field's aspect depends on, and may contain more. The dependence of a field type is: a type parameter `P` depends on `{P}`; a nominal application `N<A..>` depends on the union of the dependences of its arguments at the positions in the flow set of `N`, and is an error at the field if `N` is not `Copy` for any arguments; a tuple or array depends on the union of its components; a reference and the `T[]` view depend on nothing; a primitive depends on nothing. A written function type is move-only, so a `Copy` type cannot hold one. A parameter missing from the stated flow is an error at the field, with a fix-it that adds it. A flow larger than needed is accepted and makes the type have the aspect only when those arguments do.
+The stated flow must contain every type parameter that a field's aspect depends on, and may contain more. The dependence of a field type is: a type parameter `P` depends on `{P}`; a nominal application `N<A..>` depends on the union of the dependences of its arguments at the positions in the flow set of `N`, and is an error at the field if `N` is not `Copy` for any arguments; a tuple or array depends on the union of its components; a reference and the `T[]` view depend on nothing; a primitive depends on nothing. A callable object type is move-only unless it adds `+ Copy`, so a `Copy` type cannot hold one without it; one that adds `+ Copy`, written `copy fun(..)` or `dyn Call<..> + Copy` alike, depends on nothing. A parameter missing from the stated flow is an error at the field, with a fix-it that adds it. A flow larger than needed is accepted and makes the type have the aspect only when those arguments do.
 
 <!-- doc-example: expect-fail reason="the first declaration is the error the rule shows: `Copy(A)` does not cover `B`" -->
 ```metel
@@ -461,7 +461,7 @@ pub struct V<T> derives Clone(..), Copy(..) { r: &T }      // accepted: the comp
 
 ##### Legality Rule {#spec.declarations.aspects.declaration-clauses.legality-14}
 
-The flow set describes a whole nominal type. A residual type `N<A..>.{ .f }` is `Copy` by the structural rule over its visible field types, whatever the flow set of `N` is. A `Copy` declaration with a field whose copy-ness depends on an associated type (`value: T::Item`) is an error, and so is one that depends on a parameter of row or record kind. A type that derives `Copy` has no negative grant of `Copy` and no `Deinit` impl, conditional or not.
+The flow set describes a whole nominal type. A residual type `N<A..>.{ .f }` is `Copy` by the structural rule over its visible field types, whatever the flow set of `N` is. A `Copy` declaration with a field whose copy-ness depends on an associated type (`value: T::Item`) is an error, and so is one that depends on a parameter of row or record kind. A type that derives `Copy` has no negative grant of `Copy`. A `Deinit` impl on it is rejected with `T0015` at each instantiation that would receive both aspects, and accepted for the rest ([Ownership](../../ownership/drop.md#spec.ownership.copy-and-drop-are-mutually-exclusive.legality-1)).
 
 <!-- doc-example: expect-fail reason="the declaration is the error the rule shows: a field of associated type is rejected at its type" -->
 ```metel

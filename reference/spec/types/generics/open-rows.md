@@ -613,7 +613,7 @@ cannot be formed into `.{ R }`, extracted or spread; it may not appear in any `w
 (bound, absence, equation or aspect bound) and may not be given an explicit row argument. It is
 only inferred, and passed on only in another residual anchored on the same type. Diagnostics print
 its private part elided. A `pub` signature may mention it only inside an anchored residual of the
-same type ([Modules](../../modules.md#spec.modules.visibility.legality-8)).
+same type ([Modules](../../modules/visibility.md#spec.modules.visibility.legality-8)).
 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 

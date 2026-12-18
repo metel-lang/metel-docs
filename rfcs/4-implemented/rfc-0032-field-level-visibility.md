@@ -259,7 +259,7 @@ When a field is marked `pub` but the enclosing struct is not public, the compile
 
 ### D4 — Spec changes are part of acceptance work
 
-Accepting this RFC requires a same-change spec update in `docs/public/reference/spec/modules.md`, including:
+Accepting this RFC requires a same-change spec update in `docs/public/reference/spec/modules/index.md`, including:
 - replacing the blanket "fields of a `pub struct` are public" rule
 - documenting construction restrictions for private fields
 - documenting pattern-matching restrictions for private fields

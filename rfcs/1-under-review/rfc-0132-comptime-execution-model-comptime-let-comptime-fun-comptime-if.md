@@ -4,15 +4,30 @@ title: "Comptime Execution Model — comptime let, comptime fun, comptime if"
 date: '2026-08-13'
 status: under-review
 tracking: 'https://github.com/metel-lang/metel-core/issues/726'
-updated: '2026-12-15'
+updated: '2026-12-16'
 bucket: core
 ---
 
-> **Invocation with `@` (RFC-0095, accepted 2026-12-15).** A `comptime fun` is invoked as `@f(args)`, never as a plain
-> call, and a comptime function may have no body when it is an attribute (an item receiver from `std::meta`) or is
-> host-provided (`@native`, RFC-0249). Examples below that call a comptime function without `@` predate this. Recorded for
+> **Invocation with `@` (RFC-0095, accepted 2026-12-15).** A `comptime fun` is invoked as `@f(args)` at every call, and a comptime function may have no
+> body when it is an attribute (an item receiver from `std::meta`) or is host-provided (`@native`, RFC-0249). Examples
+> below that call a comptime function without `@` predate this. Recorded for
 > this RFC's review as a direction, not decided: `@` as the compile-time prefix of other constructs (`@if`, `@match`,
 > `@for`, `@let`, `@n: u64`, `@{ .. }`), which would retire the `comptime` keyword (RFC-0095, Future directions).
+
+> **`@` marks the callee (2026-12-16).** Every call to a comptime function carries `@`, inside compile-time code too:
+> `@f(args)`, with parentheses always written in an expression, and `value.@name(args)` for a comptime method. An
+> attribute is applied by a separate form before an item, where parentheses may be left out and unwritten parameters
+> take their defaults (RFC-0095 section 1). Ordinary functions called from
+> compile-time code are written plainly.
+
+> **A comptime function runs only at compile time (language owner, 2026-12-16; adversarial review of RFC-0095).** It may
+> be invoked, with `@`, from any code, ordinary functions included, when every argument is known at compile time (§1.1):
+> literals, constants, generic parameters, `comptime let` bindings. The result is a constant; in generic code the call is
+> evaluated per instantiation. Passing a run-time value is an error naming the parameter. Code wanted at both stages is
+> an ordinary `fun`: compile-time code (a `comptime let` initializer, a comptime function's body) may call it, and it is
+> evaluated there if it uses nothing the evaluator cannot do. This replaces §4's "an ordinary runtime call site is still
+> legal" and its restriction "no calls to non-comptime functions"; the remaining restrictions apply to whatever is
+> evaluated, not to the declaration.
 
 > **§1.1 and §3.5 added, 2026-10-01 — a general "comptime value" rule, and three gaps
 > closed in the already-ratified §3.1–§3.4.** Checked directly against the built
@@ -175,7 +190,10 @@ that true.)*
 An expression is **comptime-known** exactly when it is one of:
 
 1. A literal (`i64`/`u64`/…, `f32`/`f64`, `String`, `boolean`, `Char`), or a label literal
-   (`.name`, `.0`, RFC-0175; §3.6).
+   (`.name`, `.0`, RFC-0175; §3.6). A string literal with interpolation is not one by this rule: it is comptime-known
+   when each placeholder is and its whole lowering (formatting calls such as `Display::to_string`, concatenation,
+   drops) stays within section 4's restrictions, the rule for ordinary functions called at compile time, so
+   `"n=${42}"` is comptime-known and `"${clock()}"` is not *(fifth and sixth stage reviews, 2026-12-17)*.
 2. A reference to an in-scope `comptime let` or `pub comptime let` binding (§1, §2).
 3. A reference to an in-scope `comptime N: u64`-style parameter (§3), or `comptime L: Label`
    (§3.6), declared in the generic list or as a function parameter (§3.6d), within the
@@ -186,10 +204,28 @@ An expression is **comptime-known** exactly when it is one of:
    comptime-known.
 5. *(Full RFC scope, not `#726`'s slice — see below.)* A `comptime fun` call (§4), all of
    whose arguments are comptime-known.
+6. *(2026-12-16, RFC-0298 section 4, then RFC-0095 section 8a.)* A reference to a named declaration used as a value: a function's own type
+   (RFC-0275 section 3) has no fields, so the reference is known at compile time (`field.@get(display::rename)`).
+
+7. *(2026-12-17, RFC-0095 review.)* **An expression whose type mentions a static-only type** (RFC-0293: `type`,
+   `std::meta`'s kinds, `Label`), including a closure that takes or captures one and a collection of them, **must be**
+   comptime-known: its inputs must be, by the rules above, or it is an error naming the run-time input
+   (`@index(if flag { .left } else { .right })` in a run-time function: "`flag` is a run-time value, but this expression
+   has static-only type `Label`"), as Zig reports "unable to resolve comptime value". Inside compile-time code every
+   input already is. Such a value never reaches run time: returning it to run-time code, storing it in a run-time binding, or letting a closure holding one
+   escape (§4.1) is a stage error naming the static type. So `s.@fields().filter_map(|f| f.@get(a))` in a comptime
+   function is legal: `f: meta::Field`. This is Zig's comptime-only types and C++26's consteval-only types.
+8. *(2026-12-17, RFC-0297 section 1.)* **A reference to a module-level `let`.** A module-level `let` is a constant
+   whose initializer the compiler computes, as Zig's container-level `const` and Rust's `const`.
+9. *(2026-12-17, fourth and fifth stage reviews.)* **A constant expression of RFC-0297 section 1**, so the
+   comptime-known expressions contain RFC-0297's, and **a constructor** of a struct, enum variant, tuple, record or
+   array whose arguments are comptime-known (`Point(x = @coordinate())`). A repeat count is a comptime-known `u64`, as a
+   type length is (section 3.5a); with a count of zero the element is evaluated once and dropped, its destructor
+   running as section 4.2 says (section 2.1's table).
 
 And explicitly **not** comptime-known:
 
-- A reference to an ordinary (non-`comptime`) `let`/`var` binding — **regardless of
+- A reference to an ordinary (non-`comptime`) **local** `let`/`var` binding — **regardless of
   whether its own initializer happens to be a literal or otherwise statically
   computable.** Comptime-ness is a property of the binding's declared kind, checked by
   its keyword, not inferred by constant-propagation over arbitrary runtime code. This is
@@ -199,6 +235,11 @@ And explicitly **not** comptime-known:
 - A reference to an ordinary (non-`comptime`) function parameter, even inside a function
   that also has `comptime` parameters — consistent with §3.3's definition-site checking:
   the body is checked once, independent of what any call site happens to supply.
+
+**These exclusions apply to code checked for run time.** **A compile-time context** is code only the evaluator runs:
+a `comptime fun`'s body, an attribute's body (RFC-0298), and a closure written in either. In it every value is known,
+since the evaluator is running it, so `comptime fun outer(n: i64) -> i64 { let m := n; @inner(m) }` is valid and
+`filter_map(|f| f.@get(a))` works in an attribute body. Zig treats code under comptime execution the same way. *(Seventh stage review, language owner, 2026-12-17.)*
 
 **`comptime let`'s initializer (§1, above) must be comptime-known.** `comptime if`'s
 condition (§5) is the same requirement under a different name.
@@ -224,13 +265,20 @@ added there.
    `comptime let M: u64 := pow(N);` has one value for each `N` the function is called with. Until then `M` is an
    unknown of type `u64`, as `N` is.
 3. **Code is checked before it is run.** A comptime call runs a function only after that function, and everything it
-   calls, has passed every check a runtime function must pass, ownership included.
+   calls, has passed every check a runtime function must pass, ownership included. Checking a body is a query that
+   completes before the body runs (RFC-0294 section 2), so if `@width()` calls `f` and `f`'s body mentions
+   `[u8; @width()]`, the program is a query cycle, an error naming the chain, even though the run would have reached a
+   base case. Rust type-checks a `const fn` completely before evaluating it in the same way. *(Seventh stage review, language owner, 2026-12-17.)*
 4. **A value that needs itself is an error.** Computing a value can need another function's signature, body or
    implementations. If that leads back to the value, the program is rejected and the error lists the steps.
 5. **A failed computation is an error where the value is needed.** For a value that depends on a parameter, that is the
    call that caused the instantiation, with a note at the expression that failed.
 
 ## 2. `pub comptime let`: public value exports
+
+> *(2026-12-17, RFC-0297 section 5.)* Once module-level `let` is a constant computed at compile time, this section's
+> `pub comptime let` is written `pub let`, and a module-level `comptime let` is an error with a fix-it to `let`;
+> `comptime let` stays for local bindings.
 
 *(Moved from RFC-0092 §0a, which resolved RFC-0083's circular dependency.)*
 
@@ -253,6 +301,80 @@ fun accept(current: u64) -> boolean { current < MAX_CONNECTIONS }
   evaluation order remains unspecified — an implementation detail (evaluate
   top-to-bottom in declaration order; forward reference is a runtime error), exactly as
   RFC-0083 left it.
+
+### 2.1 Module-level constants computed by the evaluator
+
+*(2026-12-17, taken over from RFC-0297 sections 1 and 2; rewritten by the stage's design review.)*
+
+**The subset principle.** Every restriction RFC-0297 places on module-level constants is an error on a subset of this
+RFC's language: a program RFC-0297 accepts has the same meaning here, and this RFC only removes errors. Each
+restriction and the rule that lifts it:
+
+| RFC-0297 restriction (v0.18.0) | Lifted by |
+|---|---|
+| No call during evaluation (`as`, interpolation and non-scalar operators are calls) | Section 1.1, rule 5 and section 4: calls run, within section 4's restrictions |
+| Evaluation runs no `Deinit` | Section 4.2: destructors run as usual during evaluation; repeat arrays with a count of zero drop their element |
+| A run-time use of a constant whose type is not `Copy` with no view is an error | This section: run-time uses of other types, below |
+| Repeat counts and array lengths are constant expressions of type `u64` | Section 3.5a: a closed comptime-known `u64`, or a bare generic parameter `N`; an expression over a generic parameter (`N + 1`) stays an error, in a length and a repeat count alike |
+| RFC-0297's evaluation has no loop or call, so it consumes no quota | Nothing: it still consumes none, so a v0.18.0 constant is never rejected by a limit |
+| A module-level `let` cannot hold a closure (spec `closures.legality-37`, `T0055`) | Proposed: closures in constants, below |
+
+**Run-time uses of constants of other types.** A constant of any type exists in v0.18.0; this section lets run-time
+code use one whose value can be kept as static data:
+
+- **Static blocks.** Each allocation reachable from the value (`List<String>`, `String`) is emitted as a static block:
+  read-only data that is never freed. D places values built at compile time in static data in the same way, and Rust's
+  design for heap allocation in `const` promotes such allocations to static memory; C++20's transient-only allocation
+  would forbid `let NAMES: List<String>`.
+- **Each use is a fresh value, at both stages.** In the evaluator a constant is immutable cached data: a use that
+  only reads it (`A.len()`, an attribute argument) reads the cache, and a use that consumes it (passing `C` by value to
+  a consuming function, twice) gets a fresh copy in the evaluator's own memory, which it owns and may drop. In run-time
+  code each use is a fresh value **materialized** structurally: a struct, tuple, record, array or enum materializes its
+  fields, elements or active variant, and each leaf by its host descriptor (RFC-0249 section 3). *(Seventh stage review, language owner, 2026-12-17.)*
+- **Which types.** Every part must be bit-copyable with no host destructor (its bits are its static form), or an opaque
+  type whose descriptor gives a **static form** (how a static instance is laid out so that it is a valid value of the
+  type, on which no destructor ever runs) and a *materialize* operation that builds an owned value from it (`String`,
+  a copy of the bytes). A type containing a view or a
+  reference is rejected until views into static blocks, which are sound since a block is never freed, are admitted with
+  the evaluator's integration. Any other part is an error at the constant naming the type.
+- **Borrowing.** `&C` borrows a fresh temporary, materialized and dropped as any temporary. It may borrow the static data
+  instead when that cannot be observed: when every opaque part has a static form, so the static data is a valid value
+  to borrow, dropping the value would run no `Deinit`, and every host destructor in it only releases memory, which its
+  descriptor says. Rust promotes `&CONST` only with no drop glue at all; this is as
+  strict for what is observable and still promotes `String`.
+
+*(Fourth to sixth stage reviews and the design review, language owner, 2026-12-17.)*
+
+**Closures in constants (proposed, 2026-12-17; for the language owner's decision).** In v0.18.0 a module-level `let`
+cannot hold a closure: building one is not among the operations RFC-0297 section 1 admits, so
+`let inc: fun(i64): i64 := |x: i64| { x + 1 };` is `T0055`, and a named `fun` is written instead. Other languages:
+
+| Language | A closure as a module-level value | How |
+|---|---|---|
+| Rust | `const F: fn(i32) -> i32 = \|x\| x + 1;` | Only a non-capturing closure, coerced to a function pointer; a closure's own type cannot be named, so the constant's type is `fn(..)`. `static` is the same. |
+| C++17 | `constexpr auto f = [](int x) { return x + 1; };` | Lambdas are `constexpr`; a global lambda is an ordinary constant. |
+| Zig | none: Zig has no closures | Functions are comptime-known values; the idiom is a named function, as in v0.18.0 Metel. |
+| C# | `const` cannot hold a delegate | `const` takes primitives and strings only; `static readonly Func<..>` is set by run-time static initialization. |
+| Go | `var f = func(x int) int { .. }` | Run-time package initialization, ordered by dependency analysis. |
+| Swift, Kotlin, Java | allowed | Run-time global initialization: lazy and thread-safe in Swift, class initializers in Kotlin and Java. |
+| OCaml, Haskell | `let f = fun x -> ..` is how a function is defined | OCaml's value restriction limits how polymorphic such a binding is. |
+
+v0.18.0 Metel sits with C#'s `const` and Zig: a module-level value is compile-time data and a function is a named
+`fun`. The languages that admit a closure at module level do so either by run-time initialization (Go, Swift, Kotlin,
+Java, C#'s `static readonly`), which RFC-0294 rejects because modules in an import cycle would need an initialization
+order, or by a compile-time constant that holds code (Rust, C++).
+
+The proposed relaxation is Rust's: a closure with an empty environment. Module level has no locals, but a closure
+can still carry state through a capture initializer (`[n = 41] || { n + 1 }`), so the condition is written, not
+implied: a constant whose written type is a function type (`fun(i64): i64`, or `copy fun(..)` for a `Copy` value)
+may be initialized with a closure literal that has no capture list and captures nothing: every name it uses is one of
+its own parameters or locals, a constant or an item. Its
+value is then the closure's code alone, a static function, and each run-time use materializes a fresh callable that
+calls it, as this section materializes any constant. A closure with captures, including one returned by a
+`comptime fun` (section 4.2), stays an error in a constant: its environment would need a static form for every
+captured type, which this section admits only for data. The type stays written (RFC-0297 section 1), so no inferred closure type crosses a
+declaration, and RFC-0196's rule that polymorphism is written or declared is unchanged. Whether to adopt it, or to keep
+one spelling for a module-level function (`fun`), is open.
 
 ## 3. Comptime-known non-type generic parameters — RFC-0053's deferred const generics
 
@@ -423,6 +545,14 @@ parameters — never evaluated as a general expression. This is deliberately nar
 still rejects anything there besides a literal or a bare reference to an in-scope
 `comptime N` parameter.
 
+*(Amended 2026-12-17, adversarial review of RFC-0294.)* The slot also admits a **closed** compile-time-known expression
+(§1.1), one that mentions no generic parameter once types are normalized (a length written with `T::Size` where
+`T: Width<Size = u64>` mentions none, since `T::Size` is `u64`; RFC-0297's lengths are judged the same way): `[u8; N]` with `comptime let N: u64 := 4`, `[u8; 2 * N]`,
+`[u8; @size_of(Header)]`. It is evaluated to a `u64` and the type is the literal length (`[u8; 4]`). Lengths that
+mention a generic parameter stay a bare parameter, as above: arithmetic on them needs type-level unification of
+expressions. This is Rust's rule for array lengths. The grammar's `array_size` becomes an expression, restricted by
+these rules at typecheck time.
+
 #### 3.5b Representation: `N` is resolved the same way `T` is — a unification variable, not a type-level slot
 
 **Checked directly against `metel-frontend/src/data/types/mod.rs` and
@@ -569,6 +699,8 @@ get::<.name, i64, _>(user)           // the same function written with the label
    §3.5a's array-size slot resolving a name against comptime parameters of either position.
 6. **Instantiated at the call.** A function with a `comptime` parameter is called, not passed as a plain value,
    until its comptime arguments are supplied. To pass one, wrap it in a closure: `|u| get(.name, u)`.
+   *(Narrowed by RFC-0293 section 8, 2026-12-16: such a function is a value of its own type (RFC-0275), and only packing
+   it into a written function type is forbidden.)*
 
 #### 3.6e What this does not include
 
@@ -583,9 +715,10 @@ get::<.name, i64, _>(user)           // the same function written with the label
 
 *(Moved from RFC-0092 §0.)*
 
-A function evaluable at compile time. The annotation means "the compiler *can* evaluate
+A function evaluable at compile time. ~~The annotation means "the compiler *can* evaluate
 this," not "this may only be called at compile time" — an ordinary runtime call site is
-still legal:
+still legal.~~ *(Superseded 2026-12-16, see the note at the top: a comptime function runs only at compile time and is
+invoked as `@f(..)`; code wanted at both stages is an ordinary `fun`.)*
 
 ```metel
 comptime fun pow2(n: i64) -> i64 {
@@ -598,9 +731,17 @@ comptime fun pow2(n: i64) -> i64 {
 comptime let PAGE_SIZE: i64 := pow2(12);   // 4096, computed at compile time
 ```
 
-Restrictions, inherited from RFC-0055: no I/O builtins (`print`, `println`); no heap
-allocation via runtime allocators; no calls to non-comptime functions; no recursion
+Restrictions, inherited from RFC-0055: a native routine (RFC-0249 section 2) runs during evaluation, destructors
+included, only if its host entry is marked for compile time, which declares it deterministic and free of effects;
+`clock()`, `print` and `println` are run time only, as Zig's comptime cannot call `extern` functions and Rust's const
+evaluation runs only `const` intrinsics *(seventh stage review)*; no I/O builtins (`print`, `println`); no calls
+to run-time allocators: allocation during compile-time evaluation uses the evaluator's own memory, which section 2.1
+emits as static blocks *(sixth stage review, 2026-12-17)*; ~~no calls to non-comptime functions;~~ no recursion
 beyond a compiler-enforced depth limit.
+
+*(2026-12-16.)* The restrictions apply to what the evaluator actually runs, not to declarations. An ordinary function
+called from compile-time code is evaluated when its evaluation stays within them; breaking one is a compile-time error
+at the point of evaluation, naming the call chain.
 
 Recursion and storage, which these restrictions leave unspecified, are the subject of §4.2.
 
@@ -637,9 +778,16 @@ their axes.
 
 > **Status: proposed 2026-12-04, unreviewed.** Answers Open Questions 1 and 2 if accepted.
 
-1. **Recursion is allowed.** One comptime evaluation has a limit on call depth and a limit on the number of steps.
+1. **Recursion is allowed.** One comptime evaluation has a limit on call depth and a quota of steps. A step is a
+   backward branch (a loop iteration) or a call, as Zig's `@setEvalBranchQuota` counts them, with a default quota the
+   spec states; straight-line code, aggregate construction and reading a value cost nothing. Running out of memory is
+   an implementation limit.
    Reaching either is an error that names the limit. The limits are part of the language, not of the machine, so
-   whether a program is accepted does not depend on how fast it was compiled.
+   whether a program is accepted does not depend on how fast it was compiled. Each declaration-owned value (a constant,
+   a `comptime let`) has its own quota, and reading another such value costs nothing whether or not it has been
+   computed, so acceptance does not depend on the order values are computed in (RFC-0297 section 1). They apply already to RFC-0297's
+   evaluation of constants, counted the same way, so the subset principle (section 2.1) holds for them too (seventh
+   stage review).
 2. **Comptime code has its own storage.** Strings, lists and other growing values work in it. It is separate from every
    runtime allocator and ends with the evaluation. An allocator handle is a runtime value and cannot be used.
 3. **A result is copied out as a constant.** It may be a number, a `boolean`, a `Char`, a `String`, a `type`, a `Label`, a
@@ -647,7 +795,10 @@ their axes.
    value, so a constant whose type is not `Copy` can be used more than once.
 4. **A result may not contain** a reference into comptime storage, an allocator handle or a linear value. The error names
    the part that cannot leave.
-5. **Destructors run as usual** for values that are dropped during the evaluation.
+5. **Destructors run as usual** for values that are dropped during the evaluation: a Metel `Deinit` runs, and the
+   evaluator reclaims its own storage. A host destructor never runs in the evaluator, since comptime values live in
+   comptime storage, not in host representations, so `["x"; 0]` in a constant reclaims the evaluator's string and runs
+   no host code, as RFC-0297 already accepts (eighth stage review, 2026-12-17).
 
 Memory cannot be reinterpreted as another type at comptime. A comptime value has a type and no byte layout.
 

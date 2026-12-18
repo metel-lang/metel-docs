@@ -11,7 +11,7 @@ review: null
 
 ## Limitation
 
-`reference/spec/modules.md` lists `root` and `super` as path roots and says a
+`reference/spec/modules/index.md` lists `root` and `super` as path roots and says a
 fully-qualified path is valid anywhere a name is expected. Reproduced against
 current `develop`: `root::helper()`, called from a submodule where `helper` is
 declared directly at the root, fails with `T0003 undefined name

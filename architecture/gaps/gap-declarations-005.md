@@ -29,7 +29,7 @@ The workaround is a hand-written `extend`.
 ## Affects
 
 - `spec.declarations.aspects.declaration-clauses.legality-3`
-- `spec.declarations.aspects.aspect-declaration-properties.legality-2`
+- `spec.declarations.aspects.aspect-declaration-properties.legality-5`
 - `RFC-0238`
 - `RFC-0207`
 - `RFC-0212`

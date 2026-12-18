@@ -313,7 +313,7 @@ bug, not a stated intent worth keeping: without loading the export's target,
 a name reachable only through a re-export resolved nowhere in the compiled
 program, so the re-export itself was permanently broken. Fixed deliberately in
 metel-core#664 -- `export` and `import` now build the module graph together.
-`docs/public/reference/spec/modules.md`'s "Module Graph Loading" section,
+`docs/public/reference/spec/modules/index.md`'s "Module Graph Loading" section,
 which repeated this RFC's original claim, is corrected to match.)
 
 ### 10. Single-file programs remain valid

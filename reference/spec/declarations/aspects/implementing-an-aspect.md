@@ -504,8 +504,11 @@ Conditional implementations participate in the ordinary coherence and orphan-rul
 ##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-8}
 
 Two conditional implementations of the same aspect and target are disjoint only when an
-explicit negative bound in one directly negates a positive bound in the other; otherwise
-an overlapping pair is rejected with `T0015`.
+explicit negative bound in one directly negates a positive bound in the other, or when
+their row conditions, on a row target or on a nominal target's row arguments (`Packet<R>`), are
+disjoint by shape
+([row-conditional impls](../../types/generics/implementing-an-aspect-for-a-record.md#spec.types.generics.row-conditional-impls.legality-3));
+otherwise an overlapping pair is rejected with `T0015`.
 
 <!-- rfc.py:last_reviewed e7d2c1d4 -->
 
@@ -568,9 +571,6 @@ Target-locality is therefore **vacuously unsatisfiable** for this shape: such an
 is permitted only through the aspect side of the orphan rule, never the target side.
 
 ```metel
-// std::core — permitted: Clone is local to std::core
-extend<T: Copy> T: Clone { fun clone(self: &T) -> T { self } }
-
 // user module — permitted: MyAspect is local here
 aspect MyAspect { fun tag(self) -> String; }
 extend<T: Copy> T: MyAspect { fun tag(self) -> String { "copyable" } }
@@ -581,7 +581,7 @@ extend<T: Copy> T: Display { fun to_string(self) -> String { "?" } }
 ```
 
 This confines any one aspect's bare-parameter blanket impl to a single module (its own
-declaring module, or `std::core` for a built-in aspect) — no separate overlap-detection
+declaring module, the standard library's keyed aspects included) — no separate overlap-detection
 mechanism is needed beyond the ordinary rule already stated above (two impls of the
 same aspect conflict when some instantiation satisfies both): a competing
 bare-parameter blanket from another module can never pass the orphan check in the

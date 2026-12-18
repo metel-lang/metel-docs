@@ -4,7 +4,7 @@ title: "Closure Environments"
 date: '2026-12-04'
 status: under-review
 bucket: core
-updated: '2026-12-07'
+updated: '2026-12-16'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 ---
 
@@ -211,6 +211,22 @@ What this asks of the design:
   checks the body. Two different closures in a branch are an error unless they are coerced (boxed, or without captures
   and so a function pointer). Option A of section 4 is more permissive.
 - **RFC-0262.** A closure's capability, inferred from its body. Its section 4 states what it keeps open for this RFC.
+- **RFC-0293, RFC-0095.** A named function's own type (section 3) is what lets a function with static parameters be a
+  value without packing (RFC-0293 section 8), and what attribute lookup keys on (`field.@get(display::rename)`, RFC-0095
+  section 8a). RFC-0232 rule 4, which gives a named function used as a value the erased written type, is superseded on
+  this point. A call through a value of a function's own type keeps the declaration's call rules: keyword arguments and
+  `..` for defaults, which RFC-0223 and RFC-0248 forbid only through erased values (RFC-0298 section 1, 2026-12-16).
+  A variadic function's arity is chosen at each call, not at the reference (RFC-0247 section 4, 2026-12-17). When this
+  RFC is integrated, the spec's rules against keywords and `..` through a function value (calls.md, keyword arguments
+  legality-3 and defaults legality-4) are reworded to name a value of a written function type. First-Class Functions
+  legality-2, which rejects an uninstantiated generic function as a value, is reworded the same way: a value of a
+  function's own type is the declaration, uninstantiated, and may cross a generic parameter boundary
+  (`item.@get(deprecated)`); each call or packing instantiates it with the existing checks, and packing into a written
+  function type needs concrete types. This is ML's let-polymorphism. *(Adversarial review, 2026-12-17.)* An own
+  type is the declaration **with the substitutions fixed where it is referenced**: the impl's parameters and an explicit
+  turbofish, so `W::<u8>::marker` and `W::<u64>::marker` have different own types; the function's own inferred
+  parameters stay open for each call. Rust's function item type, `FnDef(declaration, substitutions)`, is the same.
+  *(Adversarial review, 2026-12-17.)*
 
 ## Alternatives considered
 

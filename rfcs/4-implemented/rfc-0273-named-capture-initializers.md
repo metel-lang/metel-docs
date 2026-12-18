@@ -209,8 +209,8 @@ Two things change the meaning of an accepted program, and both are corrections:
 
 ## Relationship to other RFCs
 
-- [RFC-0050](../4-implemented/rfc-0050-closure-capture-lists.md) and
-  [RFC-0157](../4-implemented/rfc-0157-copy-and-clone-model-re-analysis.md) supply explicit
+- [RFC-0050](rfc-0050-closure-capture-lists.md) and
+  [RFC-0157](rfc-0157-copy-and-clone-model-re-analysis.md) supply explicit
   capture lists and capture ownership. This proposal generalizes the dedicated clone form.
 - RFC-0262 infers `once` and `var` from the captures and the body. A named capture is an owned capture like any other.
 - [RFC-0258](../3-integrated/rfc-0258-function-composition.md): section 4.

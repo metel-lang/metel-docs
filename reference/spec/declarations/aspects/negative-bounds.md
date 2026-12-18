@@ -27,6 +27,36 @@ satisfies `T: !Deinit`, derived without an explicit declaration.
 with `Deinit`-implementing fields but no `Deinit` impl of its own satisfies `!Deinit`; its
 fields still drop normally through the ordinary per-field chain.
 
+**Stratification.** [Negation among implementations may not form a cycle](#spec.declarations.aspects.negative-bounds.legality-11).
+Each implementation makes its aspect depend on every aspect its applicability reads: the bounds of its
+parameters and of its `where` clause, in any bound form, and the bounds its target's declaration puts
+on its arguments. A dependency is negative through a `!` bound, and for every aspect in a negative
+implementation's bounds. A cycle through a negative dependency is rejected with `T0052` at the
+implementations, before any type is asked about:
+
+<!-- doc-example: skip reason="pending: stratification is not yet checked, so the cycle is not yet rejected" -->
+```metel
+aspect A;
+aspect B;
+extend<T: !B> T: A;
+extend<T: !A> T: B;   // T0052: A depends on !B, and B on !A
+
+fun main() {}
+```
+
+Aspects are compared without their arguments, so `extend<T: !A<String>> W<T>: A<i64>` is rejected
+too. An aspect's `requires` list is not a dependency, and neither is the exclusion of `Copy` and
+`Deinit`, which coherence checks at each instantiation
+([Ownership](../../ownership/drop.md#spec.ownership.copy-and-drop-are-mutually-exclusive.legality-1)).
+
+**Termination.** [A query whether an implementation applies holds, fails, or
+overflows](#spec.declarations.aspects.negative-bounds.legality-12). It overflows when its proof would nest more than 128 goals deep,
+or would need itself, as `extend<T: Mark> T: Mark` does for `i64: Mark` when that implementation is
+the one the proof needs. A cached answer counts at its own height, so a subproof of height 100 under 30
+more goals still overflows. An overflow that decides whether a bound holds, positive or negative, or
+which implementation is selected, is rejected with `T0053`, naming the chain; an implementation already
+ruled out because one of its bounds fails is unaffected by an overflow in another.
+
 > Negative bounds do not by themselves let a type opt out of an aspect an existing
 > blanket impl would otherwise grant — that's Negative Impls, directly below. Negative
 > bounds are a use-site constraint; negative impls are a definition-site declaration
@@ -206,5 +236,38 @@ which implementations negative-bound checking finds.
 <p class="rigor-backlink"><em>Tested by</em></p>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6Im1haW4ubXRsIiwic291cmNlIjoiLy8gUkZDLTAwODEncyBtb3RpdmF0aW5nIGdlbmVyaWMgZm9ybTogYSBibGFua2V0IG5lZ2F0aXZlIGltcGwgbXVzdCBzYXRpc2Z5IGFcbi8vIGAhQXNwZWN0YCBib3VuZCBldmVuIHdoZW4gYSBibGFua2V0IHBvc2l0aXZlIGltcGwgZm9yIHRoZSBzYW1lIHRhcmdldCBoZWFkXG4vLyBhbHNvIGV4aXN0cy4gVGhlIG5lZ2F0aXZlIGltcGwgd2lucyBmb3IgZXZlcnkgYEZvbzxUPmAgaW5zdGFudGlhdGlvbi5cblxuYXNwZWN0IE1hcmtlciB7XG4gICAgZnVuIG1hcmsoc2VsZikgLT4gU3RyaW5nO1xufVxuXG5zdHJ1Y3QgRm9vPFQ+IHtcbiAgICB2YWx1ZTogVCxcbn1cblxuZXh0ZW5kPFQ+IEZvbzxUPjogTWFya2VyIHtcbiAgICBmdW4gbWFyayhzZWxmKSAtPiBTdHJpbmcgeyByZXR1cm4gXCJibGFua2V0XCI7IH1cbn1cblxuZXh0ZW5kPFQ+IEZvbzxUPjogIU1hcmtlcjtcblxuZnVuIG5lZWRzX25vdF9tYXJrZXI8VTogIU1hcmtlcj4oeDogVSkge31cblxuZnVuIG1haW4oKSB7XG4gICAgbGV0IGYgOj0gRm9vKHZhbHVlID0gNSk7XG4gICAgbmVlZHNfbm90X21hcmtlcihmKTtcbn1cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvdHlwZWNoZWNraW5nL2FzcGVjdHMvZ2VuZXJpY19uZWdhdGl2ZV9pbXBsX292ZXJyaWRlc19ibGFua2V0X3Bvc2l0aXZlIiwibmFtZSI6ImdlbmVyaWNfbmVnYXRpdmVfaW1wbF9vdmVycmlkZXNfYmxhbmtldF9wb3NpdGl2ZSJ9"></details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.declarations.aspects.negative-bounds.legality-11}
+
+> **Pending** metel-core#2567 the current interpreter does not check stratification.
+
+Each implementation makes its aspect depend on every aspect named in its parameter bounds, its `where`
+clause and the bounds its target's declaration puts on its arguments; the dependency is negative for a
+`!` bound and for every aspect in a negative implementation's bounds. A cycle of dependencies through a
+negative one, aspects compared without their arguments, is rejected with `T0052` at the implementations.
+Super-aspect lists and the exclusion of `Copy` and `Deinit` add no dependency.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="Stratification is not yet checked by the current interpreter." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2567: Stratification is not yet checked by the current interpreter._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.declarations.aspects.negative-bounds.legality-12}
+
+> **Pending** metel-core#2567 the current interpreter has no proof depth limit.
+
+A query whether an implementation applies holds, fails or overflows. It overflows when its proof would
+nest more than 128 goals deep, counting the height of the proof with a cached answer at its own height,
+or would need itself. An overflow that decides whether a bound holds, positive or negative, or which
+implementation is selected, is rejected with `T0053`, naming the chain. An implementation one of whose
+bounds fails is ruled out whatever another of its bounds gives, and an overflow met only because a goal
+on the current proof recurs is not kept as any goal's answer.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The proof depth limit is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2567: The proof depth limit is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 </details>

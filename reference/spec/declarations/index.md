@@ -4,9 +4,9 @@ sidebar_position: 1
 
 # Declarations
 
-`pub` may be prefixed to top-level `fun`, `struct`, `enum`, and `aspect`
-declarations to mark them as accessible from other modules. Top-level `let` and `var`
-bindings remain module-private. See [Modules — Visibility](../modules.md#visibility) for
+`pub` may be prefixed to module-level `fun`, `struct`, `enum`, `aspect` and `let`
+declarations to mark them as accessible from other modules. A module-level `let` is a
+[constant](variables/constants.md), and a module holds no `var`. See [Modules — Visibility](../modules/visibility.md) for
 the full rules.
 
 ## Known gaps
