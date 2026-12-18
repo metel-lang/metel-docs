@@ -2,445 +2,296 @@
 id: rfc-0067
 title: "Lifetime Anchors"
 date: '2026-06-28'
-updated: '2026-12-15'
+updated: '2026-12-18'
 status: under-review
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
 ---
 
-> **Tracking corrected 2026-08-27.** metel-core#848 owns this RFC's reconciliation and
-> implementation. metel-core#274 remains the concrete stored-reference-checking issue and
-> closes only after anchors safely admit stored references.
-
-> ## Implementing this RFC adds a check — it does not lift a ban
->
-> *Added 2026-08-01, from RFC-0122 §2d. Revised 2026-09-29: the ban this note described
-> was never implemented and the plan to add it is dropped — see RFC-0122 §2d's current
-> text.*
->
-> Reference-typed struct and enum fields (`struct Holder { r: &P }`) are legal today,
-> unchecked: `&T`/`&var T` are `Rc<RefCell<Value>>` at runtime, the same as every other
-> heap-shaped `Value`, so a stored reference cannot dangle in the memory-safety sense —
-> it keeps its referent's storage alive regardless of what the type system can prove
-> about scoping. That is tracked as `GAP-OWNERSHIP-001`, alongside the identical hole for
-> `T[]` and for any `&T`/`&var T` stored past its originating local.
->
-> **What this RFC still needs to deliver:** proving, statically, that a stored reference
-> does not outlive its referent requires relating **two independent lifetimes** — the
-> struct's and its referent's — and no scope-based rule can do that; an anchor is exactly
-> the capability that can. Landing anchors is what lets RFC-0122 extend its outlives rule
-> (currently scope-based, specified assuming no stored references exist — see RFC-0122
-> §2b.2) to cover them. Both halves are tracked as **metel-core#274**: this RFC supplies
-> the naming capability, RFC-0122 supplies the rule that consumes it. See RFC-0122 §2d for
-> the full reasoning.
->
-> **This also matters beyond the type checker.** The `Rc`-backed safety net above is an
-> artifact of the current tree-walking evaluator
-> ([LIMIT-EVALUATION-004](../../architecture/limitations/limit-evaluation-004.md)) and
-> will not hold once the Compiled Profile (metel-core#1293) stops being GC-backed — at
-> that point this RFC's static check stops being merely nice to have.
-
-> ## Targeted at v0.19.1 — and what has to happen first
->
-> *Renumbered 2026-08-27 after two intervening milestones were inserted. Recorded here
-> with its critical path because a
-> target on an RFC that is `1-under-review` with five open questions is a plan, not a
-> schedule, and stating only the date would hide that.*
->
-> **The chain, each link genuinely blocking the next:**
->
-> 1. **RFC-0122 (Borrow Checking) must settle first — it is targeted at v0.19.0**, the
->    release immediately before this one, which is what makes v0.19.1 reachable at all. It
->    is `1-under-review` with three blocking gaps of its own (§2b) — the outlives rule is unspecified, and this RFC's
->    §1 was designed before any checker existed. Anchors *name* a validity scope; until
->    RFC-0122 fixes what a validity scope is, question 1 below cannot be answered.
-> 2. **This RFC's six open questions resolve**, chiefly whether §1's lexical framing
->    ("valid for exactly as long as `r` is in scope") survives RFC-0122 §2.2's NLL
->    last-use liveness. That is a real design question, not editing.
-> 3. **`2-accepted` → `3-integrated`**, after which metel-core#848's implementation
->    checklist becomes actionable rather than design planning.
-> 4. **Implementation, in v0.19.1**, which also discharges the lifting of the temporary
->    stored-reference ban (metel-core#274, v0.16.0; the ban is a B0 rule that this RFC's
->    anchors replace by a static check that a stored reference does not outlive its
->    referent).
->
-> **Tracking is split deliberately:** #848 owns this RFC; #274 owns the stored-reference
-> check it enables. If v0.19.1 arrives with either still open, the chain has stalled.
-
-> **Status — under review.** Rewritten 2026-07-05 for the split model. Split again
-> 2026-07-07: the plain `&T` / `&var T` rename and auto-deref (the original RFC-0067's
-> §1/§3/§4/§7) had no dependency on affine types, the borrow checker, or allocators, and
-> has been accepted separately as **RFC-0067a** and sequenced into Cluster A. What remains
-> here — lifetime anchors, allocator-pointer (`@a T`) auto-deref and coercion, and move-out
-> — genuinely needs both: anchors are borrow-checker core (scope/liveness tracking is what
-> "is anchor `r` still valid" means), and the allocator-pointer sections need `@a T` to
-> exist (RFC-0063). This stays Phase 3 in `reports/implementation/roadmap-2026-07-07.md`,
-> unchanged from before the split.
->
-> **Renamed 2026-07-10** from "Lifetime Anchors and Allocator-Pointer References" to
-> "Lifetime Anchors" — the RFC's own content is split roughly 1/3 anchors (§1) to 2/3
-> allocator-pointer interaction (§2-3), but "Allocator-Pointer References" duplicated
-> RFC-0063/RFC-0066's own naming rather than describing what's distinctive about this
-> RFC specifically. File renamed from `rfc-0067-reference-types.md` to
-> `rfc-0067-lifetime-anchors.md` to match.
->
-> Depends on RFC-0067a (base `&T` / `&var T`, which this RFC extends with anchors —
-> no further reference-type syntax to invent), RFC-0063 (Allocator Handles), and RFC-0071
-> (Ownership and Move Semantics). Amends RFC-0044 (Explicit Receiver Semantics).
->
-> Note on a related but distinct independence claim: `reports/strategy/strategic-overview-2026-07-06.md`
-> observes that "the reference-type core (ordinary borrows, lifetime-anchor elision, RFC-0067's
-> own body minus §5) ... don't reference `Alloc` at all." That is a true and useful claim about
-> independence from *allocators* specifically — lifetime anchors don't need `@a T` to make sense.
-> It is not the same claim as this split makes, which is independence from the *borrow checker*.
-> Lifetime anchors need the borrow checker's scope/liveness machinery even though they don't need
-> `Alloc` — which is exactly why anchors (§1 below) stay in this document rather than moving to
-> RFC-0067a alongside the allocator-independent, borrow-checker-independent rename.
->
-> **Updated 2026-07-06:** §2's coercion paragraph (originally §5) says explicitly why it is
-> safe only for borrows, not owned values, cross-referencing RFC-0066 §3a and RFC-0063 §4.
-
-> **Status — accepted (2026-07-10).** Phase 0 ratification sweep: split model consistency-checked (RFC-0063 sec9 items 1/2/5 synced with roadmap-2026-07-07 Phase 0 decision; RFC-0066/0068 stale titles fixed); sweeping the cluster from under-review to accepted per reports/implementation/roadmap-2026-07-07.md Phase 0.
-
-> **Dependency corrected 2026-07-24: this RFC depends on RFC-0122 (Borrow Checking), not
-> the reverse.** RFC-0122's first draft described itself as supplying rules "for RFC-0067's
-> anchors," which had the relation backwards.
->
-> `&r T` names the scope that bounds a borrow's validity. **That name denotes nothing
-> without a checker that enforces it**, whereas a checker needs no user-written anchors to
-> do most of its work: shared-XOR-exclusive is a question about which borrows coexist at a
-> program point and never consults a validity *name*, and local outlives checking is
-> scope-based. This RFC's own text agrees — `<&r>` declarations "appear only when the
-> relationship is ambiguous," with elision (RFC-0065 §2) covering the common cases. A
-> disambiguator for the minority case cannot be the foundation.
->
-> **Consequence: this RFC should be re-examined against RFC-0122's rules before it is
-> implemented, rather than treated as constraining them.** It was accepted 2026-06-28,
-> before any checker was specified, so its anchor model was designed against an absence.
->
-> ~~**Also stale, found in the same pass:** nine occurrences of `&var` / `&r var`,
-> predating RFC-0098…~~ **Withdrawn 2026-08-02 — this was corrected and the note outlived
-> it.** The docs-wide `mut`→`var` sweep (metel-core#604, 2026-08-01) converted every one;
-> this file now contains ten `&var` occurrences and **zero** `&mut`, i.e. the current
-> spelling throughout. RFC-0122's header repeated the claim and is corrected in the same
-> pass. *Recorded rather than deleted because of how it survived: a later reader verified
-> the **count** (nine → ten) without re-checking the **assertion** the count was attached
-> to, which is the exact failure `public/rfcs/PROCESS.md`'s verification rule is meant
-> to prevent.*
-
-> **Status — under review (2026-08-02).** Accepted 2026-06-28 before any borrow checker was specified; its own header records that the anchor model was 'designed against an absence' and should be re-examined against RFC-0122's rules before implementation. RFC-0122 now specifies NLL liveness, per-field granularity, T0020 diagnostics, and a stored-reference ban whose removal this RFC triggers (#274) — none checked against SS1. 'Unresolved questions: None' replaced with five real ones.
-
-> **Design amendment under evaluation (2026-09-09): origins rather than
-> binding-scoped lifetimes.** RFC-0122 now describes borrowing in terms of loans of
-> places and their liveness. Before this RFC settles its anchor notation, it must
-> evaluate whether an anchor should be a semantic primitive at all, or whether it is
-> better understood as surface syntax for an **origin variable**: an abstract set of
-> loans. This is deliberately an amendment to RFC-0067, not a new borrowed-view
-> feature. RFC-0109, RFC-0137, RFC-0144, and RFC-0146 already cover structural views;
-> the open question is how references retain and communicate the provenance of the
-> loans that make those views valid.
-
-> **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
-
-> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
+> **Status — under review (2026-12-18).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Rewritten
+> 2026-12-18 from the syntax up (language owner): the reference types are named types, `Ref<T>` and `RefVar<T>`, with
+> `&T` and `&var T` as their shorthand, and an anchor is written only as a type argument.
 
 ## Summary
 
-Specify **lifetime anchors** — the compile-time names that bound a borrow's validity scope —
-on top of the `&T` / `&var T` reference types from RFC-0067a. A borrow `&r T` carries anchor
-`r`, a binding whose scope determines how long the borrow remains valid. Anchors are separate
-from allocators: the allocator says where a value lives; the lifetime anchor says how long a
-particular borrow of it is valid.
+A reference's type says what the reference may borrow from. This RFC calls that its **anchor** and decides how it is
+written and what it means:
 
-This RFC also specifies how allocator pointers (`@a T`, RFC-0063) participate in auto-deref and
-coerce to plain references, and how move-out from `@a T` is expressed.
+- `&T` and `&var T` are shorthand for `Ref<T>` and `RefVar<T>`, the language's two reference types, which `std` declares
+  and the compiler finds by their lang keys (RFC-0249).
+- An anchor is a type argument marked with `&`. `Ref<&items, T>` borrows from `items`. An anchor names a binding, a field
+  path of one (`&self.count`), a union of these (`&(x, y)`), or an abstract anchor declared among the generic parameters
+  (`<&a>`).
+- Every type that borrows takes its anchor the same way: `Ref<&a, T>`, `Iter<&a, T>`, `Guard<&m, T>`.
+- An anchor may be left out of any type. Elision (section 4) infers it, and most signatures write none.
+- An anchor denotes a set of loans, not a scope. A reference is valid at most while those loans are, and the borrow
+  checker (RFC-0122) decides where each loan ends.
 
----
+```metel
+fun first<T>(items: &List<T>) -> &T                                 // elided: borrows from `items`
+fun get<T>(list: &List<T>, index: u64) -> Ref<&list, T>             // from one parameter of two
+fun longer(x: &String, y: &String) -> Ref<&(x, y), String>          // from either
 
-## Design amendment: origins over loans
+extend Widget {
+    fun counter(&var self) -> RefVar<&self.count, i64> { &var self.count }   // from one field
+}
 
-*Under evaluation; this records a design direction, not accepted syntax or a replacement
-for the rules in §1.*
-
-RFC-0122's local checker already works with the facts that matter for exclusivity: a loan
-has a mode (shared or exclusive), a place, an issuing point, and a liveness range. The
-proposed reinterpretation is that a reference also has an **origin** — the set of loans
-from which it may have been produced — rather than fundamentally having only a duration
-named by a binding.
-
-```text
-Loan      = shared(Place) | exclusive(Place)
-Origin    = set of Loan
-Reference = { mode, origin, referent type }
+struct Iter<&a, T> { list: Ref<&a, List<T>>, pos: u64 }             // an abstract anchor
+fun iter<T>(list: &List<T>) -> Iter<&list, T> { Iter(list = list, pos = 0) }
 ```
 
-The ordinary local rules do not change: while a live reference's origin contains a loan
-of `x.a`, an incompatible borrow, move, or mutation of `x.a` conflicts; a disjoint place
-such as `x.b` need not. NLL still determines *when* a live loan matters. An origin
-describes *which* loans can matter, including where a reference can originate on different
-control-flow paths.
-
-For example, a conditional reference can have an origin that is the union of its
-alternatives:
-
-```text
-let r := if condition { &x.a } else { &x.b };
-// origin(r) = { shared(x.a), shared(x.b) }
-```
-
-While `r` is live, exclusive access to either `x.a` or `x.b` conflicts, while access to
-a disjoint `x.c` remains available. Treating `r` as merely anchored to the whole binding
-`x` loses that distinction; treating it as anchored to one chosen place cannot describe
-both paths.
-
-### Cross-function relationships
-
-For local code, the checker can infer origins from the loans it issues. Function signatures
-and stored references need a way to name relationships that inference cannot keep local.
-Under this amendment, the existing `r` in a type such as `&r T` is a candidate spelling for
-an **origin variable**, not necessarily the name of a binding whose lexical scope is the
-reference's lifetime.
-
-The signature language would need to express at least these relationships:
-
-- an identity-like result originates from a supplied reference;
-- a result chosen from alternatives has the union of their possible origins; and
-- a stored reference's origin is constrained by the origin of the value that stores it,
-  so the checker can reject an escaping referent.
-
-Whether these appear as subset/union constraints, inferred relations with limited
-annotation, or a revised anchor syntax is intentionally open. The current `<&r>` and
-`&t: &s` forms must be judged against these cases rather than preserved by default.
-
-### Relationship to rows, views, and interior references
-
-Branded residual rows already express which **owned** fields of a nominal value remain
-usable: after a partial move, `Handle.{ .fd }` records the residual shape. Views and
-row-polymorphic receivers express which fields a borrowed operation may require. Origins
-would supply the complementary fact for references: which **borrowed places** support a
-reference's validity.
-
-This does not make self-referential or interior references automatically sound. A field
-conceptually borrowing `self.text` still needs a representation rule: moving the enclosing
-value must not invalidate the reference. Pinning, stable allocation, or a relocatable-
-reference representation are separate design questions. The origin model only supplies the
-borrow/provenance side of that problem.
-
-### Decision boundary
-
-RFC-0067 must compare four models before acceptance:
-
-1. retain binding-scoped anchors and specify their NLL and field behavior;
-2. generalize anchors so they may name places;
-3. retain anchors as surface notation, but give them origin/loan-set semantics; or
-4. replace anchors with an explicit origin-variable and constraint surface.
-
-The comparison must cover returned borrows, stored references, conditional borrows of
-disjoint fields, row-polymorphic self views, reborrowing, closures, and interior
-references. A separate RFC is warranted only if origins become a general, independently
-useful type-system feature after this evaluation, rather than the semantic repair of
-lifetime anchors.
+This replaces the text of 2026-06-28 to 2026-12-15, which wrote anchors as `&r T` and `&r var T` and also covered the
+allocator pointer `@a T`. Section 8 says where each part of it went.
 
 ---
 
 ## Motivation
 
-RFC-0043's `*T` / `*mut T` model (now RFC-0067a's `&T` / `&var T`) accumulates friction when
-combined with the allocator system. The extraction examples in RFC-0066 show it most clearly:
+### A signature has to say what a reference borrows from
 
-```metel
-// clone extraction — pre-auto-deref
-let copy: @Heap Config = (*(&src)).clone();
-```
+Inside a function body the borrow checker works from the loans it issues itself (RFC-0122). At a call it sees only the
+callee's signature, so the signature must say which arguments a returned reference may borrow from, and a struct that
+stores a reference must say the same in its field's type (metel-core#274). Without it the release has no single rule for
+whether a borrow may escape (metel-core#2557). Elision covers most signatures; an anchor is the spelling for the rest.
 
-Two visible `*` operations obscure a conceptually simple "borrow this value and clone it."
-The same sigil marked allocator-pointer move-out, regular-pointer dereference, and the type
-notation for non-owning references, all at once.
+### The earlier spelling read as part of the mode
 
-Reference types and auto-deref resolve this:
+`&r T` and `&r var T` put a bare binding name beside `&` and the `var` mode. The anchor and the mode keyword were both bare
+words in one slot, so forms that mean very different things differed by one word or by word order alone, and an anchor
+named like a keyword read as a mode.
 
-```metel
-// clone extraction — with reference types and allocator auto-deref
-let copy: @Heap Config = src.clone();
-```
+### The types that borrow are named types
 
-Lifetime anchors solve a separate problem: naming how long a borrow is valid. The pre-split
-unified `Region` model tried to answer this using the allocator itself as the lifetime; that
-broke once a value could be moved out of or dropped from a region while the region continued
-holding other allocations (RFC-0066), which is why anchors are their own concept here rather
-than folded back into `@a`.
+RFC-0242 makes guards, iterators and arena boxes ordinary named types that carry their anchor as a type argument:
+`Guard<&m, T>`, `Iter<&a, T>`. A sigil-based anchor would have been a second notation used by references alone. With
+`Ref` and `RefVar` as named types, every anchor is written in one place, `< >`, the place where `<&a>` declares it.
+
+The same direction is taken elsewhere: Swift made first-class references two standard-library types, `Ref` and
+`MutableRef` (SE-0519, 2026), and Mojo's `Pointer` and `Span` take their origin as a parameter.
 
 ---
 
-## 1. Lifetime anchors
+## Proposal
 
-Every borrow carries a **lifetime anchor** — the name of a binding whose scope bounds the
-borrow's validity. The anchor appears directly after `&` in type position:
+### 1. Reference types
+
+| Shorthand | Named type | Reference |
+|---|---|---|
+| `&T` | `Ref<T>` | shared |
+| `&var T` | `RefVar<T>` | exclusive |
+
+- **They are the language's reference types.** `std` declares `Ref` and `RefVar` with lang keys (RFC-0249), so that their
+  implementations, such as `extend<T> Ref<T>: Copy`, are written in `std`. Their rules are the language's (RFC-0122): a
+  library cannot change them. This is option A of RFC-0242 section 7 (metel-core#2117), one primitive reference, which now
+  has a name.
+- **Both spellings are accepted wherever a type is.** The formatter writes the shorthand when no anchor is written and
+  the named type when one is. The shorthand takes no anchor: an anchored reference is always `Ref<&a, T>`.
+- **Expressions and receivers do not change.** `&x`, `&var x.field`, `&self` and `&var self` are borrows and receiver
+  modes, not types. `&x` has type `Ref<T>`, with its anchor inferred.
+- **What a reference is does not change.** `RefVar<T>` coerces to `Ref<T>` and not the reverse; `Ref<T>` is `Copy` and
+  `RefVar<T>` is not; `Ref<[T]>`, written `&[T]`, is a slice (RFC-0124).
+- **Diagnostics print the anchor when it matters:** "cannot borrow `names` as exclusive: `first` (a `Ref<&names,
+  String>`) is used at line 9."
+
+### 2. Anchors
+
+An anchor argument is `&` followed by one of:
+
+| Form | Example | What a reference with this anchor may borrow from |
+|---|---|---|
+| a binding | `&items` | `items`, or what `items` borrows from |
+| a field path | `&self.count`, `&p.pos.0` | that field only |
+| an abstract anchor | `&a`, declared as `<&a>` | what the user of the declaration supplies |
+| a union | `&(x, y.name)` | any of the listed anchors |
+
+**A binding or field path.**
+
+- *In a signature*, `&p` for a parameter `p` names the loans the caller gave the function through `p`: the anchors of
+  `p`'s type, narrowed to the field path when there is one. `Ref<&list, T>` for `list: &List<T>` borrows from whatever
+  the caller's `list` reference borrows from. `RefVar<&self.count, i64>` for `&var self` borrows only the `count` field of
+  the caller's value.
+- *In a body*, `&p` for a local `p` also names a loan of `p`'s own storage.
+- A function's own storage is never part of what a signature names. `fun f(s: String) -> Ref<&s, u8>` is rejected: `s`
+  carries no anchors of the caller, and its storage ends when `f` returns.
+
+**Field paths** name statically known fields and tuple elements, the places that RFC-0122 tracks separately. A place
+reached through an index, such as `items[i]`, is named by its whole value, `&items`.
+
+**Abstract anchors** are declared among the generic parameters of a function, struct, enum, aspect, `extend` block or type
+alias, as `<&a>`. They come before the type parameters, and a type's anchor arguments are either all written or all left
+out:
 
 ```metel
-&r T       // immutable borrow of T; valid while binding r is alive
-&r var T   // mutable borrow of T; valid while binding r is alive
+struct Pair<&a, &b, T> { left: Ref<&a, T>, right: Ref<&b, T> }
+
+fun lefts<&a, &b, T>(p: Pair<&a, &b, T>) -> Ref<&a, T> { p.left }
 ```
 
-The anchor groups with `&`; `var` qualifies the reference after it. A borrow `&r T` does not
-know or care whether `T` was allocated in allocator `r` — `r` is a binding name, and the
-borrow is valid for exactly as long as `r` is in scope.
-
-**Anchors are type-level only.** In expression position, write `&val` and `&var val` (RFC-0067a
-§2). The anchor is inferred from the expected type; explicit anchors never appear on
-expressions. This matches Rust's design: lifetimes annotate types, not terms.
-
-**Declaration.** When a function needs to name an anchor explicitly (because elision is
-ambiguous), it declares it in the type-parameter channel `<>` with the `&` prefix:
+**Outlives bounds** relate two abstract anchors: `where &a: &b` requires `a` to stay valid wherever `b` is, so a
+`Ref<&a, T>` may be used as a `Ref<&b, T>`.
 
 ```metel
-fun longest<&r>(&r Str, &r Str) -> &r Str { ... }
+fun shorten<&long, &short, T>(x: Ref<&long, T>) -> Ref<&short, T> where &long: &short { x }
 ```
 
-Elision rules (RFC-0065 §2) cover the common cases; `<&r>` declarations appear only when the
-relationship is ambiguous.
+### 3. Anchors in other types
 
-**Lifetime ordering bounds.** When two anchors have no structural relationship the borrow
-checker can derive, a `: &s` bound in the `<>` declaration expresses that the right-hand side
-is the shorter-lived anchor:
+- **Any type** that borrows declares anchor parameters and takes anchor arguments the same way: `Iter<&list, T>`,
+  `Guard<&self, T>` (RFC-0242), `ArenaBox<&arena, T>`.
+- **Closures and aspect objects** state what they may borrow with the same argument after `+`: `fun(i64) -> i64 + &base`,
+  `dyn Shape + &arena`. RFC-0274 and RFC-0275 own those types; this RFC fixes only the spelling of the anchor.
+- **Type aliases** may take anchor parameters: `type Names<&a> = List<Ref<&a, String>>`.
+
+### 4. Elision
+
+Where an anchor is left out:
+
+1. **In a body,** every anchor is inferred from the loans the checker issues (RFC-0122).
+2. **In a parameter's type,** each left-out anchor is a fresh abstract anchor of the function.
+3. **In the result type,** a left-out anchor is the receiver's when the function has a `&self` or `&var self` receiver;
+   otherwise it is the one parameter's whose type carries anchors, when exactly one does. Otherwise it is an error that
+   lists the parameters the result could borrow from.
+4. **In a field of a struct or enum,** an anchor cannot be left out: a stored reference names what it borrows from.
+5. **In the header of an `extend` block,** each left-out anchor is a fresh abstract anchor of the block, so
+   `extend<T> &T: Copy` covers every shared reference.
+
+Rules 2 and 3 apply to aspect methods as to functions.
 
 ```metel
-fun pick<&s, &t: &s>(&s Str, &t Str) -> &t Str { ... }
-// &t: &s means t outlives s; t is the shorter-lived anchor
+fun first<T>(items: &List<T>) -> &T                 // rule 3: from `items`
+fun name(&self) -> &String                          // rule 3: from `self`
+fun either(x: &String, y: &String) -> &String       // error: the result could borrow from `x` or `y`
+struct Holder { r: &i64 }                           // error: write `struct Holder<&a> { r: Ref<&a, i64> }`
 ```
+
+### 5. What an anchor means
+
+An anchor names a set of loans, which RFC-0122 calls an **origin**. This is model 3 of the earlier text's "Decision
+boundary": anchors are the written notation, and their meaning is a set of loans. An abstract anchor is an origin
+variable, which is model 4's construct.
+
+- **An anchor is a bound, not a duration.** A `Ref<&x, T>` is valid at most while the loans named by `&x` are. It stops
+  mattering at its last use, as every borrow does under RFC-0122's liveness rule, and it never extends a loan.
+- **A union is the union of the sets.** A field path names the loans of that place alone, so a disjoint field stays
+  usable:
+
+```metel
+fun pick(flag: boolean, p: &var Point) -> RefVar<&(p.x, p.y), i64> {
+    if (flag) { &var p.x } else { &var p.y }
+}
+
+fun main() {
+    var pt := Point(x = 1, y = 2, z = 3);
+    let r := pick(flag = true, p = &var pt);
+    pt.z += 1;                                      // fine: `r` borrows only `pt.x` or `pt.y`
+    *r += 1;
+}
+```
+
+- **The checking is RFC-0122's.** Conflicts with live loans, the outlives checks at a return, an assignment and a store
+  into an aggregate, and the suspension of a reference while a reborrow of it is live are borrow-checking rules. This RFC
+  gives them the names they check.
+
+### 6. Under B0
+
+The syntax does not depend on how far references may escape. `Ref`, `RefVar`, the shorthand, anchor arguments and
+elision can land together, and RFC-0122 sets which escapes are checked at each stage (B0, B1, B2). Until stored
+references are checked, the anchor of a struct field is written and recorded but checked only as far as RFC-0122's stage
+allows (metel-core#274).
+
+### 7. In Metel-Core
+
+`Ref` and `RefVar` are Core's reference type in its two modes. Each anchor elaborates to an origin variable with the
+constraints its form implies: a parameter's anchors, the loans of a field, the union of a list. The shorthand and elision
+are surface notation and do not reach Core.
+
+### 8. Where the earlier text went
+
+| Earlier text | Now |
+|---|---|
+| `&r T`, `&r var T` | `Ref<&r, T>`, `RefVar<&r, T>` (sections 1 and 2) |
+| `<&r>` declarations | kept |
+| ordering bounds `<&s, &t: &s>` | `where &t: &s` (section 2) |
+| "valid for exactly as long as `r` is in scope" | a bound on validity; liveness ends a borrow earlier (section 5) |
+| the design amendment's four models | model 3, with model 4's origin variables as abstract anchors (section 5) |
+| auto-dereference of `@a T` and its coercion to `&T` | dropped: `@a T` was refused with RFC-0063. The owning pointer is RFC-0289's `Box<T>` |
+| moving out of `@a T` | dropped; moving out of a `Box` is RFC-0289's |
+| RFC-0065 section 2's elision rules | restated here (section 4); RFC-0065 is refused |
+
+The earlier open questions are answered here: whether an anchor survives liveness (section 5), at what granularity
+(section 2), what stored references need (section 4, rule 4), whether `<&r>` stays (it does, and anchors name bindings
+as RFC-0122's diagnostics do), and whether anchors are names for origins (they are).
 
 ---
 
-## 2. Allocator pointer access
+## Alternatives considered
 
-`@a T` participates in auto-deref (RFC-0067a §3). It is treated as a one-level owner over `T`:
-field access and method dispatch deref through the allocator pointer transparently.
+### Spelling the anchor
 
-```metel
-let node = @a Node { val = 1, next = Option::None };
+| Spelling | Example | Against |
+|---|---|---|
+| Anchor beside the mode (the earlier text) | `&r T`, `&r var T` | The anchor reads as part of the mode |
+| Braces | `&{items} T` | A notation used only by references; every other borrowing type takes its anchor in `< >` |
+| Angle brackets after the sigil | `&<items> T` | Looks like type arguments without a type; the same split as braces |
+| A tick | `&'items T`, `&'(x, y) T` | `'` already starts a character literal; a union needs a second form |
+| A trailing word | `&T from items` | A keyword inside types; the anchor sits far from the `&` it qualifies |
+| Square brackets | `&[items] T` | `&[u8]` is a slice reference: the two are told apart only by what follows `]` |
+| A keyword with brackets (Mojo) | `ref[items] T` | A second way to write a reference |
 
-let v = node.val;      // auto-deref: @a Node → Node, read field
-node.val = 2;          // auto-deref: @a Node → Node, write field
-node.method(args);     // auto-deref: dispatches on Node
-```
+### The reference types
 
-**Explicit borrows** through an allocator pointer produce an anchor-carrying reference. The
-anchor is the binding being borrowed:
-
-```metel
-let r: &node T   = &node;      // shared borrow; anchor = `node` binding
-let m: &node var T = &var node; // exclusive borrow; anchor = `node` binding
-```
-
-In practice the anchor is almost always elided and inferred from context. The explicit form
-appears in type signatures when the anchor must be named.
-
-**Coercion.** A borrow of `@a T` — written `&node` where `node: @a T` — coerces to plain `&T`
-in positions where the allocator tag and anchor are not needed. The coercion is implicit at
-function arguments, return expressions, and annotated `let` bindings.
-
-**This coercion is sound precisely because it applies to borrows, not owned values.** `&node`
-never had move/ownership rights over the allocation in the first place — it is a temporary
-loan — so dropping the tag from the *borrow's* type discards nothing the reference held. This
-does **not** extend to `node` itself: passing the owned `node` (no `&`) to a plain, `@`-free
-`T` parameter is a completely different, and much more consequential, operation — it would
-require extraction (move-out, RFC-0066 §3), which is lossy (the allocator slot is vacated) and
-sometimes illegal (`T: Drop` on a bulk-deallocating allocator, RFC-0066 §2.2.3). RFC-0066 §3a
-specifies that this never happens implicitly, by analogy with this section's borrow coercion —
-the two look similar at a glance (both "drop the tag") but the owned case has no free
-equivalent, which is why it is opt-in (explicit ascription) rather than automatic. RFC-0063 §4's
-tag-only parameter is the mechanism for passing an *owned* `@a T` through generic code without
-paying extraction's cost — see that section for the counterpart to this one.
+| Option | Against |
+|---|---|
+| Named types only, `Ref<T>` everywhere | Longer for the common case, an unanchored parameter |
+| The shorthand for unanchored references only, a bare `Ref<T>` rejected | A rule for `Ref` alone: every other type may leave out its anchors |
+| Anchor slots always visible, `Iter<&_, T>` and `Ref<&_, T>` (Rust's `elided_lifetimes_in_paths` lint) | Every guard and iterator signature grows; the formatter's preference gives one written form without it |
+| `&` and `&var` as parameter conventions, with a separate first-class `Ref<&a, T>` (Swift, Mojo) | Two kinds of reference, one of them second-class |
 
 ---
 
-## 3. Move-out from `@a T`
+## Prior art
 
-Move-out is the consuming operation that extracts `T` from `@a T`, destroying the allocator
-pointer. Move-out is spelled `*ptr` and nothing else drives it (RFC-0066 §3, amended by
-RFC-0185): a `let` annotation, an ascription or a plain `T` parameter never extracts on its own.
-
-```metel
-let ptr := @a Node { val = 1 };
-let node: Node := *ptr;     // move-out: ptr consumed, Node returned
-process(*ptr);              // extraction at a call site — ptr consumed
-```
-
-Move-out semantics and constraints (heap always safe, scoped allocators require `T: !Drop` for
-bulk-deallocating kinds) are specified in RFC-0066.
-
----
-
-## Unresolved questions
-
-*Rewritten 2026-08-02. This section previously read "None," which was true when written
-(2026-06-28) and false from 2026-07-24 onward, when RFC-0122 first specified a checker.
-An anchor names a borrow's validity scope; **what a validity scope is, and how it is
-computed, is now decided by RFC-0122 rather than assumed by this RFC** — and none of
-those decisions existed when §1 was designed. Every question below is a place where §1
-made an assumption that a specified checker has since either settled differently or not
-yet settled at all.*
-
-**1. Does §1's anchor model survive NLL liveness?** RFC-0122 §2.2 specifies borrows live
-from creation to **last use**, not to end of scope. §1 defines an anchor as "a binding
-whose scope bounds the borrow's validity" and says a borrow "is valid for exactly as long
-as `r` is in scope" — which is a **lexical** statement. Under NLL a borrow can end well
-before its anchor's scope does. Either the anchor is a *bound* on validity rather than an
-equality (probably right, and §1's wording needs changing), or the two models genuinely
-disagree. **This is the load-bearing question; the others are downstream of it.**
-
-**2. What granularity does an anchor bind at?** RFC-0122 §2.1 settled conflict detection
-as per-field for statically-named fields and whole-value through a dynamic index. §1 is
-silent — `&r T` names a binding, not a place. Whether `&r p.x` and `&r p.y` are one anchor
-or two is unspecified and matters for exactly the disjoint-field borrows RFC-0109 wants.
-
-**3. Do anchors have anything to say at all, given there is no stored-reference ban?**
-*(Revised 2026-09-29 — RFC-0122 §2d dropped the ban it would have imposed; see that
-section's current text.)* Reference-typed struct/enum fields are legal and unchecked
-today, tracked as `GAP-OWNERSHIP-001`. Relating two independent lifetimes — the struct's
-and its referent's — still needs anchors regardless, so this RFC's most concrete consumer
-is now adding a check to an already-legal program shape (metel-core#274), not lifting a
-restriction. §1 was written with no such consumer in view, and should be re-read asking
-whether its `<&r>` declaration form is what #274's check actually needs.
-
-**4. Is `<&r>` still the right declaration surface?** It does not parse today
-(`[P0001] expected generic_param`, verified 2026-08-02) so nothing constrains it yet. But
-RFC-0122's diagnostics (§2.5, `T0020`) name *bindings and their extending uses*, never an
-abstract region — if anchors are the user-facing spelling of the same concept, the two
-notations should be checked for agreement before either ships.
-
-**5. Does §1's lifetime-ordering bound (`<&s, &t: &s>`) have a checker to enforce it?**
-RFC-0122 specifies shared-XOR-exclusive and an outlives rule, but §2b.2 records that the
-outlives rule is *itself* unspecified. An ordering bound between two anchors is strictly
-more than either. Nothing in the corpus currently computes it.
-
-**6. Are anchors semantic primitives, or names for origins?** The 2026-09-09 design
-amendment above observes that RFC-0122 already issues and tracks loans of places. A
-binding-scoped anchor cannot precisely describe a reference selected from `x.a` or `x.b`,
-and projected-place anchors only address some such cases. Before retaining, generalizing,
-or replacing `<&r>`, this RFC must compare the four models in “Decision boundary” against
-stored references, returned references, views, closures, reborrowing, and interior
-references. This is not an implementation choice: it determines what `r` means in every
-cross-function reference relationship.
+- **Swift** made first-class references library types, `Ref` and `MutableRef` (SE-0519, accepted with that rename in
+  2026), next to the `borrowing` and `inout` parameter conventions. Lifetimes are written on the declaration,
+  `@_lifetime(borrow x)`, which cannot describe a stored reference.
+- **Mojo** writes origins in brackets after `ref` (`ref[self.names[0]] String`, `ref[a, b]`). Its `Pointer[T, origin]` and
+  `Span[T, origin]` take the origin as a parameter; mutability is part of the origin.
+- **Austral** names its reference types `Reference[T, R]` and `WriteReference[T, R]`, with `&[T, R]` and `&![T, R]` as
+  their shorthand.
+- **Rust** writes lifetimes as `'a`. Its project goals on field projections and reborrow traits are the work of letting a
+  library pointer do what `&mut` does. Matsakis's place-based lifetimes (`&'self.model str`) name places as this RFC's
+  anchors do.
+- **C#** lets the library type `Span<T>` follow the compiler's reference rules by declaring it a `ref struct`.
 
 ---
 
-**Closed — borrow coercion depth.** A borrow of `@a T` coerces to `&T` at coercion sites
-(function arguments, return expressions, annotated `let` bindings). No coercion is inserted in
-unannotated expression positions where no expected type is known. Matches Rust's deref-coercion
-rules.
+## Interactions
+
+- **RFC-0122.** The checking rules: loans, liveness, outlives, reborrow suspension, B0 to B2.
+- **RFC-0242.** Guards, iterators and arena boxes take anchors as in section 3; option A of its section 7.
+- **RFC-0159.** Abstract regions: an abstract anchor is the region-index substrate's lifetime role.
+- **RFC-0249.** `Ref` and `RefVar` are declared in `std` and found by lang keys.
+- **RFC-0274, RFC-0275.** Existentials and closure environments write their anchors as section 3 does.
+- **RFC-0289.** `Box<T>` replaces the allocator pointer of the earlier text.
+- **RFC-0124, RFC-0172.** `&[T]` and `&str` are `Ref<[T]>` and `Ref<str>`.
+- **RFC-0109, RFC-0144, RFC-0146.** Views narrow which fields an operation uses; field-path anchors name which fields a
+  reference borrows.
 
 ---
 
-## References
+## Open questions
 
-- RFC-0067a (Reference Types) — `&T` / `&var T`, address-of, auto-deref, and the RFC-0043
-  supersession this RFC builds on. Split off 2026-07-07 as the allocator/borrow-checker
-  independent slice of the original RFC-0067.
-- RFC-0043 (Regular Pointers) — superseded by RFC-0067a.
-- RFC-0044 (Explicit Receiver Semantics) — `&self` / `&var self` receivers.
-- RFC-0063 (Allocator Handles) — `@a T`; allocator-tagged owned pointers this RFC borrows
-  from. §4's tag-only parameter is the owned-value counterpart to this RFC's borrow coercion
-  (§2).
-- RFC-0065 (Allocator Ergonomics) — elision rules for lifetime anchors and allocator tags.
-- RFC-0066 (Allocated Value Extraction) — move-out and borrow forms updated by §3 of this RFC.
+1. **The exclusive type's name.** `RefVar<T>` follows `&var`; `MutableRef<T>` follows Swift.
+2. **The union form.** `&(x, y)` against a separator such as `&x | &y`.
+3. **Indexed places.** Whether an anchor may name `items[i]`, or only `items`, while RFC-0122 tracks an index as the
+   whole value.
+4. **Anchors whose referent moves.** A borrowed value cannot move; RFC-0242's question 2 asks for values whose storage
+   does not move with them.
+5. **Interior references.** A field that borrows from another field of the same value needs a rule that moving the value
+   keeps the reference valid. It is out of this RFC's scope.
+
+---
+
+## Decision
+
+**Outcome:** *(pending)*
