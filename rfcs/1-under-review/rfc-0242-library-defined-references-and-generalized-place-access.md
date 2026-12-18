@@ -2,7 +2,7 @@
 id: rfc-0242
 title: "Library-Defined References: Dereference, Guards and Anchors"
 date: '2026-11-17'
-updated: '2026-12-15'
+updated: '2026-12-18'
 status: under-review
 bucket: extended
 tracking: 'https://github.com/metel-lang/metel-core/issues/2556'
@@ -25,7 +25,9 @@ no reference kinds or validity effects of the library's own:
 
 - **`Deref` returns a reference.** `fun deref(&self) -> &Self::Target` returns a reference whose origin is `self`'s.
   Auto-dereference, indexing and `Box`'s places go through it.
-- **A guard is a value that holds a reference.** `Mutex::lock` returns `Guard<'m, T>`, which borrows the mutex and releases
+- **A library type can act like a reference.** Besides `Deref`, three aspects give it what a reference has: reborrowing,
+  turning exclusive into shared, and borrowing one field through it.
+- **A guard is a value that holds a reference.** `Mutex::lock` returns `Guard<&m, T>`, which borrows the mutex and releases
   it in its destructor. A guard that must not be leaked is linear (RFC-0089).
 - **An anchor is a value its dependents borrow.** An arena box carries the origin of a shared borrow of its arena, so freeing
   or resetting the arena, which takes it exclusively, conflicts with every live box under the ordinary borrow rules.
@@ -35,13 +37,13 @@ no reference kinds or validity effects of the library's own:
 
 ```metel
 fun total(m: &Mutex<List<i64>>) -> i64 {
-    let items := m.lock();                          // Guard<'_, List<i64>>, borrows `m`
+    let items := m.lock();                          // Guard<&m, List<i64>>, borrows `m`
     items.iter().sum()
 }                                                   // the guard is dropped here and releases the lock
 
 fun build() -> i64 {
     var arena := Arena::new();
-    var first := arena.alloc(10);                   // ArenaBox<'_, i64>: holds a shared loan of `arena`
+    var first := arena.alloc(10);                   // ArenaBox<&arena, i64>: holds a shared loan of `arena`
     var second := arena.alloc(20);
     let a := &var *first;                           // through ArenaBox's `deref_var`; borrows `first`, not the arena
     let b := &var *second;                          // fine: a second owner, a second borrow
@@ -51,8 +53,9 @@ fun build() -> i64 {
 }
 ```
 
-`&T` and `&var T` remain the only reference types. A library does not define new kinds of reference; it returns the
-existing ones, wraps them in guards, and anchors storage with loans.
+`&T` and `&var T`, the shorthand for `Ref<T>` and `RefVar<T>` (RFC-0067), remain the only reference types. A library does
+not define new kinds of reference; it returns the existing ones, wraps them in guards that act like them, and anchors
+storage with loans. Anchors are written as RFC-0067 section 2 says.
 
 This replaces the draft of 2026-11-18, which proposed compiler-tracked access witnesses, first-class custodians, storage
 identities `@s` with `depends valid(@s)`, and a `revokes @s` effect. The language owner dropped `@s` on 2026-11-20
@@ -115,25 +118,45 @@ aspect DerefVar: Deref {
 - **Indexing** is `Index` and `IndexVar` in the same shape (`fun index(&self, i: I) -> &Self::Output`), so `list[i]` and
   `List::get` return a reference instead of a copy (#2439).
 
+### 1a. Acting like a reference
+
+`Deref` lets a library type be read through. A reference can do three more things, and a library type that should be
+used like one needs each of them:
+
+| Aspect | What it gives | Example |
+|---|---|---|
+| `Reborrow` | Passing the value lends it for the call instead of moving it, as an argument of type `&var T` does | `bump(g)` with a guard `g`, then `g` is still usable |
+| `CoerceShared` | An exclusive value is usable where its shared counterpart is expected, as `RefVar<T>` coerces to `Ref<T>` | a cell's exclusive guard passed where its shared guard is expected |
+| `Project` | Borrowing one field through the value gives the same kind of value over that field | `g.count` of a `Guard<&m, Counter>` is a `Guard<&m, i64>` over the field, which still releases the lock |
+
+`Ref` and `RefVar` implement all four aspects in `std`, and they remain the only types the borrow checker reasons about
+directly. A library type gets the same syntax by implementing the aspects; generic code that needs "something I can read
+through" bounds on `Deref`. The aspects' exact signatures are open (question 5): `Reborrow` and `CoerceShared` relate a
+type to the same type with a shorter anchor, and `Project` maps a field of the target to the wrapper over that field.
+
+`Ref` and `RefVar` stay types, not aspects. An aspect's methods take `&self`, so a reference aspect would be defined in
+terms of the reference it abstracts; and the borrow rules, which the checker enforces for the built-in types, would become
+contracts that every implementation must prove (section 7, option B).
+
 ### 2. Guards
 
 A guard is an ordinary value that holds a reference and does something when it is dropped:
 
 ```metel
-struct Guard<'m, T> { mutex: &'m Mutex<T> }
+struct Guard<&m, T> { mutex: Ref<&m, Mutex<T>> }
 
 extend<T> Mutex<T> {
-    fun lock(&self) -> Guard<'_, T> {
+    fun lock(&self) -> Guard<T> {                               // anchor elided: borrows from `self`
         self.raw.acquire();
         Guard(mutex = self)
     }
 }
 
-extend<'m, T> Guard<'m, T>: DerefVar<Target = T> { .. }        // RFC-0026 inside; section 5 states what it must guarantee
-extend<'m, T> Guard<'m, T>: Drop { fun deinit(self) { self.mutex.raw.release(); } }
+extend<&m, T> Guard<&m, T>: DerefVar<Target = T> { .. }        // RFC-0026 inside; section 5 states what it must guarantee
+extend<&m, T> Guard<&m, T>: Drop { fun deinit(self) { self.mutex.raw.release(); } }
 ```
 
-The origin syntax `'m` stands for whatever RFC-0159 settles. A guard can be stored, returned and passed on like any value
+A guard can be stored, returned and passed on like any value
 with an origin, and released early with `discard(guard)`.
 
 **Leaks.** A guard that is never dropped never releases. Where that would break the library's own invariant (not just hold
@@ -151,7 +174,7 @@ carry the origin of that shared borrow:
 
 ```metel
 extend Arena {
-    fun alloc<T>(&self, value: T) -> ArenaBox<'_, T>;      // shared: allocating does not invalidate
+    fun alloc<T>(&self, value: T) -> ArenaBox<T>;          // shared: allocating does not invalidate; borrows `self`
     fun reset(&var self);                                   // exclusive: invalidates every allocation
 }
 ```
@@ -163,7 +186,7 @@ is what the earlier draft's `depends valid(@s)` expressed.
 | The earlier draft | This RFC |
 |---|---|
 | storage identity `@s` | the origin of a shared borrow of the anchor |
-| `struct ArenaBox<T, @s> depends valid(@s)` | `struct ArenaBox<'a, T>`, holding a loan of the arena |
+| `struct ArenaBox<T, @s> depends valid(@s)` | `struct ArenaBox<&a, T>`, holding a loan of the arena |
 | `fun dispose<@s>(owner: StorageOwner<@s>) revokes @s` | `fun reset(&var self)`, or dropping the anchor |
 | `NoOutstandingDependents(@s)` | no live loan conflicts with the exclusive borrow |
 | a fresh-identity introduction, left open | not needed for plain anchors; brands where identity matters (section 4) |
@@ -233,12 +256,13 @@ obligations of the library, stated in the formal model, not values the compiler 
 | Option | What libraries can do | For | Against |
 |---|---|---|---|
 | **A. One primitive reference** (proposed) | Return `&T` and `&var T`, wrap them in guards, anchor with loans | One borrow checker; one reference type in Core | A library cannot define a reference with different rules (a counted or a relocatable reference) |
-| **B. `&T` elaborates to a std `Ref<'o, T>`** | Define their own reference types through an aspect | Library references are first-class | Every reference rule becomes an aspect contract that a library implementation must uphold |
+| **B. References are an aspect** that `&T` and library types implement | Define their own reference types through the aspect | Library references are first-class | Every reference rule becomes an aspect contract that a library implementation must uphold |
 | **C. Access witnesses** (the earlier draft) | Build references from witnesses | Most general | A calculus no one has formalized; deferred by #2116 |
 
-With A, std still names `&T` and `&var T` as language items (RFC-0249) so that implementations such as
-`extend<T> &T: Copy` are written in std; that is a naming decision, not a change to what a reference is. A does not block B
-later. #2117 is decided in Memory model settlement.
+RFC-0067 section 1 takes option A: `&T` and `&var T` are shorthand for `Ref<T>` and `RefVar<T>`, which std declares with
+lang keys (RFC-0249) so that implementations such as `extend<T> &T: Copy` are written in std. That is a naming decision,
+not a change to what a reference is. Section 1a gives library types the abilities option B was for, without moving the
+borrow rules into aspect contracts. A does not block B later.
 
 ### 8. Under B0
 
@@ -262,8 +286,8 @@ holds its storage, a loan of it gives a fraction of that invariant, and exclusiv
 
 ### 10. Order
 
-1. Origins (RFC-0067, RFC-0122, RFC-0159) and the decision on #2117, in Memory model settlement.
-2. `Deref`, `Index` and guards with this RFC; linear guards with RFC-0089.
+1. Origins (RFC-0067, RFC-0122, RFC-0159), in Memory model settlement; #2117 is decided by RFC-0067.
+2. `Deref`, `Index`, the aspects of section 1a and guards with this RFC; linear guards with RFC-0089.
 3. Anchors with RFC-0143's typed layers; brands as invariant origins with RFC-0291 and RFC-0159.
 4. Implementation follows the rewrite.
 
@@ -307,7 +331,8 @@ computed places, which neither guards nor lending cover well (open question 3).
 
 ## Interactions
 
-- **RFC-0067, RFC-0122, RFC-0159.** Origins, returned and stored references; brands as a region-index role.
+- **RFC-0067.** Anchor syntax and elision, `Ref` and `RefVar`, and the decision on #2117 (section 7).
+- **RFC-0122, RFC-0159.** Origins, returned and stored references; brands as a region-index role.
 - **RFC-0139.** Garbage-collected arenas: anchors with a brand.
 - **RFC-0143.** Raw storage and typed layers; non-invalidating allocation.
 - **RFC-0289.** `Box` keeps its place rules for moving out; its dereference is a `Deref`.
@@ -317,7 +342,7 @@ computed places, which neither guards nor lending cover well (open question 3).
 - **RFC-0281, RFC-0290 (#2518).** Cells hand out their content through guards or closures.
 - **RFC-0074.** `Rc` dereferences through `Deref`.
 - **RFC-0274.** Existentials and closures carry the origins and brands they hide.
-- **RFC-0249, #2117.** `&T` and `&var T` as language items (section 7).
+- **RFC-0249.** `Ref` and `RefVar` are declared in std with lang keys (section 7).
 - **RFC-0026.** Trusted implementations are written with unsafe code.
 - **#2439.** `List::get` and iteration return references.
 
@@ -332,6 +357,9 @@ computed places, which neither guards nor lending cover well (open question 3).
    a change, and whether they share syntax with guards.
 4. **Brand or origin for arenas.** Plain arenas use loans; whether any std arena also offers a branded form for code that
    must keep its allocations apart.
+5. **The signatures of section 1a.** `Reborrow` and `CoerceShared` need "the same type with a shorter anchor" and
+   `Project` needs a field of the target as a parameter (labels, RFC-0175). Whether they are ordinary aspects with
+   methods or markers the compiler implements field by field, as Rust's reborrow traits are designed.
 
 ---
 
