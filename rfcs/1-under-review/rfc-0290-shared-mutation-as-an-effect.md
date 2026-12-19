@@ -10,7 +10,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 6a
 > (private domains) added 2026-12-19; brands respelled `#d` (RFC-0291). The same day: reading split from writing
-> (sections 2 and 3), and the shorter forms of section 6b.
+> (sections 2 and 3), and the shorter forms of section 6b; brand distinctness for negative bounds (section 3).
 
 ## Summary
 
@@ -139,6 +139,38 @@ the destructor of that value may reach the lent content.
 The exclusion still covers the whole domain for writes. Code that has to change one cell while it lends another uses two
 domains, or two private domains (section 6a). The `where E lacks ..` form is a negative row bound (RFC-0245 section 1
 allows negative entries in bounds).
+
+**Brand distinctness.** A negative bound must hold for every brand a caller can supply, and two brand parameters can be
+given the same brand:
+
+```metel
+fun g<#d, #e>(a: &Cell<#d, String>, b: &Cell<#e, String>) effects .{ Mutate<#d>, Mutate<#e> } {
+    a.with(|s| { b.set("x"); s.len() })     // rejected: #e may be #d
+}
+
+domain #x {
+    let c := Cell::new("hello");
+    g(&c, &c);                               // if it were accepted: set drops the String that s points to
+}
+```
+
+So `E lacks Write<#d>` holds against an entry `Write<#e>` only when `#d` and `#e` are known to be distinct:
+
+1. **Opened brands are distinct** from each other and from every brand parameter in scope: a brand opened by a `domain`
+   block, by entering a private domain (section 6a), by a `let` (RFC-0291) or by opening an existential (RFC-0274) is
+   fresh.
+2. **A declared bound** `where #d != #e` makes two brand parameters distinct inside the function, and a caller must
+   prove it at each call, by rule 1 or by a bound of its own. A call `g(&c, &c)` with one brand for both fails the bound.
+3. **Otherwise two brands may be equal,** and an entry over one counts against a negative bound over the other.
+
+Brands are erased and code generic over a brand is compiled once (RFC-0274 section 1), so distinctness is decided at the
+signature, never at instantiation. Brands left out of parameters (section 6b, rule 1) are fresh parameters, not opened
+brands: they may be equal, and a function that lends one while writing another declares the bound in full.
+
+**Destructors.** A lend excludes the writes that a destructor run inside it would perform only if destructor effects are
+in the closure's row. RFC-0245 section 10 leaves the per-type destruction-effect summary to metel-core#1674, and until it
+exists rows cover explicit calls only. Until then a closure passed to `with` or `with_var` may not drop a value whose
+destructor is not known to perform no `Write<#d>`.
 
 There is no guard object, so nothing here stores a reference, and it works under B0.
 
@@ -269,7 +301,8 @@ Five rules keep brands and rows out of most code. Each reuses a rule the languag
    fun(&T))` performs whatever `f` performs. std's combinators carry no `..E`, and a stateful closure passes through
    them.
 4. **Row entries are told apart by their brand** (RFC-0245, rule 9): `effects .{ Mutate<#a>, Mutate<#b> }` needs no role
-   labels.
+   labels when `#a` and `#b` are distinct by section 3's rules; two brand parameters without `where #a != #b` take one
+   entry, `Mutate<#a>`, and a second entry over a brand that may be equal is an error.
 5. **A brand left out of `Private`'s argument is packed:** `Private<Memo>` is `Private<exists<#d> Memo<#d>>` (section 6a).
    `Private` takes a type that is missing its brand, the one place where a type constructor over a brand is an argument.
 
@@ -369,7 +402,8 @@ shared mutation with no trusted library code.
 ## Interactions
 
 - **RFC-0281.** Section 7 decides between them.
-- **RFC-0076.** Brands, brand blocks and escape.
+- **RFC-0076.** Brands, brand blocks and escape; the distinctness bound `#d != #e` (section 3) is a brand bound and may
+  belong there.
 - **RFC-0245.** Rows, operation entries, negative bounds; rule 4 (inferred rows of private functions), rule 4b (a
   function parameter's left-out row) and rule 9 with entries told apart by their brand (section 6b).
 - **RFC-0242.** `Project` gives field views of cells (section 6b).
@@ -416,6 +450,8 @@ shared mutation with no trusted library code.
    over a brand? Does `Private` need a `Sync` form with an atomic flag, or is that the concurrency design's?
 10. **Reading and writing.** Is `new` a write, or a third effect a shared lend allows? Is `Read<#d>` worth naming in
    signatures, or only in the bounds of `with`, with `Mutate<#d>` written everywhere else?
+11. **Brand distinctness.** Is `where #d != #e` the spelling, and does it belong to RFC-0076 as a brand bound in general?
+   Is a type with two brand parameters given a distinctness bound in its declaration, or only in functions?
 
 ## Decision
 

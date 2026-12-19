@@ -11,7 +11,7 @@ settlement"). Both were stages of v0.17.0 until 2026-12-04. Where the text below
 Everything below the headings marked *provisional* is a proposal for review, not a decision.
 
 > **Added 2026-12-19** from RFC-0290's ergonomics review: rule 4b (a function parameter's left-out row) and entries told
-> apart by a brand in rule 9.
+> apart by a brand in rule 9, for brands known to be distinct.
 
 ## Summary
 
@@ -280,9 +280,12 @@ programs that were accepted under it, whereas the reverse cannot.
 
 **Entries told apart by a brand.** An interface indexed by a brand (RFC-0290's `Read<#d>`, `Write<#d>`) is a different
 interface for each brand: `effects .{ Mutate<#a>, Mutate<#b> }` holds two entries with no role labels, and a handler of
-`Mutate<#b>` nested in one of `Mutate<#a>` is allowed. This is not the relaxation above: two brands never unify, so an
-operation's brand, carried by its arguments (a `Cell<#b, T>`), selects one handler, and no program has to name the outer
-one.
+`Mutate<#b>` nested in one of `Mutate<#a>` is allowed. This is not the relaxation above: two distinct brands never unify,
+so an operation's brand, carried by its arguments (a `Cell<#b, T>`), selects one handler, and no program has to name the
+outer one. Two brands are distinct when either was opened in scope or a bound `where #a != #b` says so (RFC-0290
+section 3). Two brand parameters without such a bound may be instantiated with one brand: they cannot hold two entries,
+and an entry over one counts against a negative bound (`E lacks ..`) over the other. Brands are erased, so this is
+decided at the signature, not at instantiation.
 
 Evidence passing is an implementation strategy for handlers and is not part of this RFC. The classification is what lets an
 implementation avoid capturing a continuation for `fun` operations.
