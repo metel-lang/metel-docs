@@ -10,7 +10,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 6a
 > (private domains) added 2026-12-19; brands respelled `#d` (RFC-0291). The same day: reading split from writing
-> (sections 2 and 3), and the shorter forms of section 6b; brand distinctness for negative bounds (section 3).
+> (sections 2 and 3), and the shorter forms of section 6b; brand distinctness for negative bounds (section 3); stored callbacks (section 6c).
 
 ## Summary
 
@@ -329,6 +329,80 @@ struct Parser { memo: Private<Memo> }
 What remains visible is what this RFC exists to show: a `pub` signature that changes shared state says so, and a type that
 holds cells of a domain has its brand.
 
+### 6c. Stored callbacks
+
+A callback stored in a field keeps its effects: RFC-0245 rule 6 never erases an effect by storing a closure, and rule 4a
+never implies an operation. So a closure that changes a cell does not fit a field typed `Box<dyn fun()>`:
+
+```metel
+struct Button { on_click: Box<dyn fun()> }
+let b := Button(on_click = Box::new(|| counter.set(counter.get() + 1)));   // error: Mutate<#app> cannot be dropped
+```
+
+Rust accepts this because it does not track the change. Here the effect is kept in one of three places.
+
+**1. In the type: a row parameter.** The general rule. The declaration writes it, as a type that stores a reference
+declares `<&a>` (RFC-0067) and a type that holds cells declares `<#d>`:
+
+```metel
+struct Button<..E> { label: String, on_click: Box<dyn fun() effects .{ ..E }> }
+
+fun click(b: &Button) effects .{ ..b } { (b.on_click)(); }   // pub: the button's row, named after the parameter
+fun label(b: &Button) -> String { b.label.clone() }          // performs nothing; ..b is not in its row
+```
+
+- A row argument left out of a parameter's type is a fresh row parameter named after the parameter (RFC-0245 rule 4c),
+  as a left-out brand is (section 6b, rule 1). It is in the function's row only where it is written, or inferred for a
+  function that is not `pub`; a function that only reads the label does not perform the button's effects.
+- Buttons with different rows share a list by widening: rows coerce upward (`E ⊆ F`, RFC-0245 section 3), so a button with
+  the empty row is a `Button<.{ Mutate<#app> }>`.
+- A `Button<.{ Mutate<#app> }>` mentions `#app` and cannot leave its domain (section 1).
+- Calling a stored callback while a cell is lent needs the row to lack the domain's writes, and an abstract row is not
+  known to: `s.listeners.with(|ls| ls.each(|l| (l.on_click)()))` needs `where ..l lacks Write<#s>` or a concrete row. It
+  is the fact that brand distinctness (section 3) asks for, and it cannot be inferred inside a generic signature.
+
+**2. In a parameter: the callback is given its state.** A pattern, with no rule of its own:
+
+```metel
+struct Button<S> { label: String, on_click: Box<dyn fun(&var S)> }
+
+fun dispatch<S>(state: &var S, b: &Button<S>) { (b.on_click)(state); }
+```
+
+The event loop owns the state and lends it exclusively to each callback. There is no cell and no effect, everything is
+checked when the program is compiled, and nothing fails at run time. A callback reaches only the state it is given;
+reaching across a tree of widgets goes through the state type. Druid and Xilem pass state this way; Elm's messages
+(`on_click: fun(): Msg`, state updated in one place) are a variant.
+
+**3. In the captured value: the callback enters a private domain.** Also a pattern:
+
+```metel
+let counter := Rc::new(Private::<Counter>::new(..));
+let b := Button(on_click = Box::new(move || counter.enter(|c| c.n.set(c.n.get() + 1))));   // row: empty
+```
+
+`enter` handles `Mutate<#d>` inside (section 6a), so the closure's row is empty and it fits a field with no row. A
+callback that fires another callback entering the same private domain fails at run time, as a Rust program with
+`Rc<RefCell<..>>` does on every overlapping borrow and not only on re-entry. Godot's Rust bindings take this shape (a
+`Gd<T>` with `bind` and `bind_mut` checked at run time, re-entrant signal handlers being a known source of panics); whether
+Metel's Godot integration can is open question 6.
+
+| Use | Form | Fails at run time |
+|---|---|---|
+| A library type that runs a callback it is given (an event bus, a timer) | 1, `Bus<..E>` | never |
+| A tree of widgets over one application state | 2, `Widget<S>` with `fun(&var S)` | never |
+| State of one object reached by engine callbacks or signals | 3, a captured or owned `Private` | on re-entry of one object |
+| A callback stored in one domain's data structure | 1 with the domain in the row, `Node<#d, .{ Mutate<#d> }>` | never |
+
+Considered and set aside (2026-12-19):
+
+| Option | Why not |
+|---|---|
+| A hidden row parameter on every type with a callback field | The type is generic without saying so, unlike anchors and brands, which are declared; its identity and how other types name it change silently |
+| An existential row, `dyn fun() effects .{ dyn }`, with the handler found at run time | Unsound unless the handler is looked up dynamically, which is OCaml 5's unchecked effects; it breaks RFC-0245 rule 6. Its sound form, a callback packed with its handler, is form 3 |
+| A default row for a function type in a field, such as `Mutate` of the type's brand | A field's meaning would depend on the type's other parameters: a local exception, not a general rule |
+| One program-wide effect for all callbacks | The program-wide domain set aside in section 6a |
+
 ### 7. Not together with untracked cells
 
 If an untracked `Cell<T>` (RFC-0281) existed beside this, any `T` could contain one, and section 4 would hold for no type
@@ -405,7 +479,8 @@ shared mutation with no trusted library code.
 - **RFC-0076.** Brands, brand blocks and escape; the distinctness bound `#d != #e` (section 3) is a brand bound and may
   belong there.
 - **RFC-0245.** Rows, operation entries, negative bounds; rule 4 (inferred rows of private functions), rule 4b (a
-  function parameter's left-out row) and rule 9 with entries told apart by their brand (section 6b).
+  function parameter's left-out row), rule 4c (a type's left-out row argument, section 6c), rule 6 (no erasure, section
+  6c) and rule 9 with entries told apart by their brand (section 6b).
 - **RFC-0242.** `Project` gives field views of cells (section 6b).
 - **RFC-0140.** Handlers; `domain` is one whose operations never capture a continuation.
 - **RFC-0113.** Context parameters (section 8).
@@ -440,7 +515,7 @@ shared mutation with no trusted library code.
    6a proposes private domains for both.
 5. Do context parameters (RFC-0113) and second-class capability handlers become one mechanism (section 8)?
 6. Can the Godot integration live with `Mutate<#app>` on every callback, or does it need a different boundary? Section
-   6a offers one private domain per engine object.
+   6a offers one private domain per engine object, and section 6c stores engine callbacks in the forms it allows.
 7. Is the whole-domain exclusion of section 3 fine-grained enough, or are sub-domains needed? Section 6a's private
    domains give one exclusion per value.
 8. Can brand parameters on stateful types be inferred where they are not written, as RFC-0076's brand inference suggests? Section
@@ -452,6 +527,9 @@ shared mutation with no trusted library code.
    signatures, or only in the bounds of `with`, with `Mutate<#d>` written everywhere else?
 11. **Brand distinctness.** Is `where #d != #e` the spelling, and does it belong to RFC-0076 as a brand bound in general?
    Is a type with two brand parameters given a distinctness bound in its declaration, or only in functions?
+12. **Stored callbacks.** Is a row argument left out of a result's type an error, the empty row, or the row of the one
+   parameter that has one (as RFC-0067 elides a result's anchor)? Does form 2 need std support, such as a widget aspect
+   over a state type?
 
 ## Decision
 

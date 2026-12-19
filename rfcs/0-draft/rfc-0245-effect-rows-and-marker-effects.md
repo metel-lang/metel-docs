@@ -11,7 +11,7 @@ settlement"). Both were stages of v0.17.0 until 2026-12-04. Where the text below
 Everything below the headings marked *provisional* is a proposal for review, not a decision.
 
 > **Added 2026-12-19** from RFC-0290's ergonomics review: rule 4b (a function parameter's left-out row) and entries told
-> apart by a brand in rule 9, for brands known to be distinct.
+> apart by a brand in rule 9, for brands known to be distinct; rule 4c (a type's left-out row argument).
 
 ## Summary
 
@@ -193,6 +193,21 @@ The enclosing function's own clause, when written, is joined with it. A paramete
 of its own position. The row parameter is part of the signature, not inferred from the body, so rule 4a does not apply to
 it: a `pub` function may pass on its parameter's operations without listing them. This is Swift's `rethrows`, for every
 effect.
+
+**Rule 4c (a type's left-out row argument).** A row argument left out of a parameter's type, for a type declared with a row
+parameter, is a fresh row parameter named after the parameter:
+
+```metel
+struct Button<..E> { label: String, on_click: Box<dyn fun() effects .{ ..E }> }
+
+fun click(b: &Button) effects .{ ..b } { (b.on_click)(); }
+// is fun click<..E>(b: &Button<..E>) effects .{ ..E }
+```
+
+Unlike rule 4b, the row is not added to the function's own: a function that holds a value with a stored callback need not
+call it. It is in the function's row where the clause names it, or where rule 4 infers it for a function that is not
+`pub`. In a field or a result the row argument is written (RFC-0290 open question 12). The naming follows the brands
+RFC-0290 section 6b leaves out, and the anchors RFC-0067 section 4 leaves out.
 
 **Rule 5 (row parameters).** A row can be abstracted over with a **row binder**, `<..E>` (RFC-0208), so a higher-order function
 passes its callback's row through (the `apply` example above). An open row is written with the existing rest convention,
