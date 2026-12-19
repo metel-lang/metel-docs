@@ -2,7 +2,7 @@
 id: rfc-0242
 title: "Library-Defined References: Dereference, Guards and Anchors"
 date: '2026-11-17'
-updated: '2026-12-18'
+updated: '2026-12-19'
 status: under-review
 bucket: extended
 tracking: 'https://github.com/metel-lang/metel-core/issues/2556'
@@ -133,6 +133,8 @@ used like one needs each of them:
 directly. A library type gets the same syntax by implementing the aspects; generic code that needs "something I can read
 through" bounds on `Deref`. The aspects' exact signatures are open (question 5): `Reborrow` and `CoerceShared` relate a
 type to the same type with a shorter anchor, and `Project` maps a field of the target to the wrapper over that field.
+Cells of RFC-0290 use `Project` the same way: `&Cell<#d, Point>` projects to `&Cell<#d, i64>` for a field, for structs and
+not for enums, whose variant can change under the view.
 
 `Ref` and `RefVar` stay types, not aspects. An aspect's methods take `&self`, so a reference aspect would be defined in
 terms of the reference it abstracts; and the borrow rules, which the checker enforces for the built-in types, would become

@@ -9,7 +9,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 ---
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 6a
-> (private domains) added 2026-12-19; brands respelled `#d` (RFC-0291).
+> (private domains) added 2026-12-19; brands respelled `#d` (RFC-0291). The same day: reading split from writing
+> (sections 2 and 3), and the shorter forms of section 6b.
 
 ## Summary
 
@@ -84,12 +85,20 @@ The word "region" is avoided: RFC-0159 uses it for lifetimes.
 ### 2. Cells and the effect
 
 ```metel
-effect Mutate<#d> {
-    fun new<T>(value: T) -> Cell<#d, T>;
+effect Read<#d> {
     fun get<T: Copy>(cell: &Cell<#d, T>) -> T;
+}
+effect Write<#d> {
+    fun new<T>(value: T) -> Cell<#d, T>;
     fun replace<T>(cell: &Cell<#d, T>, value: T) -> T;
 }
+// Mutate<#d> is both: the row entries Read<#d> and Write<#d>, which most signatures write
 ```
+
+- **Reading and writing are two effects.** A `get` is a load of a `Copy` value: it runs no code of the program and gives
+  out no reference. A `replace` or `set` changes a cell and can drop a value, whose destructor runs code. Section 3 uses
+  the difference. `new` is a write: it changes nothing that exists, but keeping it with writes is the conservative
+  choice (open question 10).
 
 - **Operations return once.** Each is classified `fun` (RFC-0245 section 6): it never captures a continuation. The
   `domain` block's handler is native, so a `get` is a load and a `replace` a store. The cost is in checking, not at run time.
@@ -110,18 +119,26 @@ Reading a whole `T` needs `T: Copy`. A larger value is reached by lending it to 
 ```metel
 extend<#d, T> Cell<#d, T> {
     fun with<R, ..E>(&self, f: fun(&T): R effects .{ ..E }) -> R
-        effects .{ .m: Mutate<#d>, ..E }  where E lacks Mutate<#d>;
+        effects .{ Read<#d>, ..E }  where E lacks Write<#d>;
     fun with_var<R, ..E>(&self, f: fun(&var T): R effects .{ ..E }) -> R
-        effects .{ .m: Mutate<#d>, ..E }  where E lacks Mutate<#d>;
+        effects .{ Mutate<#d>, ..E }  where E lacks Read<#d>, E lacks Write<#d>;
 }
 ```
 
-The closure's row may not contain `Mutate<#d>`. So while the content is lent, no code can reach any cell of the same domain,
-and the content cannot be changed or removed under the borrow. This is checked when the program is compiled: there is
-no count at run time and no panic, which is what `RefCell` needs both for.
+While the content is lent shared, the closure may read any cell of the domain, the lent one included, and may write none.
+While it is lent exclusively, the closure may do neither. So the content cannot be changed or removed under the borrow,
+and an exclusive borrow is not observed. This is checked when the program is compiled: there is no count at run time and
+no panic, which is what `RefCell` needs both for.
 
-The exclusion covers the whole domain. Code that has to change one cell while it holds another uses two domains. The
-`where E lacks ..` form is a negative row bound (RFC-0245 section 1 allows negative entries in bounds).
+**Why reads are safe during a shared lend.** A read copies a `Copy` value out of a cell: it runs no code of the program, so
+nothing can reach the lent content through a destructor or a callback, and it gives out no reference, so nothing can
+keep a view of another cell past the lend. A reference into the lent content cannot have been stored in another cell,
+because storing it is a write and the lend excludes writes. Writes stay excluded because `set` drops the old value, and
+the destructor of that value may reach the lent content.
+
+The exclusion still covers the whole domain for writes. Code that has to change one cell while it lends another uses two
+domains, or two private domains (section 6a). The `where E lacks ..` form is a negative row bound (RFC-0245 section 1
+allows negative entries in bounds).
 
 There is no guard object, so nothing here stores a reference, and it works under B0.
 
@@ -129,8 +146,8 @@ There is no guard object, so nothing here stores a reference, and it works under
 
 | In a computation whose row | Two reads through `&T` | A checked refinement | An opened existential | A map key's hash |
 |---|---|---|---|---|
-| lacks `Mutate<#d>` for every `#d` reachable | equal | still holds | keeps its type | unchanged |
-| has `Mutate<#d>` | may differ for places in cells of `#d` | must be checked again after an operation of `#d` | must not be opened from a cell of `#d` | the author's responsibility, as in RFC-0281 |
+| lacks `Write<#d>` for every `#d` reachable | equal | still holds | keeps its type | unchanged |
+| has `Write<#d>` | may differ for places in cells of `#d` | must be checked again after an operation of `#d` | must not be opened from a cell of `#d` | the author's responsibility, as in RFC-0281 |
 
 Since a cell can only be read through the effect, a computation without it cannot observe a change, and no marker
 (RFC-0281's `Frozen`) is needed. The row already carries the information, at the precision of a domain.
@@ -230,6 +247,55 @@ Considered and set aside (2026-12-19):
 | `&var self` only | Sound and simple, but a cached method cannot be called through `&T` |
 | A static re-entry check: `enter` performs a coarse `Enters` effect that its closure may not have | Forbids calling any other object's cached method inside an entry, and puts an effect back in the API |
 
+### 6b. Writing it short
+
+Five rules keep brands and rows out of most code. Each reuses a rule the language has for something else.
+
+1. **A brand left out of a parameter's type is fresh and named after the parameter**, as an anchor left out of a parameter
+   is fresh (RFC-0067 section 4, rule 2) and a brand opened at a `let` is named after its binding (RFC-0291):
+
+   ```metel
+   fun press(b: &Button) effects .{ Mutate<#b> } { b.clicks.set(b.clicks.get() + 1); }
+   // is fun press<#d>(b: &Button<#d>) effects .{ Mutate<#d> }
+   ```
+
+   A brand is written where two values must share a domain (`fun link<#d>(a: &Node<#d>, b: &Node<#d>)`) and in type
+   declarations. A type with two brand parameters names neither after the parameter; they are written. A brand left out
+   of a result is the brand of the one parameter that has one, and an error otherwise. A brand left out of a field is an
+   error, except in `Private`'s argument (rule 5).
+2. **Private functions infer their rows** (RFC-0245, rule 4): a function that is not `pub` and has no `effects` clause
+   gets `Mutate<#b>` from its body. A `pub` function states it, so an API says what it changes.
+3. **A function parameter with no row passes its row on** (RFC-0245, rule 4b): `fun for_each<T>(list: &List<T>, f:
+   fun(&T))` performs whatever `f` performs. std's combinators carry no `..E`, and a stateful closure passes through
+   them.
+4. **Row entries are told apart by their brand** (RFC-0245, rule 9): `effects .{ Mutate<#a>, Mutate<#b> }` needs no role
+   labels.
+5. **A brand left out of `Private`'s argument is packed:** `Private<Memo>` is `Private<exists<#d> Memo<#d>>` (section 6a).
+   `Private` takes a type that is missing its brand, the one place where a type constructor over a brand is an argument.
+
+A cell of a struct is also reached field by field without a closure: `&Cell<#d, Point>` projects to `&Cell<#d, i64>` for
+the field `x`, so `b.pos.x.get()` reads one coordinate. This is RFC-0242's `Project` (section 1a) for cells. It is offered
+for structs and not for enums, whose variant can change under the view.
+
+The examples of this RFC, written short:
+
+```metel
+struct Button<#d> { label: String, clicks: Cell<#d, i64> }
+
+fun press(b: &Button) effects .{ Mutate<#b> } { b.clicks.set(b.clicks.get() + 1); }
+
+fun notify(s: &Subject) effects .{ Mutate<#s> } {
+    s.listeners.with(|ls| for (l in ls) { l(s) })     // listeners may read cells of #s; one that writes is an error
+}
+
+fun press_all(buttons: &List<Button<#d>>) { buttons.for_each(press) }   // private: row inferred; for_each passes it on
+
+struct Parser { memo: Private<Memo> }
+```
+
+What remains visible is what this RFC exists to show: a `pub` signature that changes shared state says so, and a type that
+holds cells of a domain has its brand.
+
 ### 7. Not together with untracked cells
 
 If an untracked `Cell<T>` (RFC-0281) existed beside this, any `T` could contain one, and section 4 would hold for no type
@@ -304,8 +370,9 @@ shared mutation with no trusted library code.
 
 - **RFC-0281.** Section 7 decides between them.
 - **RFC-0076.** Brands, brand blocks and escape.
-- **RFC-0245.** Rows, operation entries, negative bounds; rule 9 allows one entry per interface, so two domains need two
-  roles (`.a: Mutate<#d1>, .b: Mutate<#d2>`), the relaxation RFC-0245 already anticipates.
+- **RFC-0245.** Rows, operation entries, negative bounds; rule 4 (inferred rows of private functions), rule 4b (a
+  function parameter's left-out row) and rule 9 with entries told apart by their brand (section 6b).
+- **RFC-0242.** `Project` gives field views of cells (section 6b).
 - **RFC-0140.** Handlers; `domain` is one whose operations never capture a continuation.
 - **RFC-0113.** Context parameters (section 8).
 - **RFC-0074.** `Rc<Cell<#d, T>>` for shared ownership of a cell.
@@ -342,10 +409,13 @@ shared mutation with no trusted library code.
    6a offers one private domain per engine object.
 7. Is the whole-domain exclusion of section 3 fine-grained enough, or are sub-domains needed? Section 6a's private
    domains give one exclusion per value.
-8. Can brand parameters on stateful types be inferred where they are not written, as RFC-0076's brand inference suggests?
+8. Can brand parameters on stateful types be inferred where they are not written, as RFC-0076's brand inference suggests? Section
+   6b rule 1 proposes it for parameters and results, not fields.
 9. **Private domains.** Is a failed re-entry a panic by default, with `try_enter` beside it, or must every entry handle
    `Busy`? How is the packed type written without `Private<exists<#d> S<#d>>` each time: an alias, or a type constructor
    over a brand? Does `Private` need a `Sync` form with an atomic flag, or is that the concurrency design's?
+10. **Reading and writing.** Is `new` a write, or a third effect a shared lend allows? Is `Read<#d>` worth naming in
+   signatures, or only in the bounds of `with`, with `Mutate<#d>` written everywhere else?
 
 ## Decision
 
