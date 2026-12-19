@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-18'
+generated_on: '2026-12-19'
 ---
 
 # RFC Registry
@@ -28,7 +28,7 @@ Open RFCs by bucket: 29 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0033** — Field-Level Mutability (`0-draft` ; rfcs/0-draft/rfc-0033-field-level-mutability.md ; bucket undecided ; date 2026-05-30)
 - **RFC-0039** — aspect Alias Syntax (`0-draft` ; rfcs/0-draft/rfc-0039-aspect-alias-syntax.md ; bucket addition ; date 2026-06-01 ; updated 2026-12-04)
 - **RFC-0074** — Shared Pointers — Rc and Arc (`0-draft` ; rfcs/0-draft/rfc-0074-shared-ownership.md ; bucket addition ; date 2026-06-30)
-- **RFC-0076** — Brand Types (`0-draft` ; rfcs/0-draft/rfc-0076-rc-brands.md ; bucket core ; date 2026-06-29 ; updated 2026-12-04)
+- **RFC-0076** — Brand Types (`0-draft` ; rfcs/0-draft/rfc-0076-rc-brands.md ; bucket core ; date 2026-06-29 ; updated 2026-12-18)
 - **RFC-0080** — Standard Library Aspects — Deref, Send, Sync (`0-draft` ; rfcs/0-draft/rfc-0080-stdlib-aspects.md ; bucket extended ; date 2026-07-01 ; updated 2026-12-04)
 - **RFC-0092** — Comptime Core — Type-as-Value, Reflection, and Emit (`0-draft` ; rfcs/0-draft/rfc-0092-comptime-core.md ; bucket extended ; date 2026-07-09 ; updated 2026-12-15)
 - **RFC-0094** — Comptime Metaprogramming — Generalized Emit, Comptime-Callable Parsing, Diagnostics (`0-draft` ; rfcs/0-draft/rfc-0094-comptime-metaprogramming.md ; bucket extended ; date 2026-07-09 ; updated 2026-12-04)
@@ -39,7 +39,7 @@ Open RFCs by bucket: 29 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0119** — Record Conversions (`0-draft` ; rfcs/0-draft/rfc-0119-record-conversions.md ; bucket addition ; date 2026-07-24 ; updated 2026-12-04)
 - **RFC-0125** — Variadic Generics (`0-draft` ; rfcs/0-draft/rfc-0125-variadic-generics.md ; bucket extended ; date 2026-07-25 ; updated 2026-12-04)
 - **RFC-0127** — Associated Functions on Generic Types (`0-draft` ; rfcs/0-draft/rfc-0127-associated-functions-on-generic-types.md ; bucket addition ; date 2026-08-01 ; updated 2026-12-04)
-- **RFC-0139** — Garbage-Collected Arenas (`0-draft` ; rfcs/0-draft/rfc-0139-garbage-collected-allocators-and-allocator-determined-pointer-types.md ; bucket extended ; date 2026-08-24 ; updated 2026-12-15)
+- **RFC-0139** — Garbage-Collected Arenas (`0-draft` ; rfcs/0-draft/rfc-0139-garbage-collected-allocators-and-allocator-determined-pointer-types.md ; bucket extended ; date 2026-08-24 ; updated 2026-12-18)
 - **RFC-0140** — Algebraic Effects (`0-draft` ; rfcs/0-draft/rfc-0140-algebraic-effects.md ; bucket core ; date 2026-08-25 ; updated 2026-12-09)
 - **RFC-0143** — Allocator Storage Resources and Custody-Aware Typed Allocation (`0-draft` ; rfcs/0-draft/rfc-0143-allocator-placement-storage-identity-and-allocator-selected-handles.md ; bucket extended ; date 2026-08-26 ; updated 2026-12-15)
 - **RFC-0144** — Reference-Destructuring Patterns (`0-draft` ; rfcs/0-draft/rfc-0144-reference-destructuring-patterns.md ; bucket extended ; date 2026-08-27 ; updated 2026-12-04)
@@ -99,7 +99,7 @@ Open RFCs by bucket: 29 core, 39 extended, 21 addition, 18 undecided.
 
 - **RFC-0011** — Operator Overloading Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0011-operator-overloading.md ; bucket extended ; date 2026-05-21 ; updated 2026-12-15)
 - **RFC-0062** — Ord Comparison Aspect (`1-under-review` ; rfcs/1-under-review/rfc-0062-ord-comparison-aspect.md ; bucket addition ; date 2026-06-11 ; updated 2026-12-15)
-- **RFC-0067** — Lifetime Anchors (`1-under-review` ; rfcs/1-under-review/rfc-0067-lifetime-anchors.md ; bucket core ; date 2026-06-28 ; updated 2026-12-15)
+- **RFC-0067** — Lifetime Anchors (`1-under-review` ; rfcs/1-under-review/rfc-0067-lifetime-anchors.md ; bucket core ; date 2026-06-28 ; updated 2026-12-18)
 - **RFC-0089** — Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0089-linear-types.md ; bucket core ; date 2026-07-09 ; updated 2026-12-08)
 - **RFC-0122** — Borrow Checking (`1-under-review` ; rfcs/1-under-review/rfc-0122-borrow-checking.md ; bucket core ; date 2026-07-24 ; updated 2026-12-15)
 - **RFC-0124** — Sequence Types: Fixed Arrays, Slices, and the Growable List (`1-under-review` ; rfcs/1-under-review/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md ; bucket core ; date 2026-07-25 ; updated 2026-12-15)
@@ -115,19 +115,19 @@ Open RFCs by bucket: 29 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0194** — Linear Closures and Captures (`1-under-review` ; rfcs/1-under-review/rfc-0194-linear-closures-and-captures.md ; bucket core ; date 2026-10-29 ; updated 2026-12-09)
 - **RFC-0210** — Enum Variant Types and Variant Rows (`1-under-review` ; rfcs/1-under-review/rfc-0210-enum-parameters-and-variant-rows.md ; bucket core ; date 2026-11-02 ; updated 2026-12-04)
 - **RFC-0241** — Metel-Core: A Formal Semantic Foundation for Metel (`1-under-review` ; rfcs/1-under-review/rfc-0241-metel-core-a-formal-semantic-foundation-for-metel.md ; bucket core ; date 2026-11-17 ; updated 2026-12-14)
-- **RFC-0242** — Library-Defined References: Dereference, Guards and Anchors (`1-under-review` ; rfcs/1-under-review/rfc-0242-library-defined-references-and-generalized-place-access.md ; bucket extended ; date 2026-11-17 ; updated 2026-12-15)
+- **RFC-0242** — Library-Defined References: Dereference, Guards and Anchors (`1-under-review` ; rfcs/1-under-review/rfc-0242-library-defined-references-and-generalized-place-access.md ; bucket extended ; date 2026-11-17 ; updated 2026-12-19)
 - **RFC-0247** — Variadic parameters (`1-under-review` ; rfcs/1-under-review/rfc-0247-variadic-parameters.md ; bucket addition ; date 2026-11-23 ; updated 2026-12-07)
 - **RFC-0250** — Named Extend Blocks (`1-under-review` ; rfcs/1-under-review/rfc-0250-named-extend-blocks.md ; bucket extended ; date 2026-11-25 ; updated 2026-12-15)
 - **RFC-0260** — Terminal Operations for Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0260-terminal-operations-for-linear-types.md ; bucket extended ; date 2026-11-30 ; updated 2026-12-09)
 - **RFC-0261** — Explicit Destructor Suppression (`1-under-review` ; rfcs/1-under-review/rfc-0261-explicit-destructor-suppression.md ; bucket core ; date 2026-11-30 ; updated 2026-12-09)
-- **RFC-0274** — Existential Types (`1-under-review` ; rfcs/1-under-review/rfc-0274-existential-types.md ; bucket core ; date 2026-12-04 ; updated 2026-12-15)
+- **RFC-0274** — Existential Types (`1-under-review` ; rfcs/1-under-review/rfc-0274-existential-types.md ; bucket core ; date 2026-12-04 ; updated 2026-12-18)
 - **RFC-0275** — Closure Environments (`1-under-review` ; rfcs/1-under-review/rfc-0275-closure-environments.md ; bucket core ; date 2026-12-04 ; updated 2026-12-16)
 - **RFC-0277** — Strings and String Literals (`1-under-review` ; rfcs/1-under-review/rfc-0277-strings-and-string-literals.md ; bucket extended ; date 2026-12-04 ; updated 2026-12-15)
 - **RFC-0281** — Shared Values That Can Change (`1-under-review` ; rfcs/1-under-review/rfc-0281-shared-values-that-can-change.md ; bucket extended ; date 2026-12-04 ; updated 2026-12-15)
 - **RFC-0283** — Panic Unwinding and Destructor Semantics (`1-under-review` ; rfcs/1-under-review/rfc-0283-panic-unwinding-and-destructor-semantics.md ; bucket core ; date 2026-12-09 ; updated 2026-12-09)
 - **RFC-0286** — Added Aspects on Aspect Objects (`1-under-review` ; rfcs/1-under-review/rfc-0286-added-aspects-on-aspect-objects.md ; bucket core ; date 2026-12-10 ; updated 2026-12-10)
-- **RFC-0289** — Owning Pointer: Box (`1-under-review` ; rfcs/1-under-review/rfc-0289-owning-pointer-box.md ; bucket core ; date 2026-12-14 ; updated 2026-12-15)
-- **RFC-0290** — Shared Mutation as an Effect (`1-under-review` ; rfcs/1-under-review/rfc-0290-shared-mutation-as-an-effect.md ; bucket core ; date 2026-12-14 ; updated 2026-12-15)
+- **RFC-0289** — Owning Pointer: Box (`1-under-review` ; rfcs/1-under-review/rfc-0289-owning-pointer-box.md ; bucket core ; date 2026-12-14 ; updated 2026-12-18)
+- **RFC-0290** — Shared Mutation as an Effect (`1-under-review` ; rfcs/1-under-review/rfc-0290-shared-mutation-as-an-effect.md ; bucket core ; date 2026-12-14 ; updated 2026-12-19)
 - **RFC-0298** — Library Attributes and Metadata (`1-under-review` ; rfcs/1-under-review/rfc-0298-library-attributes-and-metadata.md ; bucket extended ; date 2026-12-17)
 
 ## Accepted (0)

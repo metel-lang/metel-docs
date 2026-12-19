@@ -2,7 +2,7 @@
 id: rfc-0242
 title: "Library-Defined References: Dereference, Guards and Anchors"
 date: '2026-11-17'
-updated: '2026-12-15'
+updated: '2026-12-19'
 status: under-review
 bucket: extended
 tracking: 'https://github.com/metel-lang/metel-core/issues/2556'
@@ -25,25 +25,27 @@ no reference kinds or validity effects of the library's own:
 
 - **`Deref` returns a reference.** `fun deref(&self) -> &Self::Target` returns a reference whose origin is `self`'s.
   Auto-dereference, indexing and `Box`'s places go through it.
-- **A guard is a value that holds a reference.** `Mutex::lock` returns `Guard<'m, T>`, which borrows the mutex and releases
+- **A library type can act like a reference.** Besides `Deref`, three aspects give it what a reference has: reborrowing,
+  turning exclusive into shared, and borrowing one field through it.
+- **A guard is a value that holds a reference.** `Mutex::lock` returns `Guard<&m, T>`, which borrows the mutex and releases
   it in its destructor. A guard that must not be leaked is linear (RFC-0089).
 - **An anchor is a value its dependents borrow.** An arena box carries the origin of a shared borrow of its arena, so freeing
   or resetting the arena, which takes it exclusively, conflicts with every live box under the ordinary borrow rules.
-- **A brand is an anchor's identity when identity matters.** When dependents must be told apart by which anchor they came
-  from (garbage-collected arenas, branded cells, keys checked against one arena), the anchor's brand, opened at its
-  binding (RFC-0291), is used as an invariant origin: the same loan, plus the guarantee that two anchors never unify.
+- **A brand is an identity, not a loan.** When dependents must be told apart by which anchor they came from
+  (garbage-collected arenas, branded cells, keys checked against one arena), they carry the anchor's brand, opened at its
+  binding (RFC-0291). A dependent that must also keep the anchor valid holds a loan under the brand, `&#g` (RFC-0067).
 
 ```metel
 fun total(m: &Mutex<List<i64>>) -> i64 {
-    let items := m.lock();                          // Guard<'_, List<i64>>, borrows `m`
+    let items := m.lock();                          // Guard<&m, List<i64>>, borrows `m`
     items.iter().sum()
 }                                                   // the guard is dropped here and releases the lock
 
 fun build() -> i64 {
     var arena := Arena::new();
-    var first := arena.alloc(10);                   // ArenaBox<'_, i64>: holds a shared loan of `arena`
+    var first := arena.alloc(10);                   // Box<i64, ArenaRef<&arena>>: holds a shared loan of `arena`
     var second := arena.alloc(20);
-    let a := &var *first;                           // through ArenaBox's `deref_var`; borrows `first`, not the arena
+    let a := &var *first;                           // through Box's `deref_var`; borrows `first`, not the arena
     let b := &var *second;                          // fine: a second owner, a second borrow
     *a += 1;
     // arena.reset();                               // error: `arena` is borrowed by `first` and `second`, still live
@@ -51,8 +53,9 @@ fun build() -> i64 {
 }
 ```
 
-`&T` and `&var T` remain the only reference types. A library does not define new kinds of reference; it returns the
-existing ones, wraps them in guards, and anchors storage with loans.
+`&T` and `&var T`, the shorthand for `Ref<T>` and `RefVar<T>` (RFC-0067), remain the only reference types. A library does
+not define new kinds of reference; it returns the existing ones, wraps them in guards that act like them, and anchors
+storage with loans. Anchors are written as RFC-0067 section 2 says.
 
 This replaces the draft of 2026-11-18, which proposed compiler-tracked access witnesses, first-class custodians, storage
 identities `@s` with `depends valid(@s)`, and a `revokes @s` effect. The language owner dropped `@s` on 2026-11-20
@@ -115,25 +118,47 @@ aspect DerefVar: Deref {
 - **Indexing** is `Index` and `IndexVar` in the same shape (`fun index(&self, i: I) -> &Self::Output`), so `list[i]` and
   `List::get` return a reference instead of a copy (#2439).
 
+### 1a. Acting like a reference
+
+`Deref` lets a library type be read through. A reference can do three more things, and a library type that should be
+used like one needs each of them:
+
+| Aspect | What it gives | Example |
+|---|---|---|
+| `Reborrow` | Passing the value lends it for the call instead of moving it, as an argument of type `&var T` does | `bump(g)` with a guard `g`, then `g` is still usable |
+| `CoerceShared` | An exclusive value is usable where its shared counterpart is expected, as `RefVar<T>` coerces to `Ref<T>` | a cell's exclusive guard passed where its shared guard is expected |
+| `Project` | Borrowing one field through the value gives the same kind of value over that field | `g.count` of a `Guard<&m, Counter>` is a `Guard<&m, i64>` over the field, which still releases the lock |
+
+`Ref` and `RefVar` implement all four aspects in `std`, and they remain the only types the borrow checker reasons about
+directly. A library type gets the same syntax by implementing the aspects; generic code that needs "something I can read
+through" bounds on `Deref`. The aspects' exact signatures are open (question 5): `Reborrow` and `CoerceShared` relate a
+type to the same type with a shorter anchor, and `Project` maps a field of the target to the wrapper over that field.
+Cells of RFC-0290 use `Project` the same way: `&Cell<#d, Point>` projects to `&Cell<#d, i64>` for a field, for structs and
+not for enums, whose variant can change under the view.
+
+`Ref` and `RefVar` stay types, not aspects. An aspect's methods take `&self`, so a reference aspect would be defined in
+terms of the reference it abstracts; and the borrow rules, which the checker enforces for the built-in types, would become
+contracts that every implementation must prove (section 7, option B).
+
 ### 2. Guards
 
 A guard is an ordinary value that holds a reference and does something when it is dropped:
 
 ```metel
-struct Guard<'m, T> { mutex: &'m Mutex<T> }
+struct Guard<&m, T> { mutex: Ref<&m, Mutex<T>> }
 
 extend<T> Mutex<T> {
-    fun lock(&self) -> Guard<'_, T> {
+    fun lock(&self) -> Guard<T> {                               // anchor elided: borrows from `self`
         self.raw.acquire();
         Guard(mutex = self)
     }
 }
 
-extend<'m, T> Guard<'m, T>: DerefVar<Target = T> { .. }        // RFC-0026 inside; section 5 states what it must guarantee
-extend<'m, T> Guard<'m, T>: Drop { fun deinit(self) { self.mutex.raw.release(); } }
+extend<&m, T> Guard<&m, T>: DerefVar<Target = T> { .. }        // RFC-0026 inside; section 5 states what it must guarantee
+extend<&m, T> Guard<&m, T>: Drop { fun deinit(self) { self.mutex.raw.release(); } }
 ```
 
-The origin syntax `'m` stands for whatever RFC-0159 settles. A guard can be stored, returned and passed on like any value
+A guard can be stored, returned and passed on like any value
 with an origin, and released early with `discard(guard)`.
 
 **Leaks.** A guard that is never dropped never releases. Where that would break the library's own invariant (not just hold
@@ -151,19 +176,21 @@ carry the origin of that shared borrow:
 
 ```metel
 extend Arena {
-    fun alloc<T>(&self, value: T) -> ArenaBox<'_, T>;      // shared: allocating does not invalidate
+    fun alloc<T>(&self, value: T) -> Box<T, ArenaRef>;     // shared: allocating does not invalidate; borrows `self`
     fun reset(&var self);                                   // exclusive: invalidates every allocation
 }
 ```
 
 The rest is the ordinary borrow rule. `reset` and the arena's drop need exclusive access, which conflicts with every live
-dependent's loan. Dependents can be stored in other values, returned and passed around for as long as the loan lives, which
+dependent's loan. An arena's dependents are ordinary boxes, `Box<T, A>` (RFC-0289 section 10.1): the allocator type
+`ArenaRef<&a>` is zero-sized and carries the loan, so a box of an arena is one pointer and is written once for every
+allocator. Dependents can be stored in other values, returned and passed around for as long as the loan lives, which
 is what the earlier draft's `depends valid(@s)` expressed.
 
 | The earlier draft | This RFC |
 |---|---|
 | storage identity `@s` | the origin of a shared borrow of the anchor |
-| `struct ArenaBox<T, @s> depends valid(@s)` | `struct ArenaBox<'a, T>`, holding a loan of the arena |
+| `struct ArenaBox<T, @s> depends valid(@s)` | `Box<T, ArenaRef<&a>>`, whose allocator holds a loan of the arena |
 | `fun dispose<@s>(owner: StorageOwner<@s>) revokes @s` | `fun reset(&var self)`, or dropping the anchor |
 | `NoOutstandingDependents(@s)` | no live loan conflicts with the exclusive borrow |
 | a fresh-identity introduction, left open | not needed for plain anchors; brands where identity matters (section 4) |
@@ -177,22 +204,33 @@ key that is checked on each use holds no loan.
 reallocate) cannot hand out dependents from `&self`; that is RFC-0143's "non-invalidating allocation" contract, and this
 RFC relies on it.
 
-### 4. Brands as invariant origins
+### 4. Brands: identity, and loans under a brand
 
-An origin is covariant: a loan of arena `a` and a loan of arena `b` can be shortened to one common origin, and a value can
-then hold dependents of both. That is right for most anchors and wrong where the library needs to know which anchor a
+An anchor can be shortened: a loan of arena `a` and a loan of arena `b` can be joined in one union, and a value can then
+hold dependents of both. That is right for most anchors and wrong where the library needs to know which anchor a
 dependent came from:
 
 - a garbage-collected arena must know that an object holds handles of no other arena (RFC-0139 section 4);
 - a branded cell or token (RFC-0076, RFC-0290) must only be opened by its own token;
 - a key checked against one arena must not be looked up in another.
 
-For these, the anchor is created with a fresh brand opened at its binding (RFC-0291), and its dependents carry the brand in
-place of an origin. A brand is an origin that cannot be shortened or unified with another (RFC-0159's "one region-index
-substrate, distinct roles"): the same loan, checked by the same rule, with identity added.
+For these, the anchor is created with a fresh brand opened at its binding (RFC-0291), and its dependents carry the brand.
+A brand is an identity that cannot be unified with another, and it is **not a loan**. Several of these dependents must not
+hold one:
 
-RFC-0139's collection rule is this rule for a garbage-collected arena: collecting needs exclusive access, and a live
-handle is a live loan.
+| Dependent | Identity | Loan | Why |
+|---|---|---|---|
+| a token's cells (`Cell<#b, T>`) | yes | no | Opening a cell takes `&var token`; a loan per cell would conflict with it |
+| an arena's roots and the arena (`Root<#g, T>`, `GcArena<#g>`) | yes | no | Roots must survive `collect(&var self)` |
+| a key checked against one arena | yes | no | The arena may be reset while keys exist; each use checks the key |
+| a collected handle (`Gc<&#g, T>`) | yes | yes | Identity keeps edges in one arena; the loan blocks collection |
+| a box of a branded arena | yes | yes | The same |
+
+Brands are written `#name` (RFC-0291). A dependent that needs both holds a **loan under the brand**, `&#g` (RFC-0067 section 2): a loan of the value the brand was
+opened for, whose identity is kept where the parameter is declared `<&#g>`. An exclusive borrow of a value of the brand's
+owner type conflicts with every live loan under the brand, so RFC-0139's collection rule is the ordinary borrow rule:
+collecting needs exclusive access, and a live handle is a live loan under `#g`. Brand and loan stay two things in the
+substrate as well: RFC-0159's identity role and lifetime role.
 
 ### 5. What a trusted implementation must guarantee
 
@@ -214,6 +252,20 @@ The three must be about the same object: a raw pointer and three unrelated facts
 the obligation is that every operation that can invalidate storage takes the anchor exclusively. These are proof
 obligations of the library, stated in the formal model, not values the compiler tracks.
 
+**A token's exclusive borrow must outlive what it gates.** A cell gated by a token (RFC-0076, RFC-0290) hands out an
+exclusive reference only while the token is borrowed exclusively. The result must name both:
+
+```metel
+extend<#b, T> RcCell<#b, T> {
+    fun borrow_mut(&self, token: &var RcToken<#b>) -> RefVar<&(self, token), T> { .. }
+}
+```
+
+Elided, the result would borrow from the receiver alone (RFC-0067 section 4, rule 3): the token's borrow would end at the
+call, and two calls through one token would give two exclusive references to the same value. The signature is part of the
+trusted obligation, and the compiler warns on the elided form (a receiver, another exclusive parameter and an exclusive
+result with its anchor left out). Rust's `GhostCell` writes the same lifetime on both parameters for the same reason.
+
 ### 6. Where the rest of the earlier draft went
 
 | Earlier draft | Now |
@@ -223,7 +275,8 @@ obligations of the library, stated in the formal model, not values the compiler 
 | `revokes @s` as an effect | exclusive access to the anchor; no effect needed |
 | `&r` borrow regions | origins: RFC-0067, RFC-0122, RFC-0159 (Memory model settlement) |
 | `[T]` as an unsized payload, `&[T]` views | RFC-0124 and RFC-0172 (Storage contract) |
-| arena boxes and keys | RFC-0143's typed layers, anchored as in section 3 |
+| arena boxes | `Box<T, A>` with the arena's allocator (RFC-0289 section 10.1), anchored as in section 3 |
+| keys checked against an arena | RFC-0143's typed layers |
 | `Rc` and branded cells | RFC-0074; shared mutation is RFC-0281 or RFC-0290 (#2518) |
 | tracing GC | RFC-0139 (garbage-collected arenas) |
 | owning custody (a movable owner with handles into itself) | still open research (#2116) |
@@ -233,12 +286,13 @@ obligations of the library, stated in the formal model, not values the compiler 
 | Option | What libraries can do | For | Against |
 |---|---|---|---|
 | **A. One primitive reference** (proposed) | Return `&T` and `&var T`, wrap them in guards, anchor with loans | One borrow checker; one reference type in Core | A library cannot define a reference with different rules (a counted or a relocatable reference) |
-| **B. `&T` elaborates to a std `Ref<'o, T>`** | Define their own reference types through an aspect | Library references are first-class | Every reference rule becomes an aspect contract that a library implementation must uphold |
+| **B. References are an aspect** that `&T` and library types implement | Define their own reference types through the aspect | Library references are first-class | Every reference rule becomes an aspect contract that a library implementation must uphold |
 | **C. Access witnesses** (the earlier draft) | Build references from witnesses | Most general | A calculus no one has formalized; deferred by #2116 |
 
-With A, std still names `&T` and `&var T` as language items (RFC-0249) so that implementations such as
-`extend<T> &T: Copy` are written in std; that is a naming decision, not a change to what a reference is. A does not block B
-later. #2117 is decided in Memory model settlement.
+RFC-0067 section 1 takes option A: `&T` and `&var T` are shorthand for `Ref<T>` and `RefVar<T>`, which std declares with
+lang keys (RFC-0249) so that implementations such as `extend<T> &T: Copy` are written in std. That is a naming decision,
+not a change to what a reference is. Section 1a gives library types the abilities option B was for, without moving the
+borrow rules into aspect contracts. A does not block B later.
 
 ### 8. Under B0
 
@@ -257,14 +311,15 @@ which is a cost the B0 release accepts.
 ### 9. In Metel-Core
 
 Dereference and guards add nothing to Core: they are functions and values with origins. Anchors add nothing either; they
-are loans. Brands as invariant origins are the region-index role of RFC-0159. In the formal model, an anchor's invariant
+are loans. Brands are the identity role of RFC-0159's region index, and a loan under a brand uses both roles. In the formal model, an anchor's invariant
 holds its storage, a loan of it gives a fraction of that invariant, and exclusive access gives all of it back.
 
 ### 10. Order
 
-1. Origins (RFC-0067, RFC-0122, RFC-0159) and the decision on #2117, in Memory model settlement.
-2. `Deref`, `Index` and guards with this RFC; linear guards with RFC-0089.
-3. Anchors with RFC-0143's typed layers; brands as invariant origins with RFC-0291 and RFC-0159.
+1. Origins (RFC-0067, RFC-0122, RFC-0159), in Memory model settlement; #2117 is decided by RFC-0067.
+2. `Deref`, `Index`, the aspects of section 1a and guards with this RFC; linear guards with RFC-0089.
+3. Anchors with `Box<T, A>` (RFC-0289 section 10.1) and RFC-0143's allocators; brands as invariant origins with RFC-0291
+   and RFC-0159.
 4. Implementation follows the rewrite.
 
 ---
@@ -289,7 +344,7 @@ computed places, which neither guards nor lending cover well (open question 3).
 | Option | How | For | Against |
 |---|---|---|---|
 | **Loans of the anchor** (proposed) | Dependents hold the origin of a shared borrow of the anchor | No new rule; the borrow checker does it | An anchor cannot move while dependents exist |
-| **Brand anchors** (proposed where identity matters) | Dependents carry the anchor's brand, an invariant origin | Tells anchors apart; keeps edges within one anchor | A dependent cannot leave the scope where the brand was opened, except packed with its anchor |
+| **Brand anchors** (proposed where identity matters) | Dependents carry the anchor's brand, and a loan under it (`&#g`) when they must also keep it valid | Tells anchors apart; keeps edges within one anchor | A dependent cannot leave the scope where the brand was opened, except packed with its anchor |
 | **Storage identities** (`@s`, the earlier draft) | A separate kind of identity parameter with validity effects | Precise | Refused (#2116): a third identity kind beside origins and brands |
 | **Checks at run time** (generational references in Vale, slot generations) | Each access checks that the storage is still the same | No static restriction | A cost on every access; an error is found when the program runs |
 
@@ -307,17 +362,19 @@ computed places, which neither guards nor lending cover well (open question 3).
 
 ## Interactions
 
-- **RFC-0067, RFC-0122, RFC-0159.** Origins, returned and stored references; brands as a region-index role.
-- **RFC-0139.** Garbage-collected arenas: anchors with a brand.
+- **RFC-0067.** Anchor syntax and elision, `Ref` and `RefVar`, and the decision on #2117 (section 7).
+- **RFC-0122, RFC-0159.** Origins, returned and stored references; brands as a region-index role.
+- **RFC-0139.** Garbage-collected arenas: handles hold a loan under the arena's brand, `Gc<&#g, T>`.
 - **RFC-0143.** Raw storage and typed layers; non-invalidating allocation.
-- **RFC-0289.** `Box` keeps its place rules for moving out; its dereference is a `Deref`.
+- **RFC-0289.** `Box` keeps its place rules for moving out; its dereference is a `Deref`. `Box<T, A>` is an arena's
+  dependent (section 3).
 - **RFC-0110.** Selector auto-dereference goes through `Deref`.
 - **RFC-0089.** Linear guards.
 - **RFC-0291.** Brands opened at a binding; `with` for the B0 forms of section 8.
 - **RFC-0281, RFC-0290 (#2518).** Cells hand out their content through guards or closures.
 - **RFC-0074.** `Rc` dereferences through `Deref`.
 - **RFC-0274.** Existentials and closures carry the origins and brands they hide.
-- **RFC-0249, #2117.** `&T` and `&var T` as language items (section 7).
+- **RFC-0249.** `Ref` and `RefVar` are declared in std with lang keys (section 7).
 - **RFC-0026.** Trusted implementations are written with unsafe code.
 - **#2439.** `List::get` and iteration return references.
 
@@ -332,6 +389,9 @@ computed places, which neither guards nor lending cover well (open question 3).
    a change, and whether they share syntax with guards.
 4. **Brand or origin for arenas.** Plain arenas use loans; whether any std arena also offers a branded form for code that
    must keep its allocations apart.
+5. **The signatures of section 1a.** `Reborrow` and `CoerceShared` need "the same type with a shorter anchor" and
+   `Project` needs a field of the target as a parameter (labels, RFC-0175). Whether they are ordinary aspects with
+   methods or markers the compiler implements field by field, as Rust's reborrow traits are designed.
 
 ---
 

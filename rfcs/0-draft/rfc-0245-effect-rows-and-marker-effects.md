@@ -10,6 +10,9 @@ bucket: core
 settlement"). Both were stages of v0.17.0 until 2026-12-04. Where the text below names v0.17.0, read it as the first slice. Design settlement tracker: metel-core#1672.
 Everything below the headings marked *provisional* is a proposal for review, not a decision.
 
+> **Added 2026-12-19** from RFC-0290's ergonomics review: rule 4b (a function parameter's left-out row) and entries told
+> apart by a brand in rule 9.
+
 ## Summary
 
 A function, closure or callable type may declare a **row of effects**: a checked upper bound on what evaluating it may do. A row
@@ -177,6 +180,20 @@ in an `effects` clause. An operation is discharged by a handler and has a contro
 "anything". If the top row included operations, every call to an unrestricted function would be a potential suspension point for a
 control operation, and every existing program would change meaning.
 
+**Rule 4b (a function parameter's left-out row).** A parameter of function type whose type has no `effects` clause gets a
+fresh row parameter, and the enclosing function performs it:
+
+```metel
+fun for_each<T>(list: &List<T>, f: fun(&T))
+// is fun for_each<T, ..E>(list: &List<T>, f: fun(&T) effects .{ ..E }) effects .{ ..E }
+```
+
+The enclosing function's own clause, when written, is joined with it. A parameter that must perform nothing writes
+`effects .{}`. The rule covers parameters only: a function type in a field, a result or a type argument keeps the meaning
+of its own position. The row parameter is part of the signature, not inferred from the body, so rule 4a does not apply to
+it: a `pub` function may pass on its parameter's operations without listing them. This is Swift's `rethrows`, for every
+effect.
+
 **Rule 5 (row parameters).** A row can be abstracted over with a **row binder**, `<..E>` (RFC-0208), so a higher-order function
 passes its callback's row through (the `apply` example above). An open row is written with the existing rest convention,
 `effects .{ .FileRead, ..E }`. This **depends on RFC-0208, which is under review**: today the only binder for a row is `record E`
@@ -260,6 +277,12 @@ RFC-0140 section 11, where the label is the type). A nested `handle` of an inter
 such as `.console` is then a name for the interface's one entry, not a way to hold two. This is the conservative answer to RFC-0140 open question 6, chosen because it can be relaxed
 later (to scoped labels, with an explicit way to address the outer handler, as Koka's duplicate labels do) without breaking
 programs that were accepted under it, whereas the reverse cannot.
+
+**Entries told apart by a brand.** An interface indexed by a brand (RFC-0290's `Read<#d>`, `Write<#d>`) is a different
+interface for each brand: `effects .{ Mutate<#a>, Mutate<#b> }` holds two entries with no role labels, and a handler of
+`Mutate<#b>` nested in one of `Mutate<#a>` is allowed. This is not the relaxation above: two brands never unify, so an
+operation's brand, carried by its arguments (a `Cell<#b, T>`), selects one handler, and no program has to name the outer
+one.
 
 Evidence passing is an implementation strategy for handlers and is not part of this RFC. The classification is what lets an
 implementation avoid capturing a continuation for `fun` operations.
