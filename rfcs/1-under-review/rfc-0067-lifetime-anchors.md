@@ -209,7 +209,10 @@ Where an anchor is left out:
 2. **In a parameter's type,** each left-out anchor is a fresh abstract anchor of the function.
 3. **In the result type,** a left-out anchor is the receiver's when the function has a `&self` or `&var self` receiver;
    otherwise it is the one parameter's whose type carries anchors, when exactly one does. Otherwise it is an error that
-   lists the parameters the result could borrow from.
+   lists the parameters the result could borrow from. The receiver rule can be unsound for an API whose result must also
+   keep another argument borrowed: `fun borrow_mut(&self, token: &var Token<#b>) -> &var T` would release the token at
+   the call. Such a result names the union, `RefVar<&(self, token), T>`, and the compiler warns when a function with a
+   receiver takes another exclusive reference and returns an exclusive one with an elided anchor (RFC-0242 section 5).
 4. **In a field of a struct or enum,** a left-out anchor borrows from nothing, so the field holds only values that are
    never freed. This is what an owned `Box<dyn Shape>` field needs. A reference field that should borrow names its
    anchor: storing `&x` of a local in `struct Holder { r: &i64 }` is rejected, with a fix-it that declares
@@ -329,6 +332,32 @@ as RFC-0122's diagnostics do), and whether anchors are names for origins (they a
 | Anchors on aspect objects and function types after `+` (Rust's `dyn Shape + 'a`) | `dyn Shape + &arena`, `fun(i64): i64 + &base`: `+` already adds an aspect (RFC-0286), and a second bound form beside `X: &a` |
 | Anchor slots always visible, `Iter<&_, T>` and `Ref<&_, T>` (Rust's `elided_lifetimes_in_paths` lint) | Every guard and iterator signature grows; the formatter's preference gives one written form without it |
 | `&` and `&var` as parameter conventions, with a separate first-class `Ref<&a, T>` (Swift, Mojo) | Two kinds of reference, one of them second-class |
+
+### Anchors and brands as one concept
+
+Anchors and brands could share one sigil and one kind: `#x` names a value at the type level, and each parameter declares
+what its type does with it: borrows from it (`<#a>`, the default), belongs to it (`<id #g>`), or both (`<id loan #g>`).
+This is RFC-0159's one region index with roles, and Rust's lifetimes, which serve as both borrows and brands (`GhostCell`,
+`gc-arena`), with the role following from variance. The rules still differ by role (only a loan can be shortened, joined
+in a union or narrowed to a field; only an identity can be hidden in an existential or survive a move), so the merge saves
+notation, not concepts. The role cannot be a bound: it says how the type uses the name, not what a caller must supply, and
+as a bound it would make a type that stores a `Gc` declare a loan it never holds.
+
+It was compared with the separate design on four cases (2026-12-19): a collected arena, a token-gated cell, a mutex guard
+and a branded arena. The cell and the guard read equally well. Where loans and brands meet, the merged form hides which
+values hold a loan:
+
+```metel
+// separate                                                  // merged
+let n := ring.get(heap = heap);    // Gc<&#g, Node<#g>>       // Gc<#g, Node<#g>>
+let node: Box<Node, BrandedArenaRef<&#arena>> := ..         // Box<Node, BrandedArenaRef<#arena>>
+let key: Key<#arena, Node> := ..                            // Key<#arena, Node>
+// arena.reset();  error: `node` holds a loan; `key` does not
+```
+
+In the merged form `node` and `key` look alike, and only the declarations of `BrandedArenaRef` and `Key` say that one
+blocks `reset` and the other does not. These are the cases brands exist for, so the design keeps the two kinds separate
+(language owner, 2026-12-19).
 
 ---
 

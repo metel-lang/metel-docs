@@ -250,6 +250,20 @@ The three must be about the same object: a raw pointer and three unrelated facts
 the obligation is that every operation that can invalidate storage takes the anchor exclusively. These are proof
 obligations of the library, stated in the formal model, not values the compiler tracks.
 
+**A token's exclusive borrow must outlive what it gates.** A cell gated by a token (RFC-0076, RFC-0290) hands out an
+exclusive reference only while the token is borrowed exclusively. The result must name both:
+
+```metel
+extend<#b, T> RcCell<#b, T> {
+    fun borrow_mut(&self, token: &var RcToken<#b>) -> RefVar<&(self, token), T> { .. }
+}
+```
+
+Elided, the result would borrow from the receiver alone (RFC-0067 section 4, rule 3): the token's borrow would end at the
+call, and two calls through one token would give two exclusive references to the same value. The signature is part of the
+trusted obligation, and the compiler warns on the elided form (a receiver, another exclusive parameter and an exclusive
+result with its anchor left out). Rust's `GhostCell` writes the same lifetime on both parameters for the same reason.
+
 ### 6. Where the rest of the earlier draft went
 
 | Earlier draft | Now |
