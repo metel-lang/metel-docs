@@ -284,9 +284,10 @@ declared row, for every check that asks what runs at a point rather than which l
 its interface's declared row lacks `X`. An interface that declares no row has an unknown one: performing it conflicts
 with every live loan under a brand, and it satisfies no negative bound. The declared row bounds what a handler does
 beyond the operation itself; the operation's own entry (a `Write<#d>` store) is counted as itself. The same counting
-applies to every call, not only to the point of performing: the **effective row** of a call is its row with each
-operation entry replaced by its interface's declared row, transitively, and it is what loans and negative bounds are
-checked against (RFC-0290 section 3). Without this a handler installed outside a lend
+applies to every call, not only to the point of performing: the **effective row** of a call is its row joined with the
+declared row of each operation entry's interface, transitively. Each entry stays in it: a `Write<#d>` entry is a write
+whatever its handler is declared to do besides. The effective row is what loans and negative bounds are checked against
+(RFC-0290 section 3). Without this a handler installed outside a lend
 could write the lent content while the closure's row showed only the operation (RFC-0290 section 3).
 
 **Control classification.** An operation declares how it may be resumed. This is the `fun` / `ctl` / `final ctl` split of Koka,

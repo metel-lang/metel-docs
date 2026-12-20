@@ -200,13 +200,13 @@ that may be one cell, since two `Rc` fields can point to it.
    that is not known counts as both (metel-core#1674). This covers every drop, implicit ones included.
 3. **A call** whose effective row has `Write<#d>`, or `Read<#d>` against an exclusive loan, conflicts with every live
    loan under `#d`, as RFC-0067's rule 6 says. A row does not say which cells a function reaches. The **effective row**
-   of a call is its row, with every operation entry replaced by the row its interface declares for its handlers
-   (RFC-0245 rule 7a), transitively, and joined with the destruction summaries of the values the call consumes: a
-   callee may drop what it was given, as `try_enter` drops its closure, and that closure's captures, when it returns
+   of a call is its row, joined with the row each operation entry's interface declares for its handlers (RFC-0245 rule
+   7a), transitively, and with the destruction summaries of the values the call consumes, expanded the same way. Every
+   entry stays: `Write<#d>` is a write whatever its handler declares besides. A callee may drop what it was given, as `try_enter` drops its closure, and that closure's captures, when it returns
    `Busy`. A call to `run()` whose row has only `Tick` conflicts under a borrow if `Tick` declares no handler row; a
    consumed value whose destruction summary is not known makes the call conflict with every live loan.
-4. **An operation** performed while a loan is live counts as a call with the row its interface declares for its handlers
-   (RFC-0245 rule 7a). The handler of `tick()` below runs while `s` is live, though the closure's row has only `Tick`:
+4. **An operation** performed while a loan is live counts as a call with its own entry joined with the row its interface
+   declares for its handlers (RFC-0245 rule 7a). The handler of `tick()` below runs while `s` is live, though the closure's row has only `Tick`:
 
    ```metel
    effect Tick { fun tick(); }                              // no declared handler row
@@ -406,7 +406,8 @@ extend<S> Private<S> {                                   // illustrative
    fibers.
 5a. **Dropping a private domain's state holds the flag.** While the state of a `Private` is dropped, its flag is set as
    for an entry, so a destructor that reaches the same private domain through an alias gets `Busy` from `try_enter` and
-   a panic from `enter`; the effects of those destructors are part of the drop's destruction summary (section 3, rule 2).
+   a panic from `enter`. The state is destroyed under the private brand's native handlers, as inside an entry; what its
+   destructors do beyond them is the drop's destruction summary (section 3, rule 2).
 
 The run-time check is per entry, not per borrow: `RefCell` counts every borrow, while a private domain checks once and
 the borrows inside are checked when the program is compiled. A program fails only when it re-enters one value's private
