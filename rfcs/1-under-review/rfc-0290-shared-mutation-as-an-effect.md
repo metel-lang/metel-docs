@@ -16,7 +16,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 > RFC-0067), and views of a private domain (section 6a). Adversarial review (2026-12-20, language owner chose option A
 > of metel-core#2518): operations performed under a loan, places through shared pointers, drops that read, the order of
 > views and entries, the `.Private` marker, `Send` of a private domain, row variance, packing, returned-borrow elision,
-> cleanup on unwind, repeated row entries (sections 1, 3, 4, 6a to 6c; RFC-0300, RFC-0245 rule 7a).
+> cleanup on unwind, repeated row entries (sections 1, 3, 4, 6a to 6c; RFC-0300, RFC-0245 rule 7a). Confirmation round
+> the same day: a call's effective row and the destruction of what it consumes (section 3), no existential hides a domain
+> brand (section 1), what the markers promise (section 6a, rule 4), dropping a private domain's state, nested private
+> domains and locks (section 6a), form 2's guarantee (section 6c), cycles (section 9).
 
 ## Summary
 
@@ -83,9 +86,10 @@ with d := domain();
 - **`d: Domain<#d>` is the domain's owner.** A loan under `#d` (RFC-0067, "Loans under a brand") is a loan of `d`, and
   reading and writing cells of `#d` are uses of it (section 3). `Domain<#d>` holds no data and is never copied.
 - The brand cannot escape. The body's result may not mention `#d`, so no cell of the domain leaves it. This is the
-  rigidity and escape rule of RFC-0076, applied to the result type, and it counts a brand hidden in an existential as
-  mentioned: `pack Cell::new(1)` as `exists<#x> Cell<#x, i64>` cannot leave the body either. The one way to keep a
-  domain past its body is a private domain (section 6a), which packs it together with the flag that guards its entry.
+  rigidity and escape rule of RFC-0076, applied to the result type. **No existential hides a domain brand:** `pack
+  Cell::new(1)` as `exists<#x> Cell<#x, i64>` is an error wherever it is written, so a cell cannot leave the body through
+  its result, an assignment to a variable outside it, a capture or an operation's payload either. The one exception is
+  `Private::new` (section 6a), which packs a domain together with the flag that guards its entry.
 - A function may take a domain as a brand parameter, `fun press<#d>(..)`, and declare `Mutate<#d>` in its row. A
   caller with that effect in scope satisfies it.
 - Domains nest. An inner domain's cells and an outer domain's cells have different brands and are never confused.
@@ -105,6 +109,10 @@ effect Write<#d> effects .{} {
 // Mutate<#d> is both: the row entries Read<#d> and Write<#d>, which most signatures write
 ```
 
+- **The handlers do nothing beyond the operation.** `effects .{}` on `Read<#d>` and `Write<#d>` bounds what a handler
+  does besides the operation itself (RFC-0245 rule 7a). The store that `replace` makes is the `Write<#d>` entry, which
+  is counted where it is performed; the old value that `set` drops is a drop at the call (section 3, rule 2). The
+  handlers are native and sealed: no program installs another handler of `Read<#d>` or `Write<#d>`.
 - **Reading and writing are two effects.** A `get` is a load of a `Copy` value: it runs no code of the program and gives
   out no reference. A `replace` or `set` changes a cell and can drop a value, whose destructor runs code. Section 3 uses
   the difference. `new` is a write: it changes nothing that exists, but keeping it with writes is the conservative
@@ -189,10 +197,14 @@ that may be one cell, since two `Rc` fields can point to it.
    different roots, or reached through a shared pointer, may be the same.
 2. **A drop** conflicts as a call with its destruction summary does (rule 3): a summary that may contain `Write<#d>`
    conflicts with every live loan under `#d`, one that may contain `Read<#d>` with every exclusive one, and a summary
-   that is not known counts as both (metel-core#1674). This covers every drop, implicit ones included, and the closure
-   that `try_enter` drops when it returns `Busy` (section 6a).
-3. **A call** whose row has `Write<#d>`, or `Read<#d>` against an exclusive loan, conflicts with every live loan under
-   `#d`, as RFC-0067's rule 6 says. A row does not say which cells a function reaches.
+   that is not known counts as both (metel-core#1674). This covers every drop, implicit ones included.
+3. **A call** whose effective row has `Write<#d>`, or `Read<#d>` against an exclusive loan, conflicts with every live
+   loan under `#d`, as RFC-0067's rule 6 says. A row does not say which cells a function reaches. The **effective row**
+   of a call is its row, with every operation entry replaced by the row its interface declares for its handlers
+   (RFC-0245 rule 7a), transitively, and joined with the destruction summaries of the values the call consumes: a
+   callee may drop what it was given, as `try_enter` drops its closure, and that closure's captures, when it returns
+   `Busy`. A call to `run()` whose row has only `Tick` conflicts under a borrow if `Tick` declares no handler row; a
+   consumed value whose destruction summary is not known makes the call conflict with every live loan.
 4. **An operation** performed while a loan is live counts as a call with the row its interface declares for its handlers
    (RFC-0245 rule 7a). The handler of `tick()` below runs while `s` is live, though the closure's row has only `Tick`:
 
@@ -227,8 +239,8 @@ a writing function while it holds a borrow reorders the two, uses two domains, o
 (section 6a).
 
 The argument rests on four things: every path to a cell's content passes through a borrow whose loan flows into
-anchors; a call that writes the domain conflicts with every loan; an operation counts as its handlers' declared row; and
-an unknown destructor counts as both a read and a write. A later
+anchors; a call conflicts with every loan as far as its effective row says; an operation counts as its handlers'
+declared row, wherever it is performed; and an unknown destructor counts as both a read and a write. A later
 change that reaches content another way, such as unsafe access to a cell, brings the second and third hazards back.
 
 **Lending is a borrow.** `with` and `with_var` lend the content to a closure, and follow from the borrows:
@@ -383,13 +395,18 @@ extend<S> Private<S> {                                   // illustrative
    `enter` does not hide the change from later code: `peek(); bump(); peek()` can give two results while `peek` and
    `bump` have no other effect. `.Private` is a marker (RFC-0245): no handler removes it, and a function with no written
    row may perform it unseen (rule 4). It is in the row of `enter`, `try_enter` and `view`, not of `new`, whose state is
-   fresh. A computation whose row lacks it, as a refinement predicate's or a comptime function's must (section 4), uses
-   no state that outlives it. A `Private` field is the same value for as long as it lives; what changes is the result of
+   fresh. A computation whose row lacks it, as a refinement predicate's or a comptime function's must (section 4), sees
+   no state that outlives it. The promise is about what code sees, not about bookkeeping it leaves behind: dropping a
+   `View` releases its reservation without `.Private`, and only code that performs `.Private` (a later `try_enter`) can
+   observe that, as only code with `.Shared` observes an `Arc`'s count (RFC-0300 section 3). A `Private` field is the same value for as long as it lives; what changes is the result of
    the methods that enter it, and their rows say so.
 5. **Fibers.** The flag is not atomic: `Private<S>` is never `Sync`. It is `Send` when its state is: when `S<#d>`, with
    the brand set aside, is `Send`, including what the callbacks stored in it capture. A private domain that holds one
    `Rc` of a pair whose other half stays behind is not `Send`, since the two halves would change one count from two
    fibers.
+5a. **Dropping a private domain's state holds the flag.** While the state of a `Private` is dropped, its flag is set as
+   for an entry, so a destructor that reaches the same private domain through an alias gets `Busy` from `try_enter` and
+   a panic from `enter`; the effects of those destructors are part of the drop's destruction summary (section 3, rule 2).
 
 The run-time check is per entry, not per borrow: `RefCell` counts every borrow, while a private domain checks once and
 the borrows inside are checked when the program is compiled. A program fails only when it re-enters one value's private
@@ -424,6 +441,18 @@ extend Parser {
 9. **A forgotten view is safe.** It leaves the private domain busy for good, as a leaked `Ref` leaves a `RefCell`.
 
 This is `RefCell`'s model, at the level of a private domain, which is already the form checked at run time.
+
+**Nested private domains.** A `Private` stored in another's state is a separate private domain with its own flag:
+`outer.enter(|o| o.inner.enter(..))` enters both, and anything the inner closure does to cells of the outer domain flows
+through its row and meets the outer loans. A view of the inner domain taken through a view of the outer one borrows
+through it: its anchor includes the outer `View`, so `drop(outer_view); use(inner_view)` is rejected. An inner view taken
+inside `outer.enter` is anchored to the outer brand's state and cannot be returned from the entry (rule 1), whether or
+not its value type names a brand.
+
+**Behind a lock.** A `Mutex<Private<S>>` is how one object's private state is shared between fibers (RFC-0300 section 6).
+A view taken through the lock's guard is anchored to the guard, so the lock cannot be released while the view is live.
+A callback that locks the same mutex again through an `Arc` blocks before the private domain's flag is checked, as a
+second lock on a Rust `Mutex` does: re-entering code uses the guard it already holds, or `try_lock`.
 
 What this settles:
 
@@ -536,15 +565,17 @@ fun label(b: &Button) -> String { b.label.clone() }          // performs nothing
 **2. In a parameter: the callback is given its state.** A pattern, with no rule of its own:
 
 ```metel
-struct Button<S> { label: String, on_click: Box<dyn fun(&var S)> }
+struct Button<S> { label: String, on_click: Box<dyn fun(&var S) effects .{}> }
 
 fun dispatch<S>(state: &var S, b: &Button<S>) { (b.on_click)(state); }
 ```
 
-The event loop owns the state and lends it exclusively to each callback. There is no cell and no effect, everything is
-checked when the program is compiled, and nothing fails at run time. A callback reaches only the state it is given;
-reaching across a tree of widgets goes through the state type. Druid and Xilem pass state this way; Elm's messages
-(`on_click: fun(): Msg`, state updated in one place) are a variant.
+The event loop owns the state and lends it exclusively to each callback. With a bounded row, `Box<dyn fun(&var S)
+effects .{}>`, a callback reaches only the state it is given: there is no cell and no effect, everything is checked when
+the program is compiled, and nothing fails at run time. Reaching across a tree of widgets goes through the state type. A
+field with no row has the top row of markers (RFC-0245 rule 6): such a callback may capture a private domain and fail on
+re-entry, as form 3 can. Druid and Xilem pass state this way; Elm's messages (`on_click: fun(): Msg`, state updated in
+one place) are a variant.
 
 **3. In the captured value: the callback enters a private domain.** Also a pattern:
 
@@ -564,7 +595,7 @@ Metel's Godot integration can is open question 6.
 | Use | Form | Fails at run time |
 |---|---|---|
 | A library type that runs a callback it is given (an event bus, a timer) | 1, `Bus<..E>` | never |
-| A tree of widgets over one application state | 2, `Widget<S>` with `fun(&var S)` | never |
+| A tree of widgets over one application state | 2, `Widget<S>` with `fun(&var S) effects .{}` | never |
 | State of one object reached by engine callbacks or signals | 3, a captured or owned `Private` | on re-entry of one object |
 | A callback stored in one domain's data structure | 1 with the domain in the row, `Node<#d, .{ Mutate<#d> }>` | never |
 
@@ -614,8 +645,10 @@ by the row. Whether context parameters and effect handlers become one mechanism 
 
 A domain can also own memory. Cells, and arena boxes with the same brand (RFC-0289 section 10.1, RFC-0143), would give a
 graph of mutable objects that is owned as one unit and freed when the domain ends, as Verona's regions are. This is a
-possible extension, not part of the proposal: the first version allocates cells on the global heap and drops them when the
-domain ends.
+possible extension, not part of the proposal: the first version allocates cells on the global heap, and they are dropped
+by ordinary ownership. The brand cannot leave the body, so nothing can use a cell once the domain ends, but a cycle of
+`Rc`s through cells is not freed, as in Rust (RFC-0074); it leaks, which is safe. Freeing a domain's cells as one unit
+when it ends is what this extension would add.
 
 ### 10. In Metel-Core
 

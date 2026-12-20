@@ -22,7 +22,8 @@ bucket: core
 reach at the same time, or when its result can depend on what another fiber does: locking a `Mutex`, loading or storing
 an atomic, sending or receiving on a channel, reading a count that another fiber can change. A computation whose row
 lacks `.Shared`, `.Private`, and `Write<#d>` for every domain it can reach (RFC-0290), sees no change made by anyone
-else while it runs and makes none that another fiber can see.
+else while it runs. Reference counts are the one exception to what it may leave behind: it may clone or drop an
+`Arc`, and only code that performs `.Shared` can observe the count (section 3).
 
 ```metel
 effect Shared;                                       // a marker, declared in std
@@ -122,13 +123,16 @@ RFC-0290 section 4's table gains a column for state shared between fibers:
 
 | A computation whose row | Reads through `&T` of domain cells | Reads of state shared between fibers |
 |---|---|---|
-| lacks `Write<#d>` for every reachable `#d`, `.Private` and `.Shared` | equal | equal; no operation that could see a change exists, and none that changes it |
+| lacks `Write<#d>` for every reachable `#d`, `.Private` and `.Shared` | equal | equal; no operation that could see a change exists, and none that changes shared state other than a reference count |
 | has `Write<#d>` | may differ in cells of `#d` | as the `.Shared` column says |
 | has `.Shared` | as the `Write<#d>` column says | may differ: another fiber may change the state between two operations |
 
 A refinement predicate, a proof about a named value or a value shared at comptime asks for a row without `.Shared`, as it
 already asks for one without `Write<#d>` and `.Private` (RFC-0290 section 6a). Since writes perform `.Shared` as well, a
-predicate that stores to an atomic is rejected too: it would change shared input while it is checked. No marker on types is needed: a type that contains a `Mutex` is not special;
+predicate that stores to an atomic is rejected too: it would change shared input while it is checked. The promise is
+about what code sees: count upkeep (section 2) may happen in a row without `.Shared`, since the count is observed only
+by operations that perform it, and the same holds for the reservation a dropped `View` releases (RFC-0290 section 6a,
+rule 4). No marker on types is needed: a type that contains a `Mutex` is not special;
 the operations that read through it are.
 
 ### 4. Rows that are not written
@@ -150,7 +154,9 @@ computation over several fibers is shown to give one result, is a separate quest
 Domain cells (RFC-0290) are fiber-local, and their operations are `Read<#d>` and `Write<#d>`, never `.Shared`. A
 `Private<S>` (RFC-0290 section 6a) is never `Sync`, since its flag is not atomic, and is `Send` only when its state is:
 an `Rc` packed inside whose clone stayed behind would otherwise change one count from two fibers. Entering it performs
-`.Private`, not `.Shared`, since only one fiber reaches it. A `Mutex<Private<S>>` is how one object's private state is shared between fibers:
+`.Private`, not `.Shared`, since only one fiber reaches it. A view taken through the lock's guard is anchored to the
+guard, so the lock is not released while the view is live, and the guard's release is a write that `with_lock`
+already performs under `.Shared` (RFC-0290 section 6a, "Behind a lock"). A `Mutex<Private<S>>` is how one object's private state is shared between fibers:
 locking performs `.Shared`, and entering inside the lock does not.
 
 ### 7. Under RFC-0281

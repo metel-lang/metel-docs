@@ -256,8 +256,10 @@ A `dyn` value's row is part of its type (section 3). Reflection, dynamic dispatc
 bypass: each yields the top row of markers, and none can perform an operation that its caller did not declare.
 
 **A row asserted under `unsafe`.** A library that builds a primitive on unsafe code (a lock, an atomic, a private domain)
-needs a row narrower than the top row its body has. It writes `unsafe effects .{ .. }`: the declared row is taken as the
-function's row and the body is not checked against it, an obligation of the author as an `unsafe` block is (RFC-0026).
+needs a row narrower than the top row its body has. It writes `unsafe effects .{ .. }`: the declared markers are taken as the
+function's markers and the body is not checked against them, an obligation of the author as an `unsafe` block is
+(RFC-0026). Operation entries are never asserted: the body's operations are required and checked as in any function
+(rule 4a), and loans are checked across the call as usual, so an assertion cannot hide a `Write<#d>` from a caller.
 Callers see an ordinary row. This is the audited boundary RFC-0300 relies on for `.Shared` and RFC-0290 for `.Private`;
 std natives get theirs in the native audit (section 9).
 
@@ -280,7 +282,11 @@ also appears at the `handle`. Performing an operation counts, at the point where
 declared row, for every check that asks what runs at a point rather than which labels a row holds: the loans live there
 (RFC-0067, "Loans under a brand", rule 6) and negative bounds, where `E lacks X` holds against an operation entry only if
 its interface's declared row lacks `X`. An interface that declares no row has an unknown one: performing it conflicts
-with every live loan under a brand, and it satisfies no negative bound. Without this a handler installed outside a lend
+with every live loan under a brand, and it satisfies no negative bound. The declared row bounds what a handler does
+beyond the operation itself; the operation's own entry (a `Write<#d>` store) is counted as itself. The same counting
+applies to every call, not only to the point of performing: the **effective row** of a call is its row with each
+operation entry replaced by its interface's declared row, transitively, and it is what loans and negative bounds are
+checked against (RFC-0290 section 3). Without this a handler installed outside a lend
 could write the lent content while the closure's row showed only the operation (RFC-0290 section 3).
 
 **Control classification.** An operation declares how it may be resumed. This is the `fun` / `ctl` / `final ctl` split of Koka,
@@ -327,7 +333,9 @@ entries over brand parameters that may be instantiated with one brand are allowe
 both they are one entry with one handler, so `fun swap(a: &Counter, b: &Counter) effects .{ Mutate<#a>, Mutate<#b> }`
 serves one domain and two. Rule 9 limits handlers in scope, not mentions in a row. Negative bounds stay conservative: an
 entry over a brand that may be equal to `#a` counts against `E lacks Write<#a>`. Brands are erased, so this is decided
-at the signature, not at instantiation.
+at the signature, not at instantiation. Installing a handler of an interface indexed by a brand requires the brand to be
+known distinct from the brand of every handler of that interface in scope and of every entry the handled body requires
+from outside: otherwise a caller supplying one brand for both would leave two handlers for one entry.
 
 Evidence passing is an implementation strategy for handlers and is not part of this RFC. The classification is what lets an
 implementation avoid capturing a continuation for `fun` operations.
