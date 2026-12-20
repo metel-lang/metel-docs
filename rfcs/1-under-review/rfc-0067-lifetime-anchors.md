@@ -165,7 +165,9 @@ anchor that adds a loan to the identity:
    `Read<#d>` a shared use. A call whose row has `Write<#e>` or `..E`, where `#e` or `E` may be `#d` (RFC-0290 section 3,
    brand distinctness), counts as a write to `#d`. So a reference with a loan under a domain's brand, such as the
    `Ref<&(self, #d), T>` that RFC-0290's `Cell::borrow` returns, can be returned and kept, and the borrow checker rejects
-   a write to the domain while it is live.
+   a write to the domain while it is live. A loan under a brand taken at a place, such as the cell that `Cell::borrow`
+   is called on, is recorded there: an operation on another cell conflicts with it only when the two places may be the
+   same, while a call conflicts with every loan under the brand (RFC-0290 section 3, "Loans at a place").
 
 RFC-0139's collection rule is rule 2 with `collect(&var self)` on `GcArena<#g>`: "a value exposes `#g`" is "its anchors
 include `&#g`".

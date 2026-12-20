@@ -10,7 +10,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 6a
 > (private domains) added 2026-12-19; brands respelled `#d` (RFC-0291). The same day: reading split from writing
-> (sections 2 and 3), and the shorter forms of section 6b; brand distinctness for negative bounds (section 3); stored callbacks (section 6c). On 2026-12-20: worked examples (appendix A); domains opened with
+> (sections 2 and 3), and the shorter forms of section 6b; brand distinctness for negative bounds (section 3); stored callbacks (section 6c). On 2026-12-20: worked examples (appendix A); loans under the brand
+> recorded at a place (section 3); domains opened with
 > RFC-0291's `with d := domain();`, borrows of a cell's content returned as loans under the domain's brand (section 3,
 > RFC-0067), and views of a private domain (section 6a).
 
@@ -130,10 +131,12 @@ extend<#d, T> Cell<#d, T> {
 
 The loan of `self` keeps the cell where it is. The loan under `#d` is a loan of the domain's owner (section 1), and
 RFC-0067's rule 6 makes the effects over a brand uses of its owner: an operation of `Write<#d>`, or a call whose row has
-it, is an exclusive use; one of `Read<#d>` is a shared use. So the borrow checker, with its non-lexical extents, rejects:
+it, is an exclusive use; one of `Read<#d>` is a shared use. The loan is recorded at the place of the cell it was taken
+from (below). So the borrow checker, with its non-lexical extents, rejects:
 
-- a write to any cell of `#d` while a `Ref` from `borrow` is live;
-- a read or a write of any cell of `#d` while a `RefVar` from `borrow_var` is live.
+- a write to a cell that may be the borrowed one, and a call that writes `#d`, while a `Ref` from `borrow` is live;
+- a read or a write of a cell that may be the borrowed one, and a call that reads or writes `#d`, while a `RefVar` from
+  `borrow_var` is live.
 
 A `RefVar` anchored to `&(self, #d)` is exclusive through the loan under `#d`, which `borrow_var` takes exclusively; the
 loan of `self` is shared. A borrow can be returned, and chained:
@@ -142,7 +145,7 @@ loan of `self` is shared. A borrow can be returned, and chained:
 struct Inventory<#d> { items: Cell<#d, List<Item>> }
 
 extend<#d> Inventory<#d> {
-    fun items(&self) -> Ref<&(self, #d), List<Item>> effects .{ Read<#d> } { self.items.borrow() }
+    fun items(&self) -> Ref<&(self.items, #d), List<Item>> effects .{ Read<#d> } { self.items.borrow() }
 }
 
 fun report(inv: &Inventory) effects .{ Mutate<#inv> } {
@@ -153,17 +156,52 @@ fun report(inv: &Inventory) effects .{ Mutate<#inv> } {
 }
 ```
 
-**The whole domain.** A live borrow blocks writes to every cell of the domain, not only its own, because writing another
-cell can drop the value that owns the borrowed one:
+**Loans at a place.** A write to another cell could disturb a borrowed one in four ways: the other cell is the borrowed
+one by another path; its old content owns the value that holds the borrowed cell; the borrowed cell is inside its
+content; or the destructor of its old content writes the borrowed cell. The second and third are already excluded by
+anchor flow. The content of a cell is reached only through a borrow, whose loan is in the anchor of every reference
+derived from it; and a function that writes `#d` cannot be called while its caller holds a loan under `#d`. So a
+reference to the value that holds a borrowed cell either does not depend on any cell of `#d`, or carries a loan at the
+cell it came through:
 
 ```metel
 let it := inv.items();
-holder.set(None);        // holder: Cell<#d, Option<Rc<Inventory<#d>>>> may hold the last Rc to inv
+holder.set(None);        // holder: Cell<#d, Option<Rc<Inventory<#d>>>>
+// if inv is a local Rc, holder's Rc is not the last one; if inv came from holder.borrow(),
+// its anchor has a loan at `holder`, and this write conflicts with it there
 ```
 
-Rust's `Ref` blocks only its own `RefCell`, and accepts this program until the two borrows overlap at run time. Here
-code that holds a borrow of one cell while it writes another reorders the two, uses two domains, or keeps one of them in
-a private domain (section 6a).
+Only the first and the fourth need a rule, and only the first needs the place. A loan under `#d` taken by `borrow` or
+`borrow_var` on a cell at a place `p` (a root and static fields or tuple elements; an index counts as the whole value, as
+in RFC-0067) is recorded at `p`:
+
+1. **A direct operation on a cell at a place `q`** (`get`, `set`, `replace`, `borrow`, `borrow_var`) conflicts with a
+   live loan at `p` only when `p` and `q` may be the same cell. Two places are distinct when they have one root and differ
+   at a field (`self.items` and `self.changes`); places with different roots may be the same.
+2. **A drop** whose destruction summary may contain `Write<#d>` conflicts with every live loan under `#d`. A summary that
+   is not known counts as one (metel-core#1674).
+3. **A call** whose row has `Write<#d>`, or `Read<#d>` against an exclusive loan, conflicts with every live loan under
+   `#d`, as RFC-0067's rule 6 says. A row does not say which cells a function reaches.
+4. **A returned borrow carries its place** in its anchor: `Ref<&(self.items, #d), List<Item>>` tells the caller that the
+   loan is at `inv.items`. An anchor left out, `&(self, #d)` by RFC-0067's elision, is the whole of `self`.
+
+```metel
+for (i in inv.items().iter()) {
+    if (i.qty == 0) { inv.changes.set(inv.changes.get() + 1); }   // accepted: another field, and i64 drops nothing
+}
+for (i in inv.items().iter()) {
+    if (i.qty == 0) { inv.bump(); }                               // rejected: a call that writes #d (rule 3)
+}
+```
+
+The first loop is what Rust accepts for two plain fields; the second is the error Rust gives for `self.bump()` while
+`self.items` is borrowed through `&mut self`. Only Rust's `RefCell` accepts both, by checking at run time. Code that calls
+a writing function while it holds a borrow reorders the two, uses two domains, or keeps one of them in a private domain
+(section 6a).
+
+The argument rests on three things: every path to a cell's content passes through a borrow whose loan flows into
+anchors; a call that writes the domain conflicts with every loan; and an unknown destructor counts as a write. A later
+change that reaches content another way, such as unsafe access to a cell, brings the second and third hazards back.
 
 **Lending is a borrow.** `with` and `with_var` lend the content to a closure, and follow from the borrows:
 
@@ -191,7 +229,8 @@ keep a view of another cell past the lend. A reference into the lent content can
 because storing it is a write and the lend excludes writes. Writes stay excluded because `set` drops the old value, and
 the destructor of that value may reach the lent content.
 
-The exclusion still covers the whole domain for writes. Code that has to change one cell while it lends another uses two
+The exclusion still covers the whole domain for writes: calling the closure is a call, and a call's row does not say
+which cells it reaches (rule 3 of "Loans at a place" above). Code that has to change one cell while it lends another uses two
 domains, or two private domains (section 6a). The `where E lacks ..` form is a negative row bound (RFC-0245 section 1
 allows negative entries in bounds).
 
@@ -609,10 +648,9 @@ shared mutation with no trusted library code.
 12. **Stored callbacks.** Is a row argument left out of a result's type an error, the empty row, or the row of the one
    parameter that has one (as RFC-0067 elides a result's anchor)? Does form 2 need std support, such as a widget aspect
    over a state type?
-13. **Returned borrows.** Can a live borrow block only the writes that could reach its cell, instead of the whole domain
-   (section 3), where a write's target and its destructor provably cannot reach the owner? Is a `RefVar` whose exclusivity
-   comes from a loan under a brand, beside a shared loan of `self`, the right reading of `&(self, #d)`, or does it need an
-   anchor form of its own?
+13. **Returned borrows.** Is a `RefVar` whose exclusivity comes from a loan under a brand, beside a shared loan of `self`,
+   the right reading of `&(self, #d)`, or does it need an anchor form of its own? Does a function that is not `pub` take
+   the place of a returned borrow from its body (`&(self.items, #d)`), where elision gives the whole of `self`?
 14. **Brands of constructors** (appendix A, finding 1). Is a brand that only a result or a row determines resolved by type,
    as RFC-0289 resolves a contextual allocator: the one domain handled in scope, and an error naming both when there are
    two?
@@ -620,6 +658,13 @@ shared mutation with no trusted library code.
    which opens the brand and packs the result?
 16. **Repeated row entries** (finding 5). Is a row a set, so that `.{ Mutate<#d>, ..E }` with `Mutate<#d>` in `E` has one
    entry, and RFC-0245 rule 9 limits handlers rather than mentions?
+17. **Calls under a borrow** (section 3, rule 3). A call that writes the domain conflicts with every loan, because its row
+   does not say which cells it reaches. Should effects name places (`Write<#d>[self.changes]`), as Rust's view types
+   would name the fields a method uses? That is a new kind of row entry and footprint checking in every function, and
+   Rust has not settled it either; recorded as future work.
+18. **A cell counted at run time.** Should a domain offer an opt-in `Counted<#d, T>`, read and written through
+   `Read<#d>` and `Write<#d>` so that `&T` keeps its promise, whose borrows are counted at run time instead of taking a
+   loan under `#d`? It would accept the second loop above and fail as `RefCell` does, for the cells declared that way.
 
 ## Appendix A: worked examples (2026-12-20)
 
@@ -709,7 +754,7 @@ borrow before the call).
 pub struct Inventory<#d> { items: Cell<#d, List<Item>>, changes: Cell<#d, i64> }
 
 extend<#d> Inventory<#d> {
-    pub fun items(&self) -> Ref<&(self, #d), List<Item>> effects .{ Read<#d> } { self.items.borrow() }
+    pub fun items(&self) -> Ref<&(self.items, #d), List<Item>> effects .{ Read<#d> } { self.items.borrow() }
 
     pub fun add(&self, item: Item) effects .{ Mutate<#d> } {
         self.items.borrow_var().push(item);
@@ -723,13 +768,19 @@ extend<#d> Inventory<#d> {
 
     pub fun audit(&self) effects .{ Mutate<#d> } {
         for (i in self.items().iter()) {
-            if (i.qty == 0) { self.changes.set(self.changes.get() + 1); }   // error
+            if (i.qty == 0) { self.changes.set(self.changes.get() + 1); }   // accepted: another field
+        }
+    }
+
+    pub fun audit_call(&self) effects .{ Mutate<#d> } {
+        for (i in self.items().iter()) {
+            if (i.qty == 0) { self.add(Item::order(i.id)); }                 // error: a call that writes #d
         }
     }
 
     pub fun audit_fixed(&self) effects .{ Mutate<#d> } {
-        let empty := self.items().iter().filter(|i| i.qty == 0).count();
-        self.changes.set(self.changes.get() + empty);
+        let empty := self.items().iter().filter(|i| i.qty == 0).map(|i| i.id).collect::<List<_>>();
+        for (id in empty) { self.add(Item::order(id)); }
     }
 }
 ```
@@ -740,15 +791,19 @@ Checked:
   under `#d` to conflict with.
 - `restock`: the borrow from `items()` ends at `collect`; `add` is then called with no loan live. Without `collect` the
   loop would call `add`, whose row has `Write<#d>`, while the borrow is live: an error (RFC-0067, rule 6).
-- `audit`: the loop holds the borrow, and `changes.set` writes `#d`: an error, though `changes` is another cell (section 3,
-  "The whole domain"). `audit_fixed` counts first and writes once.
+- `audit`: the loop holds a loan at `self.items`, and `changes.set` writes the cell at `self.changes`, which has the same
+  root and another field (section 3, "Loans at a place", rule 1); its old value is an `i64`, whose drop writes nothing
+  (rule 2). Accepted. Before places were recorded (2026-12-20) this was an error.
+- `audit_call`: `add`'s row has `Write<#d>`, and a call that writes the domain conflicts with every loan (rule 3): an
+  error. `audit_fixed` collects first, as `restock` does.
 
 Rust: `restock` without `collect` compiles and panics at run time (`borrow_mut` while borrowed); here it is a compile
-error. `audit` compiles and works in Rust, since the cells differ. **Finding 4.** The granularity of section 3 shows up in
-ordinary code, not only in the `holder` case: a loop over one field that updates a counter in another. The fix is the
-usual one (compute, then write), and the error names the live borrow, but it is a rewrite Rust does not ask for. Splitting
-the counter into another domain costs a second brand on `Inventory`. How often this arises is what open question 13 needs
-evidence for.
+error. `audit` is accepted by both. `audit_call` compiles in Rust and panics at run time, since `add` calls `borrow_mut`
+on `items` while the loop's borrow is live; here it is a compile error. **Finding 4.** The
+granularity of section 3 showed up in ordinary code: a loop over one field that updates a counter in another. Recording
+loans at a place (section 3) accepts `audit`. What remains is a call that writes the domain while a borrow is live
+(`audit_call`), which Rust's borrow checker rejects the same way for `&mut self`; the fix is the usual one (compute, then
+write). Open questions 17 and 18 hold the two ways further.
 
 ### A.4 A subject with listeners
 
@@ -807,13 +862,13 @@ are checked, `Subject` would take an anchor (`Subject<&a, #d, ..E>`, RFC-0067 se
 | 1. A brand only the result or row determines | missing rule | open question 14: resolution by type, one handled domain |
 | 2. No constructor for `Private` | missing rule | open question 15: `Private::new` opening the brand |
 | 3. Section 6a's example re-entered on recursion | error in this RFC | corrected in section 6a |
-| 4. A borrow of one field blocks writing another | cost of section 3 | open question 13 |
+| 4. A borrow of one field blocks writing another | cost of section 3 | loans at a place (section 3); calls remain, open questions 17 and 18 |
 | 5. A row with an entry both written and in `..E` | missing rule in RFC-0245 | open question 16: rows are sets |
 | 6. Stored callbacks own what they capture | same as Rust | none |
 
 None of the four programs needs `unsafe`, a run-time borrow count, or a construct the RFC does not have. Three need a rule
 that is not yet written (findings 1, 2 and 5), and each has a proposed rule that reuses one the language already has. The
-cost against Rust that remains is finding 4, and annotations: `<#d>` on three of the four types, `<..E>` on one, and a
+cost against Rust that remains is a call that writes the domain while a borrow is live, and annotations: `<#d>` on three of the four types, `<..E>` on one, and a
 row on each `pub` method.
 
 ## Decision
