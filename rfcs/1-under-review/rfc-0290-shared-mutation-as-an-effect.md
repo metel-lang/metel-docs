@@ -286,7 +286,8 @@ Comptime evaluation (RFC-0132) has no domain from outside, so a comptime value n
 A domain belongs to the fiber that runs its body. Its brand cannot cross to another fiber, because sending a value that
 mentions `#d` would let the domain escape its body. So cells cause no data races, by the rule of section 1 and with no
 `Sync` reasoning. Sharing across fibers is a different effect, handled by a lock or a channel (RFC-0003), and is outside this
-RFC.
+RFC: RFC-0300 proposes it, a marker `.Shared` on every operation whose result can depend on another fiber, so that
+section 4's promise covers state shared between fibers too.
 
 ### 6. State that lives for the whole program
 
@@ -605,6 +606,7 @@ shared mutation with no trusted library code.
 - **RFC-0274.** Private domains pack a domain in an existential and open it on entry (section 6a).
 - **RFC-0202, RFC-0274, RFC-0132.** What section 4 gives back.
 - **RFC-0003.** Fibers (section 5).
+- **RFC-0300.** The `.Shared` marker for state shared between fibers (section 5).
 - **RFC-0289, RFC-0143.** Domains as arenas (section 9).
 - **RFC-0241.** One primitive in Core (section 10).
 - **RFC-0159.** Uses "region" for lifetimes; hence "domain" here.
