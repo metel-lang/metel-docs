@@ -11,7 +11,9 @@ settlement"). Both were stages of v0.17.0 until 2026-12-04. Where the text below
 Everything below the headings marked *provisional* is a proposal for review, not a decision.
 
 > **Added 2026-12-19** from RFC-0290's ergonomics review: rule 4b (a function parameter's left-out row) and entries told
-> apart by a brand in rule 9, for brands known to be distinct; rule 4c (a type's left-out row argument).
+> apart by a brand in rule 9, for brands known to be distinct; rule 4c (a type's left-out row argument). From RFC-0290's
+> adversarial review (2026-12-20): rule 7a (a declared row for an interface's handlers), rows as sets in rule 9, and a
+> row asserted under `unsafe` (section 5).
 
 ## Summary
 
@@ -253,6 +255,12 @@ method, and why an aspect method that is meant to perform an operation must decl
 A `dyn` value's row is part of its type (section 3). Reflection, dynamic dispatch and unsafe operations provide no unlabelled
 bypass: each yields the top row of markers, and none can perform an operation that its caller did not declare.
 
+**A row asserted under `unsafe`.** A library that builds a primitive on unsafe code (a lock, an atomic, a private domain)
+needs a row narrower than the top row its body has. It writes `unsafe effects .{ .. }`: the declared row is taken as the
+function's row and the body is not checked against it, an obligation of the author as an `unsafe` block is (RFC-0026).
+Callers see an ordinary row. This is the audited boundary RFC-0300 relies on for `.Shared` and RFC-0290 for `.Private`;
+std natives get theirs in the native audit (section 9).
+
 ### 6. Operation entries and control classification *(decides RFC-0140 open questions 4 and 6)*
 
 Operation entries share the row calculus of sections 2 to 5. What is different is that a handler can discharge them.
@@ -260,6 +268,20 @@ Operation entries share the row calculus of sections 2 to 5. What is different i
 **Rule 7 (discharge).** `handle e { .. }` has the row of `e`, minus the operation labels the handler handles, plus the row of the
 handler's own implementation. A marker is never discharged by a handler: it remains in the residual, because wrapping a call in
 a handler does not change what the underlying behaviour is.
+
+**Rule 7a (what a handler may do).** An operation interface may declare the row its handlers may perform:
+
+```metel
+effect Tick effects .{} { fun tick(); }          // a handler of Tick performs nothing tracked
+```
+
+A handler of the interface must fit the declared row, checked at the `handle`. Rule 7 is unchanged: the handler's row
+also appears at the `handle`. Performing an operation counts, at the point where it is performed, as a call with the
+declared row, for every check that asks what runs at a point rather than which labels a row holds: the loans live there
+(RFC-0067, "Loans under a brand", rule 6) and negative bounds, where `E lacks X` holds against an operation entry only if
+its interface's declared row lacks `X`. An interface that declares no row has an unknown one: performing it conflicts
+with every live loan under a brand, and it satisfies no negative bound. Without this a handler installed outside a lend
+could write the lent content while the closure's row showed only the operation (RFC-0290 section 3).
 
 **Control classification.** An operation declares how it may be resumed. This is the `fun` / `ctl` / `final ctl` split of Koka,
 adopted here as the classification the row tracks (RFC-0140 open question 4):
@@ -298,9 +320,14 @@ interface for each brand: `effects .{ Mutate<#a>, Mutate<#b> }` holds two entrie
 `Mutate<#b>` nested in one of `Mutate<#a>` is allowed. This is not the relaxation above: two distinct brands never unify,
 so an operation's brand, carried by its arguments (a `Cell<#b, T>`), selects one handler, and no program has to name the
 outer one. Two brands are distinct when either was opened in scope or a bound `where #a != #b` says so (RFC-0290
-section 3). Two brand parameters without such a bound may be instantiated with one brand: they cannot hold two entries,
-and an entry over one counts against a negative bound (`E lacks ..`) over the other. Brands are erased, so this is
-decided at the signature, not at instantiation.
+section 3).
+
+**A row is a set.** The same entry written twice, or written beside a tail `..E` that also holds it, is one entry. Two
+entries over brand parameters that may be instantiated with one brand are allowed; where a caller supplies one brand for
+both they are one entry with one handler, so `fun swap(a: &Counter, b: &Counter) effects .{ Mutate<#a>, Mutate<#b> }`
+serves one domain and two. Rule 9 limits handlers in scope, not mentions in a row. Negative bounds stay conservative: an
+entry over a brand that may be equal to `#a` counts against `E lacks Write<#a>`. Brands are erased, so this is decided
+at the signature, not at instantiation.
 
 Evidence passing is an implementation strategy for handlers and is not part of this RFC. The classification is what lets an
 implementation avoid capturing a continuation for `fun` operations.

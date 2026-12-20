@@ -167,7 +167,10 @@ anchor that adds a loan to the identity:
    `Ref<&(self, #d), T>` that RFC-0290's `Cell::borrow` returns, can be returned and kept, and the borrow checker rejects
    a write to the domain while it is live. A loan under a brand taken at a place, such as the cell that `Cell::borrow`
    is called on, is recorded there: an operation on another cell conflicts with it only when the two places may be the
-   same, while a call conflicts with every loan under the brand (RFC-0290 section 3, "Loans at a place").
+   same, while a call conflicts with every loan under the brand (RFC-0290 section 3, "Loans at a place"). Everything
+   that runs at a point counts there: a drop counts as a call with its destruction summary, an unknown summary as both a
+   read and a write, and performing an operation as a call with the row its interface declares for its handlers
+   (RFC-0245 rule 7a), an undeclared row as unknown.
 
 RFC-0139's collection rule is rule 2 with `collect(&var self)` on `GcArena<#g>`: "a value exposes `#g`" is "its anchors
 include `&#g`".

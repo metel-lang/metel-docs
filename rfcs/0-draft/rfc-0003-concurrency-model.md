@@ -331,7 +331,8 @@ The precise relationship: `T: Sync` means that holding multiple `&T` references 
 ### Observing other fibers — see RFC-0300
 
 RFC-0300 (draft) proposes a marker effect, `.Shared`, performed by every operation whose result can depend on another
-fiber: `Mutex` and `RwLock` locking, atomic loads and read-modify-writes, channel operations, `Arc` counts. `Send` and
+fiber or reads or writes state another fiber can reach: `Mutex` and `RwLock` locking, atomic operations, channel
+operations, `Arc` counts. `Send` and
 `Sync` are unchanged by it. It belongs to the shared-mutation model of RFC-0290 (metel-core#2518).
 
 ### Shared ownership across fibers — see RFC-0074

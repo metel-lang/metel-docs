@@ -11,13 +11,18 @@ bucket: core
 > promise without any effect. RFC-0290 section 5 says sharing across fibers "is a different effect"; this RFC proposes
 > it. It belongs to option A of metel-core#2518 (RFC-0290 section 7). All syntax is illustrative. Nothing here is
 > accepted or implemented.
+>
+> **Adversarial review (2026-12-20).** Writes perform `.Shared` too (alternative 5, adopted), the drop of an `Arc` that
+> may be the last does when the value's destruction can be observed, libraries assert their rows with `unsafe effects`
+> (RFC-0245 section 5), and a private domain is `Send` only when its state is (section 6).
 
 ## Summary
 
-`Shared` is a marker effect (RFC-0245). An operation performs it when its result can depend on what another fiber does
-at the same time: locking a `Mutex`, loading an atomic, receiving from a channel, reading a count that another fiber can
-change. A computation whose row lacks `.Shared`, and lacks `Write<#d>` for every domain it can reach (RFC-0290), sees
-no change made by anyone else while it runs.
+`Shared` is a marker effect (RFC-0245). An operation performs it when it reads or writes state that another fiber can
+reach at the same time, or when its result can depend on what another fiber does: locking a `Mutex`, loading or storing
+an atomic, sending or receiving on a channel, reading a count that another fiber can change. A computation whose row
+lacks `.Shared`, `.Private`, and `Write<#d>` for every domain it can reach (RFC-0290), sees no change made by anyone
+else while it runs and makes none that another fiber can see.
 
 ```metel
 effect Shared;                                       // a marker, declared in std
@@ -80,33 +85,36 @@ can be reached through any `Arc`, cloned and passed anywhere, so there is nothin
 
 ### 2. What performs it
 
-An operation performs `.Shared` when **its result, or whether it returns, can depend on what another fiber does while it
-runs**. In std:
+An operation performs `.Shared` when **it reads or writes state that another fiber can reach at the same time, or its
+result, or whether it returns, can depend on what another fiber does**. In std:
 
 | Type | Operations that perform `.Shared` |
 |---|---|
 | `Mutex<T>` | `lock`, `with_lock`, `try_lock` |
 | `RwLock<T>` | `read`, `write`, and their `try_` forms |
-| `Atomic<T>` | `load`, `swap`, `compare_exchange`, every `fetch_` operation |
+| `Atomic<T>` | `load`, `store`, `swap`, `compare_exchange`, every `fetch_` operation |
 | `Chan<T>` and its views | `send`, `recv`, `try_recv`, `close`, `select` (RFC-0003) |
-| `Arc<T>`, and `Weak<T>` if RFC-0074 adds it | `strong_count`, `weak_count`, `get_mut`, `try_unwrap`, `upgrade` |
+| `Arc<T>`, and `Weak<T>` if RFC-0074 adds it | `strong_count`, `weak_count`, `get_mut`, `try_unwrap`, `upgrade`; dropping an `Arc` that may be the last, when `T`'s destruction can be observed |
 | a `OnceLock<T>`, or a `Lazy<T>` reached from several fibers (illustrative) | `get`, `get_or_init` |
 | `Fiber<T>` | `is_finished`, and `join` (open question 4) |
 
 Some operations on the same types do not perform it:
 
-- **Writes that return nothing:** `Atomic::store`. Its result does not depend on another fiber. Code that later reads the
-  value performs `.Shared` when it reads.
-- **Count upkeep:** `Arc::clone` and dropping an `Arc`. Their results do not depend on another fiber. A drop that frees
-  the value runs its destructor, whose effects are in the destruction summary of RFC-0245 section 10 whichever fiber runs
-  it.
+- **Count upkeep:** `Arc::clone`, and dropping an `Arc` whose `T` has an empty destruction summary and the no-panic
+  guarantee (RFC-0245 sections 8 and 10). The count is state that other fibers reach, but nothing observes it except
+  the operations of the table, which perform `.Shared`; and when destroying `T` can do nothing visible, it does not
+  matter which fiber's drop is the last. Otherwise the drop performs `.Shared`: whether it runs `T`'s destructor, and so
+  whether it can panic or do what that destructor does, depends on whether another fiber dropped its clone first. A
+  destruction summary that is not known counts as observable (metel-core#1674).
 - **Exclusive access:** `Mutex::get_mut(&var self)`, `Mutex::into_inner(self)`, `Atomic::get_mut`,
   `Atomic::into_inner`. A `&var` or an owned value cannot be reached by another fiber, as `&var Cell<#d, T>` gives
   `&var T` with no effect (RFC-0290 section 2).
 
-Locks that are written as libraries perform `.Shared` by declaring it. Their bodies use `unsafe` (RFC-0026), and the
-declaration is an obligation that the compiler does not check: a lock that leaves `.Shared` out of its row breaks the
-promise of section 3. The std natives get the row in RFC-0245's native audit.
+Locks that are written as libraries perform `.Shared` by declaring it. Their bodies use `unsafe` (RFC-0026), which has
+the top row of markers (RFC-0245 section 5), so they assert their row with `unsafe effects .{ .Shared }`: the row is
+taken as declared and the body is not checked against it. The assertion is an obligation the compiler does not check: a
+lock that leaves `.Shared` out of its row breaks the promise of section 3. The std natives get the row in RFC-0245's
+native audit.
 
 ### 3. What a row without it promises
 
@@ -114,12 +122,13 @@ RFC-0290 section 4's table gains a column for state shared between fibers:
 
 | A computation whose row | Reads through `&T` of domain cells | Reads of state shared between fibers |
 |---|---|---|
-| lacks `Write<#d>` for every reachable `#d`, and lacks `.Shared` | equal | equal; no operation that could see a change exists |
+| lacks `Write<#d>` for every reachable `#d`, `.Private` and `.Shared` | equal | equal; no operation that could see a change exists, and none that changes it |
 | has `Write<#d>` | may differ in cells of `#d` | as the `.Shared` column says |
 | has `.Shared` | as the `Write<#d>` column says | may differ: another fiber may change the state between two operations |
 
 A refinement predicate, a proof about a named value or a value shared at comptime asks for a row without `.Shared`, as it
-already asks for one without `Write<#d>`. No marker on types is needed: a type that contains a `Mutex` is not special;
+already asks for one without `Write<#d>` and `.Private` (RFC-0290 section 6a). Since writes perform `.Shared` as well, a
+predicate that stores to an atomic is rejected too: it would change shared input while it is checked. No marker on types is needed: a type that contains a `Mutex` is not special;
 the operations that read through it are.
 
 ### 4. Rows that are not written
@@ -139,8 +148,9 @@ computation over several fibers is shown to give one result, is a separate quest
 ### 6. Domains and private domains
 
 Domain cells (RFC-0290) are fiber-local, and their operations are `Read<#d>` and `Write<#d>`, never `.Shared`. A
-`Private<S>` (RFC-0290 section 6a) is `Send` and not `Sync`: its flag is not atomic, only one fiber reaches it, and
-entering it does not perform `.Shared`. A `Mutex<Private<S>>` is how one object's private state is shared between fibers:
+`Private<S>` (RFC-0290 section 6a) is never `Sync`, since its flag is not atomic, and is `Send` only when its state is:
+an `Rc` packed inside whose clone stayed behind would otherwise change one count from two fibers. Entering it performs
+`.Private`, not `.Shared`, since only one fiber reaches it. A `Mutex<Private<S>>` is how one object's private state is shared between fibers:
 locking performs `.Shared`, and entering inside the lock does not.
 
 ### 7. Under RFC-0281
@@ -177,8 +187,9 @@ inputs and of the fiber-local heap, which is what section 3 states.
 - **RFC-0003.** `Mutex`, `RwLock`, `Atomic` and channel operations perform `.Shared` (section 2). `Send` and `Sync` are
   unchanged.
 - **RFC-0245.** A marker under rule 4 (section 4); its natives get the row in the native audit; never discharged
-  (section 5).
-- **RFC-0074.** `Arc` counts that another fiber can change perform `.Shared`; cloning and dropping do not.
+  (section 5); libraries assert their rows with `unsafe effects` (section 5 there).
+- **RFC-0074.** `Arc` counts that another fiber can change perform `.Shared`; cloning does not, nor dropping when the
+  value's destruction cannot be observed.
 - **RFC-0202, RFC-0279, RFC-0132.** What section 3 gives back.
 - **RFC-0281.** Not needed under its model (section 7).
 - **RFC-0026.** Libraries that build locks on `unsafe` declare `.Shared` as an unchecked obligation.
@@ -196,9 +207,10 @@ inputs and of the fiber-local heap, which is what section 3 states.
    do I/O but may read an atomic would have no row to ask for, and the other way round.
 4. **One entry per shared value,** `Shared<#s>` with a brand on each `Arc`. Finer, but a brand on every `Arc` type, and
    rows that name each one; nothing in section 3 needs the precision.
-5. **Writes perform it too.** One rule for every operation on a lock or an atomic, `store` included. Simpler to state;
-   `store` and `Arc::clone` would mark code that observes nothing, and `Arc::clone` would put `.Shared` in nearly every
-   program that uses `Arc`.
+5. **Writes do not perform it,** as the first draft had it: only operations whose result depends on another fiber.
+   `store` observes nothing, but a refinement predicate with no `.Shared` could then store to an atomic and change shared
+   input while it was being checked. Set aside in the adversarial review of 2026-12-20; count upkeep is the one write that
+   stays exempt (section 2), because nothing reads a count without `.Shared`.
 6. **Nothing,** as in Rust. RFC-0290's promise would then hold only for programs with one fiber, and the places that rely
    on it would need `Frozen` to tell the cases apart.
 
