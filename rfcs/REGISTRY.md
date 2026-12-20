@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-19'
+generated_on: '2026-12-20'
 ---
 
 # RFC Registry
@@ -99,7 +99,7 @@ Open RFCs by bucket: 29 core, 39 extended, 21 addition, 18 undecided.
 
 - **RFC-0011** — Operator Overloading Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0011-operator-overloading.md ; bucket extended ; date 2026-05-21 ; updated 2026-12-15)
 - **RFC-0062** — Ord Comparison Aspect (`1-under-review` ; rfcs/1-under-review/rfc-0062-ord-comparison-aspect.md ; bucket addition ; date 2026-06-11 ; updated 2026-12-15)
-- **RFC-0067** — Lifetime Anchors (`1-under-review` ; rfcs/1-under-review/rfc-0067-lifetime-anchors.md ; bucket core ; date 2026-06-28 ; updated 2026-12-18)
+- **RFC-0067** — Lifetime Anchors (`1-under-review` ; rfcs/1-under-review/rfc-0067-lifetime-anchors.md ; bucket core ; date 2026-06-28 ; updated 2026-12-20)
 - **RFC-0089** — Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0089-linear-types.md ; bucket core ; date 2026-07-09 ; updated 2026-12-08)
 - **RFC-0122** — Borrow Checking (`1-under-review` ; rfcs/1-under-review/rfc-0122-borrow-checking.md ; bucket core ; date 2026-07-24 ; updated 2026-12-15)
 - **RFC-0124** — Sequence Types: Fixed Arrays, Slices, and the Growable List (`1-under-review` ; rfcs/1-under-review/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md ; bucket core ; date 2026-07-25 ; updated 2026-12-15)
@@ -127,7 +127,7 @@ Open RFCs by bucket: 29 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0283** — Panic Unwinding and Destructor Semantics (`1-under-review` ; rfcs/1-under-review/rfc-0283-panic-unwinding-and-destructor-semantics.md ; bucket core ; date 2026-12-09 ; updated 2026-12-09)
 - **RFC-0286** — Added Aspects on Aspect Objects (`1-under-review` ; rfcs/1-under-review/rfc-0286-added-aspects-on-aspect-objects.md ; bucket core ; date 2026-12-10 ; updated 2026-12-10)
 - **RFC-0289** — Owning Pointer: Box (`1-under-review` ; rfcs/1-under-review/rfc-0289-owning-pointer-box.md ; bucket core ; date 2026-12-14 ; updated 2026-12-18)
-- **RFC-0290** — Shared Mutation as an Effect (`1-under-review` ; rfcs/1-under-review/rfc-0290-shared-mutation-as-an-effect.md ; bucket core ; date 2026-12-14 ; updated 2026-12-19)
+- **RFC-0290** — Shared Mutation as an Effect (`1-under-review` ; rfcs/1-under-review/rfc-0290-shared-mutation-as-an-effect.md ; bucket core ; date 2026-12-14 ; updated 2026-12-20)
 - **RFC-0298** — Library Attributes and Metadata (`1-under-review` ; rfcs/1-under-review/rfc-0298-library-attributes-and-metadata.md ; bucket extended ; date 2026-12-17)
 
 ## Accepted (0)

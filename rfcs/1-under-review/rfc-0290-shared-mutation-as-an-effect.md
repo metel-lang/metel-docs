@@ -4,20 +4,22 @@ title: "Shared Mutation as an Effect"
 date: '2026-12-14'
 status: under-review
 bucket: core
-updated: '2026-12-19'
+updated: '2026-12-20'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 ---
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 6a
 > (private domains) added 2026-12-19; brands respelled `#d` (RFC-0291). The same day: reading split from writing
-> (sections 2 and 3), and the shorter forms of section 6b; brand distinctness for negative bounds (section 3); stored callbacks (section 6c).
+> (sections 2 and 3), and the shorter forms of section 6b; brand distinctness for negative bounds (section 3); stored callbacks (section 6c). On 2026-12-20: domains opened with
+> RFC-0291's `with d := domain();`, borrows of a cell's content returned as loans under the domain's brand (section 3,
+> RFC-0067), and views of a private domain (section 6a).
 
 ## Summary
 
 A value that is shared and still changes lives in a **mutation domain**. A domain is named by a generative brand `#d`
 (RFC-0076). Its cells have the type `Cell<#d, T>`. Reading or writing a cell is an operation of the effect `Mutate<#d>`,
-so it appears in the effect row of every function that does it (RFC-0245). A `domain #d { .. }` block introduces the brand,
-handles the effect, and keeps every cell of `#d` inside it.
+so it appears in the effect row of every function that does it (RFC-0245). `with d := domain();` (RFC-0291) opens the
+brand, gives its owner `d`, handles the effect for the rest of the block, and keeps every cell of `#d` inside it.
 
 ```metel
 struct Button<#d> { label: String, clicks: Cell<#d, i64> }
@@ -27,12 +29,11 @@ fun press<#d>(b: &Button<#d>) effects .{ .m: Mutate<#d> } {
 }
 
 fun total() -> i64 effects .{} {
-    domain #d {
-        let b := Button(label = "ok", clicks = Cell::new(0));
-        press(&b);
-        press(&b);
-        b.clicks.get()
-    }
+    with d := domain();
+    let b := Button(label = "ok", clicks = Cell::new(0));
+    press(&b);
+    press(&b);
+    b.clicks.get()
 }
 ```
 
@@ -66,15 +67,18 @@ syntax is illustrative. Nothing here is accepted or implemented.
 ### 1. Domains
 
 ```metel
-domain #d {
-    // #d is a fresh brand, distinct from every other (RFC-0076 freshness and rigidity)
-    // the block handles Mutate<#d>
-}
+fun domain<R, ..E>(body: once fun<#d>(Domain<#d>): R effects .{ Mutate<#d>, ..E }) -> R effects .{ ..E };
+
+with d := domain();
+// #d is a fresh brand, distinct from every other (RFC-0076 freshness and rigidity)
+// the rest of the block may perform Mutate<#d>; domain handles it
 ```
 
-- A `domain` block is a brand block (RFC-0076) that also handles `Mutate<#d>`. Its body may perform `Mutate<#d>`, and the
-  block's own row does not contain it.
-- The brand cannot escape. The result of the block may not mention `#d`, so no cell of the domain leaves it. This is the
+- A domain is opened by the library function `domain`, written with RFC-0291's `with`: the rest of the block is the body,
+  it may perform `Mutate<#d>`, and the row of the call does not contain it. There is no `domain` block of its own.
+- **`d: Domain<#d>` is the domain's owner.** A loan under `#d` (RFC-0067, "Loans under a brand") is a loan of `d`, and
+  reading and writing cells of `#d` are uses of it (section 3). `Domain<#d>` holds no data and is never copied.
+- The brand cannot escape. The body's result may not mention `#d`, so no cell of the domain leaves it. This is the
   rigidity and escape rule of RFC-0076, applied to the result type.
 - A function may take a domain as a brand parameter, `fun press<#d>(..)`, and declare `Mutate<#d>` in its row. A
   caller with that effect in scope satisfies it.
@@ -101,7 +105,7 @@ effect Write<#d> {
   choice (open question 10).
 
 - **Operations return once.** Each is classified `fun` (RFC-0245 section 6): it never captures a continuation. The
-  `domain` block's handler is native, so a `get` is a load and a `replace` a store. The cost is in checking, not at run time.
+  handler of `domain` is native, so a `get` is a load and a `replace` a store. The cost is in checking, not at run time.
 - **Methods.** `Cell::new(v)`, `c.get()`, `c.set(v)` and `c.replace(v)` are the operations above, written as methods.
   `set` is `replace` with the old value dropped after the new one is in place, because the old value's destructor may reach
   the same cell. `take` exists where `T` has a default.
@@ -114,21 +118,72 @@ effect Write<#d> {
 
 ### 3. Borrowing the content
 
-Reading a whole `T` needs `T: Copy`. A larger value is reached by lending it to a closure:
+Reading a whole `T` needs `T: Copy`. A larger value is borrowed, and the borrow is a reference with a loan under the
+domain's brand (RFC-0067, "Loans under a brand"):
+
+```metel
+extend<#d, T> Cell<#d, T> {
+    fun borrow(&self) -> Ref<&(self, #d), T> effects .{ Read<#d> };
+    fun borrow_var(&self) -> RefVar<&(self, #d), T> effects .{ Mutate<#d> };
+}
+```
+
+The loan of `self` keeps the cell where it is. The loan under `#d` is a loan of the domain's owner (section 1), and
+RFC-0067's rule 6 makes the effects over a brand uses of its owner: an operation of `Write<#d>`, or a call whose row has
+it, is an exclusive use; one of `Read<#d>` is a shared use. So the borrow checker, with its non-lexical extents, rejects:
+
+- a write to any cell of `#d` while a `Ref` from `borrow` is live;
+- a read or a write of any cell of `#d` while a `RefVar` from `borrow_var` is live.
+
+A `RefVar` anchored to `&(self, #d)` is exclusive through the loan under `#d`, which `borrow_var` takes exclusively; the
+loan of `self` is shared. A borrow can be returned, and chained:
+
+```metel
+struct Inventory<#d> { items: Cell<#d, List<Item>> }
+
+extend<#d> Inventory<#d> {
+    fun items(&self) -> Ref<&(self, #d), List<Item>> effects .{ Read<#d> } { self.items.borrow() }
+}
+
+fun report(inv: &Inventory) effects .{ Mutate<#inv> } {
+    let n := inv.items().iter().filter(|i| i.qty > 0).count();
+    let it := inv.items();
+    inv.items.set(List::new());          // error: a write to #inv while `it` is live
+    print(it.len());
+}
+```
+
+**The whole domain.** A live borrow blocks writes to every cell of the domain, not only its own, because writing another
+cell can drop the value that owns the borrowed one:
+
+```metel
+let it := inv.items();
+holder.set(None);        // holder: Cell<#d, Option<Rc<Inventory<#d>>>> may hold the last Rc to inv
+```
+
+Rust's `Ref` blocks only its own `RefCell`, and accepts this program until the two borrows overlap at run time. Here
+code that holds a borrow of one cell while it writes another reorders the two, uses two domains, or keeps one of them in
+a private domain (section 6a).
+
+**Lending is a borrow.** `with` and `with_var` lend the content to a closure, and follow from the borrows:
 
 ```metel
 extend<#d, T> Cell<#d, T> {
     fun with<R, ..E>(&self, f: fun(&T): R effects .{ ..E }) -> R
-        effects .{ Read<#d>, ..E }  where E lacks Write<#d>;
+        effects .{ Read<#d>, ..E }  where E lacks Write<#d>
+    { let v := self.borrow(); f(&v) }
     fun with_var<R, ..E>(&self, f: fun(&var T): R effects .{ ..E }) -> R
-        effects .{ Mutate<#d>, ..E }  where E lacks Read<#d>, E lacks Write<#d>;
+        effects .{ Mutate<#d>, ..E }  where E lacks Read<#d>, E lacks Write<#d>
+    { let v := self.borrow_var(); f(&var v) }
 }
 ```
 
-While the content is lent shared, the closure may read any cell of the domain, the lent one included, and may write none.
-While it is lent exclusively, the closure may do neither. So the content cannot be changed or removed under the borrow,
-and an exclusive borrow is not observed. This is checked when the program is compiled: there is no count at run time and
-no panic, which is what `RefCell` needs both for.
+Calling `f` while `v` is live is a use of `#d` as far as `f`'s row says, and `f`'s row is abstract, so the call needs the
+negative bound. The bound is not a rule of its own: it is what rule 6 asks of any call made while a loan under `#d` is
+live. While the content is lent shared, the closure may read any cell of the domain, the lent one included, and may write
+none. While it is lent exclusively, the closure may do neither. So the content cannot be changed or removed under the
+borrow, and an exclusive borrow is not observed. This is checked when the program is compiled: there is no count at run
+time and no panic, which is what `RefCell` needs both for.
 
 **Why reads are safe during a shared lend.** A read copies a `Copy` value out of a cell: it runs no code of the program, so
 nothing can reach the lent content through a destructor or a callback, and it gives out no reference, so nothing can
@@ -148,7 +203,8 @@ fun g<#d, #e>(a: &Cell<#d, String>, b: &Cell<#e, String>) effects .{ Mutate<#d>,
     a.with(|s| { b.set("x"); s.len() })     // rejected: #e may be #d
 }
 
-domain #x {
+fun h() {
+    with x := domain();
     let c := Cell::new("hello");
     g(&c, &c);                               // if it were accepted: set drops the String that s points to
 }
@@ -156,8 +212,8 @@ domain #x {
 
 So `E lacks Write<#d>` holds against an entry `Write<#e>` only when `#d` and `#e` are known to be distinct:
 
-1. **Opened brands are distinct** from each other and from every brand parameter in scope: a brand opened by a `domain`
-   block, by entering a private domain (section 6a), by a `let` (RFC-0291) or by opening an existential (RFC-0274) is
+1. **Opened brands are distinct** from each other and from every brand parameter in scope: a brand opened by `domain`
+   (section 1), by entering a private domain (section 6a), by a `let` (RFC-0291) or by opening an existential (RFC-0274) is
    fresh.
 2. **A declared bound** `where #d != #e` makes two brand parameters distinct inside the function, and a caller must
    prove it at each call, by rule 1 or by a bound of its own. A call `g(&c, &c)` with one brand for both fails the bound.
@@ -169,8 +225,8 @@ brands: they may be equal, and a function that lends one while writing another d
 
 **Destructors.** A lend excludes the writes that a destructor run inside it would perform only if destructor effects are
 in the closure's row. RFC-0245 section 10 leaves the per-type destruction-effect summary to metel-core#1674, and until it
-exists rows cover explicit calls only. Until then a closure passed to `with` or `with_var` may not drop a value whose
-destructor is not known to perform no `Write<#d>`.
+exists rows cover explicit calls only. Until then no drop may happen while a loan under `#d` is live unless the value's
+destructor is known to perform no `Write<#d>`: in a closure passed to `with` or `with_var`, or in code that holds a borrow.
 
 There is no guard object, so nothing here stores a reference, and it works under B0.
 
@@ -188,8 +244,8 @@ Comptime evaluation (RFC-0132) has no domain from outside, so a comptime value n
 
 ### 5. Fibers
 
-A domain belongs to the fiber that runs its block. Its brand cannot cross to another fiber, because sending a value that
-mentions `#d` would let the domain escape its block. So cells cause no data races, by the rule of section 1 and with no
+A domain belongs to the fiber that runs its body. Its brand cannot cross to another fiber, because sending a value that
+mentions `#d` would let the domain escape its body. So cells cause no data races, by the rule of section 1 and with no
 `Sync` reasoning. Sharing across fibers is a different effect, handled by a lock or a channel (RFC-0003), and is outside this
 RFC.
 
@@ -199,10 +255,9 @@ Long-lived state, such as a GUI or objects that the Godot engine calls back into
 
 ```metel
 fun main() {
-    domain #app {
-        let ui := Ui::<#app>::new();
-        run_event_loop(&ui);                  // effects .{ .m: Mutate<#app>, .. }
-    }
+    with app := domain();
+    let ui := Ui::<#app>::new();
+    run_event_loop(&ui);                      // effects .{ Mutate<#app>, .. }
 }
 ```
 
@@ -216,7 +271,7 @@ A domain opened by a block bounds the life of its cells, and its brand appears i
 and in the row of every function that touches one. That leaves out state a value keeps to itself: a cache behind `&self`,
 a memo table, a lazily computed field. In Rust such state is a private `RefCell`, and a library can add it without
 changing its API. Here it would put `Parser<#d>` in the API and `Mutate<#d>` in every caller's row, and the parser could
-not outlive the block that opened `#d`.
+not outlive the body that opened `#d`.
 
 A **private domain** is a value that owns a domain and is entered to use it:
 
@@ -259,6 +314,27 @@ extend<S> Private<S> {                                   // illustrative
 The run-time check is per entry, not per borrow: `RefCell` counts every borrow, while a private domain checks once and
 the borrows inside are checked when the program is compiled. A program fails only when it re-enters one value's private
 state, which is also the usual way a `RefCell` program fails.
+
+**Views.** A private domain's brand is opened inside `enter` and cannot leave it, so a borrow of its content cannot be
+returned by section 3. A view is the form that can, checked at run time:
+
+```metel
+extend<S> Private<S> {
+    fun view<R>(&self, f: once fun<#d>(&S<#d>) -> Ref<&#d, R>) -> View<&self, R>;   // R may not mention #d
+}
+
+extend Parser {
+    fun table(&self) -> View<&self, Map<u32, Ast>> { self.memo.view(|m| m.table.borrow()) }
+}
+```
+
+6. **A view counts readers.** `view` turns the flag of rule 2 into a count of live views. Another `view` is allowed; an
+   `enter` while a view is live panics, and `try_enter` returns `Busy`. Dropping the `View` releases it.
+7. **Inside `view` only reads happen.** `f` runs with `Read<#d>` handled and `Write<#d>` absent, so the content it
+   borrows is not changed while the domain is open, and once it closes nothing can write until the count is zero.
+8. **A forgotten view is safe.** It leaves the private domain busy for good, as a leaked `Ref` leaves a `RefCell`.
+
+This is `RefCell`'s model, at the level of a private domain, which is already the form checked at run time.
 
 What this settles:
 
@@ -432,7 +508,7 @@ describe one thing:
 | an implicit value | `context(m: Mutate<#d>)` | RFC-0113 |
 | a type | `effects .{ .m: Mutate<#d> }` | RFC-0245; RFC-0140 section 11 ("the row is the type-level projection of the handler context") |
 
-This RFC takes the third as the surface, and lets the implementation take the first: the `domain` block's handler can be
+This RFC takes the third as the surface, and lets the implementation take the first: the handler of `domain` can be
 a second-class capability passed down the calls, with no continuation machinery, checked by the B0 rules, and summarized
 by the row. Whether context parameters and effect handlers become one mechanism is open question 5.
 
@@ -476,7 +552,10 @@ shared mutation with no trusted library code.
 ## Interactions
 
 - **RFC-0281.** Section 7 decides between them.
-- **RFC-0076.** Brands, brand blocks and escape; the distinctness bound `#d != #e` (section 3) is a brand bound and may
+- **RFC-0067.** Loans under a brand, and its rule 6 (effects over a brand are uses of its owner), make borrows of a cell's
+  content returnable (section 3).
+- **RFC-0291.** `with d := domain();` opens a domain and gives its owner (section 1).
+- **RFC-0076.** Brands and escape; the distinctness bound `#d != #e` (section 3) is a brand bound and may
   belong there.
 - **RFC-0245.** Rows, operation entries, negative bounds; rule 4 (inferred rows of private functions), rule 4b (a
   function parameter's left-out row), rule 4c (a type's left-out row argument, section 6c), rule 6 (no erasure, section
@@ -509,7 +588,9 @@ shared mutation with no trusted library code.
 ## Open questions
 
 1. Section 7: effect only (A), or untracked cells (B)?
-2. Is `domain #d { }` a new block, or a `brand #d { }` block with a handler installed by a library function?
+2. ~~Is `domain #d { }` a new block, or a `brand #d { }` block with a handler installed by a library function?~~
+   Answered 2026-12-20: neither. `domain` is a library function written with RFC-0291's `with d := domain();`, and `d` is
+   the owner of loans under `#d` (section 1).
 3. Does a program-wide domain get a short form, and does `main` open one?
 4. How do mutable statics (RFC-0145) and `Lazy<T>` (RFC-0199) fit: a program-wide domain, or their own effects? Section
    6a proposes private domains for both.
@@ -530,6 +611,10 @@ shared mutation with no trusted library code.
 12. **Stored callbacks.** Is a row argument left out of a result's type an error, the empty row, or the row of the one
    parameter that has one (as RFC-0067 elides a result's anchor)? Does form 2 need std support, such as a widget aspect
    over a state type?
+13. **Returned borrows.** Can a live borrow block only the writes that could reach its cell, instead of the whole domain
+   (section 3), where a write's target and its destructor provably cannot reach the owner? Is a `RefVar` whose exclusivity
+   comes from a loan under a brand, beside a shared loan of `self`, the right reading of `&(self, #d)`, or does it need an
+   anchor form of its own?
 
 ## Decision
 

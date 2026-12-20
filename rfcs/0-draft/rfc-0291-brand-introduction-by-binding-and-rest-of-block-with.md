@@ -205,7 +205,9 @@ program may still write it. Ordinary code should not need to.
 
 - **RFC-0076.** The brand block and function form stay as meaning; the allocation-site rule is replaced (section 3).
 - **RFC-0274.** Brand existentials and implicit opening at `let` are a case of its packing and opening.
-- **RFC-0290.** `domain #d { }` becomes `with d := domain();`; its open question 2 is answered.
+- **RFC-0290.** `domain #d { }` becomes `with d := domain();`; its open question 2 is answered. The binding `d:
+  Domain<#d>` is the owner of loans under `#d` (RFC-0067, "Loans under a brand", rules 1 and 6), so RFC-0290 has no
+  block form.
 - **RFC-0113.** Its `with (x) { }` block and this RFC's `with` statement share a keyword. Proposed: the block form becomes
   `with provide(x);`.
 - **RFC-0140.** A handler can be a function that takes the body.

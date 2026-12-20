@@ -2,7 +2,7 @@
 id: rfc-0067
 title: "Lifetime Anchors"
 date: '2026-06-28'
-updated: '2026-12-18'
+updated: '2026-12-20'
 status: under-review
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
@@ -145,8 +145,9 @@ anchor that adds a loan to the identity:
 | `&#g` | yes | a loan of `#g`'s owner | `Gc<&#g, T>` |
 
 1. **The owner.** A brand opened from `exists<#g> X<#g>` (RFC-0274, RFC-0291) has the owner type `X<#g>`. A loan under
-   `#g` is a loan of a value of that type. A brand that is not opened for a value, such as one introduced by a block, has
-   no owner, and `&#g` with it is an error.
+   `#g` is a loan of a value of that type. A brand given to a body together with a value, by a function generic over the
+   brand (`once fun<#d>(Domain<#d>): R`, written `with d := domain();` by RFC-0291), has that value's type as owner. A
+   brand that is not opened for a value, such as one introduced by a block, has no owner, and `&#g` with it is an error.
 2. **The conflict.** An exclusive borrow of any place whose type is `#g`'s owner type conflicts with every live loan under
    `#g`. The rule is stated by type, so it holds in a function that receives only `&var GcArena<#g>`, and it stays sound
    if values of the owner type can be copied.
@@ -159,6 +160,12 @@ anchor that adds a loan to the identity:
    elision and anchor flow carry it: `&n.value` for `n: Gc<&#g, Node<#g>>` is a `Ref<&#g, i64>`, and a closure that
    captures `n` carries `&#g`.
 5. **Bounds** take it like any anchor: `where &a: &#g`, `where T: &#g`.
+6. **Effects over a brand are uses of its owner.** Where effects are indexed by a brand (RFC-0290's `Read<#d>` and
+   `Write<#d>`), an operation of `Write<#d>`, or a call whose row has it, is an exclusive use of `#d`'s owner, and one of
+   `Read<#d>` a shared use. A call whose row has `Write<#e>` or `..E`, where `#e` or `E` may be `#d` (RFC-0290 section 3,
+   brand distinctness), counts as a write to `#d`. So a reference with a loan under a domain's brand, such as the
+   `Ref<&(self, #d), T>` that RFC-0290's `Cell::borrow` returns, can be returned and kept, and the borrow checker rejects
+   a write to the domain while it is live.
 
 RFC-0139's collection rule is rule 2 with `collect(&var self)` on `GcArena<#g>`: "a value exposes `#g`" is "its anchors
 include `&#g`".
