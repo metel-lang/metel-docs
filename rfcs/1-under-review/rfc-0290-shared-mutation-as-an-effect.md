@@ -10,7 +10,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 6a
 > (private domains) added 2026-12-19; brands respelled `#d` (RFC-0291). The same day: reading split from writing
-> (sections 2 and 3), and the shorter forms of section 6b; brand distinctness for negative bounds (section 3); stored callbacks (section 6c). On 2026-12-20: domains opened with
+> (sections 2 and 3), and the shorter forms of section 6b; brand distinctness for negative bounds (section 3); stored callbacks (section 6c). On 2026-12-20: worked examples (appendix A); domains opened with
 > RFC-0291's `with d := domain();`, borrows of a cell's content returned as loans under the domain's brand (section 3,
 > RFC-0067), and views of a private domain (section 6a).
 
@@ -280,13 +280,11 @@ struct Memo<#d> { table: Cell<#d, Map<u32, Ast>> }
 struct Parser { memo: Private<exists<#d> Memo<#d>> }   // no brand in the type
 
 extend Parser {
-    fun parse(&self, id: u32) -> Ast {                 // no effect in the row
-        self.memo.enter(|m| {                          // a fresh #d; Mutate<#d> handled inside
-            if (let Some(ast) := m.table.with(|t| t.get(id).cloned())) { return ast; }
-            let ast := compute(id);
-            m.table.with_var(|t| t.insert(id, ast.clone()));
-            ast
-        })
+    fun parse(&self, id: u32) -> Ast {                 // no effect in the row; each enter opens a fresh #d
+        if (let Some(ast) := self.memo.enter(|m| m.table.borrow().get(id).cloned())) { return ast; }
+        let ast := compute(id);                       // outside any entry: compute may call parse
+        self.memo.enter(|m| m.table.borrow_var().insert(id, ast.clone()));
+        ast
     }
 }
 
@@ -615,6 +613,208 @@ shared mutation with no trusted library code.
    (section 3), where a write's target and its destructor provably cannot reach the owner? Is a `RefVar` whose exclusivity
    comes from a loan under a brand, beside a shared loan of `self`, the right reading of `&(self, #d)`, or does it need an
    anchor form of its own?
+14. **Brands of constructors** (appendix A, finding 1). Is a brand that only a result or a row determines resolved by type,
+   as RFC-0289 resolves a contextual allocator: the one domain handled in scope, and an error naming both when there are
+   two?
+15. **Constructing a private domain** (finding 2). Is it `Private::new(f: once fun<#d>(): S<#d> effects .{ Write<#d> })`,
+   which opens the brand and packs the result?
+16. **Repeated row entries** (finding 5). Is a row a set, so that `.{ Mutate<#d>, ..E }` with `Mutate<#d>` in `E` has one
+   entry, and RFC-0245 rule 9 limits handlers rather than mentions?
+
+## Appendix A: worked examples (2026-12-20)
+
+Four programs written in full and checked by hand against sections 1 to 6c, RFC-0245 and RFC-0067, before the decision of
+section 7. Each lists what it was checked against, what Rust does with the same program, and what it found. Nothing here
+has been run: there is no implementation.
+
+### A.1 A button
+
+```metel
+pub struct Button<#d> { label: String, clicks: Cell<#d, i64> }
+
+extend<#d> Button<#d> {
+    pub fun new(label: String) -> Button<#d> effects .{ Write<#d> } {
+        Button(label = label, clicks = Cell::new(0))
+    }
+    pub fun press(&self) effects .{ Mutate<#d> } { self.clicks.set(self.clicks.get() + 1); }
+    pub fun clicks(&self) -> i64 effects .{ Read<#d> } { self.clicks.get() }
+}
+
+fun main() {
+    with d := domain();
+    let ok := Button::new("ok");                 // #d: see finding 1
+    let cancel := Button::new("cancel");
+    ok.press();
+    ok.press();
+    cancel.press();
+    print(ok.clicks() + cancel.clicks());
+}
+```
+
+Checked:
+
+- `Cell::new` is an operation of `Write<#d>` (section 2), so `new` states `Write<#d>`; `press` reads and writes; `clicks`
+  only reads. Each is `pub`, so each states its row (section 6b, rule 2).
+- The rest of `main`'s block is the body of `domain` (section 1), which handles `Mutate<#d>`; `main`'s own row has none of
+  it.
+- No borrow is live across a call, so rule 6 of RFC-0067 is never asked.
+
+Rust writes the same with `Cell<i64>` and no row. **Finding 1.** In `Button::new("ok")` nothing determines `#d`: it is
+in the result and the row, not in an argument. Section 6's `Ui::<#app>::new()` writes it out. Proposed: a brand that only
+a row or a result determines is resolved **by type, never by depth**, as RFC-0289 resolves a contextual allocator: if one
+domain is handled in scope it is that domain, and if two are it is an error that names both, fixed with `::<#d>`.
+
+### A.2 A parser with a private cache
+
+```metel
+struct Memo<#d> { table: Cell<#d, Map<u32, Ast>> }
+pub struct Parser { source: String, memo: Private<Memo> }
+
+extend Parser {
+    pub fun new(source: String) -> Parser {
+        Parser(source = source, memo = Private::new(|| Memo(table = Cell::new(Map::new()))))   // finding 2
+    }
+
+    pub fun parse(&self, id: u32) -> Ast {
+        if (let Some(ast) := self.memo.enter(|m| m.table.borrow().get(id).cloned())) { return ast; }
+        let ast := self.compute(id);             // may call parse: outside any entry
+        self.memo.enter(|m| m.table.borrow_var().insert(id, ast.clone()));
+        ast
+    }
+
+    pub fun cached(&self) -> View<&self, Map<u32, Ast>> { self.memo.view(|m| m.table.borrow()) }
+}
+```
+
+Checked:
+
+- `Private<Memo>` is `Private<exists<#d> Memo<#d>>` (section 6b, rule 5). Neither `Parser` nor `parse` mentions a brand or
+  a row (section 6a, rules 1 and 3).
+- Each `enter` opens a fresh brand and returns `Option<Ast>` or `()`, which mention none (rule 1). Inside, `borrow` and
+  `borrow_var` are temporaries that end with their statement (section 3).
+- `compute` runs between the two entries, so a recursive `parse` enters again only after the first entry has returned.
+  Rule 2's flag is never set twice.
+- `cached` returns a view (rules 6 to 8). Calling `parse` while a view from `cached` is live panics in `enter`.
+
+Rust writes it with `RefCell<HashMap<..>>`, and a recursive parser that holds `borrow_mut()` across `compute` panics the
+same way. **Finding 2.** Section 6a has no constructor. Proposed: `Private::new(f: once fun<#d>(): S<#d> effects .{
+Write<#d> }) -> Private<S>`, which opens the brand, runs `f` with `Write<#d>` handled, and packs the result. **Finding 3.**
+Section 6a's own example called `compute` inside the entry, so a recursive parser panicked; it is corrected to this form.
+The closure makes the extent of an entry visible, which is where the mistake shows; the discipline is Rust's (end the
+borrow before the call).
+
+### A.3 An inventory with returned borrows
+
+```metel
+pub struct Inventory<#d> { items: Cell<#d, List<Item>>, changes: Cell<#d, i64> }
+
+extend<#d> Inventory<#d> {
+    pub fun items(&self) -> Ref<&(self, #d), List<Item>> effects .{ Read<#d> } { self.items.borrow() }
+
+    pub fun add(&self, item: Item) effects .{ Mutate<#d> } {
+        self.items.borrow_var().push(item);
+        self.changes.set(self.changes.get() + 1);
+    }
+
+    pub fun restock(&self) effects .{ Mutate<#d> } {
+        let low := self.items().iter().filter(|i| i.qty < 5).map(|i| i.id).collect::<List<_>>();
+        for (id in low) { self.add(Item::order(id)); }
+    }
+
+    pub fun audit(&self) effects .{ Mutate<#d> } {
+        for (i in self.items().iter()) {
+            if (i.qty == 0) { self.changes.set(self.changes.get() + 1); }   // error
+        }
+    }
+
+    pub fun audit_fixed(&self) effects .{ Mutate<#d> } {
+        let empty := self.items().iter().filter(|i| i.qty == 0).count();
+        self.changes.set(self.changes.get() + empty);
+    }
+}
+```
+
+Checked:
+
+- `add`: the `RefVar` from `borrow_var` ends with its statement, so the write to `changes` that follows has no live loan
+  under `#d` to conflict with.
+- `restock`: the borrow from `items()` ends at `collect`; `add` is then called with no loan live. Without `collect` the
+  loop would call `add`, whose row has `Write<#d>`, while the borrow is live: an error (RFC-0067, rule 6).
+- `audit`: the loop holds the borrow, and `changes.set` writes `#d`: an error, though `changes` is another cell (section 3,
+  "The whole domain"). `audit_fixed` counts first and writes once.
+
+Rust: `restock` without `collect` compiles and panics at run time (`borrow_mut` while borrowed); here it is a compile
+error. `audit` compiles and works in Rust, since the cells differ. **Finding 4.** The granularity of section 3 shows up in
+ordinary code, not only in the `holder` case: a loop over one field that updates a counter in another. The fix is the
+usual one (compute, then write), and the error names the live borrow, but it is a rewrite Rust does not ask for. Splitting
+the counter into another domain costs a second brand on `Inventory`. How often this arises is what open question 13 needs
+evidence for.
+
+### A.4 A subject with listeners
+
+```metel
+pub struct Subject<#d, ..E> { listeners: Cell<#d, List<Box<dyn fun(&Event) effects .{ ..E }>>> }
+
+extend<#d, ..E> Subject<#d, ..E> {
+    pub fun subscribe(&self, f: Box<dyn fun(&Event) effects .{ ..E }>) effects .{ Mutate<#d> } {
+        self.listeners.borrow_var().push(f);
+    }
+
+    pub fun notify(&self, e: &Event) effects .{ Mutate<#d>, ..E } {       // finding 5
+        let ls := self.listeners.take();         // out of the cell: no borrow is live while listeners run
+        for (l in ls.iter()) { l(e); }           // a listener may subscribe, or notify again
+        let added := self.listeners.replace(ls);
+        self.listeners.borrow_var().extend(added);
+    }
+
+    pub fun notify_lent(&self, e: &Event) effects .{ Mutate<#d>, ..E } {
+        self.listeners.with(|ls| for (l in ls) { l(e); })   // error unless E lacks Write<#d>
+    }
+}
+
+fun main() {
+    with d := domain();
+    let s := Subject::new();
+    let count := Rc::new(Cell::new(0));          // finding 6
+    let c := count.clone();
+    s.subscribe(Box::new(move |e| c.set(c.get() + 1)));
+    s.notify(&Event::Click);
+    print(count.get());
+}
+```
+
+Checked:
+
+- The stored callbacks keep their row in the type (section 6c, form 1). In `main`, `E` is `.{ Mutate<#d> }`, from the
+  closure's inferred row.
+- `notify` takes the list out, so calling a listener is a call with no loan under `#d` live; a listener that subscribes
+  writes `#d`, which is allowed. A nested `notify` sees an empty list, and what was subscribed meanwhile is kept.
+- `notify_lent` calls listeners inside a lend, whose closure must lack `Write<#d>` (section 3); `E` is abstract, so it is
+  rejected unless the signature states `where E lacks Write<#d>`, which `main`'s listener does not satisfy.
+
+Rust: the lent form compiles and panics only when a listener subscribes during `notify`; the take-out form is the usual
+fix in both. **Finding 5.** `notify`'s row is `.{ Mutate<#d>, ..E }`, and in `main` `E` contains `Mutate<#d>`. RFC-0245
+rule 9 allows one entry per interface, and nothing says whether this row is legal. Proposed: rows are sets, so an entry
+that appears in `..E` and beside it is one entry; rule 9 limits handlers, not mentions. **Finding 6.** A stored callback
+that captures a local must own it: under B0 a reference cannot be stored, so `count` is an `Rc`. Once stored references
+are checked, `Subject` would take an anchor (`Subject<&a, #d, ..E>`, RFC-0067 section 4, rule 4), as Rust writes
+`Box<dyn Fn() + 'a>`. This is the same cost Rust has, and not particular to this RFC.
+
+### What the examples show
+
+| Finding | Kind | Where it goes |
+|---|---|---|
+| 1. A brand only the result or row determines | missing rule | open question 14: resolution by type, one handled domain |
+| 2. No constructor for `Private` | missing rule | open question 15: `Private::new` opening the brand |
+| 3. Section 6a's example re-entered on recursion | error in this RFC | corrected in section 6a |
+| 4. A borrow of one field blocks writing another | cost of section 3 | open question 13 |
+| 5. A row with an entry both written and in `..E` | missing rule in RFC-0245 | open question 16: rows are sets |
+| 6. Stored callbacks own what they capture | same as Rust | none |
+
+None of the four programs needs `unsafe`, a run-time borrow count, or a construct the RFC does not have. Three need a rule
+that is not yet written (findings 1, 2 and 5), and each has a proposed rule that reuses one the language already has. The
+cost against Rust that remains is finding 4, and annotations: `<#d>` on three of the four types, `<..E>` on one, and a
+row on each `pub` method.
 
 ## Decision
 
