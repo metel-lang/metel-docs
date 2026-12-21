@@ -199,7 +199,7 @@ Every rule here is the rule of that existential:
 | Forgetting additions owned, shared and through an `&var` of one value; never through a slot (section 7) | dropping a bound (section 6) |
 | Widening under a type constructor (section 7) | section 6, for a type argument held by value |
 
-Two further points keep the correspondence when `Dynamic` arrives:
+Two further points keep the correspondence when `Dyn` arrives:
 
 1. **Restrictions are only lifted.** `Dyn<B>` may allow what `dyn` does not: two aspects with methods, more than one
    instance of an aspect, `Clone` alone, or any other addition. Every type this RFC admits keeps its meaning under that
@@ -208,7 +208,7 @@ Two further points keep the correspondence when `Dynamic` arrives:
    `Copy` apart from the principal, so a later object with several aspects with methods needs no change to the objects
    that exist now.
 
-What `Dynamic` itself is, how a sum of aspects is passed as an argument, and how a value is opened, stay with RFC-0274
+What `Dyn` is (RFC-0274 section 8), how a sum of aspects is passed as an argument, and how a value is opened, stay with RFC-0274
 and RFC-0237.
 
 ---
@@ -238,10 +238,10 @@ and RFC-0237.
   Section 2's "an object is never `Copy`" holds for objects that do not add `Copy`.
 - **RFC-0232** (integrated). Rule 9 becomes the callable case of sections 2, 4 and 6; rule 6 is the callable case of
   section 7 with upcasting kept. Rule 10 is unchanged, and is why a callable's `&var` is invariant.
-- **RFC-0266** (superseded). Replaced by this RFC, which adds `Copy`, borrowing and the `Dynamic` constraints.
+- **RFC-0266** (superseded). Replaced by this RFC, which adds `Copy`, borrowing and the `Dyn` constraints.
 - **RFC-0274** (draft). Section 9. Its section 6 gains widening of an existential given as a type argument held by
   value, which section 7 here requires.
-- **RFC-0237** (draft). Aspect sums as type arguments, for `Dynamic`.
+- **RFC-0237** (draft). Aspect sums as type arguments, for `Dyn`.
 - **RFC-0104.** Composition of aspects with methods stays there.
 - **RFC-0080.** `Send` and `Sync` are markers under section 2 when they exist.
 - **RFC-0206, RFC-0213, RFC-0224.** Section 6.
@@ -255,14 +255,14 @@ and RFC-0237.
 - Upcasting the principal of an object other than a callable.
 - `Clone` without `Copy` as an addition, and markers that require `Copy`.
 - Deriving markers automatically (RFC-0096).
-- Defining `Dynamic`, aspect sums as arguments, or opening.
+- Defining `Dyn`, aspect sums as arguments, or opening.
 
 ---
 
 ## Alternatives considered
 
 1. **`Copy` on callable objects only**, as RFC-0232 rule 9 says today. Smaller, but leaves `dyn Shape + Copy`
-   inexpressible while `exists<T: Shape + Copy> T` is, so `Dynamic` would admit types `dyn` refuses for no reason of
+   inexpressible while `exists<T: Shape + Copy> T` is, so `Dyn` would admit types `dyn` refuses for no reason of
    representation.
 2. **Exempt values behind `&` from additions.** Copying `&dyn P + Copy` copies only the reference. Rejected: the type
    would state a false fact about the hidden value, `*r` could not copy it out, and it would differ from
@@ -274,7 +274,7 @@ and RFC-0237.
    Rejected: one `Dyn<B>` cannot widen for some aspects and not for others.
 6. **A `marker` keyword on aspects.** Explicit, and stops a later method from silently changing which objects are well
    formed. RFC-0008 section 9 chose the mechanical rule, and adding a method already breaks every implementor.
-7. **Wait for `Dynamic`.** Leaves `+` unspecified, and `+ Copy` contradictory, until RFC-0274 and RFC-0237 land.
+7. **Wait for `Dyn`.** Leaves `+` unspecified, and `+ Copy` contradictory, until RFC-0274 and RFC-0237 land.
 
 | Language | Composition | Restriction |
 |---|---|---|
