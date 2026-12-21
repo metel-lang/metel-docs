@@ -308,45 +308,11 @@ above it are.
   instance induction, and Haskell `row-types`' `Forall r c`; both derive it rather than
   making it primitive, which is open question 2.
 
-- **RFC-0122** *(under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review — accepted and reverted 2026-08-01; opened 2026-07-24)* — Borrow Checking — **headline rule: shared XOR
-  exclusive** (any number of `&T` to a place, or exactly one `&var T`, never both), plus the
-  outlives rule. Neither is stated anywhere in the corpus today, and `&var T` is called
-  "exclusive" by the spec and RFC-0067a with nothing defining or enforcing it. **Depends only
-  on RFC-0067a (`4-implemented`); RFC-0067's anchors are a dependent, not a dependency** —
-  they name a validity scope for the cross-function cases elision cannot infer, and denote
-  nothing without these rules. **Adds no syntax**; `&T`/`&var T` (RFC-0067a) and `&r T` (RFC-0067)
-  exist, and this supplies the rules they are currently checked by, which is nothing.
-  Opened against Trigger 19 — **and correcting it**: that trigger records "the borrow
-  checker has no RFC at all," true of a title search but understating RFC-0067, which is
-  `2-accepted`, specifies anchors, and superseded RFC-0052. The missing piece is the
-  checking rules, not the notation. Scheduled as **design-only** for v0.12.0, running
-  alongside RFC-0071's implementation rather than gating it. **Accepted 2026-08-01** with
-  all five design questions resolved: per-field granularity, two analyses over one shared
-  place abstraction (07-24), and **lexical borrows first** — chosen for asymmetric
-  reversibility, since lexical→NLL accepts strictly more and needs no migration while the
-  reverse breaks valid programs — plus observability and a specified `T0020` diagnostic
-  format (08-01). **Its only structural blocker is discharged:** RFC-0071 §9b's standalone
-  place abstraction shipped in #579 (`src/place.rs`, crate root, analysis-neutral), so
-  this is now a second analysis over an existing representation rather than a rebuild.
-  §3 requires it ship opt-in behind `--borrow-check` and **not** default-on in the same
-  release as #267, to keep two corpus migrations out of one blast radius.
-  **Reverted to `1-under-review` the same day.** Six gaps found immediately after
-  acceptance, three blocking: the outlives rule — half the RFC's own stated scope — is
-  named in its Summary and specified nowhere (`return &local;` is accepted today);
-  reference-typed struct fields (`struct Holder { r: &P }`, constructible and able to
-  outlive their referent today) defeat the "anchors are a dependent, not a dependency"
-  claim; and §2.2's lexical rule as written rejects sequential `&var` method calls.
-  Closures, reborrowing, and RFC-0126's `Copy` `T[]` view are unaddressed. Recorded as
-  §2b. **Third `2-accepted`→`1-under-review` reversion in the corpus (Trigger 14 fired).**
-  **Liveness model changed lexical → NLL the same day (§2.2)**, after the operator asked
-  about Polonius: Polonius is Datalog over program points and presupposes a CFG Metel has
-  no form of, whereas NLL needs none — structured control flow makes the AST a reducible
-  CFG (`move_check` is the precedent). NLL also dissolves the lexical blocker outright.
-  §2c records Polonius as a named future option gated on Metel acquiring a CFG/MIR.
-  **Current scheduling, 2026-08-27:** dedicated tracker metel-core#847 owns review and
-  opt-in implementation in v0.19.0. The temporary stored-reference restriction remains
-  metel-core#274; RFC-0067 and its removal are downstream in v0.19.1 under
-  metel-core#848.
+- **RFC-0122** *(under review 2026-12-15 for v0.18.0, metel-core#2557; rewritten 2026-12-21; was draft again 2026-12-04, was under review — accepted and reverted 2026-08-01; opened 2026-07-24)* — Borrow checking over RFC-0067's anchors: shared XOR
+  exclusive and a borrow does not outlive its loans. Loans per named field (a dynamic index borrows the container),
+  loan-based liveness to the last use with a drop as a use, conflicts by mode with two-phase borrows, reborrows that
+  suspend the original, outlives at assignments, calls, stores and returns, writes through a shared layer, closures as
+  environments, `T0020` diagnostics naming two points and one binding, and the stages B0, B1 and B2.
 
 - **RFC-0116** *(implemented in v0.12.0, was #576)* — Anonymous Record Types — the closed `{ .x: f64 }` type-former,
   `{ .x = 1.0 }` values, `Handle.{ .fd }` projection, structural identity, and where records
