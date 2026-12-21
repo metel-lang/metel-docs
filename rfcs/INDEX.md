@@ -1849,7 +1849,10 @@ generated file as the exact source of truth.
   inferred (GAP-FUNCTIONS-014). Rewritten from a version in which the type determined every parameter.
 - **RFC-0274** *(under review 2026-12-15 for v0.18.0, metel-core#2453; was draft 2026-12-04, core)* — Existential types. A value with a type that only its creator knows, and the facts
   about it. General rules for what `dyn` (RFC-0008, RFC-0266) and function types (RFC-0232) do one by one. Took over the
-  existential packages of RFC-0252. Owns GAP-DECLARATIONS-008 and GAP-FUNCTIONS-013.
+  existential packages of RFC-0252. Owns GAP-DECLARATIONS-008 and GAP-FUNCTIONS-013. Revised 2026-12-21: an
+  existential that holds its hidden type by value is unsized and a pointer to it carries the evidence, so
+  `P<exists<T: B> Body>` is `exists<T: B> P<Body>`; `Dyn<A>` replaces the `dyn` keyword; a written function type is
+  `Dyn` of a callable aspect, generic over the closure in parameter position.
 - **RFC-0275** *(draft 2026-12-04, core)* — Closure environments. Every closure has a type whose fields are its captures, and is
   packed into a written function type where one is expected. Changes rule 4 of RFC-0232. Replaces RFC-0264. Owns
   GAP-FUNCTIONS-012.

@@ -4,10 +4,16 @@ title: "Closure Environments"
 date: '2026-12-04'
 status: under-review
 bucket: core
-updated: '2026-12-16'
+updated: '2026-12-21'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 ---
 
+> **Note 2026-12-21.** RFC-0274 section 9 makes a written function type the unsized existential `Dyn<Call<..>>`, except
+> as a parameter's type, where it is generic over the closure. Packing into a written function type (section 3) is
+> therefore packing behind a pointer (`&fun(A): B`, `Box<fun(A): B>`); `twice(inc)` packs nothing and is compiled for
+> `inc`. Section 4's option A gives such a pointer, or `Box`, as the common type of different closures. The by-value
+> forms written in sections 3 and 4 are to be read that way; this RFC does not specify storing a packed closure by value.
+>
 > **Status — under review (2026-12-07).** Committed to the v0.17.0 stage Function types with RFC-0262
 
 ## Summary

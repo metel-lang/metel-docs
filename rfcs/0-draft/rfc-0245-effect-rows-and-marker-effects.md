@@ -193,7 +193,8 @@ fun for_each<T>(list: &List<T>, f: fun(&T))
 
 The enclosing function's own clause, when written, is joined with it. A parameter that must perform nothing writes
 `effects .{}`. The rule covers parameters only: a function type in a field, a result or a type argument keeps the meaning
-of its own position. The row parameter is part of the signature, not inferred from the body, so rule 4a does not apply to
+of its own position. RFC-0274 section 9 makes the same parameter generic over the closure as well, so a function-typed
+parameter is generic over its environment and its row by one rule. The row parameter is part of the signature, not inferred from the body, so rule 4a does not apply to
 it: a `pub` function may pass on its parameter's operations without listing them. This is Swift's `rethrows`, for every
 effect.
 

@@ -109,7 +109,9 @@ If the value's destructor panics, the allocation is still freed when the panic l
 
 ### 6. Unsized values
 
-With RFC-0172, `T` may be unsized:
+With RFC-0172, `T` may be unsized. RFC-0274 section 8 (2026-12-21) spells an aspect object `Dyn<A>` and makes it
+unsized, so option B below is its rule rather than a choice: an owned object is `Box<Dyn<A>>`, and `Box<dyn A>` in this
+section reads as that.
 
 | Type | Holds | The box is |
 |---|---|---|

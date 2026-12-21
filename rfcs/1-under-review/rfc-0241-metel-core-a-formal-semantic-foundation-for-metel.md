@@ -3,7 +3,7 @@ id: rfc-0241
 title: "Metel-Core: A Formal Semantic Foundation for Metel"
 date: '2026-11-17'
 status: under-review
-updated: '2026-12-14'
+updated: '2026-12-21'
 tracking: metel-core#2095
 bucket: core
 ---
@@ -488,7 +488,8 @@ for `copy` (RFC-0232 rule 1), so a closure literal is a `closure` packed by `coe
 super-aspect or the dropping of `Copy` (RFC-0232 section 3); `&<rvalue>` (`RefTemp`) becomes a `let` of a temporary plus a `ref`; a panic
 is `Never`, consistent with panics being uncatchable (RFC-0153 section 1a).
 
-**Design note on a future existential `Dynamic<T>`.** Give Core typed packing
+**Design note on a future existential `Dynamic<T>`** (named `Dyn<A>` by RFC-0274 section 8, 2026-12-21, an unsized
+existential whose evidence is pointer metadata). Give Core typed packing
 and scoped opening semantics for existential packages. Packing hides the concrete
 payload type and carries evidence for the exact instantiated aspect selected at
 the coercion. Opening introduces a fresh abstract type and makes that evidence
