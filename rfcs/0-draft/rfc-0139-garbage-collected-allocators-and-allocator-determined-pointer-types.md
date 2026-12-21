@@ -15,8 +15,8 @@ bucket: extended
 > Rust's `gc-arena`: handles exist only inside `with m := heap.mutate();`, and `collect` runs outside it. The earlier
 > design is alternative A below. Adversarial review the same day: `mutate` takes the heap exclusively, so blocks do not
 > nest; what a heap may hold excludes loans and other heaps' handles; `mutate` performs `.Private`; destructors of
-> collected values perform nothing; the first collector does not move objects. Confirmation round: the root's bounds sit
-> on the initializer, marking and sweeping perform nothing by declared rows and whole destruction summaries, `Trace`
+> collected values perform nothing; the first collector does not move objects. Confirmation round: the root's bounds hold
+> for every anchor, proved by `new`'s caller, marking and sweeping perform nothing by declared rows and whole destruction summaries, `Trace`
 > without edges only for concrete anchor-free types, `Stashed` stays on its fiber.
 
 ## Summary
@@ -111,7 +111,7 @@ leave that block, and collection happens outside every block.
 
 ```metel
 extend<R> GcHeap<R> {                                   // R: the root type, with its one anchor left out
-    fun new(init: once fun<'g>() -> R<'g> effects .{ Mutate<'g> } where R<'g>: Trace<'g>, R<'g>: 'g) -> GcHeap<R>;
+    fun new(init: once fun<'g>() -> R<'g> effects .{ Mutate<'g> }) -> GcHeap<R> where for<'g> R<'g>: Trace<'g> + 'g;
     fun mutate<T, ..E>(&var self, body: once fun<'g>(Mutation<R, 'g>) -> T effects .{ Mutate<'g>, ..E })
         -> T effects .{ .Private, ..E };
     fun collect(&var self) effects .{};
@@ -133,8 +133,8 @@ extend<R, 'g> Mutation<R, 'g> {
   takes `&var self` for the whole call, so a second block over the same heap and `collect` inside a block are borrow
   conflicts: one block per heap at a time, and every write in it is checked against the one `'g`.
 - **`new` opens the anchor itself.** It mints a fresh `'g`, calls `init` at it, and packs the root with the anchor
-  hidden; this is the fresh case of RFC-0067 section 3, rule 4. The root's bounds are stated on `init`, where `'g` is
-  bound.
+  hidden; this is the fresh case of RFC-0067 section 3, rule 4. The root's bounds hold for every anchor (`for<'g>`),
+  proved by the caller of `new` for the root family, so `new` has them at the anchor it mints.
 - **`Mutation<R, 'g>` carries the root type,** so `m.root()` is a `R<'g>` with no further annotation.
 - **Entering a block performs `.Private`.** The root's state persists between blocks, so a function that runs blocks can
   observe its own earlier calls, as entering a private domain can (RFC-0290 section 6a, rule 4). `mutate`'s row has
