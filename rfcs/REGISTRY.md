@@ -13,9 +13,9 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**297 RFCs total.** 77 draft, 32 under review, 0 accepted, 12 integrated (121 live), 112 implemented, 36 superseded, 28 refused (176 settled).
+**297 RFCs total.** 77 draft, 30 under review, 0 accepted, 12 integrated (119 live), 112 implemented, 37 superseded, 29 refused (178 settled).
 
-Open RFCs by bucket: 31 core, 39 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 30 core, 38 extended, 21 addition, 18 undecided.
 
 ## Draft (77)
 
@@ -28,7 +28,7 @@ Open RFCs by bucket: 31 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0033** — Field-Level Mutability (`0-draft` ; rfcs/0-draft/rfc-0033-field-level-mutability.md ; bucket undecided ; date 2026-05-30)
 - **RFC-0039** — aspect Alias Syntax (`0-draft` ; rfcs/0-draft/rfc-0039-aspect-alias-syntax.md ; bucket addition ; date 2026-06-01 ; updated 2026-12-04)
 - **RFC-0074** — Shared Pointers — Rc and Arc (`0-draft` ; rfcs/0-draft/rfc-0074-shared-ownership.md ; bucket addition ; date 2026-06-30)
-- **RFC-0076** — Brand Types (`0-draft` ; rfcs/0-draft/rfc-0076-rc-brands.md ; bucket core ; date 2026-06-29 ; updated 2026-12-21)
+- **RFC-0076** — Generative Brands and Their Applications (`0-draft` ; rfcs/0-draft/rfc-0076-rc-brands.md ; bucket core ; date 2026-06-29 ; updated 2026-12-21)
 - **RFC-0080** — Standard Library Aspects — Deref, Send, Sync (`0-draft` ; rfcs/0-draft/rfc-0080-stdlib-aspects.md ; bucket extended ; date 2026-07-01 ; updated 2026-12-04)
 - **RFC-0092** — Comptime Core — Type-as-Value, Reflection, and Emit (`0-draft` ; rfcs/0-draft/rfc-0092-comptime-core.md ; bucket extended ; date 2026-07-09 ; updated 2026-12-15)
 - **RFC-0094** — Comptime Metaprogramming — Generalized Emit, Comptime-Callable Parsing, Diagnostics (`0-draft` ; rfcs/0-draft/rfc-0094-comptime-metaprogramming.md ; bucket extended ; date 2026-07-09 ; updated 2026-12-04)
@@ -97,7 +97,7 @@ Open RFCs by bucket: 31 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0300** — The Shared Effect: Change Made by Other Fibers (`0-draft` ; rfcs/0-draft/rfc-0300-the-shared-effect-change-made-by-other-fibers.md ; bucket core ; date 2026-12-20)
 - **RFC-0301** — Owning References (`0-draft` ; rfcs/0-draft/rfc-0301-owning-references.md ; bucket core ; date 2026-12-21)
 
-## Under Review (32)
+## Under Review (30)
 
 - **RFC-0011** — Operator Overloading Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0011-operator-overloading.md ; bucket extended ; date 2026-05-21 ; updated 2026-12-15)
 - **RFC-0062** — Ord Comparison Aspect (`1-under-review` ; rfcs/1-under-review/rfc-0062-ord-comparison-aspect.md ; bucket addition ; date 2026-06-11 ; updated 2026-12-15)
@@ -109,7 +109,6 @@ Open RFCs by bucket: 31 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0132** — Comptime Execution Model — comptime let, comptime fun, comptime if (`1-under-review` ; rfcs/1-under-review/rfc-0132-comptime-execution-model-comptime-let-comptime-fun-comptime-if.md ; bucket core ; date 2026-08-13 ; updated 2026-12-16)
 - **RFC-0142** — Division by Zero and Checked Arithmetic Ergonomics (`1-under-review` ; rfcs/1-under-review/rfc-0142-division-by-zero-and-checked-arithmetic-ergonomics.md ; bucket undecided ; date 2026-08-25 ; updated 2026-12-15)
 - **RFC-0147** — Projection-Receiver Destructors (`1-under-review` ; rfcs/1-under-review/rfc-0147-projection-receiver-destructors.md ; bucket core ; date 2026-08-28 ; updated 2026-12-09)
-- **RFC-0159** — Abstract Regions and a Dedicated Identity Channel (`1-under-review` ; rfcs/1-under-review/rfc-0159-abstract-regions-and-a-dedicated-identity-channel.md ; bucket core ; date 2026-09-01 ; updated 2026-12-15)
 - **RFC-0165** — Structural Union Types (`1-under-review` ; rfcs/1-under-review/rfc-0165-structural-union-types.md ; bucket core ; date 2026-09-02 ; updated 2026-12-04)
 - **RFC-0168** — Equality Model and Super-Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0168-equality-model-and-super-aspects.md ; bucket extended ; date 2026-09-09 ; updated 2026-12-15)
 - **RFC-0172** — Sized and Unsized Kinds, and a Generalized Unsizing Coercion (`1-under-review` ; rfcs/1-under-review/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md ; bucket extended ; date 2026-10-01 ; updated 2026-12-15)
@@ -125,7 +124,6 @@ Open RFCs by bucket: 31 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0274** — Existential Types (`1-under-review` ; rfcs/1-under-review/rfc-0274-existential-types.md ; bucket core ; date 2026-12-04 ; updated 2026-12-21)
 - **RFC-0275** — Closure Environments (`1-under-review` ; rfcs/1-under-review/rfc-0275-closure-environments.md ; bucket core ; date 2026-12-04 ; updated 2026-12-21)
 - **RFC-0277** — Strings and String Literals (`1-under-review` ; rfcs/1-under-review/rfc-0277-strings-and-string-literals.md ; bucket extended ; date 2026-12-04 ; updated 2026-12-15)
-- **RFC-0281** — Shared Values That Can Change (`1-under-review` ; rfcs/1-under-review/rfc-0281-shared-values-that-can-change.md ; bucket extended ; date 2026-12-04 ; updated 2026-12-15)
 - **RFC-0283** — Panic Unwinding and Destructor Semantics (`1-under-review` ; rfcs/1-under-review/rfc-0283-panic-unwinding-and-destructor-semantics.md ; bucket core ; date 2026-12-09 ; updated 2026-12-09)
 - **RFC-0286** — Added Aspects on Aspect Objects (`1-under-review` ; rfcs/1-under-review/rfc-0286-added-aspects-on-aspect-objects.md ; bucket core ; date 2026-12-10 ; updated 2026-12-21)
 - **RFC-0289** — Owning Pointer: Box (`1-under-review` ; rfcs/1-under-review/rfc-0289-owning-pointer-box.md ; bucket core ; date 2026-12-14 ; updated 2026-12-21)
@@ -266,7 +264,7 @@ Open RFCs by bucket: 31 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0284** — Deinit: Renaming Drop and a By-Value Destructor (`4-implemented` ; rfcs/4-implemented/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md ; date 2026-12-09 ; updated 2026-12-14 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/261)
 - **RFC-0285** — Deinit Without an Object-Safety Exception (`4-implemented` ; rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md ; date 2026-12-09 ; updated 2026-12-09 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/2418)
 
-## Superseded (36)
+## Superseded (37)
 
 - **RFC-0001** — Pointer Syntax and Semantics (`5-superseded` ; rfcs/5-superseded/rfc-0001-pointer-syntax.md ; date 2026-05-19)
 - **RFC-0002** — Aspect Bound Syntax (`5-superseded` ; rfcs/5-superseded/rfc-0002-aspect-bound-syntax.md ; date 2026-05-19)
@@ -292,6 +290,7 @@ Open RFCs by bucket: 31 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0133** — From-Metel List: the Runtime-Sized Buffer Gap (`5-superseded` ; rfcs/5-superseded/rfc-0133-from-metel-list-the-runtime-sized-buffer-gap.md ; date 2026-08-13 ; updated 2026-12-04)
 - **RFC-0148** — Row-Parametric Destructors (`5-superseded` ; rfcs/5-superseded/rfc-0148-row-parametric-destructors.md ; date 2026-08-28 ; updated 2026-12-04)
 - **RFC-0155** — Higher-Order Function-Type Multiplicity Variance (`5-superseded` ; rfcs/5-superseded/rfc-0155-higher-order-function-type-multiplicity-variance.md ; date 2026-08-30 ; updated 2026-12-04)
+- **RFC-0159** — Abstract Regions and a Dedicated Identity Channel (`5-superseded` ; rfcs/5-superseded/rfc-0159-abstract-regions-and-a-dedicated-identity-channel.md ; date 2026-09-01 ; updated 2026-12-21)
 - **RFC-0162** — Copy and Clone Model — Regular-Value Design Space (`5-superseded` ; rfcs/5-superseded/rfc-0162-copy-and-clone-model-regular-value-design-space.md ; date 2026-09-01 ; updated 2026-11-16)
 - **RFC-0163** — Function-Type Use-Multiplicity Surface (`5-superseded` ; rfcs/5-superseded/rfc-0163-function-type-use-multiplicity-surface.md ; date 2026-09-02 ; updated 2026-12-04)
 - **RFC-0188** — Label syntax (`5-superseded` ; rfcs/5-superseded/rfc-0188-label-syntax.md ; date 2026-10-26 ; updated 2026-12-04)
@@ -305,7 +304,7 @@ Open RFCs by bucket: 31 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0266** — Marker Aspects on Aspect Objects (`5-superseded` ; rfcs/5-superseded/rfc-0266-marker-aspects-on-aspect-objects.md ; date 2026-12-03 ; updated 2026-12-10)
 - **RFC-0268** — Consuming Methods on Owned Aspect Objects (`5-superseded` ; rfcs/5-superseded/rfc-0268-consuming-methods-on-owned-aspect-objects.md ; date 2026-12-03 ; updated 2026-12-09)
 
-## Refused (28)
+## Refused (29)
 
 - **RFC-0005** — Warn on unreachable match arms (`6-refused` ; rfcs/6-refused/rfc-0005-warn-unreachable-patterns.md ; date 2026-05-21 ; updated 2026-12-04)
 - **RFC-0015** — Unwrap Syntax (`6-refused` ; rfcs/6-refused/rfc-0015-unwrap-syntax.md ; date 2026-05-21 ; updated 2026-12-04)
@@ -335,3 +334,4 @@ Open RFCs by bucket: 31 core, 39 extended, 21 addition, 18 undecided.
 - **RFC-0135** — Multiplicity for Ordinary Types (`6-refused` ; rfcs/6-refused/rfc-0135-multiplicity-for-ordinary-types.md ; date 2026-08-13 ; updated 2026-11-02)
 - **RFC-0141** — Aspect Objects: Explicit Allocator Placement (`6-refused` ; rfcs/6-refused/rfc-0141-aspect-objects-explicit-allocator-placement.md ; date 2026-08-25 ; updated 2026-12-04)
 - **RFC-0187** — Anonymous record delimiters (`6-refused` ; rfcs/6-refused/rfc-0187-anonymous-record-delimiters.md ; date 2026-10-21 ; updated 2026-11-07)
+- **RFC-0281** — Shared Values That Can Change (`6-refused` ; rfcs/6-refused/rfc-0281-shared-values-that-can-change.md ; date 2026-12-04 ; updated 2026-12-21)

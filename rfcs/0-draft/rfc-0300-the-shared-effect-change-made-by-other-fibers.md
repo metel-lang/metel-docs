@@ -6,6 +6,8 @@ status: draft
 bucket: core
 ---
 
+> **Acceptance with RFC-0290 in v0.19.0 (language owner, 2026-12-21).**
+
 > **Draft (2026-12-20).** Raised by the comparison of RFC-0290 with Rust in programs with several fibers: RFC-0290
 > promises that `&T` does not change in code whose row lacks the domain's effect, and `Mutex` and atomics break that
 > promise without any effect. RFC-0290 section 5 says sharing across fibers "is a different effect"; this RFC proposes

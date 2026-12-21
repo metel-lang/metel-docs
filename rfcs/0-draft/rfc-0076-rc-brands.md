@@ -1,6 +1,6 @@
 ---
 id: rfc-0076
-title: "Brand Types"
+title: "Generative Brands and Their Applications"
 date: '2026-06-29'
 status: draft
 tracking: 'https://github.com/metel-lang/metel-core/issues/849'
@@ -27,224 +27,65 @@ bucket: core
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
+> **Narrowed 2026-12-21 to generative brands (language owner, metel-core#2116).** What a brand is (its kind, freshness,
+> rigidity, introduction, non-escape) moved to RFC-0067 section 3 and RFC-0291; this RFC keeps the primitive brand block
+> and what brands are for. It no longer depends on RFC-0063 (refused). Its "Why regions do not need explicit brands"
+> argument is removed with it: arenas take a loan, and a brand only where identity matters (RFC-0242 section 4).
+
 > **Respelled 2026-12-21** for RFC-0067's merged anchors (language owner): brands are anchors opened at a binding,
 > written `'b` and declared `<'b>`; they hold no loans (RFC-0067 section 3). `borrow_mut` names the token in its result's
 > anchor, so the token stays borrowed while the result is live.
 
 ## Summary
 
-A **brand** is a phantom type parameter with two properties:
+A **generative brand** is an identity that a type carries and that no other value shares: two `Rc<Node, 'b>` handles
+with the same brand reach one cell, and handles with different brands reach different cells. This RFC is about what
+brands are *for*: alias analysis for shared pointers, arena identity, capability tokens, token-gated access, typestate
+and handler identity (section *Applications*).
 
-1. **Freshness** — each brand introduction site produces a brand that the compiler
-   treats as distinct from every other brand, regardless of structural type equality.
-2. **Rigidity** — the compiler never unifies two distinct brands. A brand can only
-   equal itself.
+What a brand *is* is no longer specified here (narrowed 2026-12-21, metel-core#2116):
 
-Brands carry no runtime data. They exist purely at the type level to give the compiler
-a way to distinguish values that would otherwise be indistinguishable — two `Rc<Node>`
-pointers to different cells, two arena allocators in different scopes, two capability
-tokens with different permissions.
+| Question | Owner |
+|---|---|
+| The kind: one concept with lifetimes, an anchor that holds no loans, written `'b` | RFC-0067 section 3 |
+| Freshness and rigidity: an opened anchor is a rigid placeholder, distinct from every other | RFC-0067 section 3, rules 1 and 2 |
+| Introduction: opening an `exists<'b> ..` at `let`, and `with b := ..;` for a callback that receives `'b` | RFC-0291 |
+| Non-escape and hiding: a pack hides an anchor only where it was minted or opened by value | RFC-0067 section 3, rule 4; RFC-0274 |
+| Distinctness as a bound, `where 'a != 'b` | RFC-0290 section 3; RFC-0245 rule 9 |
 
-Any type can carry a brand parameter. The compiler provides two mechanisms for
-introducing fresh brands: an explicit **brand block** and an implicit **allocation-site
-brand** for types that opt in. Brand parameters propagate through type inference and
-are erased at compile time.
-
-Beyond simple identity, brands enable a general pattern — **token-gated access** —
-where a linear token `Token<'b>` holds the permission to access a set of branded
-resources, and `&var Token<'b>` is the access key enforced by the standard borrow
-checker. This pattern applies to RC memory cells, effect handlers, concurrent fibers,
-and shared mutable state. In every case the soundness argument is the same: ordinary
-`&var` exclusivity, no runtime check required.
+Brands carry no run-time data and are erased.
 
 ---
 
 ## Motivation
 
-Several language features need to distinguish values of the same type by identity
-rather than by structure:
+Several designs need to tell apart values of one structural type by identity:
 
-- `Rc<T, 'b>` and `Rc<T, 'c>` are smart pointers of the same structural type but to
-  different cells. Without brands, there is no type-level way to express "does not
-  alias this specific cell."
-- Two `BumpAlloc` handles in the same scope allocate into different arenas. Without
-  brands, the type system cannot prevent mixing pointers from the two arenas.
-- A capability token for a file descriptor and a capability token for a socket are
-  both "capability tokens" — but they should not be interchangeable.
+- `Rc<T, 'b>` and `Rc<T, 'c>` are pointers to different cells. Without brands no type says "does not alias this cell".
+- Two arenas opened in one function allocate into different storage. Their boxes must not be mixed where identity
+  matters (RFC-0242 section 4).
+- A capability token for one resource must not open another.
 
-In all three cases, the required distinction is **identity**, not **structure**. Two
-values of the same structural type need to be different types when they represent
-different things. Brands are the mechanism for this.
-
-### Why regions do not need explicit brands — and why Rc and Arc do
-
-> **Needs re-derivation (flagged 2026-07-21, not resolved here).** This section's argument
-> rests on the premise that a handle is "simultaneously the runtime allocator, the
-> compile-time lifetime tag, and the identity token — three roles unified in one value."
-> That is precisely the triple-duty premise RFC-0063 **abandoned** when it was rewritten
-> on 2026-07-05: under the split model the allocator (RFC-0063) and the lifetime anchor
-> (RFC-0067) are separate things, exactly because RFC-0066's individual move-out showed a
-> value's lifetime and its allocator's scope can diverge. So the conclusion — that scoped
-> allocators need no explicit brand because the handle already serves as one — no longer
-> follows from a premise that holds, and must be re-derived against the split model. The
-> conclusion may well survive; the argument for it does not, as written. Terminology below
-> has been mechanically updated (`BumpRegion`/`AutoRegion` → `BumpAlloc`/`AutoAlloc`), but
-> the reasoning has deliberately been left alone rather than patched, since patching it
-> would disguise a real design question as an editing pass.
-
-Handle regions (`BumpAlloc`, `AutoAlloc`) introduce a fresh runtime handle at each
-scope entry. That handle is simultaneously the runtime allocator, the compile-time
-lifetime tag, and the identity token — three roles unified in one value. The handle's
-freshness per scope is the brand: two `BumpAlloc` handles are already distinct types
-because the compiler treats each introduction site as producing a new region kind.
-
-Unique-ownership regions (`Heap`, `LocalHeap`) introduce no handle and no aliasing.
-Unique ownership means the pointer itself is the proof of exclusive access; no identity
-token is needed because aliasing cannot occur.
-
-`Rc<T>` and `Arc<T>` are not regions — they are library smart pointer structs (RFC-0074).
-They require explicit brand parameters because aliasing is their entire purpose and they
-have no runtime handle to serve as an implicit identity token. The brand parameter `'b`
-in `Rc<T, 'b>` fills exactly the role that the runtime handle fills for scoped regions:
-it makes two pointers to the same cell type-distinguishable from two pointers to
-different cells.
+Lifetimes alone do not give this: a loan says how long something is borrowed, not which owner it is. RFC-0067 makes the
+two one concept, and an anchor opened at a binding, holding no loans, is the identity.
 
 ---
 
-## Design
+## How the applications use brands
 
-### Brand parameters
-
-A brand parameter is declared like a lifetime parameter but prefixed with the `brand`
-keyword in type definitions:
-
-```metel
-struct Branded<'b, T> {
-    value: T,
-    _marker: PhantomBrand<'b>,
-}
-```
-
-`PhantomBrand<'b>` is a zero-size stdlib type that carries a brand parameter with no
-runtime content — the brand equivalent of `PhantomData` in Rust.
-
-Types do not need to hold a `PhantomBrand` field; the brand parameter may appear only
-in the context of another type that uses it:
-
-```metel
-// Rc carries the brand as a type parameter — no field needed at runtime
-struct Rc<T, 'b> { inner: @[Heap] RcInner<T>, _brand: PhantomBrand<'b> }
-```
-
-### Brand introduction — explicit form
-
-> **Surface proposed in RFC-0291 (2026-12-14).** Ordinary code would introduce brands by opening a brand existential at
-> `let` (named after the binding) and with a rest-of-block `with` statement; the forms below stay as what those mean.
-
-The `brand` block introduces a fresh brand into a lexical scope:
-
-```metel
-brand 'b {
-    // 'b is a fresh, rigid brand inside this block
-    let token: PhantomBrand<'b> = PhantomBrand::new();
-    use_branded(token);
-}
-// 'b is no longer in scope
-```
-
-The brand `'b` is rigid within the block — it does not unify with any other brand,
-including brands introduced by other `brand` blocks of identical structure. Two `brand`
-blocks in the same function produce two distinct brands.
-
-The explicit form is the desugaring target for all other forms. It corresponds to
-rank-2 brand introduction in type theory: the brand is universally quantified over the
-block body, preventing any value carrying `'b` from escaping the block.
-
-#### Brand introduction — function form
-
-The `brand` block can be expressed as a higher-order function for use as a library
-primitive:
-
-```metel
-// Standard library
-fun with_brand<R, F>(f: F) -> R
-    where F: forall<'b> fun(PhantomBrand<'b>): R
-
-// Usage
-let result = with_brand(fun<'b>(token: PhantomBrand<'b>) -> I32 {
-    ...
-});
-```
-
-`forall<'b>` is the rank-2 quantifier. It ensures `'b` cannot be unified with
-any brand outside the closure.
-
-### Brand introduction — allocation-site form
-
-Types may declare that each construction of that type implicitly introduces a fresh
-brand. This is the **allocation-site brand** mechanism. A type opts in by declaring a
-brand parameter that the compiler fills with a fresh brand per call site:
-
-```metel
-let a: Rc<Node> := Rc::new(Node { val = 1 });   // a: Rc<Node, '_>, brand inferred as fresh
-let b: Rc<Node> := Rc::new(Node { val = 2 });   // b: Rc<Node, '_>, different fresh brand
-```
-
-The compiler desugars this as if each construction were wrapped in a `brand` block:
-
-```metel
-// Conceptual desugaring:
-brand 'a { let a: Rc<Node, 'a> = Rc::new(Node { val = 1 }); ... }
-brand 'b { let b: Rc<Node, 'b> = Rc::new(Node { val = 2 }); ... }
-```
-
-The allocation-site form is the ergonomic entry point for types like `Rc` and `Arc`.
-
-### Brand propagation
-
-Brands propagate through type parameters like lifetimes. A function that takes a
-branded value and returns a value with the same brand makes the aliasing relationship
-visible to callers:
-
-```metel
-// Clone preserves the brand — caller knows the result aliases the input
-fun clone<T, 'b>(self: &Rc<T, 'b>) -> Rc<T, 'b>
-
-// Constructor — fresh brand per call (existential return)
-fun new<T>(val: T) -> Rc<T>   // brand is existential, fresh per call site
-```
-
-The compiler infers which form applies from the function body: if the return value
-is a fresh allocation the brand is existential; if it derives from a branded input
-the brand propagates.
-
-### Brand rigidity
-
-The compiler enforces two rules:
-
-1. **Non-unification.** Two distinct brand introduction sites produce brands that the
-   type checker never unifies, even if both appear in the same type position. A function
-   that returns `Rc<T, 'b>` for some `'b` cannot return values from two different
-   brand introduction sites without a type error.
-
-2. **Non-escape.** A value carrying a brand from a `brand` block cannot escape the
-   block. This is enforced by the existing lifetime rules: the brand's scope is the
-   block, and any reference to the brand outside the block is a lifetime error.
-
-### Brand inference
-
-Brands are inferred in the common case. The programmer does not write `Rc<'b>` in
-normal code; the compiler assigns internal brand constants and uses binding names in
-error messages:
-
-```metel
-// Written — no brand annotations:
-let a := Rc::new(Node { val = 1 });
-let b := a.clone();               // compiler infers b has same brand as a
-let c := Rc::new(Node { val = 2 });   // compiler infers fresh brand for c
-```
-
-Brands appear in error messages only when relevant to the reported issue.
+- **Fresh per construction.** A constructor returns a package, `fun Rc::new(v: T) -> exists<'b> Rc<T, 'b>`, and `let`
+  opens it with a fresh brand (RFC-0291). Two `Rc::new` calls give two brands. No allocation-site mechanism of its own
+  is needed.
+- **Kept by derivation.** `fun clone(&self) -> Rc<T, 'b>` returns the receiver's brand, so a clone is known to alias.
+  Whether a brand is fresh or kept is read from the signature (an `exists` result, or a brand of an input), never
+  inferred from a body.
+- **The primitive.** `brand 'b { .. }` opens a fresh `'b` for the block, and `with_brand(once fun<'b>(PhantomBrand<'b>)
+  -> R)` is its function form; `PhantomBrand<'b>` is a zero-sized std value that carries a brand and nothing else.
+  RFC-0291's openings at `let` and `with t := with_brand();` mean these (its section 7), and ordinary code writes those.
+  The applications below use the block where the scope of a brand is the point.
+- **Elided where written code does not need it.** `let a := Rc::new(n);` needs no annotation; a brand appears in
+  signatures that relate two values and in error messages that need it. Where a stateful type's brand parameter may be
+  left out is RFC-0290 open question 8.
 
 ---
 
@@ -274,23 +115,20 @@ for the same cell.
 
 ### Arena identity
 
-A `BumpAlloc` could carry a brand to prevent mixing pointers from different arenas:
+An arena's boxes hold a loan of the arena (`Box<T, ArenaRef<'(arena)>>`, RFC-0289 section 10.1), which keeps it from
+being reset while they live. An arena whose boxes must also be told apart from another arena's carries a brand as well,
+opened when it is made (RFC-0242 section 4, RFC-0291):
 
 ```metel
-// Two arenas — same type, different brands
-brand 'r1 {
-    let arena1 = BumpAlloc::new<'r1>();
-    brand 'r2 {
-        let arena2 = BumpAlloc::new<'r2>();
-        let x = @[arena1] Node { val = 1 };
-        let y = @[arena2] Node { val = 2 };
-        // x: @arena1 Node — cannot be used where 'r2 is expected
-    }
-}
+let arena1 := Arena::new();                         // exists<'b> Arena<'b>, opened as 'arena1
+let arena2 := Arena::new();                         // a second fresh brand, 'arena2
+let x := arena1.alloc_branded(Node(val = 1));       // Branded<'arena1, Node>
+let y := arena2.alloc_branded(Node(val = 2));
+arena1.get(&x);                                     // fine
+// arena1.get(&y);                                  // error: 'arena2 is not 'arena1
 ```
 
-This RFC does not mandate that `BumpAlloc` carries a brand; it provides the mechanism
-for a future RFC to add it.
+Whether std's arenas offer the branded form is RFC-0242 open question 4.
 
 ### Capability tokens
 
@@ -398,7 +236,7 @@ is linear — it cannot be dropped without joining:
 struct JoinToken<'b, T> { _brand: PhantomBrand<'b> }
 
 fun fork<'b, T, F>(f: F) -> JoinToken<'b, T>
-    where F: forall<'b> fun(): T + Send
+    where F: CallOnce<.{}, T> + Send
 
 fun join<'b, T>(token: JoinToken<'b, T>) -> T
 
@@ -620,7 +458,9 @@ naturally with the lifetime/borrow system.
 
 ## Unresolved questions
 
-1. **Brand introduction mechanism.** The `brand` block and `forall<'b>` require
+1. ~~**Brand introduction mechanism.**~~ Answered 2026-12-21: RFC-0291's openings at `let` and `with`, which mean
+   the brand block of section *How the applications use brands*; the rank-2 binder is the callback's own `<'b>`. The
+   `brand` block and `forall<'b>` require
    the language to support rank-2 polymorphism. Whether this is the right mechanism,
    or whether fresh brands can be introduced via a simpler rule (e.g., each binding of
    a brand-parameterised type gets a fresh brand from the compiler), is unresolved.
@@ -633,11 +473,14 @@ naturally with the lifetime/borrow system.
    (RFC-0067). A brand is an anchor opened at a binding, written `'b`, which holds no loans; a borrow's anchor is a
    place or an anchor parameter, `&(items) T`, `&('a) T`.
 
-3. **Brand inference at function boundaries.** The rule for inferring whether a brand
+3. ~~**Brand inference at function boundaries.**~~ Answered 2026-12-21: it is read from the signature, an `exists`
+   result being fresh and an input's brand being kept, and never inferred from a body. The rule for inferring whether a brand
    parameter is existential (fresh per call) or propagating (shared with input) must be
    specified precisely, especially for recursive functions and trait objects. Deferred.
 
-4. **Binding-site brands — required if references are ever branded** (raised 2026-07-21
+4. ~~**Binding-site brands — required if references are ever branded**~~ Closed 2026-12-21: references are not
+   branded. Their anchors are places and loans (RFC-0067 sections 2 and 4), which is what this question found brands could
+   not give. **Binding-site brands — required if references are ever branded** (raised 2026-07-21
    while asking whether `&T` could become `Ref<T, 'b>`; recorded here, not proposed).
    Neither introduction mechanism in this RFC fits references. Allocation-site brands are
    fresh **per construction site**, and for a reference the construction site is the `&`
@@ -671,7 +514,9 @@ naturally with the lifetime/borrow system.
    participate in token-gated access and remains runtime-only (`get_mut`), is unresolved.
    Deferred to the concurrency RFC cluster (RFC-0064).
 
-5. **Brand equality across modules.** If a library returns `Rc<T, 'b>` from an
+6. **Brand equality across modules.** *(Answered 2026-12-21: a library returns `exists<'b> Rc<T, 'b>`, which the
+   caller opens with a fresh brand, distinct from every other except that two openings through shared references are
+   not counted as distinct, RFC-0274 section 3, rule 3.)* If a library returns `Rc<T, 'b>` from an
    opaque function, the caller cannot inspect the brand's origin. Whether opaque brands
    from library functions are treated as always-distinct or sometimes-equal requires a
    visibility rule. Deferred.

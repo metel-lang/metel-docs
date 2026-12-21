@@ -2,13 +2,15 @@
 id: rfc-0281
 title: "Shared Values That Can Change"
 date: '2026-12-04'
-status: under-review
+status: refused
 bucket: extended
-updated: '2026-12-15'
+updated: '2026-12-21'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 ---
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
+
+> **Status — refused (2026-12-21).** metel-core#2518 chose option A, shared mutation as an effect (RFC-0290, RFC-0300), on 2026-12-20; untracked cells cannot be combined with it (RFC-0290 section 7, option C)
 
 ## Summary
 

@@ -2,10 +2,11 @@
 id: rfc-0159
 title: "Abstract Regions and a Dedicated Identity Channel"
 date: '2026-09-01'
-status: under-review
-updated: '2026-12-15'
+status: superseded
+updated: '2026-12-21'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
+superseded_by: rfc-0067
 ---
 
 > **Promoted from the internal exploration `reports/substructural-types/abstract-regions-and-identity-channel.md`
@@ -22,6 +23,8 @@ bucket: core
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
+
+> **Status — superseded (2026-12-21).** RFC-0067's merged anchors (2026-12-21) are the region-index direction this RFC set: one index, an anchor read as a set of loans, serves as lifetime and, when opened, as rigid brand; its open questions are answered there (language owner, 2026-12-21)
 
 ## Summary
 

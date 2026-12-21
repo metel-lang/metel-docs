@@ -798,7 +798,7 @@ number, a backwards RFC-0067a split direction).
   binding holds no loans; a borrow of a cell's content is `&(self.items in 'd) T`; aspect methods anchor in their row's
   domains, `&(self in ..E) T`. RFC-0290, RFC-0076, RFC-0242, RFC-0289, RFC-0291, RFC-0274, RFC-0245 and RFC-0300
   respelled; RFC-0139 redesigned.
-- **RFC-0159** *(under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review, opened 2026-09-01; #920)* — Abstract Regions and a
+- **RFC-0159** *(superseded 2026-12-21 by RFC-0067's merged anchors; was under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review, opened 2026-09-01; #920)* — Abstract Regions and a
   Dedicated Identity Channel — the tracked form of the internal exploration
   `abstract-regions-and-identity-channel.md`. **Direction-setting, not syntax.** Proposes:
   (1) replace RFC-0067's binding-specific lifetime anchors with **abstract lifetime
@@ -836,8 +836,10 @@ number, a backwards RFC-0067a split direction).
   introduction mechanism unresolved).
 - **RFC-0075** *(refused 2026-12-04)* — Region Inference — deliberately deferred until
   real annotation-burden data exists.
-- **RFC-0076** *(draft again 2026-12-04, was under review, scheduled 2026-08-27)* — Brand Types — phantom identity parameters; RFC-0074 and
-  RFC-0090's tier-3 `(row, brand)` idea both depend on this.
+- **RFC-0076** *(draft again 2026-12-04, was under review, scheduled 2026-08-27; narrowed 2026-12-21)* — Generative brands and their
+  applications. What a brand is moved to RFC-0067 section 3 and RFC-0291; this RFC keeps the primitive brand block and the
+  applications: `Rc`/`Arc` alias identity, branded arenas, capability and token-gated access (`RcToken`, `HandlerToken`,
+  `JoinToken`), typestate, handler identity. RFC-0074 and RFC-0090's tier-3 `(row, brand)` idea depend on this.
 
 ## Aspect system core (accepted — the stable foundation)
 
@@ -1867,7 +1869,7 @@ generated file as the exact source of truth.
 - **RFC-0279** *(draft 2026-12-04, exploratory)* — Proofs about run-time values. Erased proofs about values that are named by
   brands (RFC-0076), beside the refinements of RFC-0202.
 - **RFC-0280** *(draft 2026-12-04, exploratory)* — Calling Rust through generated bindings. A tool over RFC-0027 and RFC-0026.
-- **RFC-0281** *(under review 2026-12-15 for v0.18.0, metel-core#2518; was draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises. RFC-0290 is
+- **RFC-0281** *(refused 2026-12-21: metel-core#2518 chose RFC-0290 and RFC-0300; was under review 2026-12-15 for v0.18.0, metel-core#2518; was draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises. RFC-0290 is
   its alternative.
 - **RFC-0289** *(under review 2026-12-15 for v0.18.0, metel-core#2516; was draft 2026-12-14, core)* — Owning pointer: `Box<T>`. One owned value in its own heap allocation: places through Section 10.1 (2026-12-15) sets the allocator direction: `Box<T>` is the elided form of `Box<T, A>`; `A` carries any brand and origin, only the free capability is stored, elided `A` in a parameter means any allocator, the constructing allocator is resolved from scope, and allocation failure is handled where the allocator is installed.
   it, drop, unsized contents, recursive types and the primitive `own T` of Metel-Core. Replaces the single-owner use of the

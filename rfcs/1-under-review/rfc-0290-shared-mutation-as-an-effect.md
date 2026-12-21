@@ -8,6 +8,10 @@ updated: '2026-12-21'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 ---
 
+> **Acceptance moved to v0.19.0 (language owner, 2026-12-21).** v0.18.0's Memory model settlement records the choice of
+> this model (metel-core#2518, option A) and refuses RFC-0281. This RFC and RFC-0300 are accepted with effects in v0.19.0,
+> together with what they need: RFC-0245, RFC-0291 and the handlers of RFC-0140.
+>
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 6a
 > (private domains) added 2026-12-19; brands respelled `#d` (RFC-0291). The same day: reading split from writing
 > (sections 2 and 3), and the shorter forms of section 6b; brand distinctness for negative bounds (section 3); stored callbacks (section 6c). On 2026-12-20: worked examples (appendix A); loans under the brand
