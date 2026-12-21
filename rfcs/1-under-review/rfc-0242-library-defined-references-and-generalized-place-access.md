@@ -132,7 +132,8 @@ used like one needs each of them:
 | `CoerceShared` | An exclusive value is usable where its shared counterpart is expected, as `&var T` coerces to `&T` | a cell's exclusive guard passed where its shared guard is expected |
 | `Project` | Borrowing one field through the value gives the same kind of value over that field | `g.count` of a `Guard<'m, Counter>` is a `Guard<'m, i64>` over the field, which still releases the lock |
 
-`&T` and `&var T` implement all four aspects in `std`, and they remain the only types the borrow checker reasons about
+`Ref` and `RefVar`, the types `&T` and `&var T` desugar to (RFC-0067 section 1), implement all four aspects
+in `std`, and they remain the only types the borrow checker reasons about
 directly. A library type gets the same syntax by implementing the aspects; generic code that needs "something I can read
 through" bounds on `Deref`. The aspects' exact signatures are open (question 5): `Reborrow` and `CoerceShared` relate a
 type to the same type with a shorter anchor, and `Project` maps a field of the target to the wrapper over that field.

@@ -10,9 +10,9 @@ bucket: core
 
 > **Status — under review (2026-12-21).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Rewritten
 > 2026-12-18 from the syntax up, and again 2026-12-21 (language owner): anchors and brands are one concept, Rust's
-> lifetime read as a set of loans, written `'a`; an anchored reference is written `&(items) T`, never as a named type;
-> an anchor opened by `with` holds no loans; a loan of a cell's content is written `p in 'd`. Section 12 says where the
-> earlier text went.
+> lifetime read as a set of loans, written `'a`; an anchored reference is written `&(items) T`, which desugars to std's
+> `Ref<'(items), T>` (section 1, the same day); an anchor opened by `with` holds no loans; a loan of a cell's content is
+> written `p in 'd`. Section 12 says where the earlier text went.
 
 ## Summary
 
@@ -21,7 +21,8 @@ written and what it means. The model is Rust's lifetimes with Polonius's reading
 three additions: anchors that name places, anchors opened by a binding, and loans of a cell's content.
 
 - **References.** `&T` and `&var T` leave the anchor out. `&(items) T` and `&var(p.x, p.y) T` write it: a list in
-  parentheses between the sigil and the type.
+  parentheses between the sigil and the type. They desugar to std's types `Ref<'( list ), T>` and
+  `RefVar<'( list ), T>`, which carry lang keys, as `[T; N]` would desugar to `Array<T, N>` (metel-core#1123).
 - **Anchor lists.** In a list, a bare name is a **place** (a binding or a field path of one) and a ticked name is an
   **anchor** (`'a`): a parameter declared `<'a>`, or an anchor opened by a binding. `p in 'd` is a loan of the content
   of the cells of domain `'d` reached from `p` (section 4).
@@ -89,10 +90,37 @@ anchor parameter (section 5).
 | `&T`, `&(list) T` | shared |
 | `&var T`, `&var(list) T` | exclusive |
 
-- **They are the language's reference types.** `std` declares them with lang keys (RFC-0249), so that their
-  implementations, such as `extend<T> &T: Copy`, are written in `std`. Their rules are the language's (RFC-0122): a
-  library cannot change them. This is option A of RFC-0242 section 7 (metel-core#2117), one primitive reference. They
-  are written only with `&`: there is no second, named spelling.
+- **They desugar to two std types.** The sugar is the written form; what it means is a type `std` declares:
+
+  | Written | Desugared |
+  |---|---|
+  | `&T` | `Ref<T>` (anchor left out; section 7 fills it by position) |
+  | `&(items) T`, `&('a) T` | `Ref<'(items), T>`, `Ref<'a, T>` |
+  | `&(x, y.name) T`, `&(self.items in 'd) T` | `Ref<'(x, y.name), T>`, `Ref<'(self.items in 'd), T>` |
+  | `&var T`, `&var(p.x) T` | `RefVar<T>`, `RefVar<'(p.x), T>` |
+  | `&[T]`, `&str` | `Ref<[T]>`, `Ref<str>` |
+
+  ```metel
+  @lang::ref     pub struct Ref<'a, T: ?Sized>    { ptr: *const T }
+  @lang::ref_var pub struct RefVar<'a, T: ?Sized> { ptr: *mut T }
+
+  extend<'a, T: ?Sized> Ref<'a, T>: Copy;
+  extend<'a, T: ?Sized> Ref<'a, T>: Deref<Target = T> { .. }
+  extend<'a, T: ?Sized> RefVar<'a, T>: DerefVar<Target = T> + Reborrow + CoerceShared<Ref<'a, T>> { .. }
+  extend<'a, T: Show + ?Sized> Ref<'a, T>: Show { .. }          // and Eq, Ord, Hash, ..
+  ```
+
+  References are the model case of RFC-0242's library pointers: they implement the same aspects any library type would.
+  Declaring them over raw pointers needs no marker field for `'a`, because every anchor in a live value's type is live
+  (section 8).
+- **The lang keys carry what std cannot say** (RFC-0249's `ref` and `ref_var`): the borrow rules (RFC-0122), two-phase
+  borrows and implicit reborrowing at calls, variance (`Ref` covariant in `'a` and `T`, `RefVar` covariant in `'a` and
+  invariant in `T`), the borrow expressions `&x` and `&var x`, and the representation of unsized targets (RFC-0172). A
+  library cannot change these. This is option A of RFC-0242 section 7 (metel-core#2117), one primitive reference, and
+  the split `Box` (RFC-0289) and `Array` (metel-core#1123) follow.
+- **The named form is writable anywhere,** as any std type: `extend<'a, T> Ref<'a, T>: MyAspect`, `Ref<'a, T>` as a type
+  argument, `Ref::map`. The formatter writes the sugar wherever a reference type is written, so formatted code has one
+  form; the named form is the meaning, not a second style.
 - **Parsing.** In a type, `&(` and `&var(` begin an anchor list when the matching `)` is followed by the start of a type
   (a name, `&`, `(`, `[`, `.{`, `fun`, `dyn`, `exists`). Otherwise the parenthesis is a tuple or grouped type:
   `&(i64, bool)` is a reference to a tuple, `&(t) i64` a reference anchored at `t`. A complete type is never followed
@@ -412,7 +440,7 @@ allows (metel-core#274). Returning a loan in a domain needs RFC-0122's stages be
 
 ### 11. In Metel-Core
 
-Core has one reference type in two modes. Each anchor elaborates to an origin variable with the constraints its form
+Core has one reference type in two modes, `Ref` and `RefVar`, found by their lang keys. Each anchor elaborates to an origin variable with the constraints its form
 implies: a parameter's anchors, the loans of a field, the union of a list, loans of cell content for `p in 'd`, and an
 empty origin for an opened anchor. The shorthand and elision are surface notation and do not reach Core.
 
@@ -421,7 +449,7 @@ empty origin for an opened anchor. The shorthand and elision are surface notatio
 | Earlier text | Now |
 |---|---|
 | `&r T`, `&r var T` (to 2026-12-15) | `&(r) T`, `&var(r) T` (section 1) |
-| `Ref<&a, T>`, `RefVar<&a, T>` (2026-12-18) | `&('a) T`, `&var('a) T`; no named spelling |
+| `Ref<&a, T>`, `RefVar<&a, T>` as the written form (2026-12-18) | `&('a) T`, `&var('a) T`, desugaring to `Ref<'a, T>`, `RefVar<'a, T>` (section 1) |
 | `<&a>` declarations, `&a` arguments | `<'a>`, `'a`, and `'( list )` for a list (section 5) |
 | brands `#g`, declared `<#g>` (RFC-0291) | opened anchors `'g` (section 3) |
 | a loan under a brand, `&#g`, `&(x, #d)` | an ordinary anchor parameter for stored loans (section 5); `x in 'd` for cell content (section 4) |
@@ -442,7 +470,7 @@ empty origin for an opened anchor. The shorthand and elision are surface notatio
 | Spelling | Example | Against |
 |---|---|---|
 | Anchor beside the mode (the text to 2026-12-15) | `&r T`, `&r var T` | The anchor reads as part of the mode |
-| Named types only (2026-12-18) | `Ref<&items, T>` | Every anchored reference changes form; visual noise |
+| Named types as the written form (2026-12-18) | `Ref<&items, T>` | Every anchored reference changes form; visual noise. Kept as the desugaring (section 1), which the formatter writes as the sugar |
 | Angle brackets after the sigil | `&<items> T` | Looks like type arguments without a type |
 | Mode, anchor, type | `&items T`, `&var (p.x, p.y) T` | `&x i64` reads as a binding; needs lookahead for bare names |
 | A tick after the sigil (Rust) | `&'items T` | A place is not an anchor; a union needs a second form |
@@ -522,7 +550,8 @@ function types. Deciding by the token after `)` costs nothing where it is writte
 - **RFC-0290.** Domains are opened anchors; loans of cell content are `p in 'd` (section 4).
 - **RFC-0245.** Effective rows (rule 7a) decide what a call writes; rule 9 gives distinctness, including `'x != ..E`.
 - **RFC-0139.** The collected heap opens `'g` per mutation block (section 9).
-- **RFC-0249.** The reference types are declared in `std` and found by lang keys.
+- **RFC-0249.** `Ref` and `RefVar` carry the lang keys `ref` and `ref_var` (section 1).
+- **metel-core#1123, RFC-0124.** `[T; N]` desugaring to `Array<T, N>` is the same pattern.
 - **RFC-0274, RFC-0275.** Aspect objects, function types and closure environments are existentials; their anchor is an
   outlives bound on the hidden type (section 5). Only opened anchors can be hidden.
 - **RFC-0289.** `Box<T>` replaces the allocator pointer of the earlier text. Its allocator parameter carries an arena's
