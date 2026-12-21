@@ -164,7 +164,9 @@ returns:
 ```
 
 So an early exit leaves the lock, the domain or the handler through its normal return, and its cleanup runs. Nothing
-unwinds. The cost is a small enum at the boundary, which a compiler removes when the body has no early exits.
+unwinds. For RFC-0067's packing rule (its section 3, rule 4) the rest of the block is still the enclosing function: a
+value it packs, or returns as a package, is packed by that function. An anchor the callee supplies as the body's own
+parameter (`with d := domain();`) is not opened by the enclosing function, and cannot be hidden by it. The cost is a small enum at the boundary, which a compiler removes when the body has no early exits.
 
 This is how Kotlin's inline lambdas and Ruby's blocks give non-local `return`; Swift and Rust closures do not, which is part
 of why their `with`-style APIs are clunky.

@@ -14,8 +14,10 @@ bucket: core
 > `Ref<'(items), T>` (section 1, the same day); an anchor opened by `with` holds no loans; a loan of a cell's content is
 > written `p in 'd`. Adversarial review the same day: opened anchors are rigid placeholders, and a pack hides one only
 > where it was opened (section 3); `in` names every domain on the way and conflicts follow RFC-0290 by mode (section 4);
-> elision carries loans it is given (sections 4, 7); `Ref` derives `Copy`; parsing uses the full type first set. Section
-> 12 says where the earlier text went.
+> elision carries loans it is given (sections 4, 7); `Ref` derives `Copy`; parsing uses the full type first set.
+> Confirmation round: only an anchor minted or opened by value can be hidden, a package hiding one is not `Clone`, and the
+> pack site is the enclosing function under `with` (section 3); disjointness needs one root (section 4); types inside
+> expressions parse greedily (section 1). Section 12 says where the earlier text went.
 
 ## Summary
 
@@ -128,7 +130,10 @@ anchor parameter (section 5).
   start a type, by the type grammar's full first set (a name, `&`, `*`, `(`, `[`, `.{`, `!`, `fun`, `once`, `dyn`,
   `exists`, and any later addition). Otherwise the parenthesis is a tuple or grouped type:
   `&(i64, bool)` is a reference to a tuple, `&(t) i64` a reference anchored at `t`. A complete type is never followed
-  directly by another type, so one token decides. The formatter writes a space between `)` and the type.
+  directly by another type, so one token decides. The formatter writes a space between `)` and the type. A type inside
+  an expression (an ascription `e : T`, a conversion `e as T`) is parsed the same way and as far as it extends, as Rust
+  parses the type after `as`: in `r : &(i64) * 2` the `*` commits to an anchored reference to a pointer type, which
+  is an error with a fix-it, and the product is written `(r : &(i64)) * 2`.
 - **Expressions and receivers do not change.** `&x`, `&var x.field`, `&self` and `&var self` are borrows and receiver
   modes, not types. `&x` has type `&T`, with its anchor inferred.
 - **What a reference is does not change.** `&var T` coerces to `&T` and not the reverse; `&T` is `Copy` and `&var T` is
@@ -192,12 +197,21 @@ domains are opened this way.
    in a live value's type is live (RFC-0122's liveness rule, unchanged) and this one is empty.
 3. **Its owner** is the value it was opened for: `heap`, `d`. A loan of the owner is an ordinary loan of that place
    (`&(heap) Node`), and is not the opened anchor.
-4. **Hiding it.** A pack may hide an anchor only if that anchor was opened in the same body, and no value that mentions
-   it, other than the packed one, is live after the pack. A fresh constructor (`fun Arena::new() -> exists<'b>
-   Arena<'b>`), `Private::new` (RFC-0290 section 6a) and a heap's root (RFC-0139) satisfy it; re-packing a value whose
-   anchor was opened elsewhere (a GC handle made in a mutation block, a clone of a branded `Rc` beside its original)
-   does not. So an opened name is never a second name for an owner that another opened name reaches. A place cannot be
-   hidden.
+4. **Hiding it.** A pack may hide an anchor only if
+   - the function that packs minted it fresh (a brand block, RFC-0291 section 7), or opened it **by value** from a
+     package it owns, and not through a shared reference;
+   - and no value that mentions it, other than the packed one, is live after the pack, counting the package it was
+     opened from.
+
+   The function that packs is the enclosing function wherever its code sits: the rest of a block that `with` passes as
+   a callback (RFC-0291 sections 4 and 5) packs as that function does. An anchor a callback receives as its own
+   parameter (`once fun<'d>(..)`, `once fun<'g>(..)`) was opened by the function that calls it, not by the callback. A
+   fresh constructor (`fun Arena::new() -> exists<'b> Arena<'b>`), `Private::new` (RFC-0290 section 6a) and a heap's
+   constructor (RFC-0139) mint the anchor and pack it; their callbacks cannot. Re-packing a GC handle made in a mutation
+   block, or a clone of a branded `Rc` beside its original, fails the rule. An existential that hides an anchor is never
+   `Copy` or `Clone` (RFC-0274 section 4): a clone is taken after opening, where this rule forbids packing it again while
+   the original lives. So an opened name is never a second name for an owner that another opened name reaches. A place
+   cannot be hidden.
 5. **Variance.** An opened anchor is invariant: it is not shortened and does not unify with another.
 
 In a generic declaration, a parameter `'d` may be given an opened anchor or an ordinary one; the declaration's rules do
@@ -225,8 +239,10 @@ a cell's content (`Cell::borrow`) holds a loan that a write to the domain must n
      section 3, brand distinctness), counts as one over `'d`.
   2. A direct operation on a cell conflicts with a live `p in 'd` loan of the matching mode only when the cell's storage
      may overlap a cell reached from `p`. Places overlap by storage, projections included: a field cell obtained by
-     `Project` (RFC-0242 section 1a) overlaps the cell it came from, whatever their types. A cell at another inline place
-     does not overlap; a cell reached through a shared pointer may be any cell of `'d`, of any type.
+     `Project` (RFC-0242 section 1a) overlaps the cell it came from, whatever their types. Two places are known not to
+     overlap only when they have the same root, neither is a prefix of the other, and neither is reached through a
+     shared pointer (RFC-0290 section 3, rule 1). Places with different roots may be the same storage, and a cell reached
+     through a shared pointer may be any cell of `'d`, of any type.
   3. Everything that runs at a point counts there: a drop counts as a call with its destruction summary, an unknown
      summary as both a read and a write, and performing an operation as a call with its own entry joined with the row
      its interface declares for its handlers (RFC-0245 rule 7a), an undeclared row as unknown. A call counts with its

@@ -15,7 +15,9 @@ bucket: extended
 > Rust's `gc-arena`: handles exist only inside `with m := heap.mutate();`, and `collect` runs outside it. The earlier
 > design is alternative A below. Adversarial review the same day: `mutate` takes the heap exclusively, so blocks do not
 > nest; what a heap may hold excludes loans and other heaps' handles; `mutate` performs `.Private`; destructors of
-> collected values perform nothing; the first collector does not move objects.
+> collected values perform nothing; the first collector does not move objects. Confirmation round: the root's bounds sit
+> on the initializer, marking and sweeping perform nothing by declared rows and whole destruction summaries, `Trace`
+> without edges only for concrete anchor-free types, `Stashed` stays on its fiber.
 
 ## Summary
 
@@ -69,7 +71,7 @@ The rule that makes this sound without a stack scan:
 > heap's **root**, which the heap traces.
 
 Since no handle exists outside the heap's objects when the collector runs, the collector finds every root without stack
-maps, can move objects, and needs no write barrier. Cross-heap edges are rejected by the type of what a heap can hold, so
+maps and needs no write barrier. Cross-heap edges are rejected by the type of what a heap can hold, so
 each heap is collected on its own. A destructor of a collected value runs when the value is swept, under a bound that keeps
 it from reaching other collected values.
 
@@ -109,11 +111,11 @@ leave that block, and collection happens outside every block.
 
 ```metel
 extend<R> GcHeap<R> {                                   // R: the root type, with its one anchor left out
-    fun new(init: once fun<'g>() -> R<'g> effects .{ Mutate<'g> }) -> GcHeap<R> where R<'g>: Trace<'g>, R<'g>: 'g;
+    fun new(init: once fun<'g>() -> R<'g> effects .{ Mutate<'g> } where R<'g>: Trace<'g>, R<'g>: 'g) -> GcHeap<R>;
     fun mutate<T, ..E>(&var self, body: once fun<'g>(Mutation<R, 'g>) -> T effects .{ Mutate<'g>, ..E })
         -> T effects .{ .Private, ..E };
-    fun collect(&var self);
-    fun collect_if_due(&var self);         // collects when allocation since the last collection passes a threshold
+    fun collect(&var self) effects .{};
+    fun collect_if_due(&var self) effects .{};   // collects when allocation since the last collection passes a threshold
 }
 
 extend<R, 'g> Mutation<R, 'g> {
@@ -130,6 +132,9 @@ extend<R, 'g> Mutation<R, 'g> {
   leaves it; nor can a pack hide `'g`, which was not opened in the packing body (RFC-0067 section 3, rule 4). `mutate`
   takes `&var self` for the whole call, so a second block over the same heap and `collect` inside a block are borrow
   conflicts: one block per heap at a time, and every write in it is checked against the one `'g`.
+- **`new` opens the anchor itself.** It mints a fresh `'g`, calls `init` at it, and packs the root with the anchor
+  hidden; this is the fresh case of RFC-0067 section 3, rule 4. The root's bounds are stated on `init`, where `'g` is
+  bound.
 - **`Mutation<R, 'g>` carries the root type,** so `m.root()` is a `R<'g>` with no further annotation.
 - **Entering a block performs `.Private`.** The root's state persists between blocks, so a function that runs blocks can
   observe its own earlier calls, as entering a private domain can (RFC-0290 section 6a, rule 4). `mutate`'s row has
@@ -196,8 +201,8 @@ extend<R, 'g> Mutation<R, 'g> {
 - **The root table outlives the heap.** It is shared between the heap and its stashed roots through a count, so a
   `Stashed` dropped or cloned after its heap is gone touches only the table; `fetch` needs a `Mutation`, and so a live
   heap.
-- `fetch` reads the entry in a later block, at that block's anchor, re-instantiating `S` at it. After a moving collection the entry holds the new
-  address, so stashed roots stay valid when objects move.
+- `fetch` reads the entry in a later block, at that block's anchor, re-instantiating `S` at it.
+- `Stashed` is not `Send`: its entry and the table's count stay on the heap's fiber (section 7).
 - A stashed root keeps its target alive until it is dropped. Cycles through stashed roots are not collected, which is the
   one place where the program has to think about edges, and it is visible in the types.
 - A `Stashed<T>` names its heap at run time: `fetch` of a root stashed in another heap panics. Open question 9 asks
@@ -207,16 +212,17 @@ extend<R, 'g> Mutation<R, 'g> {
 
 ```metel
 aspect Trace<'g> {
-    fun trace(&self, tracer: &var Tracer<'g>);
+    fun trace(&self, tracer: &var Tracer<'g>) effects .{};      // marking performs nothing
 }
 ```
 
 - **Derived.** `Trace<'g>` is derived for structs, enums, records, tuples and arrays whose fields implement it (`derives
   Trace`, or by the same rule as `Copy`, which is open question 2). std implements it for `Gc<'g, T>` (visits the edge),
   for `Cell<'g, T>`, `Option`, `List`, `Box` with the global allocator, `Stashed` (no edge: a stashed root is already in
-  the table) and, with no edges, for every type that mentions no anchor at all. A type that mentions another opened
-  anchor is not `Trace<'g>` by that rule. An erased value (`dyn A`, a closure) is `Trace<'g>` only when its existential
-  states it (`dyn A + Trace<'g>`). A hand-written implementation is `unsafe` (RFC-0026): it must visit every handle the
+  the table) and, with no edges, for every concrete type that mentions no anchor at all. The test is made on the type
+  as instantiated, not as spelled: a type parameter is `Trace<'g>` only through a bound that says so, and a type that
+  mentions another opened anchor is not `Trace<'g>` by this rule. An erased value (`dyn A`, a closure) is `Trace<'g>`
+  only when its existential states it (`dyn A + Trace<'g>`). A hand-written implementation is `unsafe` (RFC-0026): it must visit every handle the
   value reaches.
 - **One heap per edge.** `Gc<'h, T>: Trace<'g>` only when `'h` is `'g`. An object of heap `'g` cannot hold a handle of
   another heap's block, directly or inside another type. So no edge enters a heap from outside except through its root table, and collecting a heap looks at
@@ -233,9 +239,10 @@ A swept value is dropped, and its destructor runs. Two cases:
 | mentions no anchor (a `String`, a `Box<T>`, a file) | runs when the value is swept | allowed: it cannot reach another collected value |
 | mentions `'g` | could read a handle to a value swept in the same cycle | not allowed: `derives Trace` is refused for a type that mentions `'g` and has its own `deinit` |
 
-A destructor that runs at a sweep performs nothing: a type with a `deinit` is `Trace<'g>` only when its destruction
-summary is `effects .{}` (metel-core#1674). So `collect` runs no effect that a caller's live loan could conflict with,
-and its row is empty.
+Nothing that runs at a collection performs anything. `trace` is declared `effects .{}`, and a value is admitted to the
+heap (by `alloc`, as the root, or by `stash`) only when its whole destruction summary, its fields' destructors
+included, is `effects .{}` (metel-core#1674), whether or not the type writes a `deinit` of its own. So `collect` runs no
+effect that a caller's live loan could conflict with, and its row is empty.
 
 So a `Node<'g>` holding a `String` frees the string when the node is swept, and a node type cannot have a `deinit` that
 walks its neighbours. This is `gc-arena`'s `#[collect(no_drop)]`, stated with the anchor rather than a new aspect.
@@ -253,7 +260,8 @@ the handler of `Write<'g>` that `mutate` installs.
 
 ### 7. Fibers and the whole program
 
-- **A heap stays on its fiber.** `GcHeap<R>` is neither `Send` nor `Sync` in the first version. Sending a whole heap
+- **A heap stays on its fiber.** `GcHeap<R>` and `Stashed<S>` are neither `Send` nor `Sync` in the first version, so
+  the root table and its count are touched by one fiber. Sending a whole heap
   between blocks is possible in principle, since no handle exists outside it then; that is open question 6.
 - **There is no process-wide collected heap.** A program that wants one heap for everything makes one in `main` and
   passes it down, as RFC-0290 section 6 does for state that lives for the whole program. Whether that should have a

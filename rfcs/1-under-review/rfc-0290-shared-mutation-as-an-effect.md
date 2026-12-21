@@ -224,8 +224,9 @@ that may be one cell, since two `Rc` fields can point to it.
    An interface that declares `effects .{}`, or a row without the domain's effects, may be performed under a loan.
 5. **A returned borrow carries its place** in its anchor: `&(self.items in 'd) List<Item>` tells the caller that the
    loan is at `inv.items`. The anchor is written. Left out, a method's result takes the receiver's anchor, `self`
-   (RFC-0067 section 7, rule 3), which does not admit a loan in a domain, so a body that returns a cell's borrow
-   under an elided anchor is a type error, not a borrow that loses its loan.
+   (RFC-0067 section 7, rule 3), which carries the loans the caller gave through `self` but does not admit one the
+   method takes itself by reaching cell content, so a body that borrows a cell and returns it under an elided anchor is
+   a type error, not a borrow that loses its loan.
 
 Returning a borrow is checked at the stage of RFC-0122 that checks returned references beyond B0; until then the forms
 under B0 are the closure forms (`with`, `with_var`, `enter`).

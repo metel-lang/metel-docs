@@ -97,7 +97,9 @@ must not be opened in place. It is taken out first, or replaced as a whole.
 - **Destruction.** An owning existential always knows how to destroy its parts. That needs no bound.
 - **Linear values.** Packing a value of a linear type needs a linear existential, and the obligation moves with it. An
   existential may be discarded only when its bounds say `T: Discard` (RFC-0089), or when it owns nothing of type `T`.
-- **`Copy` and `Clone`.** The existential has them when the retained facts give them for `Body`. Copying copies the
+- **`Copy` and `Clone`.** The existential has them when the retained facts give them for `Body`, except that an
+  existential that hides an anchor has neither (RFC-0067 section 3, rule 4): a copy would give two owned openings, two
+  distinct names, for one owner. Copying copies the
   hidden value. It never copies only the pointer to it.
 - **Consuming calls.** A method that takes `self` is called on the value that opening by value gives. The rule of RFC-0232
   for `call_once` follows from this.
