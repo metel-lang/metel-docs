@@ -1892,6 +1892,12 @@ generated file as the exact source of truth.
   destruction can be observed; not on `Arc::clone` or exclusive access. A row without it, `.Private` and `Write<#d>`
   sees no change by anyone else, completing RFC-0290 section 4's promise of `&T`. Never discharged; part of option A
   of metel-core#2518 (chosen 2026-12-20).
+- **RFC-0301** *(draft 2026-12-21, core)* — Owning references. A third reference mode `&own(a) T` (`RefOwn<'a, T>`,
+  lang key `ref_own`) that owns the value and borrows its storage: ownership passes when it is made, the place is
+  moved out, the storage stays lent until it ends. Hands over unsized values without allocating (`&own dyn Job`);
+  `Box` provides one through `DerefOwn` (`&own *b`), replacing RFC-0289's refusal to move out of `*b` by a general rule;
+  arena allocation may return `&own(arena) T` (open). Moved out of RFC-0289 open question 8 and RFC-0067; for the
+  v0.18.0 Drop and partial moves stage.
 - **RFC-0299** *(draft 2026-12-17, core)* — Private names in public signatures. A public signature (`pub fun`, `pub`
   inherent method, `pub` field, `pub let`, `pub type`, `pub aspect`) may not name a type or aspect less visible than
   itself: `T0009` at the name. Generalizes visibility legality-8's private-field rule to declarations; only written

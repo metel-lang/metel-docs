@@ -529,13 +529,9 @@ function types. Deciding by the token after `)` costs nothing where it is writte
 
 ### A third mode: the owning reference (deferred)
 
-`&own(a) T`, desugared to `RefOwn<'a, T>` with a lang key `ref_own`, would own the value but borrow its storage from
-`a` (Rust's long-discussed `&move`). Its rules are the exclusive loan's plus one exit state: when the loan ends, the place
-is moved out. It would pass unsized values by value (`&own dyn Job`) and move out of a box by a general rule. It is not
-part of this RFC: the moved-out state belongs to the v0.18.0 Drop and partial moves stage, and RFC-0289 records the
-question (its open question 8). Nothing here rules it out: `own` after `&` is a mode as `var` is, `&own(` parses as
-`&var(` does, and the lang key is free. `Box` is not this mode, since it owns its storage; it would provide one, as
-`&own *b`.
+`&own(a) T`, desugared to `RefOwn<'a, T>` with a lang key `ref_own`, owns the value and borrows its storage from `a`.
+RFC-0301 proposes it; it is not part of this RFC. Nothing here rules it out: `own` after `&` is a mode as `var` is,
+`&own(` parses as `&var(` does, and the lang key is free.
 
 | Option | Against |
 |---|---|
