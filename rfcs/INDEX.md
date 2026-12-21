@@ -793,6 +793,11 @@ number, a backwards RFC-0067a split direction).
   has never had, a bare `mut` in prose, two retired `:` separators, and a self-staleness
   note that was itself obsolete. See `OBJECTIVES.md` Trigger 29 (staleness in place —
   distinct from Trigger 14's premature acceptance).
+  **Rewritten 2026-12-21** (language owner): anchors and brands are one concept, Rust's lifetimes read as sets of loans
+  (`'a`); an anchored reference is `&(items) T` (a bare name is a place, a ticked name an anchor); an anchor opened by a
+  binding holds no loans; a borrow of a cell's content is `&(self.items in 'd) T`; aspect methods anchor in their row's
+  domains, `&(self in ..E) T`. RFC-0290, RFC-0076, RFC-0242, RFC-0289, RFC-0291, RFC-0274, RFC-0245 and RFC-0300
+  respelled; RFC-0139 redesigned.
 - **RFC-0159** *(under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review, opened 2026-09-01; #920)* — Abstract Regions and a
   Dedicated Identity Channel — the tracked form of the internal exploration
   `abstract-regions-and-identity-channel.md`. **Direction-setting, not syntax.** Proposes:
@@ -826,7 +831,7 @@ number, a backwards RFC-0067a split direction).
   dropped.
 - **RFC-0077** *(refused 2026-12-02)* — Allocator Generics — `<A: Alloc>` impl headers, variance
   for `@a T`.
-- **RFC-0139** *(draft, opened 2026-08-24, rewritten 2026-12-15; metel-core#831)* — Garbage-collected arenas. A branded arena (`GcArena<'g>`, brand opened at its binding, RFC-0291) holds values reached through `Gc<'g, T>`, a `Copy` handle with no owner; cycles are collected. Collection needs exclusive access to the arena, and at every call that passes it no other argument and no value live after the call may expose `'g`, so the collector finds roots without stack maps, may move objects and needs no write barrier; survivors are registered `Root<'g, T>`. `Trace<'g>` keeps edges within one arena, so each arena is collected alone; destructors run at sweep only for types that do not expose `'g`. No process-wide heap. Compares root strategies (gc-arena sessions, counted roots, stack maps, conservative) and reclamation (tracing, counting with a cycle collector, regions). Replaces the `Alloc::Pointer<T>` draft, which needed the refused `@a T`.
+- **RFC-0139** *(draft, opened 2026-08-24, rewritten 2026-12-15, redesigned 2026-12-21; metel-core#831)* — Garbage-collected heaps. A heap (`GcHeap<R>`, its root type written with the anchor left out) holds values reached through `Gc<'g, T>`, a `Copy` handle with no owner; cycles are collected. Handles exist only inside a mutation block, `with m := heap.mutate();`, which opens a fresh anchor `'g` that cannot leave the block and borrows the heap for the whole block, so `collect(&var self)` runs only between blocks, where no handle exists: the collector finds roots without stack maps, may move objects and needs no write barrier. Long-lived state hangs off the root or stashed roots. A block is an RFC-0290 domain, so fields change through `Cell<'g, T>`. `Trace<'g>` keeps edges within one heap; destructors run at sweep only for types that do not mention `'g`. This is Rust's `gc-arena` without the closure. The 2026-12-18 design (collect wherever `&var` access is held unless a value that exposes the brand is live) is set aside: it needed the inferred loan role RFC-0067 dropped. Replaces the `Alloc::Pointer<T>` draft, which needed the refused `@a T`.
 - **RFC-0074** *(draft)* — Shared Pointers (Rc/Arc) — blocked on RFC-0076 (brand
   introduction mechanism unresolved).
 - **RFC-0075** *(refused 2026-12-04)* — Region Inference — deliberately deferred until
@@ -1844,7 +1849,10 @@ generated file as the exact source of truth.
   inferred (GAP-FUNCTIONS-014). Rewritten from a version in which the type determined every parameter.
 - **RFC-0274** *(under review 2026-12-15 for v0.18.0, metel-core#2453; was draft 2026-12-04, core)* — Existential types. A value with a type that only its creator knows, and the facts
   about it. General rules for what `dyn` (RFC-0008, RFC-0266) and function types (RFC-0232) do one by one. Took over the
-  existential packages of RFC-0252. Owns GAP-DECLARATIONS-008 and GAP-FUNCTIONS-013.
+  existential packages of RFC-0252. Owns GAP-DECLARATIONS-008 and GAP-FUNCTIONS-013. Revised 2026-12-21: an
+  existential that holds its hidden type by value is unsized and a pointer to it carries the evidence, so
+  `P<exists<T: B> Body>` is `exists<T: B> P<Body>`; `Dyn<A>` replaces the `dyn` keyword; a written function type is
+  `Dyn` of a callable aspect, generic over the closure in parameter position.
 - **RFC-0275** *(draft 2026-12-04, core)* — Closure environments. Every closure has a type whose fields are its captures, and is
   packed into a written function type where one is expected. Changes rule 4 of RFC-0232. Replaces RFC-0264. Owns
   GAP-FUNCTIONS-012.
@@ -1881,6 +1889,18 @@ generated file as the exact source of truth.
 - **RFC-0295** *(draft 2026-12-16, core)* — Option parameters. A parameter marked `named` has a default, is passed only by name, and is left out without RFC-0248's `..`; one option is `named x: T := d`, several `named { .. }` (a group of one is an error, so one spelling per declaration). Parameters without `named` keep RFC-0248. No longer needed by attributes, which imply their defaults (RFC-0095); proposes the same one-or-group form for RFC-0113's `context`. Kept open (2026-12-16) for ordinary functions.
 - **RFC-0296** *(draft 2026-12-16, core; direction revised 2026-12-17)* — Generated declarations. Code is generated by comptime functions whose results written declarations bind (`pub let UserBuilder: type := builder(User);`, `extend User: Serialize := serialize_impl(User);`), Zig's model: names and implementation headers are written, so they resolve like any declaration, with no expansion step and no generating attributes. Attributes stay metadata and checks (RFC-0095). Details open.
 - **RFC-0297** *(integrated 2026-12-17, v0.18.0, core; implementation metel-core#2568; initializers are constant expressions until RFC-0132)* — Module-level declarations. Split out of RFC-0294 §3: module-level items are declarations and statements belong to functions. A module-level `let` is a constant computed at compile time and comptime-known (Rust's `const`), may hold allocated values as never-freed static blocks, and may not hold cells (fix-it to RFC-0145's `static`); there is no module-level `var` until RFC-0145; no module has statements and `fun main()` is the entry point; module-level `comptime let` is an error with a fix-it to `let`.
+- **RFC-0300** *(draft 2026-12-20, core)* — The Shared effect: change made by other fibers. A marker effect `.Shared`
+  (RFC-0245) on every operation that reads or writes state another fiber can reach, or whose result depends on one:
+  `Mutex`/`RwLock` locking, atomic operations, channels, `Arc` counts, the possibly-last drop of an `Arc` whose value's
+  destruction can be observed; not on `Arc::clone` or exclusive access. A row without it, `.Private` and `Write<#d>`
+  sees no change by anyone else, completing RFC-0290 section 4's promise of `&T`. Never discharged; part of option A
+  of metel-core#2518 (chosen 2026-12-20).
+- **RFC-0301** *(draft 2026-12-21, core)* — Owning references. A third reference mode `&own(a) T` (`RefOwn<'a, T>`,
+  lang key `ref_own`) that owns the value and borrows its storage: ownership passes when it is made, the place is
+  moved out, the storage stays lent until it ends. Hands over unsized values without allocating (`&own dyn Job`);
+  `Box` provides one through `DerefOwn` (`&own *b`), replacing RFC-0289's refusal to move out of `*b` by a general rule;
+  arena allocation may return `&own(arena) T` (open). Moved out of RFC-0289 open question 8 and RFC-0067; for the
+  v0.18.0 Drop and partial moves stage.
 - **RFC-0299** *(draft 2026-12-17, core)* — Private names in public signatures. A public signature (`pub fun`, `pub`
   inherent method, `pub` field, `pub let`, `pub type`, `pub aspect`) may not name a type or aspect less visible than
   itself: `T0009` at the name. Generalizes visibility legality-8's private-field rule to declarations; only written

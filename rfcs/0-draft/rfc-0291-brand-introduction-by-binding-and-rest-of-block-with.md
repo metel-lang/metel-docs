@@ -6,16 +6,20 @@ status: draft
 bucket: core
 ---
 
+> **Respelled 2026-12-21** for RFC-0067's merged anchors (language owner): a brand is an anchor opened at a binding,
+> written `'arena` and declared `<'b>`. It holds no loans (RFC-0067 section 3); a loan of the binding is the ordinary
+> place anchor, `'(arena)`.
+
 ## Summary
 
 Two mechanisms replace the written brand introduction of RFC-0076 in ordinary code:
 
 1. **A binding introduces a brand.** A function that makes something fresh returns a brand existential,
-   `exists<brand 'b> Arena<'b>` (RFC-0274). A `let` binding opens it, and the brand is named after the binding.
+   `exists<'b> Arena<'b>` (RFC-0274). A `let` binding opens it, and the brand is named after the binding.
 
    ```metel
    let arena := Arena::new();                     // a fresh brand, named 'arena
-   let a := arena.alloc(Node(value = 1));         // ArenaBox<'arena, Node>
+   let a := arena.alloc(Node(value = 1));         // Box<Node, ArenaRef<'(arena)>>: a loan of `arena`, not its brand
    ```
 
 2. **`with` takes the rest of the block as its body.** `with x := f(args);` calls `f` with the rest of the enclosing
@@ -45,7 +49,7 @@ domains. RFC-0076 introduces them three ways:
 | Form | Written | Cost |
 |---|---|---|
 | Brand block | `brand 'b { .. }` | A level of nesting that does nothing else. Every user of brands nests inside it, or invents a block keyword of its own (RFC-0290's `domain 'd { }`) |
-| Function form | `with_brand(fun<brand 'b>(t: PhantomBrand<'b>) -> R { .. })` (RFC-0076's spelling) | A rank-2 closure; the whole body moves into it |
+| Function form | `with_brand(fun<'b>(t: PhantomBrand<'b>) -> R { .. })` (RFC-0076's spelling) | A rank-2 closure; the whole body moves into it |
 | Allocation site | `let a := Rc::new(n)`, a fresh brand per call | Short, but a rule that each type opts into, and a hidden one |
 
 In almost every use the brand belongs to something that already has a scope: the arena's binding, the token's binding,
@@ -67,9 +71,9 @@ Two independent needs point at the same shape:
 A function returns a value with a brand that only it chooses:
 
 ```metel
-fun Arena::new() -> exists<brand 'b> Arena<'b>;
-fun Rc::new<T>(value: T) -> exists<brand 'b> Rc<T, 'b>;
-fun Token::new() -> exists<brand 'b> Token<'b>;
+fun Arena::new() -> exists<'b> Arena<'b>;
+fun Rc::new<T>(value: T) -> exists<'b> Rc<T, 'b>;
+fun Token::new() -> exists<'b> Token<'b>;
 ```
 
 This is RFC-0274's existential with a brand parameter instead of a type parameter. It has no bounds and needs no evidence: a
@@ -99,7 +103,7 @@ let arena := Arena::new();
 6. **Patterns.** A tuple or record pattern does not open: the initializer is opened by an explicit `let x := ..` first, or by
    RFC-0274's `open` block. This keeps the brand's name obvious.
 7. **Assignment.** `var a := Arena::new(); a = Arena::new();` is rejected: the new value has another brand. A variable that
-   must hold different arenas holds a brand existential, `var a: exists<brand 'b> Arena<'b>`, and is opened where used.
+   must hold different arenas holds a brand existential, `var a: exists<'b> Arena<'b>`, and is opened where used.
 
 Only brand existentials open implicitly. Whether type existentials also open at `let` is left to RFC-0274.
 
@@ -110,7 +114,7 @@ Only brand existentials open implicitly. Whether type existentials also open at 
 | `brand 'a { let arena: Arena<'a> := Arena::new_in::<'a>(); .. }` | `let arena := Arena::new();` |
 | the allocation-site rule for `Rc` and `Arc` | `Rc::new` returns a brand existential; `let` opens it |
 | `brand 'b { let t := Token::<'b>::new(); .. }` | `let t := Token::new();` |
-| `fun clone<T, brand 'b>(self: &Rc<T, 'b>) -> Rc<T, 'b>` | unchanged: a brand that a function receives is an ordinary parameter |
+| `fun clone<T, 'b>(self: &Rc<T, 'b>) -> Rc<T, 'b>` | unchanged: a brand that a function receives is an ordinary parameter |
 
 RFC-0076's "fresh per call site" becomes "fresh per opening". A function that makes something fresh says so in its
 result type, rather than in a property of the type it makes.
@@ -128,7 +132,7 @@ end of the enclosing block, and the value of the block is the value of the call.
 callable (RFC-0232), and `f` is called with it exactly where the `with` stands.
 
 ```metel
-fun domain<R, ..E>(body: once fun<brand 'd>(Domain<'d>): R effects .{ .m: Mutate<'d>, ..E }) -> R effects .{ ..E };
+fun domain<R, ..E>(body: once fun<'d>(Domain<'d>): R effects .{ .m: Mutate<'d>, ..E }) -> R effects .{ ..E };
 
 fun with_lock<T, R, ..E>(m: &Mutex<T>, body: once fun(&var T): R effects .{ ..E }) -> R effects .{ ..E };
 
@@ -139,7 +143,7 @@ fun print_all(m: &Mutex<List<String>>) {
 ```
 
 1. **It never adds nesting.** The rest of the block is the body, so a sequence of `with` statements reads top to bottom.
-2. **A brand comes with it.** When the body parameter is generic over a brand (`once fun<brand 'd>(Domain<'d>): R`), the
+2. **A brand comes with it.** When the body parameter is generic over a brand (`once fun<'d>(Domain<'d>): R`), the
    binding names the brand after itself, as in section 2: `with d := domain();` gives `'d`. This is RFC-0076's function form
    written without the closure.
 3. **Effects flow through.** The body's row is the callee's `..E`, so a callee that handles an effect, such as `domain`, removes
@@ -160,7 +164,9 @@ returns:
 ```
 
 So an early exit leaves the lock, the domain or the handler through its normal return, and its cleanup runs. Nothing
-unwinds. The cost is a small enum at the boundary, which a compiler removes when the body has no early exits.
+unwinds. For RFC-0067's packing rule (its section 3, rule 4) the rest of the block is still the enclosing function: a
+value it packs, or returns as a package, is packed by that function. An anchor the callee supplies as the body's own
+parameter (`with d := domain();`) is not opened by the enclosing function, and cannot be hidden by it. The cost is a small enum at the boundary, which a compiler removes when the body has no early exits.
 
 This is how Kotlin's inline lambdas and Ruby's blocks give non-local `return`; Swift and Rust closures do not, which is part
 of why their `with`-style APIs are clunky.
@@ -205,7 +211,9 @@ program may still write it. Ordinary code should not need to.
 
 - **RFC-0076.** The brand block and function form stay as meaning; the allocation-site rule is replaced (section 3).
 - **RFC-0274.** Brand existentials and implicit opening at `let` are a case of its packing and opening.
-- **RFC-0290.** `domain 'd { }` becomes `with d := domain();`; its open question 2 is answered.
+- **RFC-0290.** `domain 'd { }` becomes `with d := domain();`; its open question 2 is answered. The binding `d:
+  Domain<'d>` is the owner of loans under `'d` (RFC-0067, "Loans under a brand", rules 1 and 6), so RFC-0290 has no
+  block form.
 - **RFC-0113.** Its `with (x) { }` block and this RFC's `with` statement share a keyword. Proposed: the block form becomes
   `with provide(x);`.
 - **RFC-0140.** A handler can be a function that takes the body.
@@ -226,7 +234,7 @@ program may still write it. Ordinary code should not need to.
    keyword.
 2. **A block label is a brand,** `'b: { .. }`, with `break 'b v` as labeled break. Cheaper than `brand 'b { }` and gives a
    labeled break, which Metel lacks. Still a block, and still nesting.
-3. **Path-dependent types,** as Scala: `arena.Box<Node>` instead of `ArenaBox<'arena, Node>`. The most direct surface; it
+3. **Path-dependent types,** as Scala: `arena.Box<Node>` instead of `Box<Node, ArenaRef<'(arena)>>`. The most direct surface; it
    needs types that mention values, a much larger feature.
 4. **A protocol per use,** as C#'s `using` and Python's `with`. One aspect (enter and exit) instead of a function taking the
    body. It cannot bind a brand that the body is generic over, and cannot handle effects.
@@ -235,13 +243,15 @@ program may still write it. Ordinary code should not need to.
 
 ## Open questions
 
-1. Should a fresh brand in a result type have a shorter form than `exists<brand 'b> Arena<'b>`, for example `Arena<'new>`?
+1. Should a fresh brand in a result type have a shorter form than `exists<'b> Arena<'b>`, for example `Arena<'new>`?
 2. Do type existentials also open at `let` (RFC-0274), or only brand existentials?
 3. Keyword: `with` (Koka, RFC-0113), `use` (Gleam), or `using`?
 4. Is `with` allowed in every block, or only in function bodies and blocks that end in a value?
 5. Does RFC-0113's `with (x) { }` become `with provide(x);`, or keep its block?
-6. Should the lighter brand parameter syntax (`<'b>` for `<brand 'b>`, `'_` for an anonymous brand) be part of this RFC or
-   of RFC-0076's own revision?
+6. Answered 2026-12-18 and revised 2026-12-21 (language owner): a brand is an anchor opened at a binding, written
+   `'name` and declared `<'b>`, with `'_` for an anonymous one, as Rust writes lifetimes (RFC-0067). It is a hidden
+   parameter of an RFC-0274 existential (its section 1) and holds no loans; a value that also needs a loan of the binding
+   takes an ordinary anchor (RFC-0067 section 5).
 
 ## Decision
 

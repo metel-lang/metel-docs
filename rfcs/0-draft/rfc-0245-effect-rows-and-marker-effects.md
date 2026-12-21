@@ -10,6 +10,12 @@ bucket: core
 settlement"). Both were stages of v0.17.0 until 2026-12-04. Where the text below names v0.17.0, read it as the first slice. Design settlement tracker: metel-core#1672.
 Everything below the headings marked *provisional* is a proposal for review, not a decision.
 
+> **Added 2026-12-19** from RFC-0290's ergonomics review: rule 4b (a function parameter's left-out row) and entries told
+> apart by a brand in rule 9, for brands known to be distinct; rule 4c (a type's left-out row argument). From RFC-0290's
+> adversarial review (2026-12-20): rule 7a (a declared row for an interface's handlers), rows as sets in rule 9, and a
+> row asserted under `unsafe` (section 5). On 2026-12-21: brands respelled `'d` (RFC-0067's opened anchors), and the
+> distinctness bound `'x != ..E` against a row (rule 9).
+
 ## Summary
 
 A function, closure or callable type may declare a **row of effects**: a checked upper bound on what evaluating it may do. A row
@@ -177,6 +183,36 @@ in an `effects` clause. An operation is discharged by a handler and has a contro
 "anything". If the top row included operations, every call to an unrestricted function would be a potential suspension point for a
 control operation, and every existing program would change meaning.
 
+**Rule 4b (a function parameter's left-out row).** A parameter of function type whose type has no `effects` clause gets a
+fresh row parameter, and the enclosing function performs it:
+
+```metel
+fun for_each<T>(list: &List<T>, f: fun(&T))
+// is fun for_each<T, ..E>(list: &List<T>, f: fun(&T) effects .{ ..E }) effects .{ ..E }
+```
+
+The enclosing function's own clause, when written, is joined with it. A parameter that must perform nothing writes
+`effects .{}`. The rule covers parameters only: a function type in a field, a result or a type argument keeps the meaning
+of its own position. RFC-0274 section 9 makes the same parameter generic over the closure as well, so a function-typed
+parameter is generic over its environment and its row by one rule. The row parameter is part of the signature, not inferred from the body, so rule 4a does not apply to
+it: a `pub` function may pass on its parameter's operations without listing them. This is Swift's `rethrows`, for every
+effect.
+
+**Rule 4c (a type's left-out row argument).** A row argument left out of a parameter's type, for a type declared with a row
+parameter, is a fresh row parameter named after the parameter:
+
+```metel
+struct Button<..E> { label: String, on_click: Box<dyn fun() effects .{ ..E }> }
+
+fun click(b: &Button) effects .{ ..b } { (b.on_click)(); }
+// is fun click<..E>(b: &Button<..E>) effects .{ ..E }
+```
+
+Unlike rule 4b, the row is not added to the function's own: a function that holds a value with a stored callback need not
+call it. It is in the function's row where the clause names it, or where rule 4 infers it for a function that is not
+`pub`. In a field or a result the row argument is written (RFC-0290 open question 12). The naming follows the brands
+RFC-0290 section 6b leaves out, and the anchors RFC-0067 section 4 leaves out.
+
 **Rule 5 (row parameters).** A row can be abstracted over with a **row binder**, `<..E>` (RFC-0208), so a higher-order function
 passes its callback's row through (the `apply` example above). An open row is written with the existing rest convention,
 `effects .{ .FileRead, ..E }`. This **depends on RFC-0208, which is under review**: today the only binder for a row is `record E`
@@ -221,6 +257,14 @@ method, and why an aspect method that is meant to perform an operation must decl
 A `dyn` value's row is part of its type (section 3). Reflection, dynamic dispatch and unsafe operations provide no unlabelled
 bypass: each yields the top row of markers, and none can perform an operation that its caller did not declare.
 
+**A row asserted under `unsafe`.** A library that builds a primitive on unsafe code (a lock, an atomic, a private domain)
+needs a row narrower than the top row its body has. It writes `unsafe effects .{ .. }`: the declared markers are taken as the
+function's markers and the body is not checked against them, an obligation of the author as an `unsafe` block is
+(RFC-0026). Operation entries are never asserted: the body's operations are required and checked as in any function
+(rule 4a), and loans are checked across the call as usual, so an assertion cannot hide a `Write<'d>` from a caller.
+Callers see an ordinary row. This is the audited boundary RFC-0300 relies on for `.Shared` and RFC-0290 for `.Private`;
+std natives get theirs in the native audit (section 9).
+
 ### 6. Operation entries and control classification *(decides RFC-0140 open questions 4 and 6)*
 
 Operation entries share the row calculus of sections 2 to 5. What is different is that a handler can discharge them.
@@ -228,6 +272,25 @@ Operation entries share the row calculus of sections 2 to 5. What is different i
 **Rule 7 (discharge).** `handle e { .. }` has the row of `e`, minus the operation labels the handler handles, plus the row of the
 handler's own implementation. A marker is never discharged by a handler: it remains in the residual, because wrapping a call in
 a handler does not change what the underlying behaviour is.
+
+**Rule 7a (what a handler may do).** An operation interface may declare the row its handlers may perform:
+
+```metel
+effect Tick effects .{} { fun tick(); }          // a handler of Tick performs nothing tracked
+```
+
+A handler of the interface must fit the declared row, checked at the `handle`. Rule 7 is unchanged: the handler's row
+also appears at the `handle`. Performing an operation counts, at the point where it is performed, as a call with the
+declared row, for every check that asks what runs at a point rather than which labels a row holds: the loans live there
+(RFC-0067, "Loans under a brand", rule 6) and negative bounds, where `E lacks X` holds against an operation entry only if
+its interface's declared row lacks `X`. An interface that declares no row has an unknown one: performing it conflicts
+with every live loan under a brand, and it satisfies no negative bound. The declared row bounds what a handler does
+beyond the operation itself; the operation's own entry (a `Write<'d>` store) is counted as itself. The same counting
+applies to every call, not only to the point of performing: the **effective row** of a call is its row joined with the
+declared row of each operation entry's interface, transitively. Each entry stays in it: a `Write<'d>` entry is a write
+whatever its handler is declared to do besides. The effective row is what loans and negative bounds are checked against
+(RFC-0290 section 3). Without this a handler installed outside a lend
+could write the lent content while the closure's row showed only the operation (RFC-0290 section 3).
 
 **Control classification.** An operation declares how it may be resumed. This is the `fun` / `ctl` / `final ctl` split of Koka,
 adopted here as the classification the row tracks (RFC-0140 open question 4):
@@ -260,6 +323,25 @@ RFC-0140 section 11, where the label is the type). A nested `handle` of an inter
 such as `.console` is then a name for the interface's one entry, not a way to hold two. This is the conservative answer to RFC-0140 open question 6, chosen because it can be relaxed
 later (to scoped labels, with an explicit way to address the outer handler, as Koka's duplicate labels do) without breaking
 programs that were accepted under it, whereas the reverse cannot.
+
+**Entries told apart by a brand.** An interface indexed by a brand (RFC-0290's `Read<'d>`, `Write<'d>`) is a different
+interface for each brand: `effects .{ Mutate<'a>, Mutate<'b> }` holds two entries with no role labels, and a handler of
+`Mutate<'b>` nested in one of `Mutate<'a>` is allowed. This is not the relaxation above: two distinct brands never unify,
+so an operation's brand, carried by its arguments (a `Cell<'b, T>`), selects one handler, and no program has to name the
+outer one. Two brands are distinct when either was opened in scope by value or through `&var` (RFC-0274 section 3, rule
+3) or a bound `where 'a != 'b` says so (RFC-0290 section 3). A bound `where 'x != ..E` says that `'x` is distinct from
+every brand named by an entry of the row `E`'s effective row (rule 7a), its entries and the rows their interfaces declare
+for their handlers, which an aspect method that returns a borrow in its row's domains needs (RFC-0067 section 6). An
+entry whose interface declares no handler row makes the bound unprovable.
+
+**A row is a set.** The same entry written twice, or written beside a tail `..E` that also holds it, is one entry. Two
+entries over brand parameters that may be instantiated with one brand are allowed; where a caller supplies one brand for
+both they are one entry with one handler, so `fun swap(a: &Counter, b: &Counter) effects .{ Mutate<'a>, Mutate<'b> }`
+serves one domain and two. Rule 9 limits handlers in scope, not mentions in a row. Negative bounds stay conservative: an
+entry over a brand that may be equal to `'a` counts against `E lacks Write<'a>`. Brands are erased, so this is decided
+at the signature, not at instantiation. Installing a handler of an interface indexed by a brand requires the brand to be
+known distinct from the brand of every handler of that interface in scope and of every entry the handled body requires
+from outside: otherwise a caller supplying one brand for both would leave two handlers for one entry.
 
 Evidence passing is an implementation strategy for handlers and is not part of this RFC. The classification is what lets an
 implementation avoid capturing a continuation for `fun` operations.

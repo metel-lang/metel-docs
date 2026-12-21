@@ -3,7 +3,7 @@ id: rfc-0113
 title: "Context Parameters"
 date: '2026-07-21'
 status: draft
-updated: '2026-12-04'
+updated: '2026-12-21'
 tracking: 'https://github.com/metel-lang/metel-core/issues/808'
 bucket: extended
 ---
@@ -305,7 +305,9 @@ other — which is evidence for the decomposition thesis rather than an extra ru
      the same as any other outer binding. The closure's type stays plain (`(T) -> U`) and
      carries no context requirement. This is the only regime consistent with §3's static
      resolution, and it is what `BumpAlloc::scoped((@a) -> .{ .. })` (RFC-0065) relies on.
-   - **Deferral — a context function type.** `context(c: C) (T) -> U` is a closure type
+   - **Deferral — a context function type.** *(Note 2026-12-21: the arrow spelling predates RFC-0240, and under
+     RFC-0274 section 9 a written function type is `Dyn` of a callable aspect, so a deferred context would be a bound
+     or a parameter of that aspect rather than a prefix.)* `context(c: C) (T) -> U` is a closure type
      whose *caller* must supply `c` from scope at each call. This is Scala 3's context
      functions (`(using T) ?=> R`). It is genuine type information — an alias carries it,
      a struct field can hold it, RFC-0152 widening applies to it.

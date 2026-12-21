@@ -2,7 +2,7 @@
 id: rfc-0003
 title: "Concurrency Model"
 date: '2026-05-20'
-updated: '2026-12-09'
+updated: '2026-12-20'
 status: draft
 tracking: 'https://github.com/metel-lang/metel-core/issues/832'
 bucket: extended
@@ -327,6 +327,13 @@ The precise relationship: `T: Sync` means that holding multiple `&T` references 
 `Sync` is not usually written explicitly. It is derived automatically when all fields are `Sync`.
 
 ---
+
+### Observing other fibers — see RFC-0300
+
+RFC-0300 (draft) proposes a marker effect, `.Shared`, performed by every operation whose result can depend on another
+fiber or reads or writes state another fiber can reach: `Mutex` and `RwLock` locking, atomic operations, channel
+operations, `Arc` counts. `Send` and
+`Sync` are unchanged by it. It belongs to the shared-mutation model of RFC-0290 (metel-core#2518).
 
 ### Shared ownership across fibers — see RFC-0074
 

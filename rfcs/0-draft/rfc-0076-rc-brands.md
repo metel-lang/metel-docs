@@ -4,7 +4,7 @@ title: "Brand Types"
 date: '2026-06-29'
 status: draft
 tracking: 'https://github.com/metel-lang/metel-core/issues/849'
-updated: '2026-12-04'
+updated: '2026-12-21'
 bucket: core
 ---
 
@@ -26,6 +26,10 @@ bucket: core
 > **Status — under review (2026-08-27).** Scheduled for v0.20.0 identity-substrate work under metel-core#849
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Respelled 2026-12-21** for RFC-0067's merged anchors (language owner): brands are anchors opened at a binding,
+> written `'b` and declared `<'b>`; they hold no loans (RFC-0067 section 3). `borrow_mut` names the token in its result's
+> anchor, so the token stays borrowed while the result is live.
 
 ## Summary
 
@@ -115,7 +119,7 @@ A brand parameter is declared like a lifetime parameter but prefixed with the `b
 keyword in type definitions:
 
 ```metel
-struct Branded<brand 'b, T> {
+struct Branded<'b, T> {
     value: T,
     _marker: PhantomBrand<'b>,
 }
@@ -129,7 +133,7 @@ in the context of another type that uses it:
 
 ```metel
 // Rc carries the brand as a type parameter — no field needed at runtime
-struct Rc<T, brand 'b> { inner: @[Heap] RcInner<T>, _brand: PhantomBrand<'b> }
+struct Rc<T, 'b> { inner: @[Heap] RcInner<T>, _brand: PhantomBrand<'b> }
 ```
 
 ### Brand introduction — explicit form
@@ -164,15 +168,15 @@ primitive:
 ```metel
 // Standard library
 fun with_brand<R, F>(f: F) -> R
-    where F: forall<brand 'b> fun(PhantomBrand<'b>): R
+    where F: forall<'b> fun(PhantomBrand<'b>): R
 
 // Usage
-let result = with_brand(fun<brand 'b>(token: PhantomBrand<'b>) -> I32 {
+let result = with_brand(fun<'b>(token: PhantomBrand<'b>) -> I32 {
     ...
 });
 ```
 
-`forall<brand 'b>` is the rank-2 quantifier. It ensures `'b` cannot be unified with
+`forall<'b>` is the rank-2 quantifier. It ensures `'b` cannot be unified with
 any brand outside the closure.
 
 ### Brand introduction — allocation-site form
@@ -204,7 +208,7 @@ visible to callers:
 
 ```metel
 // Clone preserves the brand — caller knows the result aliases the input
-fun clone<T, brand 'b>(self: &Rc<T, 'b>) -> Rc<T, 'b>
+fun clone<T, 'b>(self: &Rc<T, 'b>) -> Rc<T, 'b>
 
 // Constructor — fresh brand per call (existential return)
 fun new<T>(val: T) -> Rc<T>   // brand is existential, fresh per call site
@@ -263,6 +267,11 @@ let c := Rc::new(Node { val = 2 });   // c: Rc<Node, 'c> — different cell
 // Present: a.get_mut() returns None because b is a live alias
 ```
 
+Different brands mean different cells only because a brand cannot be re-packed while another value mentions it
+(RFC-0067 section 3, rule 4) and because brands opened through a shared reference are not counted as distinct (RFC-0274
+section 3, rule 3). Without those rules a clone packed as `exists<'b> Rc<T, 'b>` and reopened would carry a second name
+for the same cell.
+
 ### Arena identity
 
 A `BumpAlloc` could carry a brand to prevent mixing pointers from different arenas:
@@ -289,7 +298,7 @@ A brand on a capability type creates an unforgeable token that cannot be confuse
 other capability tokens of the same structural type:
 
 ```metel
-struct FileCapability<brand 'b> {
+struct FileCapability<'b> {
     fd: I32,
     _brand: PhantomBrand<'b>,
 }
@@ -322,11 +331,11 @@ follow.
 #### RC memory — `RcToken<'b>`
 
 ```metel
-struct RcToken<brand 'b> { _brand: PhantomBrand<'b> }
-struct RcCell<brand 'b, T> { value: T, _brand: PhantomBrand<'b> }
+struct RcToken<'b> { _brand: PhantomBrand<'b> }
+struct RcCell<'b, T> { value: T, _brand: PhantomBrand<'b> }
 
-extend<brand 'b, T> RcCell<'b, T> {
-    fun borrow_mut<'s>(self: &'s RcCell<'b, T>, _token: &var RcToken<'b>) -> &'s var T {
+extend<'b, T> RcCell<'b, T> {
+    fun borrow_mut(&self, token: &var RcToken<'b>) -> &var(self, token) T {      // the token stays borrowed
         &var self.value
     }
 }
@@ -352,10 +361,10 @@ multiple call sites may reference the same handler concurrently. A `HandlerToken
 separates the permission from the handler state:
 
 ```metel
-struct HandlerToken<brand 'b, E> { _brand: PhantomBrand<'b> }
-struct HandlerCell<brand 'b, E, S> { state: S, _brand: PhantomBrand<'b> }
+struct HandlerToken<'b, E> { _brand: PhantomBrand<'b> }
+struct HandlerCell<'b, E, S> { state: S, _brand: PhantomBrand<'b> }
 
-extend<brand 'b> HandlerCell<'b, Logger, List<String>> {
+extend<'b> HandlerCell<'b, Logger, List<String>> {
     fun record(self: &HandlerCell<'b, Logger, List<String>>, msg: String,
                _token: &var HandlerToken<'b, Logger>) {
         self.state.push(msg);
@@ -386,12 +395,12 @@ A fork produces a `JoinToken<'b>` that must be consumed at the join point. The t
 is linear — it cannot be dropped without joining:
 
 ```metel
-struct JoinToken<brand 'b, T> { _brand: PhantomBrand<'b> }
+struct JoinToken<'b, T> { _brand: PhantomBrand<'b> }
 
-fun fork<brand 'b, T, F>(f: F) -> JoinToken<'b, T>
-    where F: forall<brand 'b> fun(): T + Send
+fun fork<'b, T, F>(f: F) -> JoinToken<'b, T>
+    where F: forall<'b> fun(): T + Send
 
-fun join<brand 'b, T>(token: JoinToken<'b, T>) -> T
+fun join<'b, T>(token: JoinToken<'b, T>) -> T
 
 brand 'fiber {
     let join_token: JoinToken<'fiber, I32> = fork::<'fiber>(|| heavy_computation());
@@ -444,11 +453,11 @@ Brands answer the identity question. Adding a brand parameter gives each instanc
 unique type that persists through state transitions:
 
 ```metel
-struct File<brand 'b, State> { fd: I32, _brand: PhantomBrand<'b> }
+struct File<'b, State> { fd: I32, _brand: PhantomBrand<'b> }
 
-fun open<brand 'b>(path: &String) -> File<'b, Open>
-fun read<brand 'b>(f: &File<'b, Open>) -> Bytes
-fun close<brand 'b>(f: File<'b, Open>) -> File<'b, Closed>
+fun open<'b>(path: &String) -> File<'b, Open>
+fun read<'b>(f: &File<'b, Open>) -> Bytes
+fun close<'b>(f: File<'b, Open>) -> File<'b, Closed>
 //                                               ^^
 //                       same brand — provably the same file in a new state
 ```
@@ -465,11 +474,11 @@ A mutex and its guard can share a brand, proving at compile time that the guard 
 to the mutex that issued it:
 
 ```metel
-struct Mutex<brand 'b, T> { ... }
-struct MutexGuard<brand 'b, T> { ... }   // same brand as the Mutex it locked
+struct Mutex<'b, T> { ... }
+struct MutexGuard<'b, T> { ... }   // same brand as the Mutex it locked
 
-extend<brand 'b, T> Mutex<'b, T> {
-    fun lock(self: &'b Mutex<'b, T>) -> MutexGuard<'b, T> { ... }
+extend<'b, T> Mutex<'b, T> {
+    fun lock(&self) -> MutexGuard<'b, T> { ... }
 }
 
 // MutexGuard<'m1, T> cannot be used to unlock Mutex<'m2, T>
@@ -534,9 +543,9 @@ threaded implicitly using the `given`/`using` mechanism from the capability-obje
 report:
 
 ```metel
-struct IO<brand 'io> { _brand: PhantomBrand<'io> }
+struct IO<'io> { _brand: PhantomBrand<'io> }
 
-fun println<brand 'io>(given cap: IO<'io>, s: String) { ... }
+fun println<'io>(given cap: IO<'io>, s: String) { ... }
 
 // A sandboxed function receives no IO<'_> in its scope — cannot perform IO
 // A function in the normal context receives IO<'main> implicitly
@@ -611,7 +620,7 @@ naturally with the lifetime/borrow system.
 
 ## Unresolved questions
 
-1. **Brand introduction mechanism.** The `brand` block and `forall<brand 'b>` require
+1. **Brand introduction mechanism.** The `brand` block and `forall<'b>` require
    the language to support rank-2 polymorphism. Whether this is the right mechanism,
    or whether fresh brands can be introduced via a simpler rule (e.g., each binding of
    a brand-parameterised type gets a fresh brand from the compiler), is unresolved.
@@ -620,7 +629,9 @@ naturally with the lifetime/borrow system.
 2. **Brand kind.** Brands and region lifetime tags are both phantom type parameters
    but represent different things. Whether they share a syntactic kind or are
    distinguished (`brand 'b` vs. `'r` for lifetimes) is a surface design question.
-   Deferred.
+   Answered 2026-12-18 that they are different kinds, and revised 2026-12-21 (language owner): they are one kind
+   (RFC-0067). A brand is an anchor opened at a binding, written `'b`, which holds no loans; a borrow's anchor is a
+   place or an anchor parameter, `&(items) T`, `&('a) T`.
 
 3. **Brand inference at function boundaries.** The rule for inferring whether a brand
    parameter is existential (fresh per call) or propagating (shared with input) must be

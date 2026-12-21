@@ -3,7 +3,7 @@ id: rfc-0194
 title: "Linear Closures and Captures"
 date: '2026-10-29'
 status: under-review
-updated: '2026-12-09'
+updated: '2026-12-21'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1670'
 bucket: core
 ---
@@ -98,7 +98,8 @@ the example above is an error, and the fix-it writes `[t] linear || { close(t); 
 RFC-0089 declares a type's class and checks it against its fields. A closure's captured environment is the same kind
 of aggregate, so the same check applies: **a closure that captures a `Linear` value by value must be declared
 `linear`**, and the compiler reports the missing keyword at the capture. The keyword sits in the literal's prefix
-(`[t] linear || .{ ... }`) and in a function type (`linear fun(): ()`). Its position follows `copy`, `once` and `var`
+(`[t] linear || .{ ... }`) and in a function type (`linear fun(): ()`; under RFC-0274 section 9 a written function type
+is `Dyn` of a callable aspect, and `linear` is the absence of its `Discard` bound). Its position follows `copy`, `once` and `var`
 (RFC-0219): order-insensitive in a type, first in a literal's prefix. `linear` implies `once`, and a `linear` closure
 may have no linear capture at all (a fiat `linear`, a must-call callback). `copy` and `linear` are mutually exclusive.
 
