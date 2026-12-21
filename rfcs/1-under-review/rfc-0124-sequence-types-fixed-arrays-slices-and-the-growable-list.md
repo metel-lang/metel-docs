@@ -172,7 +172,10 @@ allocation, never the batch/geometric-growth allocation this table shows every c
    common enough that whole-slice exclusivity alone won't serve it; Metel would want an
    equivalent eventually, but it is downstream of `&var [T]` existing at all, not a blocker
    for this question.
-2. **What is the relationship to RFC-0067's lifetime anchors?** A slice is the first type
+2. **What is the relationship to RFC-0067's lifetime anchors?** *(Origin part answered 2026-12-21, Memory model
+   settlement: a slice reference is `&('a) [T]`, std's `Ref<'a, [T]>` with `[T]` unsized (RFC-0172), and its origin is
+   its anchor like any reference's (RFC-0067 sections 1 and 8); `T[]` is checked as a `Copy` shared reference
+   (RFC-0122 section 8). The spelling sub-question below stays with this RFC.)* A slice is the first type
    whose validity is scoped to another value's lifetime. This RFC probably *depends* on
    RFC-0067 rather than merely touching it — confirming that is a precondition for this
    RFC's own acceptance, independent of RFC-0126, which does not require it (a `Copy` view's

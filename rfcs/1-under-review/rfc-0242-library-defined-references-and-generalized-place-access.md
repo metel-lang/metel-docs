@@ -10,7 +10,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2556'
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Respelled
 > 2026-12-21 for RFC-0067's merged anchors: `&('a) T` and `Guard<'m, T>`; a brand is an anchor opened at a binding,
-> which holds no loans, and a dependent that needs a loan as well takes a second anchor.
+> which holds no loans, and a dependent that needs a loan as well takes a second anchor. Prepared for acceptance
+> 2026-12-21 (Memory model settlement): #2117 decided as option A (section 7), `Deref` replaces RFC-0080's, shared
+> pointers give no unconditional `DerefVar`, section 4 follows RFC-0139's redesign, the B0 forms follow RFC-0067
+> section 10, and the open questions are split (none blocks acceptance).
 
 ## Summary
 
@@ -106,7 +109,7 @@ aspect Deref {
     fun deref(&self) -> &Self::Target;
 }
 
-aspect DerefVar: Deref {
+aspect DerefVar requires Deref {
     fun deref_var(&var self) -> &var Self::Target;
 }
 ```
@@ -116,6 +119,10 @@ aspect DerefVar: Deref {
 - **Auto-dereference.** RFC-0110's selector auto-dereference uses these aspects: when a selector or method call needs a
   place of type `T` and the receiver's type has `Deref<Target = T>`, the compiler inserts `deref`, or `deref_var` for an
   exclusive use. `rc.value`, `gc.next.get()` and `b.field = 3` need no special case.
+- **Shared pointers give `Deref` only.** `Rc<T>` and `Arc<T>` implement `Deref` and not `DerefVar`: a value reached
+  through several owners is changed through cells in a domain (RFC-0290), never through an exclusive dereference that
+  would need a count check. `Box<T, A>`, guards and `RefVar` implement `DerefVar`.
+- **This replaces RFC-0080's `Deref` and `DerefMut`** (its section 2), which RFC-0080 no longer specifies.
 - **`Box` keeps its own places.** Moving out through `*b` and partial moves stay RFC-0289's rules, since a box owns its value
   and a `Deref` implementer in general does not.
 - **Indexing** is `Index` and `IndexVar` in the same shape (`fun index(&self, i: I) -> &Self::Output`), so `list[i]` and
@@ -159,7 +166,7 @@ extend<T> Mutex<T> {
 }
 
 extend<'m, T> Guard<'m, T>: DerefVar<Target = T> { .. }        // RFC-0026 inside; section 5 states what it must guarantee
-extend<'m, T> Guard<'m, T>: Drop { fun deinit(self) { self.mutex.raw.release(); } }
+extend<'m, T> Guard<'m, T>: Deinit { fun deinit(self) { self.mutex.raw.release(); } }
 ```
 
 A guard can be stored, returned and passed on like any value
@@ -225,16 +232,16 @@ An opened anchor is an identity that cannot be unified with another, and it is *
 | Dependent | Identity | Loan | Why |
 |---|---|---|---|
 | a token's cells (`Cell<'b, T>`) | yes | no | Opening a cell takes `&var token`; a loan per cell would conflict with it |
-| an arena's roots and the arena (`Root<'g, T>`, `GcArena<'g>`) | yes | no | Roots must survive `collect(&var self)` |
+| a collected heap's root and stashed roots (`GcHeap<R>`, `Stashed<S>`) | no anchor in their type | no | They must survive `collect(&var self)`; a stashed root is re-instantiated at each block's anchor (RFC-0139 section 3) |
 | a key checked against one arena | yes | no | The arena may be reset while keys exist; each use checks the key |
-| a collected handle (`Gc<'g, T>`) | yes | no | Identity keeps edges in one heap; it exists only inside a mutation block, whose `Mutation` holds the loan that blocks collection (RFC-0139) |
+| a collected handle (`Gc<'g, T>`) | yes | no | Identity keeps edges in one heap; it exists only inside a mutation block, which borrows the heap exclusively and so excludes collection (RFC-0139 section 1) |
 | a box of a branded arena | yes | yes | The identity in one anchor parameter, the loan of the arena in a second |
 
 An opened anchor is written `'name` and named after its binding (RFC-0291). A dependent that needs both carries the
 opened anchor for its identity and an ordinary anchor for its loan, which is a loan of the binding the anchor was opened
 for (RFC-0067 section 5). Collection is the ordinary borrow rule: collecting needs exclusive access to the heap, and the
-mutation block that handles are used in holds a loan of it (RFC-0139). Identity and loan stay two things in the substrate:
-RFC-0159's identity role and lifetime role, written with one kind of anchor.
+mutation block that handles are used in borrows it exclusively (RFC-0139). Identity and loan stay two things, written with
+one kind of anchor: an opened anchor for identity, an ordinary one for a loan (RFC-0067 section 3).
 
 ### 5. What a trusted implementation must guarantee
 
@@ -265,7 +272,7 @@ extend<'b, T> RcCell<'b, T> {
 }
 ```
 
-Elided, the result would borrow from the receiver alone (RFC-0067 section 4, rule 3): the token's borrow would end at the
+Elided, the result would borrow from the receiver alone (RFC-0067 section 7, rule 3): the token's borrow would end at the
 call, and two calls through one token would give two exclusive references to the same value. The signature is part of the
 trusted obligation, and the compiler warns on the elided form (a receiver, another exclusive parameter and an exclusive
 result with its anchor left out). Rust's `GhostCell` writes the same lifetime on both parameters for the same reason.
@@ -277,11 +284,11 @@ result with its anchor left out). Rust's `GhostCell` writes the same lifetime on
 | access witnesses (acquire, project, reborrow, split, establish) as a compiler calculus | deferred (#2116). Projection, reborrowing and splitting stay the borrow rules of RFC-0122 and RFC-0067 |
 | custodians and `depends valid(@s)` | loans of the anchor (section 3), or its brand (section 4) |
 | `revokes @s` as an effect | exclusive access to the anchor; no effect needed |
-| `&r` borrow regions | origins: RFC-0067, RFC-0122, RFC-0159 (Memory model settlement) |
+| `&r` borrow regions | origins: RFC-0067 and RFC-0122 (Memory model settlement); RFC-0159 is superseded by RFC-0067 |
 | `[T]` as an unsized payload, `&[T]` views | RFC-0124 and RFC-0172 (Storage contract) |
 | arena boxes | `Box<T, A>` with the arena's allocator (RFC-0289 section 10.1), anchored as in section 3 |
 | keys checked against an arena | RFC-0143's typed layers |
-| `Rc` and branded cells | RFC-0074; shared mutation is RFC-0281 or RFC-0290 (#2518) |
+| `Rc` and branded cells | RFC-0074; shared mutation is RFC-0290, chosen by #2518 |
 | tracing GC | RFC-0139 (garbage-collected arenas) |
 | owning custody (a movable owner with handles into itself) | still open research (#2116) |
 
@@ -293,7 +300,7 @@ result with its anchor left out). Rust's `GhostCell` writes the same lifetime on
 | **B. References are an aspect** that `&T` and library types implement | Define their own reference types through the aspect | Library references are first-class | Every reference rule becomes an aspect contract that a library implementation must uphold |
 | **C. Access witnesses** (the earlier draft) | Build references from witnesses | Most general | A calculus no one has formalized; deferred by #2116 |
 
-RFC-0067 section 1 takes option A: `&T` and `&var T` are the reference types, which std declares with lang keys
+**Decided 2026-12-21 (language owner, #2117): option A.** RFC-0067 section 1 takes it: `&T` and `&var T` are the reference types, which std declares with lang keys
 (RFC-0249) so that implementations such as `extend<T> &T: Copy` are written in std. That is a naming decision,
 not a change to what a reference is. Section 1a gives library types the abilities option B was for, without moving the
 borrow rules into aspect contracts. A does not block B later.
@@ -310,7 +317,8 @@ explicit list. Until origins exist:
   in values yet.
 
 None of these is part of the target design. Each is replaced when origins arrive, and the replacement changes signatures,
-which is a cost the B0 release accepts.
+which is a cost the B0 release accepts. The forms hold at B0 and B1; the target design is B2 (RFC-0067 section 10, RFC-0122
+section 10).
 
 ### 9. In Metel-Core
 
@@ -388,16 +396,21 @@ computed places, which neither guards nor lending cover well (open question 3).
 
 ## Open questions
 
-1. **Linear guards by default.** Whether std's guards (`Mutex`, `RefCell`) are linear, and what `discard` means for them.
+None blocks acceptance; each names where it is settled.
+
+1. **Linear guards by default.** Whether std's guards (`Mutex`) are linear, and what `discard` means for them. Proposed:
+   not linear by default, linear only where a leak breaks the library's invariant (section 2); settled with Linear types.
 2. **Moving an anchor.** A borrowed anchor cannot move. An arena that should move with its boxes inside (a `Box`ed arena,
-   whose storage is stable) needs a way to say that its loans survive a move of the handle.
+   whose storage is stable) needs a way to say that its loans survive a move of the handle. With RFC-0067 question 5.
 3. **Accessors for computed places.** Whether yield-once accessors (`_modify`) are added for places that need code after
-   a change, and whether they share syntax with guards.
+   a change, and whether they share syntax with guards. A later RFC.
 4. **Brand or origin for arenas.** Plain arenas use loans; whether any std arena also offers a branded form for code that
-   must keep its allocations apart.
+   must keep its allocations apart (RFC-0076's `alloc_branded`). A library decision with the arena types (RFC-0143).
 5. **The signatures of section 1a.** `Reborrow` and `CoerceShared` need "the same type with a shorter anchor" and
    `Project` needs a field of the target as a parameter (labels, RFC-0175). Whether they are ordinary aspects with
-   methods or markers the compiler implements field by field, as Rust's reborrow traits are designed.
+   methods or markers the compiler implements field by field, as Rust's reborrow traits are designed. Until settled,
+   `Ref` and `RefVar` have these abilities through their lang keys (RFC-0067 section 1), and no library type implements
+   them; at B0 guards are `with`-bodies (section 8), which need none of them.
 
 ---
 
