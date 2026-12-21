@@ -11,7 +11,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2516'
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 10.1
 > revised the same day: the language owner set the allocator direction, `Box<T, A>` with elision meaning "any allocator".
 > Its anchor spelling follows RFC-0067 (2026-12-21): `ArenaRef<'a>`, and `ArenaRef<'(arena)>` for a loan of the
-> binding `arena`.
+> binding `arena`. Open question 8 (2026-12-21) records the owning reference `&own(a) T`.
 
 ## Summary
 
@@ -407,6 +407,17 @@ section 10.1's table is untested in any language, and review should test them be
 6. Is the name `Box` right, or does `Own<T>` match Core's `own T` better?
 7. Section 10.1, rule 3: in the result position, does an elided `A` tie to an input's `A` (proposed), or always mean the
    global heap?
+8. **An owning reference `&own(a) T`** (`RefOwn<'a, T>`), the third mode beside `Ref` and `RefVar` (RFC-0067,
+   alternatives). It owns the value and borrows the storage; when its loan ends the place is moved out. `Box` is not
+   one, since it owns its allocation, but would provide one through an aspect (`DerefOwn requires DerefVar`), so that
+   `&own *b` moves the value out and the box frees its allocation without dropping it. Deferred to the v0.18.0 Drop and
+   partial moves stage, which owns moved-out states and drop flags. It bears on this RFC in three places:
+   - open question 1: moving out through `*b` becomes the general rule for owned places, not a rule for one type;
+   - open question 6: with `&own` in the language, a type named `Own` would be confused with it, which favours `Box`;
+   - section 10.1: `Box<T, ArenaRef<'(arena)>>` frees nothing and holds a loan on the arena, which is what
+     `&own(arena) T` is. Whether arena allocation returns `&own(arena) T`, leaving `Box<T, A>` to allocators that free
+     each object, or both spellings stay, is open; one spelling per construct favours the first. A parameter
+     `x: &own T` also accepts an owned value from the stack, a box or an arena, which covers much of rule 3.
 
 ## Decision
 
