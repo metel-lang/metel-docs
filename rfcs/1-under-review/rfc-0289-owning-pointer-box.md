@@ -4,13 +4,14 @@ title: "Owning Pointer: Box"
 date: '2026-12-14'
 status: under-review
 bucket: core
-updated: '2026-12-18'
+updated: '2026-12-21'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2516'
 ---
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 10.1
 > revised the same day: the language owner set the allocator direction, `Box<T, A>` with elision meaning "any allocator".
-> Its anchor spelling follows RFC-0067 (2026-12-18): `ArenaRef<&a>`.
+> Its anchor spelling follows RFC-0067 (2026-12-21): `ArenaRef<'a>`, and `ArenaRef<'(arena)>` for a loan of the
+> binding `arena`.
 
 ## Summary
 
@@ -208,7 +209,7 @@ breaks no program. The design avoids the problems that have kept Rust's `Box<T, 
 | An unsafe `Allocator` trait whose promises (memory valid while the allocator is moved, `leak` with a borrowed allocator) each needed a soundness argument | Validity of allocations is not a type | Validity is an origin; the borrow rule enforces it (rule 6) |
 | A proposal that grew to inline storage ("Storage") | One type asked to cover every placement | `Box` stays a heap pointer (rule 7) |
 
-**1. The anchor goes inside `A`.** An arena's allocator type is a zero-sized `ArenaRef<&a>` whose anchor is a shared
+**1. The anchor goes inside `A`.** An arena's allocator type is a zero-sized `ArenaRef<'a>` whose anchor is a shared
 borrow of the arena (RFC-0067): a loan, which keeps the arena from being reset or dropped while the box lives. An arena
 whose boxes must also be told apart from another arena's adds its brand, an identity that holds no loan (RFC-0291,
 RFC-0242 section 4). `Box` has no anchor slot of its own: a separate one would give every global-heap box an unused slot,
@@ -228,7 +229,7 @@ pub aspect Alloc {                       // what constructs a box; resolved from
 }
 ```
 
-`Global` and `ArenaRef<&a>` are zero-sized, and an arena's `dealloc` does nothing until the arena is reset. Both boxes are
+`Global` and `ArenaRef<'a>` are zero-sized, and an arena's `dealloc` does nothing until the arena is reset. Both boxes are
 one pointer. Only an allocator that frees each object through a handle (a pool, a slab) makes its boxes wider, and its
 type says so. That a struct of one pointer and zero-sized fields is one pointer is a general layout rule (#2515), not a
 rule for `Box`. The aspect declarations are illustrative; RFC-0143 owns them.
@@ -253,14 +254,14 @@ parameter *values* are a different feature.
 Opening an arena installs it:
 
 ```metel
-Arena::with(|arena| {                         // installs `ArenaRef<&arena>` for this scope
-    let root := Box::new(Node(value = 1));    // Box<Node, ArenaRef<&arena>>
+Arena::with(|arena| {                         // installs `ArenaRef<'(arena)>` for this scope
+    let root := Box::new(Node(value = 1));    // Box<Node, ArenaRef<'(arena)>>
     walk(&root);                              // `walk` takes any `Box<Node>` (rule 3)
 });
 ```
 
 Resolution is by type, never by depth. Brands make two arenas two types, so an expected type that names one, such as
-`Box<Node, ArenaRef<&outer>>`, chooses it. When two installed allocators fit and nothing names one, as for `Box::new(v)`
+`Box<Node, ArenaRef<'(outer)>>`, chooses it. When two installed allocators fit and nothing names one, as for `Box::new(v)`
 inside two nested `Arena::with` scopes, the call is an error that lists both, and the program names the allocator in the
 expected type or passes it explicitly. The innermost allocator does not win: an arena scope added around existing code
 would silently change where every allocation inside it goes (RFC-0113, which records that the refused RFC-0065 tried
@@ -273,7 +274,7 @@ allocation does: panic (the global heap's default, section 8), abort, or end the
 needs the effect design to let an allocator end a scope.
 
 **6. Validity is an origin.** Resetting or dropping an arena needs `&var arena`, which by the ordinary borrow rule ends
-every `ArenaRef<&arena>` anchor. No box outlives its arena or survives a reset, and `Box::leak` returns a reference bounded by
+every `ArenaRef<'(arena)>` anchor. No box outlives its arena or survives a reset, and `Box::leak` returns a reference bounded by
 `A`'s origin. Forgetting an arena box is harmless, since its free does nothing. This is the argument RFC-0139's
 garbage-collected arenas use.
 
@@ -282,7 +283,7 @@ option D) is a type of its own over RFC-0143's storage, not a parameter of `Box`
 
 What this needs before it can be specified:
 
-- anchors (RFC-0067, #2557), for `ArenaRef<&a>`;
+- anchors (RFC-0067, #2557), for `ArenaRef<'a>`;
 - elision of type parameters in RFC-0293's terms (rule 3);
 - allocation as an effect or as resolved parameters, decided with effects (rules 4 and 5);
 - RFC-0143's rewrite, for `Alloc`, `Dealloc` and the allocator families.
@@ -334,7 +335,7 @@ section 10.1's table is untested in any language, and review should test them be
 
 - **Elision as "any allocator".** That generic code over a left-out `A` does not split, that its extra instantiations are
   acceptable, and that a result's left-out `A` is always determined (RFC-0067 section 4 states the same rules for anchors).
-- **The anchor inside `A`.** That an `ArenaRef<&a>` holding the arena's borrow gives the same guarantees as a box with its
+- **The anchor inside `A`.** That an `ArenaRef<'a>` holding the arena's borrow gives the same guarantees as a box with its
   own anchor slot: no box outlives a reset, and a branded arena's boxes are never mixed with another's (RFC-0242
   section 4).
 - **Storing only the free capability.** That one pointer is enough for the global heap and arenas, and that the layout
@@ -391,7 +392,7 @@ section 10.1's table is untested in any language, and review should test them be
    time. It replaces the borrow checker rather than the box.
 9. **Allocators passed everywhere, as Zig.** Every allocation names its allocator. Honest about cost, and the reason RFC-0143
    exists, but heavy for the common case that this RFC serves.
-10. **A family of arena handle types (`ArenaBox<&a, T>`).** Needs no elision rule, but each handle repeats sections 2 to 6
+10. **A family of arena handle types (`ArenaBox<'a, T>`).** Needs no elision rule, but each handle repeats sections 2 to 6
     and their implementations, and generic code is written once per handle type. Set aside 2026-12-15 for section 10.1.
 11. **Rust's `Box<T, A = Global>`.** A default that means "the global heap" in every position splits generic code, and
     defaults that do not guide inference double every constructor (section 10.1's table).

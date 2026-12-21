@@ -793,6 +793,11 @@ number, a backwards RFC-0067a split direction).
   has never had, a bare `mut` in prose, two retired `:` separators, and a self-staleness
   note that was itself obsolete. See `OBJECTIVES.md` Trigger 29 (staleness in place —
   distinct from Trigger 14's premature acceptance).
+  **Rewritten 2026-12-21** (language owner): anchors and brands are one concept, Rust's lifetimes read as sets of loans
+  (`'a`); an anchored reference is `&(items) T` (a bare name is a place, a ticked name an anchor); an anchor opened by a
+  binding holds no loans; a borrow of a cell's content is `&(self.items in 'd) T`; aspect methods anchor in their row's
+  domains, `&(self in ..E) T`. RFC-0290, RFC-0076, RFC-0242, RFC-0289, RFC-0291, RFC-0274, RFC-0245 and RFC-0300
+  respelled; RFC-0139 redesigned.
 - **RFC-0159** *(under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review, opened 2026-09-01; #920)* — Abstract Regions and a
   Dedicated Identity Channel — the tracked form of the internal exploration
   `abstract-regions-and-identity-channel.md`. **Direction-setting, not syntax.** Proposes:
@@ -826,7 +831,7 @@ number, a backwards RFC-0067a split direction).
   dropped.
 - **RFC-0077** *(refused 2026-12-02)* — Allocator Generics — `<A: Alloc>` impl headers, variance
   for `@a T`.
-- **RFC-0139** *(draft, opened 2026-08-24, rewritten 2026-12-15; metel-core#831)* — Garbage-collected arenas. A branded arena (`GcArena<'g>`, brand opened at its binding, RFC-0291) holds values reached through `Gc<'g, T>`, a `Copy` handle with no owner; cycles are collected. Collection needs exclusive access to the arena, and at every call that passes it no other argument and no value live after the call may expose `'g`, so the collector finds roots without stack maps, may move objects and needs no write barrier; survivors are registered `Root<'g, T>`. `Trace<'g>` keeps edges within one arena, so each arena is collected alone; destructors run at sweep only for types that do not expose `'g`. No process-wide heap. Compares root strategies (gc-arena sessions, counted roots, stack maps, conservative) and reclamation (tracing, counting with a cycle collector, regions). Replaces the `Alloc::Pointer<T>` draft, which needed the refused `@a T`.
+- **RFC-0139** *(draft, opened 2026-08-24, rewritten 2026-12-15, redesigned 2026-12-21; metel-core#831)* — Garbage-collected heaps. A heap (`GcHeap<R>`, its root type written with the anchor left out) holds values reached through `Gc<'g, T>`, a `Copy` handle with no owner; cycles are collected. Handles exist only inside a mutation block, `with m := heap.mutate();`, which opens a fresh anchor `'g` that cannot leave the block and borrows the heap for the whole block, so `collect(&var self)` runs only between blocks, where no handle exists: the collector finds roots without stack maps, may move objects and needs no write barrier. Long-lived state hangs off the root or stashed roots. A block is an RFC-0290 domain, so fields change through `Cell<'g, T>`. `Trace<'g>` keeps edges within one heap; destructors run at sweep only for types that do not mention `'g`. This is Rust's `gc-arena` without the closure. The 2026-12-18 design (collect wherever `&var` access is held unless a value that exposes the brand is live) is set aside: it needed the inferred loan role RFC-0067 dropped. Replaces the `Alloc::Pointer<T>` draft, which needed the refused `@a T`.
 - **RFC-0074** *(draft)* — Shared Pointers (Rc/Arc) — blocked on RFC-0076 (brand
   introduction mechanism unresolved).
 - **RFC-0075** *(refused 2026-12-04)* — Region Inference — deliberately deferred until

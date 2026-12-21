@@ -4,7 +4,7 @@ title: "Existential Types"
 date: '2026-12-04'
 status: under-review
 bucket: core
-updated: '2026-12-18'
+updated: '2026-12-21'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 ---
 
@@ -47,9 +47,9 @@ negative bounds. `Body` is any type, and `T` may occur several times in it.
 Two existential types are equal when they are equal up to the names of their parameters. The order of the bounds does
 not matter.
 
-**A hidden parameter can be a brand.** `exists<#b> Arena<#b>` hides a brand: an identity that has no values, no size and
+**A hidden parameter can be a brand.** `exists<'b> Arena<'b>` hides a brand: an identity that has no values, no size and
 no evidence (RFC-0291, RFC-0076). Opening it gives a fresh brand by the rules of section 3, and RFC-0291 opens one at a
-`let`, naming it after the binding. A brand is its own kind, written `#name`, so it is never mistaken for a type
+`let`, naming it after the binding. A brand is its own kind, written `'name`, so it is never mistaken for a type
 parameter; code that is generic over a brand is compiled once, since a brand carries nothing to compile against.
 
 ## 2. Packing
@@ -176,7 +176,8 @@ Each of these needs a clear answer before acceptance:
 - **RFC-0237** (aspects as comptime values). `Dynamic<Shape>` can be a library type when an aspect can be an argument:
   `type Dynamic<A: Aspect> := exists<T: A> T`. This RFC does not need it.
 - **RFC-0089, RFC-0147.** Linearity, `Discard` and destruction.
-- **RFC-0067, RFC-0122, RFC-0159.** Origins and loans of section 5; a loan under a brand, `&#b`, is RFC-0067's.
+- **RFC-0067, RFC-0122, RFC-0159.** Origins and loans of section 5; brands are RFC-0067's opened anchors (its section 3), which
+  hold no loans and are the only anchors an existential may hide.
 - **RFC-0291, RFC-0076.** Brands are hidden parameters of existentials (section 1); RFC-0291's freshness and scope rules
   are rules 1 and 2 of section 3.
 - **RFC-0265, RFC-0270.** They need a method that is generic only over rows on a hidden value (question 5).
