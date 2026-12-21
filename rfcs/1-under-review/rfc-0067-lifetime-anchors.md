@@ -17,7 +17,9 @@ bucket: core
 > elision carries loans it is given (sections 4, 7); `Ref` derives `Copy`; parsing uses the full type first set.
 > Confirmation round: only an anchor minted or opened by value can be hidden, a package hiding one is not `Clone`, and the
 > pack site is the enclosing function under `with` (section 3); disjointness needs one root (section 4); types inside
-> expressions parse greedily (section 1). Section 12 says where the earlier text went.
+> expressions parse greedily (section 1). Prepared for acceptance 2026-12-21 (Memory model settlement): the stages B0, B1
+> and B2 with one escape rule per stage (section 10), a drop as a use of every anchor (section 8), `Dyn` spellings, and
+> the open questions split into the two decided at acceptance and the rest. Section 12 says where the earlier text went.
 
 ## Summary
 
@@ -284,7 +286,7 @@ print(xs.len());
 
   A value that belongs to a domain and also holds a borrow takes two parameters, as Rust's branded types beside an
   ordinary lifetime do. The two have separate extents: the borrow can end while the value stays in its domain.
-- **Aspect objects and function types** are shorthand for existentials (RFC-0274): `dyn Shape` for `exists<T: Shape> T`,
+- **Aspect objects and function types** are shorthand for existentials (RFC-0274): `Dyn<Shape>` for `exists<T: Shape> T`,
   and `fun(i64): i64` for an existential over `Call`. Like `&T`, the shorthand leaves the anchor out, and elision
   (section 7) supplies it. The long form states it as an outlives bound on the hidden type, inside the existential's
   binder:
@@ -292,7 +294,7 @@ print(xs.len());
   | | Shorthand, anchor left out | Long form, anchor written |
   |---|---|---|
   | Reference | `&T` | `&('a) T` |
-  | Aspect object | `dyn Shape` | `exists<T: Shape where T: 'arena> T` |
+  | Aspect object | `Dyn<Shape>` | `exists<T: Shape where T: 'arena> T` |
   | Function type | `fun(i64): i64` | `exists<F: Call<.{ .0: i64 }, i64> where F: '(base)> F` |
 
   RFC-0274 owns the existential's syntax; this RFC fixes only that its anchor is an outlives bound.
@@ -368,7 +370,7 @@ Where an anchor is left out:
    An elided anchor carries the loans in its input's origin, `in` loans included, but never admits one the function
    takes itself by reaching cell content (section 4).
 4. **In a field of a struct or enum,** a left-out anchor borrows from nothing, so the field holds only values that are
-   never freed. This is what an owned `Box<dyn Shape>` field needs. A reference field that should borrow names its
+   never freed. This is what an owned `Box<Dyn<Shape>>` field needs. A reference field that should borrow names its
    anchor: storing `&x` of a local in `struct Holder { r: &i64 }` is rejected, with a fix-it that declares
    `struct Holder<'a> { r: &('a) i64 }`. RFC-0289 section 10.1's left-out allocator, the global heap in a field, is this
    rule.
@@ -384,20 +386,20 @@ fun first<T>(items: &List<T>) -> &T                 // rule 3: from `items`
 fun name(&self) -> &String                          // rule 3: from `self`
 fun either(x: &String, y: &String) -> &String       // error: the result could borrow from `x` or `y`
 
-fun adder(base: &i64) -> fun(i64): i64 {            // rule 3: the closure borrows from `base`
-    [&base] |x: i64| -> i64 { *base + x }
+fun adder(base: &i64) -> Box<fun(i64): i64> {       // rule 3: the closure borrows from `base`
+    Box::new([&base] |x: i64| -> i64 { *base + x })
 }
-struct Shapes { items: List<Box<dyn Shape>> }       // rule 4: the shapes borrow from nothing
+struct Shapes { items: List<Box<Dyn<Shape>>> }      // rule 4: the shapes borrow from nothing
 ```
 
 When elision cannot decide, the long form is written:
 
 ```metel
 fun labeled<'a, T: Show>(prefix: &('a) String, value: T)
-    -> exists<F: Call<.{}, String> where F: 'a> F
+    -> Box<exists<F: Call<.{}, String> where F: 'a> F>
     where T: 'a
 {
-    [prefix, value] || -> String { "${prefix}${value.show()}" }
+    Box::new([prefix, value] || -> String { "${prefix}${value.show()}" })
 }
 ```
 
@@ -410,6 +412,12 @@ loans of that place, `p in 'd` names loans of cell content, and an opened anchor
   mattering at its last use, as every borrow does under RFC-0122's liveness rule, and it never extends a loan.
 - **Every anchor in a live value's type is live**, as in Rust. No position in a type is exempt; opened anchors block
   nothing because they are empty.
+- **A drop is a use.** A value stays live until it is moved or dropped, and dropping it uses every anchor in its type when
+  the type has drop glue: a `deinit` of its own, a field with drop glue, or a hidden type whose destruction is not known
+  (every existential, RFC-0274). So `let b: Box<exists<T where T: '(arena)> T> := ..;` keeps `arena` borrowed until `b`'s
+  drop at the end of its scope, and `arena.reset()` before then is an error, though `b` is not used again. A type with no
+  drop glue (no `deinit` anywhere, as `&T` or `Key<'a, T>`) is dead at its last use. Rust's `#[may_dangle]`, which lets a
+  destructor promise not to use an anchor, is not offered; RFC-0122 may add it with a checked form.
 - **A union is the union of the sets.** A field path names the loans of that place alone, so a disjoint field stays
   usable:
 
@@ -475,12 +483,38 @@ var heap := GcHeap::<Ring>::new(make_ring);     // the root type with its anchor
 heap.collect();                                 // fine: no Gc<'g, _> leaves the block
 ```
 
-### 10. Under B0
+### 10. Stages: B0, B1 and B2
 
-The syntax does not depend on how far references may escape. The reference types, anchor lists, anchor arguments and
-elision can land together, and RFC-0122 sets which escapes are checked at each stage (B0, B1, B2). Until stored
-references are checked, the anchor of a struct field is written and recorded but checked only as far as RFC-0122's stage
-allows (metel-core#274). Returning a loan in a domain needs RFC-0122's stages beyond B0, as RFC-0290 section 3 says.
+Borrow checking is staged (ROADMAP, "Borrow safety is staged"). This RFC is the target, B2. The syntax is the same at every
+stage; what changes is which escapes are allowed and what is checked.
+
+| | B0, Reference rules | B1, Basic borrow-conflict checking | B2, Full borrow verification (the target) |
+|---|---|---|---|
+| A reference may be | a parameter, or a block-scoped local (B0a); captured only by an explicit capture list | as B0 | anywhere a type allows: a result, a field, a collection element, a capture |
+| Anchors written | in parameters, and elided there (section 7, rule 2) | as B0 | everywhere, with every elision rule |
+| An opened anchor, `Cell<'d, T>`, `Key<'a, T>` | allowed: it holds no loans, so nothing escapes through it | as B0 | as B0 |
+| A loan of cell content (`in 'd`) | only inside a `with`-style body (`c.with(\|r\| ..)`); not returned | as B0 | returned and stored (section 4) |
+| Checked | the escape rules below; conflicts are not | many readers or one writer, within a body, over B0's subset | everything here and in RFC-0122: outlives at returns, assignments and stores; drops as uses; reborrows |
+| Claims | nothing about aliasing | no general memory-safety claim | general static memory safety |
+
+What B1 accepts, B2 accepts (monotone). A program that compiles under B0 compiles under B2 with the same meaning.
+
+**One escape rule, stated per stage.** At B2 a value may escape wherever its type's anchors allow: a value whose type
+mentions an anchor may be stored, assigned or returned only where that anchor's loans are still live, which the
+outlives check at that point decides (section 8; RFC-0122). Storing `&x` into an aggregate gives the aggregate's type the
+anchor (`Holder<'(x)>`); returning it names a parameter's loans in the result's anchor, and a local's loans, which end at
+the return, cannot be named, so `fun make() -> Holder { let x := 42; Holder(r = &x) }` is an error at B2 for the same
+reason it is at B0. At B0 the rule is the restriction itself: a value whose type mentions a loan (not only an opened
+anchor) is not returned, not stored in a field, element or `var` outside its block, and not captured outside an explicit
+list; each rejected form has its own diagnostic (metel-core#1360, #274, #1361).
+
+**A reborrow suspends what it borrows from.** `let q := project(p)` gives `q` a type whose anchor names `p`'s loans
+(section 7, rule 3). While `q` is live, `p` is loaned in `q`'s mode, so a write through `p` (or any access, for an
+exclusive `q`) conflicts with it. At B0 and B1 `q` is a block-scoped local and the rule is checked within the block; at B2
+it holds wherever `q` goes.
+
+RFC-0242 section 8 lists the library forms that stand in for anchored results until B2 (guards as `with`-bodies,
+auto-dereference as a compiler case); RFC-0290 section 3 the same for returned cell borrows.
 
 ### 11. In Metel-Core
 
@@ -612,10 +646,12 @@ RFC-0301 proposes it; it is not part of this RFC. Nothing here rules it out: `ow
 
 ## Open questions
 
-1. **The keyword `in`.** `p in 'd` reads as "in the domain"; `under` and `of` are the alternatives.
+Questions 1 and 6 are decided at acceptance; the others do not block it and name where they will be settled.
+
+1. **The keyword `in`.** Proposed: keep `in`. `p in 'd` reads as "in the domain"; `under` and `of` are the alternatives.
 2. **Refinement.** Whether an implementation may declare a narrower anchor than its aspect (`&(self.items in 'd)` within
    `&(self in ..E)`), seen by calls through the concrete type, as Rust's `#[refine]` allows.
-3. **Rows and `dyn`.** Whether `dyn Container<Item, .{}>` may be used where `dyn Container<Item, .{ Read<'d> }>` is
+3. **Rows and `Dyn`.** Whether `Dyn<Container<Item, .{}>>` may be used where `Dyn<Container<Item, .{ Read<'d> }>>` is
    expected, which needs subtyping of rows (RFC-0245).
 4. **Indexed places.** Whether an anchor may name `items[i]`, or only `items`, while RFC-0122 tracks an index as the
    whole value.
@@ -623,8 +659,12 @@ RFC-0301 proposes it; it is not part of this RFC. Nothing here rules it out: `ow
    does not move with them.
 6. **What a left-out anchor of a returned existential means.** Rule 3 asks for the anchor when two parameters could
    supply it. The alternative is the union of every parameter's anchors, as Rust's return-position `impl Trait`.
+   Proposed: keep rule 3's error. It can later be relaxed to the union without breaking a program; the reverse cannot.
 7. **Interior references.** A field that borrows from another field of the same value needs a rule that moving the value
    keeps the reference valid. It is out of this RFC's scope.
+
+Not blocking: 2 (refinement) is settled with aspect implementations, 3 with RFC-0245's row subtyping, 4 with RFC-0122's
+place tracking, 5 with RFC-0242's question 2, and 7 in a later RFC on self-referential values.
 
 ---
 
