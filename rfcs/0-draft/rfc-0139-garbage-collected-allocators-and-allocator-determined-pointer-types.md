@@ -13,7 +13,9 @@ bucket: extended
 > live. "Exposes" was a property computed from a type's contents, the role that RFC-0067 no longer has: an opened anchor
 > holds no loans, and every anchor in a live value's type is live. Collection now happens between mutation blocks, as in
 > Rust's `gc-arena`: handles exist only inside `with m := heap.mutate();`, and `collect` runs outside it. The earlier
-> design is alternative A below.
+> design is alternative A below. Adversarial review the same day: `mutate` takes the heap exclusively, so blocks do not
+> nest; what a heap may hold excludes loans and other heaps' handles; `mutate` performs `.Private`; destructors of
+> collected values perform nothing; the first collector does not move objects.
 
 ## Summary
 
@@ -28,8 +30,8 @@ struct Node<'g> {
 }
 struct Ring<'g> { head: Cell<'g, Option<Gc<'g, Node<'g>>>> }
 
-fun main() {
-    let heap := GcHeap::<Ring>::new(fun<'g>(m: &Mutation<'g>) -> Ring<'g> { Ring(head = Cell::new(None)) });
+fun main() effects .{ .Private } {
+    var heap := GcHeap::<Ring>::new(fun<'g>() -> Ring<'g> effects .{ Mutate<'g> } { Ring(head = Cell::new(None)) });
     {
         with m := heap.mutate();                        // opens 'g for the rest of the block
         make_ring(&m, m.root(), 1000);
@@ -38,13 +40,14 @@ fun main() {
         {
             with m := heap.mutate();
             step(&m, m.root());
-            // heap.collect();                          // error: `heap` is borrowed by `mutate` for the whole block
+            // heap.collect();                          // error: `heap` is borrowed exclusively by `mutate` for the whole block
+            // with n := heap.mutate();                 // error: the same: blocks over one heap do not nest
         }
         heap.collect();                                 // fine: no Gc<'g, _> outlives its block
     }
 }
 
-fun make_ring<'g>(m: &Mutation<'g>, ring: &Ring<'g>, n: i64) effects .{ Mutate<'g> } {
+fun make_ring<'g>(m: &Mutation<Ring, 'g>, ring: &Ring<'g>, n: i64) effects .{ Mutate<'g> } {
     let first := m.alloc(Node(value = 0, next = Cell::new(None)));    // Gc<'g, Node<'g>>
     var last := first;
     for (let i in 1..n) {
@@ -59,9 +62,10 @@ fun make_ring<'g>(m: &Mutation<'g>, ring: &Ring<'g>, n: i64) effects .{ Mutate<'
 
 The rule that makes this sound without a stack scan:
 
-> **A handle never outlives the mutation block it was made in.** `mutate` borrows the heap for the whole block and opens a
-> fresh anchor `'g`, which no value may carry out of the block (RFC-0291's escape rule). `collect` takes the heap
-> exclusively, so it cannot run inside a block, and outside every block no handle exists. Long-lived state hangs off the
+> **A handle never outlives the mutation block it was made in.** `mutate` borrows the heap exclusively for the whole
+> block and opens a fresh anchor `'g`, which no value may carry out of the block (RFC-0291's escape rule, RFC-0067
+> section 3 rule 4). No second block and no `collect` can run while a block does, and outside every block no handle
+> exists. Long-lived state hangs off the
 > heap's **root**, which the heap traces.
 
 Since no handle exists outside the heap's objects when the collector runs, the collector finds every root without stack
@@ -104,15 +108,16 @@ leave that block, and collection happens outside every block.
 ### 1. Heaps, mutation blocks and handles
 
 ```metel
-extend<R> GcHeap<R> {                                   // R: the root type, with its anchor left out
-    fun new(init: once fun<'g>(&Mutation<'g>) -> R<'g> effects .{ Mutate<'g> }) -> GcHeap<R>;
-    fun mutate<T, ..E>(&self, body: once fun<'g>(Mutation<'g>) -> T effects .{ Mutate<'g>, ..E }) -> T effects .{ ..E };
+extend<R> GcHeap<R> {                                   // R: the root type, with its one anchor left out
+    fun new(init: once fun<'g>() -> R<'g> effects .{ Mutate<'g> }) -> GcHeap<R> where R<'g>: Trace<'g>, R<'g>: 'g;
+    fun mutate<T, ..E>(&var self, body: once fun<'g>(Mutation<R, 'g>) -> T effects .{ Mutate<'g>, ..E })
+        -> T effects .{ .Private, ..E };
     fun collect(&var self);
     fun collect_if_due(&var self);         // collects when allocation since the last collection passes a threshold
 }
 
-extend<'g> Mutation<'g> {
-    fun alloc<T: Trace<'g>>(&self, value: T) -> Gc<'g, T>;
+extend<R, 'g> Mutation<R, 'g> {
+    fun alloc<T: Trace<'g>>(&self, value: T) -> Gc<'g, T> where T: 'g;
     fun root(&self) -> &(self) R<'g>;
 }
 ```
@@ -122,7 +127,13 @@ extend<'g> Mutation<'g> {
   `'g`. No higher-kinded parameter is written.
 - **A block is `with m := heap.mutate();`** (RFC-0291 section 4): the rest of the enclosing block is `mutate`'s body. The
   body is generic over `'g`, so every block opens a fresh `'g`, and its result `T` may not mention `'g`, so no handle
-  leaves it. `mutate` takes `&self` for the whole call, so `collect(&var self)` inside the block is a borrow conflict.
+  leaves it; nor can a pack hide `'g`, which was not opened in the packing body (RFC-0067 section 3, rule 4). `mutate`
+  takes `&var self` for the whole call, so a second block over the same heap and `collect` inside a block are borrow
+  conflicts: one block per heap at a time, and every write in it is checked against the one `'g`.
+- **`Mutation<R, 'g>` carries the root type,** so `m.root()` is a `R<'g>` with no further annotation.
+- **Entering a block performs `.Private`.** The root's state persists between blocks, so a function that runs blocks can
+  observe its own earlier calls, as entering a private domain can (RFC-0290 section 6a, rule 4). `mutate`'s row has
+  `.Private` for that reason; a function whose row has no `.Private` does not run a block.
 - **The block is also a mutation domain.** `mutate` handles `Mutate<'g>` for its body, as `domain()` does (RFC-0290
   section 1), so a collected value's fields are RFC-0290 cells, `Cell<'g, T>`, and borrowing their content is
   `&(p in 'g) T` (RFC-0067 section 4).
@@ -135,6 +146,9 @@ extend<'g> Mutation<'g> {
   cells.
 - **Allocation never collects.** `alloc` takes the block's `Mutation` shared; collection needs the heap exclusively,
   which no code inside a block has.
+- **What is stored holds no loans.** `alloc` and the root require `T: 'g`. `'g` is opened and empty (RFC-0067 section 3,
+  rule 2), so `T: 'g` holds only when `T` holds no loans: an arena box (`Box<T, ArenaRef<'(arena)>>`) or a reference
+  cannot enter the heap, where its loan would no longer be visible to `arena.reset()`.
 
 ### 2. Why collection is safe
 
@@ -142,18 +156,19 @@ Three facts, each a rule the language has already:
 
 1. **No handle outside a block.** A `Gc<'g, T>`, a reference through one, a value that stores either, and a closure or
    existential that hides one mention `'g`, and nothing that mentions `'g` leaves the block that opened it (RFC-0291
-   section 2, rule 3; RFC-0274: an existential may hide only an opened anchor, and `mutate`'s result is outside the
-   body's binder).
-2. **No block during a collection.** `mutate` holds a shared borrow of the heap for the whole body; `collect` needs an
-   exclusive one (RFC-0122).
-3. **Every object outside the root is reachable only through handles.** So at `collect`, the root is the only root.
+   section 2, rule 3; RFC-0067 section 3, rule 4: a pack may not hide `'g`, which was opened by `mutate`).
+2. **No block during a collection, and one block at a time.** `mutate` holds an exclusive borrow of the heap for the
+   whole body, and `collect` needs one too (RFC-0122).
+3. **Every object outside the root is reachable only through handles of its own heap.** `T: 'g` keeps loans out, and
+   `Trace<'g>` keeps other heaps' handles out (section 4). So at `collect`, the root and the stashed roots are the only
+   roots.
 
 No exposure analysis, no stack scan, and no rule of the collector's own: the check is the borrow checker's and the escape
 rule's. Under the second-class references of the first release (B0, #1349) it holds as written, since `with` bodies are
 the B0 form of a guard.
 
 ```metel
-fun step<'g>(m: &Mutation<'g>, ring: &Ring<'g>) effects .{ Mutate<'g> } {
+fun step<'g>(m: &Mutation<Ring, 'g>, ring: &Ring<'g>) effects .{ Mutate<'g> } {
     let n := ring.head.get().unwrap();         // Gc<'g, Node<'g>>
     rotate(m, ring, n);
 }
@@ -168,15 +183,20 @@ The root is the heap's long-lived state: the heap traces it, and every block rea
 must survive into a later block without hanging off the root is **stashed**:
 
 ```metel
-extend<'g> Mutation<'g> {
-    fun stash<T: Trace<'g>>(&self, handle: Gc<'g, T>) -> Stashed<T>;      // T with its anchor left out
-    fun fetch<T>(&self, s: &Stashed<T>) -> Gc<'g, T<'g>>;
+extend<R, 'g> Mutation<R, 'g> {
+    fun stash<S>(&self, handle: Gc<'g, S<'g>>) -> Stashed<S> where S<'g>: Trace<'g>;   // S: one anchor left out
+    fun fetch<S>(&self, s: &Stashed<S>) -> Gc<'g, S<'g>>;
 }
 ```
 
-- `Stashed<T>` holds an entry in the heap's root table. It does not mention `'g`, so it may leave the block and be stored
-  anywhere. It is `Clone` (another entry), not `Copy`, and its destructor removes the entry.
-- `fetch` reads the entry in a later block, at that block's anchor. After a moving collection the entry holds the new
+- `Stashed<S>` holds an entry in the heap's root table. `S` is a type with exactly one anchor left out, the heap's, as
+  the root type is (`Stashed<Node>` for a `Gc<'g, Node<'g>>`); a type that mentions no anchor is its own family
+  (`Stashed<String>`). It does not mention `'g`, so it may leave the block and be stored anywhere. It is `Clone`
+  (another entry), not `Copy`, and its destructor removes the entry.
+- **The root table outlives the heap.** It is shared between the heap and its stashed roots through a count, so a
+  `Stashed` dropped or cloned after its heap is gone touches only the table; `fetch` needs a `Mutation`, and so a live
+  heap.
+- `fetch` reads the entry in a later block, at that block's anchor, re-instantiating `S` at it. After a moving collection the entry holds the new
   address, so stashed roots stay valid when objects move.
 - A stashed root keeps its target alive until it is dropped. Cycles through stashed roots are not collected, which is the
   one place where the program has to think about edges, and it is visible in the types.
@@ -193,10 +213,13 @@ aspect Trace<'g> {
 
 - **Derived.** `Trace<'g>` is derived for structs, enums, records, tuples and arrays whose fields implement it (`derives
   Trace`, or by the same rule as `Copy`, which is open question 2). std implements it for `Gc<'g, T>` (visits the edge),
-  for `Cell<'g, T>`, `Option`, `List`, `Box`, `Stashed` (no edge: a stashed root is already in the table) and for every
-  type that does not mention `'g` (no edges).
+  for `Cell<'g, T>`, `Option`, `List`, `Box` with the global allocator, `Stashed` (no edge: a stashed root is already in
+  the table) and, with no edges, for every type that mentions no anchor at all. A type that mentions another opened
+  anchor is not `Trace<'g>` by that rule. An erased value (`dyn A`, a closure) is `Trace<'g>` only when its existential
+  states it (`dyn A + Trace<'g>`). A hand-written implementation is `unsafe` (RFC-0026): it must visit every handle the
+  value reaches.
 - **One heap per edge.** `Gc<'h, T>: Trace<'g>` only when `'h` is `'g`. An object of heap `'g` cannot hold a handle of
-  another heap's block. So no edge enters a heap from outside except through its root table, and collecting a heap looks at
+  another heap's block, directly or inside another type. So no edge enters a heap from outside except through its root table, and collecting a heap looks at
   its own objects and roots only. An edge to another heap is a `Stashed<T>` of that heap.
 - **Discardable.** `T: Trace<'g>` needs `T: Discard` (RFC-0089): an unreachable value is dropped without anyone consuming
   it, so a linear value cannot be in a heap.
@@ -207,8 +230,12 @@ A swept value is dropped, and its destructor runs. Two cases:
 
 | The value's type | Its destructor | Rule |
 |---|---|---|
-| does not mention `'g` (a `String`, a `Box<T>`, a file) | runs when the value is swept | allowed: it cannot reach another collected value |
+| mentions no anchor (a `String`, a `Box<T>`, a file) | runs when the value is swept | allowed: it cannot reach another collected value |
 | mentions `'g` | could read a handle to a value swept in the same cycle | not allowed: `derives Trace` is refused for a type that mentions `'g` and has its own `deinit` |
+
+A destructor that runs at a sweep performs nothing: a type with a `deinit` is `Trace<'g>` only when its destruction
+summary is `effects .{}` (metel-core#1674). So `collect` runs no effect that a caller's live loan could conflict with,
+and its row is empty.
 
 So a `Node<'g>` holding a `String` frees the string when the node is swept, and a node type cannot have a `deinit` that
 walks its neighbours. This is `gc-arena`'s `#[collect(no_drop)]`, stated with the anchor rather than a new aspect.
@@ -238,9 +265,9 @@ the handler of `Write<'g>` that `mutate` installs.
 - `GcHeap<R>` owns its chunks, its root, its root table and its allocation counter. Dropping the heap drops every value
   in it, in unspecified order, under the destructor rule of section 5, then frees the chunks. Dropping it needs it by
   value, so no block is running.
-- The first collector is non-moving mark and sweep. Because no handle exists outside the heap and the root table at a
-  collection, a moving or compacting collector is allowed by the rules as written; nothing in the language promises that
-  an object keeps its address across `collect`.
+- The collector is non-moving mark and sweep, and objects keep their addresses across `collect`. Moving needs a way to
+  rewrite the edge slots inside objects, which `trace(&self, ..)` does not give; a relocation protocol is open question
+  11.
 
 ### 9. In Metel-Core
 
@@ -342,6 +369,10 @@ handle into another, which is why its subset collection was blocked. Opened anch
 9. **Stashed roots of another heap.** Whether `Stashed<T>` should carry an anchor of its heap that outlives the blocks,
    so that fetching it from another heap is a type error rather than a panic.
 10. **Weak handles** to collected values (a cache that does not keep its entries alive).
+11. **Moving collection.** A relocation protocol over the edge slots of objects (a `trace` that receives each slot to
+    rewrite), after which objects may move across `collect`.
+12. **Blocks over a shared heap.** `mutate(&var self)` allows one block per heap at a time. A heap shared by several
+    owners would need RFC-0290's busy flag instead, at a run-time check per entry.
 
 ---
 

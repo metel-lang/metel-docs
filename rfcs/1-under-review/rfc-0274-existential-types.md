@@ -49,8 +49,9 @@ not matter.
 
 **A hidden parameter can be a brand.** `exists<'b> Arena<'b>` hides a brand: an identity that has no values, no size and
 no evidence (RFC-0291, RFC-0076). Opening it gives a fresh brand by the rules of section 3, and RFC-0291 opens one at a
-`let`, naming it after the binding. A brand is its own kind, written `'name`, so it is never mistaken for a type
-parameter; code that is generic over a brand is compiled once, since a brand carries nothing to compile against.
+`let`, naming it after the binding. A brand is RFC-0067's opened anchor, written `'name`; code that is generic over one
+is compiled once, since it carries nothing to compile against. Packing may hide an anchor only by RFC-0067 section 3,
+rule 4: it was opened in the packing body, and no other value that mentions it is live after the pack.
 
 ## 2. Packing
 
@@ -74,7 +75,9 @@ open shape as <T> value {
 1. **`T` is fresh.** It is equal only to itself, and it is not an inference variable.
 2. **`T` cannot leave the block**, neither in the result nor through an assignment. A result that mentions it can be
    packed again.
-3. **Opening twice gives two types,** even for the same value. Uses that rely on the same type belong in one block.
+3. **Opening twice gives two types,** even for the same value. Uses that rely on the same type belong in one block. Two
+   anchors opened from the same value through shared references are two names that may reach one owner, so they are not
+   counted as distinct (RFC-0290 section 3, RFC-0245 rule 9); anchors opened by value or through `&var` are.
 4. **Nothing more can be learned.** There is no downcast and no run-time test of the hidden type.
 
 Opening follows the way the value is accessed:
@@ -112,11 +115,15 @@ Through the first, a holder may store another shape. So only a slot of that type
 from a borrow of any concrete shape, without allocation, and a holder cannot put a different type there. Today
 `&var dyn Shape` has to serve as both, which is the reason for rule 10 of RFC-0232 and for GAP-FUNCTIONS-013.
 
-The existential keeps the origin and the access of the borrow it contains. Packing never makes a loan longer.
+The existential keeps the origin and the access of the borrow it contains. Packing never makes a loan longer. Its
+anchors, written as outlives bounds on the hidden type (`where F: '(s)`, RFC-0067 section 5), are that origin, and no
+conversion removes them (section 6).
 
 ## 6. Conversions
 
-An existential converts to one with fewer facts: it drops a bound, or replaces a bound by a super-aspect. The hidden
+An existential converts to one with fewer facts: it drops an aspect bound, or replaces a bound by a super-aspect. An
+outlives bound is not dropped, because it carries the hidden value's loans; it may only be replaced by one that admits
+more loans. The hidden
 value does not change. Owned values and shared references convert. An exclusive reference to the slot does not, because
 the holder could store a value without the dropped fact. Evidence is never added.
 

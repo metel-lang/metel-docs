@@ -267,6 +267,11 @@ let c := Rc::new(Node { val = 2 });   // c: Rc<Node, 'c> — different cell
 // Present: a.get_mut() returns None because b is a live alias
 ```
 
+Different brands mean different cells only because a brand cannot be re-packed while another value mentions it
+(RFC-0067 section 3, rule 4) and because brands opened through a shared reference are not counted as distinct (RFC-0274
+section 3, rule 3). Without those rules a clone packed as `exists<'b> Rc<T, 'b>` and reopened would carry a second name
+for the same cell.
+
 ### Arena identity
 
 A `BumpAlloc` could carry a brand to prevent mixing pointers from different arenas:

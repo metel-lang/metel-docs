@@ -22,6 +22,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 > domains and locks (section 6a), form 2's guarantee (section 6c), cycles (section 9). On 2026-12-21, respelled for
 > RFC-0067's merged anchors (language owner): a domain is an opened anchor `'d`, which holds no loans, and a borrow of a
 > cell's content is `&(self in 'd) T`. The text keeps the word *brand* for an opened anchor used as an identity.
+> Adversarial review of the merged anchors the same day: the ban on hiding a domain brand is RFC-0067's packing rule, and
+> brands opened through shared references are not counted as distinct (sections 1, 3).
 
 ## Summary
 
@@ -90,8 +92,10 @@ with d := domain();
 - The brand cannot escape. The body's result may not mention `'d`, so no cell of the domain leaves it. This is the
   rigidity and escape rule of RFC-0076, applied to the result type. **No existential hides a domain brand:** `pack
   Cell::new(1)` as `exists<'x> Cell<'x, i64>` is an error wherever it is written, so a cell cannot leave the body through
-  its result, an assignment to a variable outside it, a capture or an operation's payload either. The one exception is
-  `Private::new` (section 6a), which packs a domain together with the flag that guards its entry.
+  its result, an assignment to a variable outside it, a capture or an operation's payload either. This is RFC-0067
+  section 3, rule 4: a pack hides an anchor only if it was opened in the packing body, and `'d` is opened by `domain`,
+  not by the body that would pack it. `Private::new` (section 6a) opens its domain itself and packs it together with the
+  flag that guards its entry, so it satisfies the rule.
 - A function may take a domain as a brand parameter, `fun press<'d>(..)`, and declare `Mutate<'d>` in its row. A
   caller with that effect in scope satisfies it.
 - Domains nest. An inner domain's cells and an outer domain's cells have different brands and are never confused.
@@ -294,7 +298,8 @@ fun h() {
 
 So `E lacks Write<'d>` holds against an entry `Write<'e>` only when `'d` and `'e` are known to be distinct:
 
-1. **Opened brands are distinct** from each other and from every brand parameter in scope: a brand opened by `domain`
+1. **Opened brands are distinct** (opened by value or through `&var`, RFC-0274 section 3, rule 3) from each other and
+   from every brand parameter in scope: a brand opened by `domain`
    (section 1), by entering a private domain (section 6a), by a `let` (RFC-0291) or by opening an existential (RFC-0274) is
    fresh.
 2. **A declared bound** `where 'd != 'e` makes two brand parameters distinct inside the function, and a caller must
@@ -503,7 +508,8 @@ Five rules keep brands and rows out of most code. Each reuses a rule the languag
    Mutate<'b> }` serves counters of one domain and of two. Negative bounds stay conservative (section 3): an entry over
    `'b` counts against `lacks Write<'a>` unless the brands are known to be distinct.
 5. **A brand left out of `Private`'s argument is packed:** `Private<Memo>` is `Private<exists<'d> Memo<'d>>` (section 6a).
-   `Private` takes a type that is missing its brand, the one place where a type constructor over a brand is an argument.
+   `Private` takes a type that is missing its brand: a type constructor over one brand given as an argument. RFC-0139's
+   `GcHeap<Ring>` and `Stashed<Node>` use the same convention, and these are its only uses.
 
 A cell of a struct is also reached field by field without a closure: `&Cell<'d, Point>` projects to `&Cell<'d, i64>` for
 the field `x`, so `b.pos.x.get()` reads one coordinate. This is RFC-0242's `Project` (section 1a) for cells. It is offered

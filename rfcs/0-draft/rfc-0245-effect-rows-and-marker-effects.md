@@ -327,9 +327,11 @@ programs that were accepted under it, whereas the reverse cannot.
 interface for each brand: `effects .{ Mutate<'a>, Mutate<'b> }` holds two entries with no role labels, and a handler of
 `Mutate<'b>` nested in one of `Mutate<'a>` is allowed. This is not the relaxation above: two distinct brands never unify,
 so an operation's brand, carried by its arguments (a `Cell<'b, T>`), selects one handler, and no program has to name the
-outer one. Two brands are distinct when either was opened in scope or a bound `where 'a != 'b` says so (RFC-0290
-section 3). A bound `where 'x != ..E` says that `'x` is distinct from every brand named by an entry of the row `E`, which
-an aspect method that returns a borrow in its row's domains needs (RFC-0067 section 6).
+outer one. Two brands are distinct when either was opened in scope by value or through `&var` (RFC-0274 section 3, rule
+3) or a bound `where 'a != 'b` says so (RFC-0290 section 3). A bound `where 'x != ..E` says that `'x` is distinct from
+every brand named by an entry of the row `E`'s effective row (rule 7a), its entries and the rows their interfaces declare
+for their handlers, which an aspect method that returns a borrow in its row's domains needs (RFC-0067 section 6). An
+entry whose interface declares no handler row makes the bound unprovable.
 
 **A row is a set.** The same entry written twice, or written beside a tail `..E` that also holds it, is one entry. Two
 entries over brand parameters that may be instantiated with one brand are allowed; where a caller supplies one brand for

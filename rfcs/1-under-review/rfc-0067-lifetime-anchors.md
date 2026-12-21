@@ -12,7 +12,10 @@ bucket: core
 > 2026-12-18 from the syntax up, and again 2026-12-21 (language owner): anchors and brands are one concept, Rust's
 > lifetime read as a set of loans, written `'a`; an anchored reference is written `&(items) T`, which desugars to std's
 > `Ref<'(items), T>` (section 1, the same day); an anchor opened by `with` holds no loans; a loan of a cell's content is
-> written `p in 'd`. Section 12 says where the earlier text went.
+> written `p in 'd`. Adversarial review the same day: opened anchors are rigid placeholders, and a pack hides one only
+> where it was opened (section 3); `in` names every domain on the way and conflicts follow RFC-0290 by mode (section 4);
+> elision carries loans it is given (sections 4, 7); `Ref` derives `Copy`; parsing uses the full type first set. Section
+> 12 says where the earlier text went.
 
 ## Summary
 
@@ -101,10 +104,9 @@ anchor parameter (section 5).
   | `&[T]`, `&str` | `Ref<[T]>`, `Ref<str>` |
 
   ```metel
-  @lang::ref     pub struct Ref<'a, T: ?Sized>    { ptr: *const T }
-  @lang::ref_var pub struct RefVar<'a, T: ?Sized> { ptr: *mut T }
+  @lang::ref     pub struct Ref<'a, T: ?Sized> derives Copy { ptr: *const T }   // Copy is granted in the declaration (RFC-0206)
+  @lang::ref_var pub struct RefVar<'a, T: ?Sized>             { ptr: *mut T }
 
-  extend<'a, T: ?Sized> Ref<'a, T>: Copy;
   extend<'a, T: ?Sized> Ref<'a, T>: Deref<Target = T> { .. }
   extend<'a, T: ?Sized> RefVar<'a, T>: DerefVar<Target = T> + Reborrow + CoerceShared<Ref<'a, T>> { .. }
   extend<'a, T: Show + ?Sized> Ref<'a, T>: Show { .. }          // and Eq, Ord, Hash, ..
@@ -112,7 +114,8 @@ anchor parameter (section 5).
 
   References are the model case of RFC-0242's library pointers: they implement the same aspects any library type would.
   Declaring them over raw pointers needs no marker field for `'a`, because every anchor in a live value's type is live
-  (section 8).
+  (section 8). A raw pointer is `Copy` for every target, so `Ref<'a, T>` is `Copy` for every `T`. When std is loaded, the
+  two keyed types are checked against these shapes (RFC-0249 section 4).
 - **The lang keys carry what std cannot say** (RFC-0249's `ref` and `ref_var`): the borrow rules (RFC-0122), two-phase
   borrows and implicit reborrowing at calls, variance (`Ref` covariant in `'a` and `T`, `RefVar` covariant in `'a` and
   invariant in `T`), the borrow expressions `&x` and `&var x`, and the representation of unsized targets (RFC-0172). A
@@ -121,8 +124,9 @@ anchor parameter (section 5).
 - **The named form is writable anywhere,** as any std type: `extend<'a, T> Ref<'a, T>: MyAspect`, `Ref<'a, T>` as a type
   argument, `Ref::map`. The formatter writes the sugar wherever a reference type is written, so formatted code has one
   form; the named form is the meaning, not a second style.
-- **Parsing.** In a type, `&(` and `&var(` begin an anchor list when the matching `)` is followed by the start of a type
-  (a name, `&`, `(`, `[`, `.{`, `fun`, `dyn`, `exists`). Otherwise the parenthesis is a tuple or grouped type:
+- **Parsing.** In a type, `&(` and `&var(` begin an anchor list when the matching `)` is followed by a token that can
+  start a type, by the type grammar's full first set (a name, `&`, `*`, `(`, `[`, `.{`, `!`, `fun`, `once`, `dyn`,
+  `exists`, and any later addition). Otherwise the parenthesis is a tuple or grouped type:
   `&(i64, bool)` is a reference to a tuple, `&(t) i64` a reference anchored at `t`. A complete type is never followed
   directly by another type, so one token decides. The formatter writes a space between `)` and the type.
 - **Expressions and receivers do not change.** `&x`, `&var x.field`, `&self` and `&var self` are borrows and receiver
@@ -142,7 +146,7 @@ An anchor list is written in parentheses after `&` or `&var` in a reference, and
 | a place: a binding | `items` | `items`, or what `items` borrows from |
 | a place: a field path | `self.count`, `p.pos.0` | that field only |
 | an anchor | `'a`, `'arena` | the loans the anchor stands for |
-| a loan in a domain | `self.items in 'd`, `'m in 'd` | the content of `'d`'s cells reached from the place or anchor |
+| a loan in a domain | `self.items in 'd`, `'m in 'd` | the place or anchor, and the content of `'d`'s cells reached from it |
 
 A list of several entries is their union: `&(x, y.name) T`.
 
@@ -160,7 +164,9 @@ A list of several entries is their union: `&(x, y.name) T`.
 
 **Anchors.** An anchor is written with a tick, wherever it appears: `<'a>` declares one, `'a` uses one. The tick tells an
 anchor from a place in a list and from a type in `< >`. A tick followed by a name and a closing quote, `'a'`, is a
-character literal; without the closing quote it is an anchor, as in Rust. An anchor is one of:
+character literal; without the closing quote it is an anchor, as in Rust. A list in a type argument whose first entry
+is an anchor is written with a space after the parenthesis, `'( 'a, p)`, because `'('` is the character literal `(`; the
+formatter writes the space. An anchor is one of:
 
 - **a parameter**, declared among the generic parameters of a function, struct, enum, aspect, `extend` block or type alias,
   before the type parameters: `struct Pair<'a, 'b, T> { left: &('a) T, right: &('b) T }`. It stands for whatever the
@@ -174,15 +180,24 @@ GcHeap::new();` or `with d := domain();` opens `'heap` or `'d`, named after the 
 domains are opened this way.
 
 1. **It is fresh.** It equals only itself (RFC-0274 rule 1), so `Key<'a, T>` from one arena is not a `Key<'b, T>` of
-   another, and two opened anchors are known to be distinct.
-2. **It holds no loans, and none can be added.** Storing a borrow where an opened anchor is expected is an error: "a
-   borrow cannot be stored under the opened anchor `'d`: opened anchors hold no loans." This is what makes a value whose
-   type mentions it hold nothing: a live `Cell<'d, T>` or `Key<'arena, T>` conflicts with no borrow, because every anchor
+   another. Because of rule 4, two anchors opened by value or through `&var` also have two owners: no owner is reached
+   under two such names. Two openings of one value through shared references may name one owner, and are not counted as
+   distinct (RFC-0274 section 3, rule 3).
+2. **It holds no loans, and none can be added.** An opened anchor is a rigid placeholder, as a `for<'id>` lifetime is in
+   Rust. Any constraint that would add a loan to it is an error, wherever it arises: storing a borrow where it is
+   expected, an outlives bound `'x: 'd` or `T: 'd` whose left side holds a loan, a coercion, or a generic parameter
+   instantiated with it. "A borrow cannot be stored under the opened anchor `'d`: opened anchors hold no loans." So
+   `shorten<'long, 'd, T>` accepts only a `'long` that holds no loans. This is what makes a value whose type mentions it
+   hold nothing: a live `Cell<'d, T>` or `Key<'arena, T>` conflicts with no borrow, because every anchor
    in a live value's type is live (RFC-0122's liveness rule, unchanged) and this one is empty.
 3. **Its owner** is the value it was opened for: `heap`, `d`. A loan of the owner is an ordinary loan of that place
    (`&(heap) Node`), and is not the opened anchor.
-4. **It can be hidden.** Because it holds no loans, an existential may hide it (`Private<exists<'d> S<'d>>`, RFC-0290
-   section 6a) without hiding a loan. A place cannot be hidden this way.
+4. **Hiding it.** A pack may hide an anchor only if that anchor was opened in the same body, and no value that mentions
+   it, other than the packed one, is live after the pack. A fresh constructor (`fun Arena::new() -> exists<'b>
+   Arena<'b>`), `Private::new` (RFC-0290 section 6a) and a heap's root (RFC-0139) satisfy it; re-packing a value whose
+   anchor was opened elsewhere (a GC handle made in a mutation block, a clone of a branded `Rc` beside its original)
+   does not. So an opened name is never a second name for an owner that another opened name reaches. A place cannot be
+   hidden.
 5. **Variance.** An opened anchor is invariant: it is not shortened and does not unify with another.
 
 In a generic declaration, a parameter `'d` may be given an opened anchor or an ordinary one; the declaration's rules do
@@ -193,26 +208,35 @@ not depend on which.
 RFC-0290's cells live in a domain, `Cell<'d, T>`, read and written by the effects `Read<'d>` and `Write<'d>`. A borrow of
 a cell's content (`Cell::borrow`) holds a loan that a write to the domain must not overlap. It is written `p in 'd`:
 
-- **Meaning.** `p in 'd` stands for loans of the content of `'d`'s cells reached from `p`, where `p` is a place or an
-  anchor. The cells may be reached through inline storage, `Box`, or a shared pointer (`Rc`, `Arc`, `&`). Several
-  domains are written `p in ('d, 'e)`, and the domains of a row `E` are written `p in ..E` (section 6).
+- **Meaning.** `p in 'd` stands for the loans of `p` together with loans of the content of `'d`'s cells reached from
+  `p`, where `p` is a place or an anchor. The cells may be reached through inline storage, `Box`, or a shared pointer
+  (`Rc`, `Arc`, `&`). Several domains are written `p in ('d, 'e)`, and the domains of a row `E` are written `p in ..E`
+  (section 6).
+- **Every domain on the way is named.** A borrow that reaches a cell of `'e` through the content of a cell of `'d` keeps
+  the `'d` loan too: the outer content holds the inner cell. Its anchor is `p in ('d, 'e)`, and a narrower anchor
+  (`p in 'e`) is an error. The same holds for an anchor base: a view's selector that reaches a nested domain names it,
+  `'m in ('d, 'e)`.
 - **An anchor does not cover cell content unless `in` says so.** `&(inv) T` admits loans of `inv` and what it borrows,
   not of the content of the cells inside it. So a value that holds `&inv` (a `Shop<'(inv)>`) blocks no write to `'d`.
-- **Conflicts.**
-  1. A call whose effective row has `Write<'d>` (RFC-0245 rule 7a) conflicts with every live `… in 'd` loan. A row with
-     `Write<'e>` or `..E`, where `'e` or `E` may be `'d` (RFC-0290 section 3, brand distinctness), counts as a write to
-     `'d`.
-  2. A direct operation on a cell (`replace`) conflicts with a live `p in 'd` loan only when the cell may be one reached
-     from `p`: a cell at another inline place does not conflict; a cell reached through a shared pointer may be any cell
-     of `'d` of the same type.
+- **Conflicts.** These are RFC-0290 section 3's rules ("Loans at a place"), by loan mode: a shared `in 'd` loan (from
+  `borrow`) conflicts with writes, an exclusive one (from `borrow_var`) with reads and writes.
+  1. A call whose effective row has `Write<'d>` (RFC-0245 rule 7a), or `Read<'d>` against an exclusive loan, conflicts
+     with every live `… in 'd` loan. A row with an entry over `'e` or a tail `..E`, where `'e` or `E` may be `'d` (RFC-0290
+     section 3, brand distinctness), counts as one over `'d`.
+  2. A direct operation on a cell conflicts with a live `p in 'd` loan of the matching mode only when the cell's storage
+     may overlap a cell reached from `p`. Places overlap by storage, projections included: a field cell obtained by
+     `Project` (RFC-0242 section 1a) overlaps the cell it came from, whatever their types. A cell at another inline place
+     does not overlap; a cell reached through a shared pointer may be any cell of `'d`, of any type.
   3. Everything that runs at a point counts there: a drop counts as a call with its destruction summary, an unknown
      summary as both a read and a write, and performing an operation as a call with its own entry joined with the row
      its interface declares for its handlers (RFC-0245 rule 7a), an undeclared row as unknown. A call counts with its
      effective row: its row joined with its operation entries' handler rows and with the destruction summaries of the
      values it consumes, every entry kept.
-- **Returning one.** A function that returns a borrow of a cell's content writes the anchor: `fun items(&self) ->
-  &(self.items in 'd) List<Item>`. An elided anchor (`-> &List<Item>`, which is `&(self)`) does not admit it, and the
-  error suggests the anchor to write.
+- **Returning one.** A function that reaches a cell's content and returns a borrow of it writes the anchor: `fun
+  items(&self) -> &(self.items in 'd) List<Item>`. An elided anchor (`-> &List<Item>`, which is `&(self)`) does not
+  admit a loan the function takes itself by reaching cell content, and the error suggests the anchor to write. It does
+  carry the loans already in its input's origin, `in` loans included: `fun forward<T>(x: &T) -> &T { x }` returns
+  `forward(c.borrow())` with the loan of `c in 'd` it was given.
 
 ```metel
 with d := domain();
@@ -236,8 +260,8 @@ print(xs.len());
   let report := Report { items: inv.items() };      // Report<'(inv.items in 'd)>
   inv.add(pear);                                    // error: `report` holds `inv.items in 'd`
 
-  struct Bad<'d> { cache: &('d) List<Item> }
-  let b := Bad { cache: inv.items() };
+  struct Bad<'d> { inv: &Inventory<'d>, cache: &('d) List<Item> }
+  let b := Bad { inv: &inv, cache: inv.items() };   // `inv: Inventory<'d>` fixes Bad's 'd to the opened 'd
   // error: a borrow cannot be stored under the opened anchor 'd: opened anchors hold no loans
   //   help: add an anchor parameter: `struct Bad<'d, 'r> { cache: &('r) List<Item> }`
   ```
@@ -260,8 +284,9 @@ print(xs.len());
 
 **Bounds.** `X: 'a`, where `X` is an anchor or a type, means that `X` stays valid wherever `'a` is: `where 'long:
 'short` lets a `&('long) T` be used as a `&('short) T`; `where T: 'a` lets a `T` be stored where only `'a`'s loans are
-allowed. `where 'd != 'e` states that two anchors are distinct, and `where 'x != ..E` that `'x` is none of a row's domains
-(RFC-0245 rule 9). `+` keeps its one meaning on aspect objects, adding an aspect (RFC-0286).
+allowed. `where 'd != 'e` states that two anchors are distinct, and `where 'x != ..E` that `'x` is none of the domains of
+the row's effective row: its entries and the rows their interfaces declare for their handlers (RFC-0245 rules 7a and 9).
+An interface whose handler row is undeclared makes the bound unprovable. `+` keeps its one meaning on aspect objects, adding an aspect (RFC-0286).
 
 ```metel
 fun shorten<'long, 'short, T>(x: &('long) T) -> &('short) T where 'long: 'short { x }
@@ -290,8 +315,10 @@ extend<T> List<T>: Container<T, .{}> {
 }
 ```
 
-- **`p in ..E`** is `p in` every domain named by an entry of `E` (`Read<'d>`, `Write<'d>`); markers such as `.Private`
-  and `.Shared` name none.
+- **`p in ..E`** is the loans of `p` together with `p in` every domain named by an entry of `E` (`Read<'d>`,
+  `Write<'d>`); markers such as `.Private` and `.Shared` name none. This is the result's origin at every dispatch site,
+  concrete, generic or through `dyn`. What the call may *do* under a live loan is checked separately, against `E`'s
+  effective row (RFC-0245 rule 7a).
 - **Concrete callers** see the implementation's row: `inv.first()` is a `&(inv in 'd) Item`.
 - **Generic callers** know the domains exactly, since `E` is a parameter of the bound:
 
@@ -322,7 +349,8 @@ Where an anchor is left out:
    keep another argument borrowed: `fun borrow_mut(&self, token: &var RcToken<'b>) -> &var T` would release the token at
    the call. Such a result names the union, `&var(self, token) T`, and the compiler warns when a function with a
    receiver takes another exclusive reference and returns an exclusive one with an elided anchor (RFC-0242 section 5).
-   An elided anchor never admits a loan in a domain (section 4).
+   An elided anchor carries the loans in its input's origin, `in` loans included, but never admits one the function
+   takes itself by reaching cell content (section 4).
 4. **In a field of a struct or enum,** a left-out anchor borrows from nothing, so the field holds only values that are
    never freed. This is what an owned `Box<dyn Shape>` field needs. A reference field that should borrow names its
    anchor: storing `&x` of a local in `struct Holder { r: &i64 }` is rejected, with a fix-it that declares
@@ -422,9 +450,9 @@ alias.replace(List::new());                     // error: `alias` may be the cel
 let hits := memo.view(fun<'d, 'm>(s: &('m) Memo<'d>) -> &('m in 'd) i64 effects .{ Read<'d> } { s.hits.borrow() });
 
 // A collected heap (RFC-0139): mutation in a block, collection between blocks
-let heap := GcHeap::<Ring>::new(make_ring);     // the root type with its anchor left out
+var heap := GcHeap::<Ring>::new(make_ring);     // the root type with its anchor left out
 {
-    with m := heap.mutate();                    // opens 'g; `mutate` borrows `heap` for the rest of the block
+    with m := heap.mutate();                    // opens 'g; `mutate` borrows `heap` exclusively for the rest of the block
     let n := m.alloc(Node(value = 1, next = Cell::new(None)));   // Gc<'g, Node<'g>>: holds nothing
     heap.collect();                             // error: `heap` is borrowed by `mutate`
 }
