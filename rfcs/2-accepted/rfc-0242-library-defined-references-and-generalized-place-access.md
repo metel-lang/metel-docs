@@ -3,7 +3,7 @@ id: rfc-0242
 title: "Library-Defined References: Dereference, Guards and Anchors"
 date: '2026-11-17'
 updated: '2026-12-22'
-status: under-review
+status: accepted
 bucket: extended
 tracking: 'https://github.com/metel-lang/metel-core/issues/2556'
 ---
@@ -14,6 +14,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2556'
 > 2026-12-21 (Memory model settlement): #2117 decided as option A (section 7), `Deref` replaces RFC-0080's, shared
 > pointers give no unconditional `DerefVar`, section 4 follows RFC-0139's redesign, the B0 forms follow RFC-0067
 > section 10, and the open questions are split (none blocks acceptance).
+
+> **Status — accepted (2026-12-22).** Memory model settlement: #2117 option A, Deref and DerefVar, guards, anchors and brands; open questions decided (language owner, 2026-12-22)
 
 ## Summary
 
@@ -449,4 +451,5 @@ None blocks acceptance; each names where it is settled.
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** Accepted 2026-12-22 (language owner) for v0.18.0, Memory model settlement. The open questions are decided or
+assigned in the text; integration into the spec is the next step.

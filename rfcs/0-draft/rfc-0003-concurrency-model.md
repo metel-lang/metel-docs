@@ -2,7 +2,7 @@
 id: rfc-0003
 title: "Concurrency Model"
 date: '2026-05-20'
-updated: '2026-12-20'
+updated: '2026-12-22'
 status: draft
 tracking: 'https://github.com/metel-lang/metel-core/issues/832'
 bucket: extended
@@ -505,7 +505,7 @@ No fiber handles. Simple but makes accidental resource leaks undetectable at com
 - Language spec: `docs/public/spec.md`
 - RFC-0063 (Allocator Handles) — `@a T` sendability rule (§7), replacing this RFC's
   original independent pointer-`Send` derivation.
-- RFC-0067 (Lifetime Anchors, under review) / RFC-0067a (Reference Types, implemented) —
+- RFC-0067 (Lifetime Anchors, accepted) / RFC-0067a (Reference Types, implemented) —
   `&T`/`&var T`, replacing the `*T`/`*mut T` syntax this RFC originally specified
   against (RFC-0043, now superseded).
 - RFC-0074 (Shared Ownership, draft) — `Arc<T>`'s actual specification; this RFC no

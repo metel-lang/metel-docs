@@ -2,7 +2,7 @@
 id: rfc-0122
 title: "Borrow Checking"
 date: '2026-07-24'
-status: under-review
+status: accepted
 updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
@@ -18,6 +18,8 @@ bucket: core
 > through a shared layer (section 6) and the opt-in rollout (section 10). Two are reversed: stored references are legal
 > and checked at B2, and the checker is loan-based, which the old section 2c deferred until a control-flow graph existed;
 > Metel-Core gives it one. Section 13 says where the rest of the earlier text went.
+
+> **Status — accepted (2026-12-22).** Memory model settlement: borrow checking over RFC-0067's loans, stages and diagnostics; open questions decided (language owner, 2026-12-22)
 
 ## Summary
 
@@ -386,4 +388,5 @@ None blocks acceptance.
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** Accepted 2026-12-22 (language owner) for v0.18.0, Memory model settlement. The open questions are decided or
+assigned in the text; integration into the spec is the next step.

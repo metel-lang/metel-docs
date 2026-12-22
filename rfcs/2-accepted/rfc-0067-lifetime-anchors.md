@@ -3,7 +3,7 @@ id: rfc-0067
 title: "Lifetime Anchors"
 date: '2026-06-28'
 updated: '2026-12-22'
-status: under-review
+status: accepted
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
 ---
@@ -20,6 +20,8 @@ bucket: core
 > expressions parse greedily (section 1). Prepared for acceptance 2026-12-21 (Memory model settlement): the stages B0, B1
 > and B2 with one escape rule per stage (section 10), a drop as a use of every anchor (section 8), `Dyn` spellings, and
 > the open questions split into the two decided at acceptance and the rest. Section 12 says where the earlier text went.
+
+> **Status — accepted (2026-12-22).** Memory model settlement: merged anchors, stages B0/B1/B2, drop as a use; open questions decided (language owner, 2026-12-22)
 
 ## Summary
 
@@ -710,4 +712,5 @@ Not blocking: 7, with 5 folded into it, is settled in a later RFC on self-refere
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** Accepted 2026-12-22 (language owner) for v0.18.0, Memory model settlement. The open questions are decided or
+assigned in the text; integration into the spec is the next step.
