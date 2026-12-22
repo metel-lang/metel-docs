@@ -191,7 +191,7 @@ let full := "hello" + ", " + "world";   // "hello, world"
 A string literal may contain `${expr}` placeholders; each placeholder's expression is
 rendered to text and the result is a `String`.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=5150be5115b8 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=e2bf8dbc5284 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/4-implemented/rfc-0010-string-interpolation.md)_</span>
@@ -237,7 +237,7 @@ string-concatenation semantics.
 
 Within a string literal, `\${` produces the literal characters `${`.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=5c210df95ac0 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=4671f96dd3bc -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/4-implemented/rfc-0010-string-interpolation.md)_</span>
@@ -287,7 +287,7 @@ range, including a negative literal for an unsigned type, is
 [P0002](../error-codes.md#p0002--invalid-integer-literal). A negative literal is judged as the
 negative value it writes, so `-128` fits `i8`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d874d6250b4f -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=fa82bf69ff5c -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -314,7 +314,7 @@ negative value it writes, so `-128` fits `i8`.
 
 A character literal has type `Char`.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 text=753eb4ffeb37 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=de199553d1c7 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -354,7 +354,7 @@ A character literal has type `Char`.
 `char`, or a type parameter bounded by `Eq`. Two operands of different types are `T0001`; an operand
 of any other type, a struct, enum, array, tuple or reference, is a type error (`T0005`).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a9e59e44cd13 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=fa4232074344 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

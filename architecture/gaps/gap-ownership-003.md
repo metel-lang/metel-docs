@@ -7,7 +7,7 @@ owner: language
 discovered_by: "metel-core#1235 conversion of the `Planned for` notes in `reference/spec/ownership/index.md` (RFC-0137 §5)"
 disposition: planned
 tracked_by: metel-core#949
-rfc: RFC-0109
+rfc: RFC-0147
 relates: "LIMIT-EVALUATION-005 (this is the spec boundary on moving a field out of a Deinit type; that is the implementation shortfall that drop bodies never run)"
 review: null
 ---
@@ -37,5 +37,5 @@ dropped later must restructure, for example by moving the whole value.
 
 ## Resolution
 
-Planned, tracked as metel-core#949. RFC-0137 §5 (implemented) states the mechanism; the narrowed
-`deinit` receiver it needs is RFC-0109 (draft).
+Planned, tracked as metel-core#949. RFC-0137 §5 (implemented) states the mechanism and transferred
+it to RFC-0147 (under review), which defines the narrowed `deinit` receiver it needs.

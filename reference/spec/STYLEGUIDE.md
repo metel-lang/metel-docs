@@ -228,7 +228,7 @@ Shorthand and explicit fields may be mixed freely within one literal.
 
 A struct-literal field initializer is `ident`, optionally followed by `= expr`. ...
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d19802bdfb69 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9074134dfa55 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0115](../../rfcs/4-implemented/rfc-0115-field-initializer-separator.md)_</span>
@@ -247,7 +247,7 @@ A struct-literal field initializer is `ident`, optionally followed by `= expr`. 
 
 A shorthand field `ident` in a struct literal evaluates identically to `ident = ident`. ...
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d57bdbe92107 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=01947227eac1 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0115](../../rfcs/4-implemented/rfc-0115-field-initializer-separator.md)_</span>
@@ -368,7 +368,7 @@ the generated marker pairs above (which `--write-spec-origins` rewrites wholesal
 anything living inside them would never survive a regeneration):
 
 ```markdown
-<!-- rfc.py:last_reviewed 512e55f4512665d9745d6aefdc357e1b23b1f8b4 text=d57bdbe92107 -->
+<!-- rfc.py:last_reviewed 512e55f4512665d9745d6aefdc357e1b23b1f8b4 text=01947227eac1 -->
 ```
 
 The opposite of the backlinks above: `rfc.py` never writes the SHA, only audits it

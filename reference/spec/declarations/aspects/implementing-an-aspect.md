@@ -57,7 +57,7 @@ fun main() {
 An inherent implementation is written `extend Type .{ ... }`; an aspect implementation is
 written `extend Type: Aspect .{ ... }`, and both forms may coexist for the same type.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=4766b85694a3 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=9116ddfd1cec -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0098](../../../../rfcs/4-implemented/rfc-0098-surface-keyword-renames.md)_</span>
@@ -84,7 +84,7 @@ When a type has an inherent function `f` and also implements an aspect that supp
 path `Type::f` names the inherent function, whatever the declaration order. The aspect's `f` is reached through a
 bound, as [`T::f` for a type parameter `T: Aspect`](../../functions/calls.md#spec.functions.self-and-type-parameter-calls.legality-4).
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=a1dbaa4fc0bd -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=a986b608f3a9 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -102,7 +102,7 @@ unqualified dot call `value.f(..)` calls the inherent method, whatever the decla
 [the type path does](#spec.declarations.aspects.implementing-an-aspect.legality-15). The aspect's method is called
 through a bound or as `value.Aspect::f(..)`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=8667263c3f0b -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9e4e9c57c5f3 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -119,7 +119,7 @@ type: the second implementation is rejected with `T0013`, whether or not anythin
 receiver differ: both implementations are accepted, and only an unqualified dot call is ambiguous
 ([static dispatch, legality-1](index.md#spec.declarations.aspects.static-dispatch-only.legality-1)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f73e22a673ee -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=201b92d0aebb -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -176,7 +176,7 @@ the aspect signature is specialized with the `extend` block's target type for
 specialization the receiver form, ordinary parameter count and types, and result
 type must be equal; method generic-parameter names compare alpha-equivalently.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=3de132204f60 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=2c4532cebb3b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0129](../../../../rfcs/4-implemented/rfc-0129-aspect-method-generic-constraint-conformance.md)_</span>
@@ -207,7 +207,7 @@ bounds, the set of row bounds, and the set of associated-type equality bindings
 (each identified by its resolved projection key and right-hand-side type after
 specialization). Neither weakening nor strengthening a constraint conforms.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=887f1ee428f0 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9cbf00fb1995 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0129](../../../../rfcs/4-implemented/rfc-0129-aspect-method-generic-constraint-conformance.md)_</span>
@@ -233,7 +233,7 @@ An implementation method whose signature (legality-12) or generic constraints
 reported with `T0012`. Such a method does not satisfy the aspect and does not
 contribute to aspect-method dispatch.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 text=58b4767388c8 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=f337dab3191a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0129](../../../../rfcs/4-implemented/rfc-0129-aspect-method-generic-constraint-conformance.md)_</span>
@@ -356,7 +356,7 @@ of a bound (`R` in `extend<A, R, F: Call<.{ .0: A }, R>> Logged<F>`), is a param
 of one of its methods fixes it from the projection the equality names, from the instance the bound needs, and from the
 type the call is expected to have, and the equality and the bound are checked there (`T0012`).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ebf312261a92 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=cffbeb7abadf -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
@@ -389,7 +389,7 @@ name it, or an associated-type equality, a bound's aspect arguments or a row equ
 does. A parameter nothing determines (`C` in `extend<C, F> W<F> where F: Step`) is a type no use of the block could
 say, and the block is rejected (`T0002`).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9cd02fdc40ea -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f5cd44b70ba3 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -510,7 +510,7 @@ disjoint by shape
 ([row-conditional impls](../../types/generics/implementing-an-aspect-for-a-record.md#spec.types.generics.row-conditional-impls.legality-3));
 otherwise an overlapping pair is rejected with `T0015`.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 text=5ca3f5d43932 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=0ec725a43632 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>

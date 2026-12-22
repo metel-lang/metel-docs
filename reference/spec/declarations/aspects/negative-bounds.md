@@ -92,7 +92,7 @@ may appear; it binds tightly to the aspect name.
 `T: !Aspect` is satisfied precisely when no reachable positive implementation of `Aspect`
 applies to `T`.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=8d744c206886 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=3b6fd81c670b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
@@ -146,7 +146,7 @@ and its eventual instantiation satisfies it.
 Every type satisfying `Copy` also satisfies `!Deinit`; no type may satisfy both `Copy` and
 `Deinit`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=81438e051a21 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=0d0fadbeb8a4 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
@@ -162,7 +162,7 @@ Every type satisfying `Copy` also satisfies `!Deinit`; no type may satisfy both 
 `T: !Deinit` concerns `T`'s own `Deinit` implementation, not whether any of its fields
 implement `Deinit`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=71b6f23e0e9c -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=07ea3ccadf58 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>

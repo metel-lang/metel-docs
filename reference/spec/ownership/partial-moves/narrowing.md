@@ -102,7 +102,7 @@ of unresolved or generic type is held until its type is known; an unsuffixed num
 path-sensitive, joined conservatively at merge points and loop fixpoints, matching move
 tracking.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=128627cb7c79 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=6dfb82e96f8f -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0117](../../../../rfcs/4-implemented/rfc-0117-row-narrowing.md), [rfc-0137](../../../../rfcs/4-implemented/rfc-0137-nominal-types-as-branded-rows.md)_</span>
@@ -173,7 +173,7 @@ is nonempty, but `res(B, .{}) = B` when `D(B) = .{}`. For anonymous rows,
 `res(anonymous, R) = R`. Different brands remain distinct at every width,
 including zero. An anonymous empty residual is `()`: the empty row and the unit type are one type ([the empty tuple](../../types/tuples.md#spec.types.tuples.legality-2)). A branded empty residual `Name.{}` stays branded and is not `()`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=b33279a2fa6a -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=0ae7d8de3714 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -246,7 +246,7 @@ state separately: when move checking is enabled, consuming a non-`Copy`
 residual marks its binding moved, and another whole use reports `T0019`;
 consuming its last field does not itself mark that binding wholly moved.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a1f15edc12d5 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3474c17ac0bf -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0231](../../../../rfcs/4-implemented/rfc-0231-unit-as-the-empty-row.md)_</span>
@@ -307,7 +307,7 @@ consuming its last field does not itself mark that binding wholly moved.
 A residual may itself be projected (`h.{ .fd }` on an already-narrowed `h`) for a field
 still in its row; naming a field already moved out of it is rejected.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f2325a509e4e -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=c51518f36eb6 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -327,7 +327,7 @@ non-`Copy` field is rejected, because it would move; a borrowing form is reserve
 Projecting a field that was already moved out is a use of a moved
 value (`T0019`), with or without `--move-check`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=2fd7a6bccf54 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=8e99d171b868 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -400,7 +400,7 @@ resolved in its defining module, and field types are those of the declaration af
 its type arguments. The base accepts every kind of argument its declaration accepts, rows included,
 with the declaration's kind and bound checks.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=804c5d74247d -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=f071cc5fbf39 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0253](../../../../rfcs/4-implemented/rfc-0253-generic-targets-in-residual-type-projections.md)_</span>

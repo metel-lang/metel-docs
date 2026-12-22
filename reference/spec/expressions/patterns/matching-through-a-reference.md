@@ -79,7 +79,7 @@ fun name(c: &Colour) -> String {
 A `&T`, `&var T`, or nested-reference scrutinee is accepted against the ordinary
 patterns of its referent type `T`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=eaaff96f9183 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=947ed22ebfae -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>

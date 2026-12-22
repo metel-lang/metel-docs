@@ -212,7 +212,7 @@ A tier selects a declaration by name before its visibility is checked: an explic
 that names a declaration not visible to the module is rejected with `T0009`, not skipped in favour of a
 lower tier. A glob import supplies only the names in its module's export set.
 
-<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 text=c4604697d6f6 -->
+<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 text=84fa530b7a7a -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

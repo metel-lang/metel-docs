@@ -21,7 +21,7 @@ keyword arguments bind the rest by name, with every positional argument before t
 parameter already bound, a repeated keyword and an unknown name are errors (T0039), as is a positional argument after a keyword argument
 (T0040). Every parameter must be bound, by an argument or by a final `..` ([Default Parameter Values](#spec.functions.default-parameter-values.legality-3)), and a missing or extra argument is an arity error (T0004).
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=e6c36d903d86 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=d4388ace8a93 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -154,7 +154,7 @@ receiver has none. The default is checked against the parameter's declared type 
 no default, and neither does the parameter of an implementation of an aspect method: the aspect declaration supplies
 those defaults (`T0049`). A row type and a written function type carry no defaults.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=4a93ccee714b -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=7c74e5a5d2c9 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/4-implemented/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
@@ -205,7 +205,7 @@ by an argument, and the arity error suggests `..` when every missing parameter h
 parameter is bound does nothing. In a pipeline stage the piped value is inserted first: `xs |> pad(4, ..)` is
 `pad(xs, 4, ..)`.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=6a88904d5dd7 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=dcca806cbb28 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/4-implemented/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
@@ -236,7 +236,7 @@ parameter is bound does nothing. In a pipeline stage the piped value is inserted
 `..` in a call through a function value is `T0041`. The type of a function with defaults is its full-arity function
 type, and a call through a value of that type binds every parameter positionally.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=792c53a13ca2 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=fb393fbd4fc0 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/4-implemented/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
@@ -333,7 +333,7 @@ A generic call may supply explicit type arguments with `name::<T, U>(arguments)`
 each named parameter to the given type. A pinned type must satisfy that parameter's own
 bounds (e.g. `T: Display`).
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=88630ef023e3 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=c11ce1573120 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0023](../../../rfcs/4-implemented/rfc-0023-ascription-vs-turbofish.md)_</span>
@@ -488,7 +488,7 @@ function's, an `extend` block's, or an aspect method's own. As the first segment
 `Self` and a type parameter in scope take precedence over an enum or other item of the same name, as they do in
 type position.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=a69a3e796e97 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=067bc71eef8f -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -508,7 +508,7 @@ with the block's own type arguments. In particular, when the target has an inher
 `Self::f` names the inherent one, as
 [the type path does](../declarations/aspects/implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-15).
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=28ab28cfea3f -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=fb25fdc4501b -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -547,7 +547,7 @@ associated-type bindings substituted, as for a method call through the bound. Wh
 is an error that names `T`'s bounds. When more than one bound declares `f`, the call is ambiguous (`T0013`); there is
 no qualified spelling for it, and a helper function whose single bound declares `f` selects one.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=2bd6e99b22db -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=52183cefbfdf -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -578,7 +578,7 @@ is an unresolved name (`T0003`), as for
 [a type path](declarations.md#spec.functions.associated-functions.legality-1), and the diagnostic suggests the dot
 form `value.f(..)`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=35b4ad643ed0 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=4372b7ea36d9 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -593,7 +593,7 @@ form `value.f(..)`.
 In a local function nested in a method of an `extend` block, `Self` still means the block's target, in a path call
 as in a type annotation.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a477552aaf5d -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f89258df2e94 -->
 
 > **Limitation** metel-core#2498 (RFC-0282): under a generic target (`extend<T> W<T>`), `Self` is `W<T>`, which names the
 > block's type parameters, and a local function cannot use those yet
@@ -615,7 +615,7 @@ as in a type annotation.
 A call through either form binds its arguments like any other call, including keyword arguments and `..` defaults.
 The defaults of an aspect function come from the aspect's declaration, as they do for `Square::make(..)`.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=28831de68ffd -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=5207070723f9 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -637,7 +637,7 @@ determines it as it determines any type parameter: from the arguments, the recei
 name it: a call without them is `T0002`, and so is a use of such a function as a value rather than a call, which writes
 no type arguments. A closure that calls it with type arguments (`|| count::<X>()`) is a value in its place.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=5a04263b77f3 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=64a6b8f94554 -->
 
 > **Note** The expected type of a use as a value cannot supply such a parameter, since the parameter is not in the
 > function's type.

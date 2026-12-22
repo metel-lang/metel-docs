@@ -56,7 +56,7 @@ ordinary unification; a row literal, `..{ .id: i32 }`, denotes exactly its liste
 open literal `..{ .id: i32, R }` requires `.id` to be provably absent from `R`. Row parameters are
 erased.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=8666d91a8b96 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5d218094c841 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0208](../../../../rfcs/4-implemented/rfc-0208-row-only-generic-parameters.md)_</span>
@@ -95,7 +95,7 @@ at the binder or in a `where` clause with the same meaning: `<..R: .{ .id: i32, 
 bounds `<..R: !{ .token }>`, and negative entries. A bound's right-hand side is a shape, written
 `.{ … }`. A field-wise bound, `where R: A`, requires every field of `R` to implement `A`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5adb04f43c20 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=20c69a6a3be5 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -117,7 +117,7 @@ remainder `Rest` that lacks it; several equations may apply to one row, and a me
 equation on its impl's row. An equation whose row ends in an anonymous tail is the equivalent bound,
 `where R: .{ .label: Type, .. }`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=377828676cd4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ebf742a14550 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -144,7 +144,7 @@ A row where a type is expected (`v: R`, `List<R>`, `-> R`) is an error suggestin
 where a row is expected (`.{ T }`, `Packet<T>` for a row parameter) is an error suggesting `..T`;
 extraction applied to a row (`..R`) is an error suggesting `R`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=311953cd5b3b -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=014d149981e1 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -166,7 +166,7 @@ A borrowed row view, `&.{ … R }` or `&var .{ … R }`, accepts only a referenc
 record or tuple. A reference to a struct or residual is rejected, so dereferencing, whole-value
 assignment and the implementations of `.{ R }` never act on a nominal value's storage.
 
-<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 text=ed358f90cf56 -->
+<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 text=353f3ff19f1e -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

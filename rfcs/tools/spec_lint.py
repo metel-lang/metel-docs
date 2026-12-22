@@ -197,47 +197,80 @@ def lint_text(text: str, path: str, grammar: dict[str, str] | None = None) -> li
 
 
 PRODUCTION_RE = re.compile(r"^\s*(?P<name>[A-Z][A-Za-z0-9_]*)\s+→\s*(?P<rhs>.*)$")
-ALTERNATIVE_RE = re.compile(r"^\s+\|\s*(?P<rhs>.*)$")
-FENCE_RE = re.compile(r"^```")
+ALTERNATIVE_RE = re.compile(r"^\s*\|\s*(?P<rhs>.*)$")
+FENCE_OPEN_RE = re.compile(r"^\s{0,3}(?P<fence>`{3,}|~{3,})\s*(?P<info>[^\s`]*)")
+# A grammar is stated in a `text` block, or in an unlabelled one.
+GRAMMAR_FENCE_INFOS = {"", "text"}
 
 
-def productions(text: str, fenced_only: bool = True) -> dict[str, tuple[str, int]]:
-    """`{name: (normalized right-hand side, 0-based line)}` for every production in the
-    text's code blocks (or the whole text), with `| ...` continuation lines folded in."""
-    out: dict[str, tuple[list[str], int]] = {}
-    in_code = not fenced_only
+def production_occurrences(text: str, fenced_only: bool = True) -> list[tuple[str, str, int]]:
+    """`(name, normalized right-hand side, 0-based line)` for each production written in
+    the text's grammar code blocks (or the whole text), `| ...` alternatives folded in.
+    Each occurrence stands alone: one production stated twice on a page is two entries."""
+    found: list[tuple[str, list[str], int]] = []
+    fence = None  # the opening fence while inside a block
+    in_grammar = not fenced_only
     current = None
     for i, line in enumerate(text.split("\n")):
-        if fenced_only and FENCE_RE.match(line):
-            in_code = not in_code
-            current = None
-            continue
-        if not in_code:
+        if fenced_only:
+            m = FENCE_OPEN_RE.match(line)
+            if fence is None and m:
+                fence, in_grammar, current = m.group("fence"), m.group("info") in GRAMMAR_FENCE_INFOS, None
+                continue
+            if fence is not None and line.strip().startswith(fence[0] * len(fence)) and not line.strip().strip(fence[0]):
+                fence, in_grammar, current = None, False, None
+                continue
+        if not in_grammar:
             continue
         m = PRODUCTION_RE.match(line)
         if m:
-            current = m.group("name")
-            out.setdefault(current, ([], i))[0].append(m.group("rhs"))
+            found.append((m.group("name"), [m.group("rhs")], i))
+            current = found[-1]
             continue
         alt = ALTERNATIVE_RE.match(line)
         if alt and current:
-            out[current][0].append("| " + alt.group("rhs"))
+            current[1].append("| " + alt.group("rhs"))
             continue
         current = None
-    return {name: (" ".join(" ".join(parts).split()), line) for name, (parts, line) in out.items()}
+    return [(name, " ".join(" ".join(parts).split()), line) for name, parts, line in found]
+
+
+def productions(text: str, fenced_only: bool = True) -> dict[str, tuple[str, int]]:
+    """`{name: (normalized right-hand side, 0-based line)}`, the first occurrence of each."""
+    out: dict[str, tuple[str, int]] = {}
+    for name, rhs, line in production_occurrences(text, fenced_only):
+        out.setdefault(name, (rhs, line))
+    return out
+
+
+def _has_pending_marker(text: str) -> bool:
+    """A `> **Pending**` marker outside code blocks: one inside a code sample excuses nothing."""
+    fence = None
+    for line in text.split("\n"):
+        m = FENCE_OPEN_RE.match(line)
+        if fence is None and m:
+            fence = m.group("fence")
+            continue
+        if fence is not None:
+            if line.strip().startswith(fence[0] * len(fence)) and not line.strip().strip(fence[0]):
+                fence = None
+            continue
+        if MARKER_PENDING_RE.match(line):
+            return True
+    return False
 
 
 def _grammar_findings(text: str, path: str, grammar: dict[str, str] | None) -> list[Finding]:
-    if grammar is None or MARKER_PENDING_RE.search(text):
+    if grammar is None or _has_pending_marker(text):
         return []
     return [
         Finding("grammar-unpending", path, line + 1, f"{name} differs from grammar.md")
-        for name, (rhs, line) in productions(text).items()
+        for name, rhs, line in production_occurrences(text)
         if grammar.get(name) != rhs
     ]
 
 
-MARKER_PENDING_RE = re.compile(r"^> \*\*Pending\*\*", re.M)
+MARKER_PENDING_RE = re.compile(r"^> \*\*Pending\*\*")
 
 
 def load_grammar(root: Path) -> dict[str, str] | None:
@@ -316,7 +349,8 @@ EXEMPTION_REF_RE = re.compile(r'(\bref=")[^"]*(")')
 EXEMPTION_BLOCKED_ON_RE = re.compile(r"(— blocked on )metel-(?:core|docs)#\d+")
 
 
-PENDING_SKIP_REF_RE = re.compile(r'(reason="pending:\s+)(?:[a-z0-9_.-]+)?#\d+')
+# The same reason grammar as check_doc_examples.py: case and leading space ignored.
+PENDING_SKIP_REF_RE = re.compile(r'(doc-example:\s*skip\s+reason="\s*pending:\s+)(?:[a-z0-9_.-]+)?#\d+', re.IGNORECASE)
 
 
 def _without_exemption_ref(line: str) -> str:

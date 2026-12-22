@@ -74,7 +74,7 @@ type context.
 diverge and have type `!`; an enclosing expression cannot produce a value after such a
 subexpression diverges.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 text=bc52c7cedd93 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=c4b812937020 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -170,7 +170,7 @@ field's type; zero-field or multi-field inhabited variants do not receive this c
 
 When every arm of a match diverges, the match expression has type `!`.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 text=ac10dacf3026 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=436ee4809368 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>

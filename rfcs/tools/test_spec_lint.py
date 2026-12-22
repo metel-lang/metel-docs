@@ -241,6 +241,10 @@ class PendingSkipNumberTests(unittest.TestCase):
         line = '<!-- doc-example: skip reason="pending: metel-core#847 not built" -->\n'
         self.assertNotIn("internal-number", self.rules(line))
 
+    def test_case_and_space_do_not_matter_but_the_marker_must_be_a_skip(self):
+        self.assertNotIn("internal-number", self.rules('<!-- doc-example: skip reason=" Pending: metel-core#847 x" -->\n'))
+        self.assertIn("internal-number", self.rules('<!-- doc-example: expect-fail reason="pending: metel-core#847" -->\n'))
+
     def test_a_number_elsewhere_in_the_reason_is_still_found(self):
         line = '<!-- doc-example: skip reason="pending: metel-core#847 see RFC-0122" -->\n'
         self.assertIn("internal-number", self.rules(line))
@@ -261,6 +265,19 @@ class GrammarUnpendingTests(unittest.TestCase):
 
     def test_productions_outside_code_blocks_are_ignored(self):
         self.assertEqual(self.lint("Ref → anything, said in prose.\n"), [])
+
+    def test_a_pending_marker_inside_a_code_sample_excuses_nothing(self):
+        page = "```text\nRef → Bad\n> **Pending** metel-core#1 x\n```\n"
+        self.assertEqual(self.lint(page), ["grammar-unpending"])
+
+    def test_each_occurrence_is_compared_and_alternatives_need_no_indent(self):
+        twice = "```text\nType → Name | Ref\n```\n\n```text\nType → Name | Ref\n```\n"
+        self.assertEqual(self.lint(twice), [])
+        self.assertEqual(self.lint("```text\nType → Name\n| Ref\n| Bad\n```\n"), ["grammar-unpending"])
+
+    def test_only_grammar_fences_are_read(self):
+        self.assertEqual(self.lint("```output\nRef → whatever the program printed\n```\n"), [])
+        self.assertEqual(self.lint("~~~text\nRef → Bad\n~~~\n"), ["grammar-unpending"])
 
 
 if __name__ == "__main__":

@@ -783,6 +783,65 @@ class IntegrationGapTests(unittest.TestCase):
             )
             self.assertFalse(rfc.update_index_status("rfc-0001", "accepted", "2026-12-23", "", index))
 
+    def test_an_index_entry_without_a_parenthetical_gets_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            index = Path(tmp) / "INDEX.md"
+            index.write_text("- **RFC-0071** — Ownership and Move Semantics\n")
+            self.assertTrue(rfc.update_index_status(
+                "rfc-0071", "under-review", "2026-12-23",
+                "https://github.com/metel-lang/metel-core/issues/5", index,
+            ))
+            self.assertEqual(
+                index.read_text(),
+                "- **RFC-0071** *(under review 2026-12-23, tracking metel-core#5)* — Ownership and Move Semantics\n",
+            )
+
+    def test_a_deferred_list_must_consist_of_whole_items(self):
+        whole = '{ ref: "rfc-0124", what: "slices" }, { ref: "rfc-0277", what: "str" }'
+        self.assertTrue(rfc.COVERAGE_DEFERRED_LIST_RE.fullmatch(whole))
+        for broken in (
+            '{ ref: "rfc-0124", what: "slices" }, { what: "other", ref: "rfc-9999" }',
+            '{ ref: "rfc-0124", what: "slices" } { ref: "rfc-0277", what: "str" }',
+        ):
+            self.assertIsNone(rfc.COVERAGE_DEFERRED_LIST_RE.fullmatch(broken), broken)
+
+    def test_only_lines_under_coverage_are_entries(self):
+        fm = 'title: x\n"a": { not coverage }\ncoverage:\n  "1": { spec: "s" }\nstatus: draft\n'
+        self.assertEqual([line for _n, line in rfc.coverage_block_lines(fm)], ['  "1": { spec: "s" }'])
+
+    def test_a_yaml_comment_after_an_entry_is_not_part_of_it(self):
+        line = '  "5": { kind: elsewhere, reason: "see metel-core#949, #2156", ref: "rfc-0147" }  # moved'
+        self.assertTrue(rfc.COVERAGE_FM_ENTRY_RE.fullmatch(rfc.coverage_entry_text(line)))
+        plain = '  "5": { kind: elsewhere, reason: "see metel-core#949, #2156", ref: "rfc-0147" }'
+        self.assertTrue(rfc.COVERAGE_FM_ENTRY_RE.fullmatch(rfc.coverage_entry_text(plain)))
+
+    def test_a_lettered_rfc_id_is_an_rfc_ref(self):
+        self.assertTrue(rfc.RFC_REF_ID_RE.fullmatch("rfc-0067a"))
+        self.assertIsNone(rfc.RFC_REF_ID_RE.fullmatch("later"))
+
+    def test_baseline_entries_added_over_the_base(self):
+        old = {"rfc": {"rfc-0001": ["1"]}, "spec": ["spec.a"]}
+        new = {"rfc": {"rfc-0001": ["1", "2"], "rfc-0002": ["3"]}, "spec": ["spec.a", "spec.b"]}
+        self.assertEqual(rfc.baseline_added_entries(old, new), ["rfc-0001 §2", "rfc-0002 §3", "spec.b"])
+        self.assertEqual(rfc.baseline_added_entries(new, old), [])
+
+
+class ReviewTextHashTests(unittest.TestCase):
+    def test_a_space_inside_a_code_span_is_meaningful(self):
+        self.assertNotEqual(rfc.spec_rule_text_hash('Write `"a b"`.'), rfc.spec_rule_text_hash('Write `"a  b"`.'))
+        self.assertEqual(rfc.spec_rule_text_hash("Write  it\nnow."), rfc.spec_rule_text_hash("Write it now."))
+
+    def test_a_rewrapped_tracking_marker_does_not_change_the_hash(self):
+        one = "> **Pending** metel-core#1 not yet built.\n\nRule."
+        two = "> **Pending** metel-core#1 not yet\n> built.\n\nRule."
+        self.assertEqual(rfc.spec_rule_text_hash(one), rfc.spec_rule_text_hash(two))
+
+    def test_an_unclosed_region_other_than_fixtures_hides_nothing(self):
+        self.assertNotEqual(
+            rfc.spec_rule_text_hash("Rule.\n<!-- rfc.py:origins:start -->\nMore rule."),
+            rfc.spec_rule_text_hash("Rule.\n<!-- rfc.py:origins:start -->\nOther rule."),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

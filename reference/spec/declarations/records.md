@@ -45,7 +45,7 @@ library's row impls for anonymous records do not apply to it
 `struct X { pub … }` with every field public, and `<..R>` for a `record`-kinded parameter of the
 declaration.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=560ed171f625 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=3c83b1da3436 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0120](../../../rfcs/4-implemented/rfc-0120-named-records.md), [rfc-0243](../../../rfcs/4-implemented/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md)_</span>
@@ -98,7 +98,7 @@ not convert to its anonymous row implicitly, and a borrowed open-row view does n
 owned spread, `.{ ..s }`, converts it explicitly
 ([Open rows](../types/generics/open-rows.md#spec.types.generics.open-rows.legality-7)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=67952825d301 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=bf90a343962e -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0120](../../../rfcs/4-implemented/rfc-0120-named-records.md)_</span>
@@ -117,7 +117,7 @@ owned spread, `.{ ..s }`, converts it explicitly
 A struct field is module-private unless it is written `pub`, and that one modifier decides both
 access to the field and its place in the struct's row for structural matching.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=ef2853fc4cab -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=27d8c02b06ec -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0120](../../../rfcs/4-implemented/rfc-0120-named-records.md)_</span>

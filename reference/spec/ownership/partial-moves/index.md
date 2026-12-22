@@ -46,7 +46,7 @@ its narrowed residual type, including an empty residual, is legal.
 
 > **Pending** metel-core#2511 a field moved into a struct, record, array or tuple literal is not recorded as moved: a later whole-value use is accepted and reads the moved field, and a later use of the field is an internal error (`I0001`).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5ac4efb87678 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=058a00588997 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0071](../../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>
@@ -92,7 +92,7 @@ some of several moved-out fields is not enough.
 
 An owning destructuring pattern consumes its scrutinee; matching through a reference consumes nothing. Destructuring a struct, tuple or enum payload moves the bound fields. A field skipped by `..` or `_` is inaccessible afterwards, and where the aggregate is not known `Discard` each skipped field must itself be `Discard`. A pattern never leaves the scrutinee partially moved: a partial move comes only from an explicit field move. The `Deinit`-type rule of [legality-2](#spec.ownership.partial-moves.legality-2) applies. A whole-value `_` consumes nothing, ownership moves to the selected arm only, and a pattern on an already narrowed value is rejected.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f834ab7bc91d -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=bac2f05be8f5 -->
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#1843" reason="Patterns still leave a partially moved scrutinee; consuming patterns are not implemented yet" -->
 
@@ -133,7 +133,7 @@ element left is not a static fact.
 Tuple elements may be moved independently; moving an enum payload consumes its enum wholly;
 array elements may not be moved out; and a non-`Copy` closure capture moves its enclosing binding.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=b9922ce7e05e -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e54e1f76d831 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0071](../../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>
@@ -175,7 +175,7 @@ mechanism struct narrowing uses, minus the brand.
 
 A tuple's elements move independently, as a record's fields do, and moving one **narrows the tuple's static type** to the row of the elements that remain ([narrowing.legality-1](narrowing.md#spec.ownership.narrowing.legality-1)). The remainder keeps its labels: moving `t.1` out of `(A, B, C)` leaves `.{ .0: A, .2: C }`, a row with a gap that prints in brace form, and moving the last element of `(A, B)` leaves `.{ .0: A }`, which is the one-element tuple `(A,)`. Nothing renumbers the remainder, because moves, projections and bounds name elements by label and a renumbering would change what `t.2` means; a tuple is got back from a sparse remainder by destructuring it or by an explicit relabelling. A function that takes `(A, C)` takes a dense tuple; the sparse remainder is passed to a parameter with a row bound (`.{ .0: A, ..R }`).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=dd78bfcd97c1 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3cf119a21b15 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0151](../../../../rfcs/4-implemented/rfc-0151-tuples-as-numeric-label-rows.md)_</span>

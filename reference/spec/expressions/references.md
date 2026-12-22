@@ -62,7 +62,7 @@ shared `&` grants no write access ([T0006](../../error-codes.md#t0006--assignmen
 Evaluating `&var value.field` creates an exclusive reference to that field. A write through
 the reference updates the corresponding field in `value`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=0b69e005a77d -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=20a63319bcbf -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/4-implemented/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
@@ -78,7 +78,7 @@ the reference updates the corresponding field in `value`.
 Evaluating `&var value.n` creates an exclusive reference to tuple element `n`. A write
 through the reference updates that element and leaves the other tuple elements unchanged.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=52357753d6d7 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7a4e5afd8276 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/4-implemented/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
@@ -356,7 +356,7 @@ another, the two reference types do not substitute for each other.
 > returning `&T` is expected, nor is a function taking `&T` inside a generic type argument
 > where one taking `&var T` is expected.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=190876dbf19e -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=01836a776f47 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

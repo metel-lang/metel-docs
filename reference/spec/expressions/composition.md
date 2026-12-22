@@ -90,7 +90,7 @@ operands, left to right, and whose body calls them in order, applying `?` where
 the operand has a trailing `?`. The names cannot be written by a program.
 
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=a34317c92663 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=60aefaf72618 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
@@ -115,7 +115,7 @@ between the range and the additive levels: `range_expr = compose_expr (range_op
 compose_expr)?` and `compose_expr = add_expr (">->" add_expr)*`.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5e45f9d18e10 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=02e0d66a4f16 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>

@@ -53,7 +53,7 @@ error. Parenthesizing a completed pipeline allows ordinary expression
 operators to apply to its result. The token `||` retains its ordinary uses
 as Boolean disjunction and as the opening bars of a nullary closure.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=3e34f2406c21 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=ae9b43cda104 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/4-implemented/rfc-0204-pipelines-and-function-composition.md)_</span>

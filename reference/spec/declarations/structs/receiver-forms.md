@@ -90,7 +90,7 @@ receiver or an `&var T` reference at the call site.
 
 Methods may use `self`, `&self`, or `&var self` as their receiver.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3fb29de89a25 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=374264d08325 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
@@ -204,7 +204,7 @@ An `&var self` method may be called through an `&var T` reference.
 
 An aspect method may declare an `&var self` receiver, including `Iterable<T>::next`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=6080c92c605c -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=59bede0bcd2a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>

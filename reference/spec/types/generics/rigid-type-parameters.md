@@ -37,7 +37,7 @@ sees the enclosing parameters as rigid; a nested function does not see them and 
 ([Functions — Local Functions](../../functions/declarations.md#local-functions)); a recursive generic call
 instantiates the callee's parameters afresh.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=0533eed1cccd -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=6e0ccd007104 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0195](../../../../rfcs/4-implemented/rfc-0195-local-functions-do-not-capture.md)_</span>
@@ -93,7 +93,7 @@ field-wise bound. `T::Assoc` is an opaque
 projection equal only to itself or to what an associated-type binding in `Γ` declares. A
 bare parameter is not callable. Impl resolution for a type built from `T` assumes `Γ`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e576fc9192cc -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=b236ca7b0f9d -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -122,7 +122,7 @@ An operator on a bare type parameter (`a + b` over `T`) is rejected (`T0005`): n
 grants it, because no aspect grants an operator yet. `T: Eq` grants `==` through its `eq`
 method.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 text=d41ff2810cbd -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=e69657ef3c5c -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -137,7 +137,7 @@ accepts a definition the rules above reject, and a body the definition check acc
 cannot be rejected by it: if it is, the two checks disagree, which is the internal error
 `I0010`, never a diagnostic about the call site.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=17281a035756 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5e2731970215 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

@@ -60,7 +60,7 @@ the same constraint to `T`'s extracted row. A field-wise constraint constrains f
 does not by itself constrain which labels the row has (that is a row bound, composed separately),
 and it does not constrain `T` itself.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=470805ddd20b -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=17531fdc5e76 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0123](../../../../rfcs/4-implemented/rfc-0123-field-wise-row-constraints.md)_</span>

@@ -108,7 +108,7 @@ For a `Result` operand, the enclosing function's return type must be `Result<U, 
 operand error type `E1` must equal `E2` or satisfy `E2: From<E1>`. An `Option` operand has no
 error type and no conversion.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a01e733682c4 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a69694bb8a92 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -138,7 +138,7 @@ function.
 Evaluating `Err { error }?` immediately returns `Err { error }` from the enclosing
 function; when the error types differ, the returned error is `E2::from(error)`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=43b7616075da -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f9c4bbf8c171 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -154,7 +154,7 @@ Evaluating `Some { value }?` produces `value`; evaluating `None?` immediately re
 from the enclosing function or closure body, dropping every live binding as an ordinary
 `return` does.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a6c2fa9b483a -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f3b38d819f5c -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>

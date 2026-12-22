@@ -59,7 +59,7 @@ the target type's outermost constructor is local to the implementing module. The
 type arguments do not count towards locality: `extend i64: Conv<MyType>` is rejected in a
 module that declares `MyType` but not `Conv`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=debae42a9091 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=b4660f477bcc -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/4-implemented/rfc-0060-aspect-impl-coherence.md)_</span>
@@ -86,7 +86,7 @@ arguments, so two implementations conflict only when one instantiation gives the
 arguments and the same target: `extend L: Conv<i64>` and `extend L: Conv<String>` coexist,
 while `extend<T> L: Conv<T>` conflicts with `extend L: Conv<i64>`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=b73da0b034e3 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f3e341854029 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/4-implemented/rfc-0060-aspect-impl-coherence.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
@@ -161,7 +161,7 @@ separate step that reads the set.
 A bare-parameter blanket implementation is an `extend` whose target is one of its own
 generic parameters with no wrapping type constructor, such as `extend<T: Bound> T: Aspect`.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=f53982272633 -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=6d870cbc2805 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0097](../../../../rfcs/4-implemented/rfc-0097-orphan-rule-for-bare-parameter-blanket-impls.md)_</span>

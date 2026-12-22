@@ -101,7 +101,7 @@ the same `match` expression.
 A block arm evaluates its statements and then its tail expression, if any; that tail is the
 arm's result, while a block with no tail produces `()`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=c4516cc11468 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=31e12d767400 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0018](../../../../rfcs/4-implemented/rfc-0018-match-arm-blocks.md)_</span>
@@ -137,7 +137,7 @@ A `match` expression's scrutinee must be enclosed in parentheses — `match (x) 
 The bare form `match x { … }` is a parse error. A tuple scrutinee's own parentheses
 satisfy this (`match (a, b) { … }`), as does the unit literal (`match () { … }`).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5c01a65ecbba -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=8a45c4d8f93f -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0156](../../../../rfcs/4-implemented/rfc-0156-parenthesize-match-scrutinee.md)_</span>

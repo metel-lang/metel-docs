@@ -117,7 +117,7 @@ If applicable aspects for the same receiver type provide the same method name, a
 dot call is ambiguous and is rejected with `T0013`. Applicable aspects include one aspect applied to different type arguments
 ([aspect bounds, legality-18](function-parameter-bounds.md#spec.declarations.aspects.aspect-bounds-on-function-type-parameters.legality-18)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=6fb404ef9277 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=26639fd7563a -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

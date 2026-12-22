@@ -130,7 +130,7 @@ pub struct Token {
 contexts. A qualified path is valid wherever its resolved name is valid; `super` is
 invalid in the root module.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=6c7c96462d33 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=78cc49a77a74 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md)_</span>
@@ -164,7 +164,7 @@ with fields has no bare-value form and is built by a call, `m::T::x(…)`. A con
 `m::T(…)` and a fieldful-variant call `m::T::x(…)` name the type `T` the same way: neither
 needs `T` or a glob of `m` in scope.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=756e5203f392 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=78c0c569dddc -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -187,7 +187,7 @@ needs `T` or a glob of `m` in scope.
 `std`: a path segment `std` anywhere but the start of a path is a parse error (`P0001`), so
 `import root::std::name` is rejected whether or not a file `std.mtl` exists.
 
-<!-- rfc.py:last_reviewed 7aae970193f94e38bc185aef533ec5db127b3c47 text=9ce5ed0013c7 -->
+<!-- rfc.py:last_reviewed 7aae970193f94e38bc185aef533ec5db127b3c47 text=d8684cfa67ee -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -240,7 +240,7 @@ re-export use `import` and `export`.
 `mod`, `use`, and `pub use` are rejected by the grammar; module declarations use
 `import` and `export` instead.
 
-<!-- rfc.py:last_reviewed cfff5473333ed9035b5f8fc9ecf285c8fc394a1d text=ccb6dffff0df -->
+<!-- rfc.py:last_reviewed cfff5473333ed9035b5f8fc9ecf285c8fc394a1d text=12a0cc288b84 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md)_</span>

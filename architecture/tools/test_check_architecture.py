@@ -423,11 +423,14 @@ class GapRecordTests(ArchitectureCorpusCase):
     def test_a_known_gap_whose_rfcs_all_landed_is_warned_about(self):
         warnings = self.landed_warnings("known", "3-integrated")
         self.assertEqual(1, len(warnings))
-        self.assertIn("every RFC in `rfc:` has landed", warnings[0])
+        self.assertIn("no RFC in `rfc:` still has to land", warnings[0])
 
     def test_a_gap_whose_rfc_has_not_landed_or_that_is_accepted_is_not(self):
         self.assertEqual([], self.landed_warnings("known", "2-accepted"))
         self.assertEqual([], self.landed_warnings("accepted", "4-implemented"))
+
+    def test_a_refused_rfc_is_no_remaining_work(self):
+        self.assertEqual(1, len(self.landed_warnings("known", "6-refused")))
 
     def test_unknown_area_is_a_finding(self):
         text = VALID_GAP.replace("GAP-TYPES-001", "GAP-WIDGETS-001")

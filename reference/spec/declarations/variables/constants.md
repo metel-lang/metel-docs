@@ -42,7 +42,7 @@ constant. Writing the variant qualified, `Mode::Red`, keeps its meaning.
 A module-level `let` declares a constant. Its type annotation is required; a module-level `let`
 without one is rejected with `T0002`.
 
-<!-- rfc.py:last_reviewed 203b78831b751987789f7620cd188e542b160573 text=b0189dd932e8 -->
+<!-- rfc.py:last_reviewed 203b78831b751987789f7620cd188e542b160573 text=11dc97b1889f -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0297](../../../../rfcs/3-integrated/rfc-0297-module-level-declarations.md)_</span>

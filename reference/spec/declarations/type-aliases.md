@@ -38,7 +38,7 @@ every use of `Name` (with type arguments substituted for its generic parameters)
 replaced by `Type` before name resolution and type checking, and must supply exactly the
 alias's declared number of type arguments.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=0e3337beb063 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e26ef5328a2f -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0160](../../../rfcs/4-implemented/rfc-0160-type-aliases.md)_</span>
@@ -94,7 +94,7 @@ import (`import m::{A};`), a renamed import (`import m::A as B;`), a glob
 from outside its declaring module, directly or through an `export`, is a visibility
 error.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5e8b9c5854c7 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e9a41d2f89f9 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -117,7 +117,7 @@ a record projection (`P.{ … }`), an enum-variant path (`D::Variant`), or a `ma
 pattern. An alias whose expansion is not a plain named type — a tuple, a function type, a
 reference — or is still parameterised has no meaning in value position.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=899ce0c0ef6d -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=0657212d8206 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

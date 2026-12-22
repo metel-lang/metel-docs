@@ -63,7 +63,7 @@ only where
 [privileged representation construction](structs/instantiation-and-field-access.md#spec.declarations.structs.privileged-representation-construction.legality-1)
 allows one.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=8db9fb864057 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ec16b6e3f1d1 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0106](../../../rfcs/4-implemented/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
@@ -202,7 +202,7 @@ field-visibility rules as struct construction applied to the variant's payload. 
 unqualified enum type name does not identify a variant; `Enum(args)` is not a variant
 construction.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7bc4ae343ab7 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=de60008809cd -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0100](../../../rfcs/4-implemented/rfc-0100-constructor-call-construction.md)_</span>

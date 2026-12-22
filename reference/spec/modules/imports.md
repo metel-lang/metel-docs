@@ -141,7 +141,7 @@ whether `m` declares it or re-exports it; `export m::name` re-exports it the sam
 and an alias renames it. A module handle (`import m`) binds in a separate namespace from
 both.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f8a249a1966f -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5ea49f8bee5f -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -352,7 +352,7 @@ not a legal pairing. Two imports that both provide a *type* `Foo`, or both a *va
 `Foo`, remain the same-namespace conflict of
 [legality-4](#spec.modules.import-conflicts.legality-4).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ba46bf93a43d -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=64940b1c7d32 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -397,7 +397,7 @@ value, or two types, or two values, under the same name in the same scope is a
 redeclaration error. Two functions of one name are two values of one name. The collision is
 scoped per module, not program-wide.
 
-<!-- rfc.py:last_reviewed 8c1ea1466ae0621184adba0d01ce4dfde1ae1604 text=a6c52dfd4dad -->
+<!-- rfc.py:last_reviewed 8c1ea1466ae0621184adba0d01ce4dfde1ae1604 text=36452f323ec3 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0100](../../../rfcs/4-implemented/rfc-0100-constructor-call-construction.md)_</span>

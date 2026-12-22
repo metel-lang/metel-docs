@@ -94,7 +94,7 @@ A residual `T.{ .fields }` of a nominal type `T` is `Copy` exactly when `T`'s de
 fields: for `struct W<T> derives Clone(..), Copy(..) { n: i64, value: T }`, `W<String>.{ .n }` is `Copy`. An empty residual `T.{}` of such a brand is `Copy`: the condition
 holds when no field is present, and a copy of it copies no field.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=573507880fce -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=788dbc93a870 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0211](../../../../rfcs/4-implemented/rfc-0211-aspects-on-residuals.md), [rfc-0234](../../../../rfcs/4-implemented/rfc-0234-super-aspect-derivation-is-an-obligation.md)_</span>
@@ -120,7 +120,7 @@ holds when no field is present, and a copy of it copies no field.
 A residual does not satisfy an aspect `A` through a hand-written impl of `A` for `T` (an `extend T: A { … }`), because the body
 may read a field the residual no longer has. A bound `T: A` on a residual is `T0012` unless legality-1 or legality-5 applies.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f4999cb81e58 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=017b34efe2bc -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -175,7 +175,7 @@ move out of a nominal aggregate is legal only when the aggregate is known `Disca
 aggregate does not arise. A structural type (anonymous record, tuple) that holds a linear value narrows as usual and its leftover
 class is recomputed from the surviving components.
 
-<!-- rfc.py:last_reviewed e2c4f1a81fc5ecffc0944d5212b96f75ac81eb40 text=ff779cb17fdc -->
+<!-- rfc.py:last_reviewed e2c4f1a81fc5ecffc0944d5212b96f75ac81eb40 text=cecc7bfde678 -->
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#1831" reason="Discard is not implemented yet." -->
 

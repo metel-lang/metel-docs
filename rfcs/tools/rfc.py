@@ -428,7 +428,10 @@ def do_transition(rid, to_stage, reason, extra_fm=None):
     new_path.write_text(text)
 
     changed = fix_referrers(old_rel, new_rel)
-    index_updated = update_index_status(rid, to_stage, today(), (extra_fm or {}).get("impl_tracking", ""))
+    index_updated = update_index_status(
+        rid, to_stage, today(),
+        (extra_fm or {}).get("impl_tracking") or (extra_fm or {}).get("tracking", ""),
+    )
 
     print(f"{rid.upper()}: {old_rel} -> {new_rel}")
     if changed:
@@ -443,6 +446,8 @@ def do_transition(rid, to_stage, reason, extra_fm=None):
 
 
 INDEX_ENTRY_RE_TEMPLATE = r"^(?P<lead>- \*\*{rid}\*\* \*\()"
+# An entry with no parenthetical yet: `- **RFC-0071** — Title`.
+INDEX_PLAIN_ENTRY_RE_TEMPLATE = r"^(?P<lead>- \*\*{rid}\*\*)(?= )(?! \*\()"
 
 
 def index_status_prefix(to_stage, date, tracking=""):
@@ -450,7 +455,8 @@ def index_status_prefix(to_stage, date, tracking=""):
     transition puts first in an INDEX.md entry's parenthetical, before the history."""
     label = to_stage.replace("-", " ")
     m = re.search(r"github\.com/metel-lang/([^/]+)/issues/(\d+)", tracking or "")
-    where = f", implementation {m.group(1)}#{m.group(2)}" if m else ""
+    role = "implementation" if to_stage in ("integrated", "implemented") else "tracking"
+    where = f", {role} {m.group(1)}#{m.group(2)}" if m else ""
     return f"{label} {date}{where}; "
 
 
@@ -463,9 +469,15 @@ def update_index_status(rid, to_stage, date, tracking="", index_path=None):
     text = index_path.read_text()
     pattern = re.compile(INDEX_ENTRY_RE_TEMPLATE.format(rid=re.escape(rid.upper())), re.M)
     m = pattern.search(text)
-    if not m:
-        return False
-    text = text[: m.end()] + index_status_prefix(to_stage, date, tracking) + text[m.end():]
+    if m:
+        text = text[: m.end()] + index_status_prefix(to_stage, date, tracking) + text[m.end():]
+    else:
+        plain = re.compile(INDEX_PLAIN_ENTRY_RE_TEMPLATE.format(rid=re.escape(rid.upper())), re.M)
+        m = plain.search(text)
+        if not m:
+            return False
+        clause = index_status_prefix(to_stage, date, tracking).rstrip("; ")
+        text = text[: m.end()] + f" *({clause})*" + text[m.end():]
     index_path.write_text(text)
     return True
 
@@ -720,9 +732,12 @@ SPEC_LAST_REVIEWED_RE = re.compile(
 _GENERATED_REGION_RE = re.compile(
     r"<!-- rfc\.py:(?P<name>[a-z:]+):start -->.*?<!-- rfc\.py:(?P=name):end -->", re.S
 )
+# A tracking marker and the quote lines that continue it, so rewrapping one
+# does not change the hash.
 _TRACKING_MARKER_LINE_RE = re.compile(
-    r"^>\s*\*\*(?:Pending|Gap|Limitation|Planned for)\b.*$", re.M
+    r"^>\s*\*\*(?:Pending|Gap|Limitation|Planned for)\b.*(?:\n>.*)*", re.M
 )
+_CODE_SPAN_RE = re.compile(r"(`[^`\n]*`)")
 
 
 def spec_rule_text_hash(block_text):
@@ -730,12 +745,17 @@ def spec_rule_text_hash(block_text):
     generated regions, HTML comments and tracking-marker lines removed, whitespace
     collapsed. Stored as `text=` in the block's `last_reviewed` marker."""
     text = _GENERATED_REGION_RE.sub("", block_text)
-    # A block's body can end inside its last generated region (the fixtures list
-    # closes after the block's own `</details>`), so drop an unclosed one too.
-    text = re.sub(r"<!-- rfc\.py:[a-z:]+:start -->.*\Z", "", text, flags=re.S)
+    # A block's body can end inside its fixtures list (the list closes after the
+    # block's own `</details>`), so drop an unclosed fixtures region too. Only that
+    # one: an unclosed region of another kind would hide the prose after it.
+    text = re.sub(r"<!-- rfc\.py:fixtures:start -->.*\Z", "", text, flags=re.S)
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
     text = _TRACKING_MARKER_LINE_RE.sub("", text)
-    normalized = " ".join(text.split())
+    # Whitespace is collapsed so rewrapping prose keeps the hash; a code span is
+    # kept as written, since a space inside a literal is part of its meaning.
+    parts = _CODE_SPAN_RE.split(text)
+    pieces = (p if i % 2 else " ".join(p.split()) for i, p in enumerate(parts))
+    normalized = " ".join(p for p in pieces if p)
     return hashlib.sha256(normalized.encode()).hexdigest()[:12]
 
 
@@ -811,6 +831,8 @@ SPEC_EXEMPTION_RENDERED_END = "<!-- rfc.py:exemption:rendered:end -->"
 # already use, so a `ref` that's just a stray word or a URL doesn't get
 # mistaken for one and sent to fetch_issue_state for nothing.
 SPEC_EXEMPTION_ISSUE_REF_RE = re.compile(r'^(?P<repo>[a-zA-Z0-9_.-]+)#(?P<num>\d+)$')
+# An RFC id as the corpus spells it, a lettered companion (`rfc-0067a`) included.
+RFC_REF_ID_RE = re.compile(r"rfc-\d{4}[a-z]?", re.IGNORECASE)
 
 # `v0.17.0`, or a stage of it, `[v0.17.0] Linear types`. Any other milestone is a theme.
 RELEASE_MILESTONE_RE = re.compile(r"^(?:v\d+\.\d+\.\d+$|\[v\d+\.\d+\.\d+\] )")
@@ -934,9 +956,18 @@ def blocked_spec_ids():
     """Spec ids whose rule carries a `blocked` exemption with a `ref`. `check`
     separately fails one whose blocking issue is closed, so the set only ever
     holds rules whose blocker is still open."""
+    stages = scan_rfc_metadata()[4]
+
+    def tracked(ref):
+        if SPEC_EXEMPTION_ISSUE_REF_RE.match(ref):
+            return True
+        if RFC_REF_ID_RE.fullmatch(ref):
+            return stages.get(ref.lower()) not in (None, "refused", "superseded")
+        return False  # a free-form ref names no work that will land
+
     return frozenset(
         sid for sid, (kind, ref, *_rest) in scan_spec_exemptions().items()
-        if kind == "blocked" and ref
+        if kind == "blocked" and ref and tracked(ref)
     )
 
 
@@ -2233,6 +2264,30 @@ COVERAGE_FM_SPEC_ENTRY_RE = re.compile(
 COVERAGE_DEFERRED_ITEM_RE = re.compile(
     r'\{\s*ref:\s*"(?P<ref>[^"]+)"\s*,\s*what:\s*"(?P<what>[^"]*)"\s*\}'
 )
+# The whole list, every item consumed: no item of another shape is skipped.
+_DEFERRED_ITEM = r'\{\s*ref:\s*"[^"]+"\s*,\s*what:\s*"[^"]*"\s*\}'
+COVERAGE_DEFERRED_LIST_RE = re.compile(rf"\s*(?:{_DEFERRED_ITEM}\s*,\s*)*{_DEFERRED_ITEM}\s*,?\s*|\s*")
+
+
+def coverage_entry_text(line):
+    """A coverage line without its indentation and without a YAML comment after the
+    entry's closing brace; a `#` inside a quoted reason is part of the reason."""
+    return re.sub(r"\}\s+#[^}]*$", "}", line.strip())
+
+
+def coverage_block_lines(fm_text):
+    """`(1-based frontmatter line, line)` for each entry under the `coverage:` key."""
+    out, inside = [], False
+    for i, line in enumerate(fm_text.splitlines(), 1):
+        if re.match(r"^coverage:\s*$", line):
+            inside = True
+            continue
+        if inside:
+            if line.strip() and not line.startswith((" ", "\t")):
+                break
+            if re.match(r'^\s+"', line):
+                out.append((i, line))
+    return out
 
 
 def metel_core_tests_dir():
@@ -2324,22 +2379,39 @@ def deferred_coverage_problems(rfc_stage, warnings=None):
             continue
         fm_text = frontmatter_raw_text(f.read_text())
         # An entry neither shape matches would be dropped without a word: say so.
-        for line in fm_text.splitlines():
-            if re.match(r'^\s*"[^"]+"\s*:\s*\{', line) and not (
-                COVERAGE_FM_ENTRY_RE.fullmatch(line.strip())
-                or COVERAGE_FM_SPEC_ENTRY_RE.fullmatch(line.strip())
+        seen = set()
+        for lineno, line in coverage_block_lines(fm_text):
+            entry = coverage_entry_text(line)
+            key = re.match(r'"([^"]+)"\s*:', entry)
+            if key:
+                if key.group(1) in seen:
+                    problems.append(f"{rid}: coverage section \"{key.group(1)}\" is listed twice (frontmatter line {lineno})")
+                seen.add(key.group(1))
+            spec_entry = COVERAGE_FM_SPEC_ENTRY_RE.fullmatch(entry)
+            if not (COVERAGE_FM_ENTRY_RE.fullmatch(entry) or spec_entry):
+                problems.append(f"{rid}: coverage entry not understood, so ignored (frontmatter line {lineno}): {entry[:100]}")
+            elif spec_entry and spec_entry.group("deferred") is not None and not COVERAGE_DEFERRED_LIST_RE.fullmatch(
+                spec_entry.group("deferred")
             ):
-                problems.append(f"{rid}: coverage entry not understood, so ignored: {line.strip()[:100]}")
+                problems.append(
+                    f"{rid}: a `deferred` item is not `{{ ref: \"...\", what: \"...\" }}`, or a comma is "
+                    f"missing (frontmatter line {lineno})"
+                )
         for section, items in parse_coverage_deferred(fm_text).items():
             if not items:
                 problems.append(f"{rid} §{section}: `deferred: []` lists nothing; remove it")
             for ref, what in items:
                 if not what.strip():
                     problems.append(f"{rid} §{section}: a deferred part on `{ref}` has no `what`")
-                if re.match(r"rfc-\d{4}$", ref, re.IGNORECASE):
+                if RFC_REF_ID_RE.fullmatch(ref):
                     stage = rfc_stage.get(ref.lower())
                     if stage is None:
                         problems.append(f"{rid} §{section}: deferred on `{ref}`, which doesn't exist")
+                    elif stage in ("refused", "superseded"):
+                        problems.append(
+                            f"{rid} §{section}: \"{what}\" is deferred on `{ref}`, which is {stage} -- "
+                            f"name the RFC or issue that carries it now"
+                        )
                     elif stage in ("integrated", "implemented"):
                         (warnings if warnings is not None else problems).append(
                             f"{rid} §{section}: \"{what}\" is deferred on `{ref}`, which is now "
@@ -2887,6 +2959,53 @@ def load_coverage_baseline():
         return json.loads(COVERAGE_BASELINE_PATH.read_text())
     except (OSError, json.JSONDecodeError):
         return None
+
+
+def baseline_added_entries(old, new):
+    """Entries `new` has that `old` lacks: `rfc-NNNN §S` and spec ids."""
+    added = []
+    old_rfc, new_rfc = (old or {}).get("rfc", {}), (new or {}).get("rfc", {})
+    for rid, sections in sorted(new_rfc.items()):
+        added += [f"{rid} §{s}" for s in sections if s not in set(old_rfc.get(rid, []))]
+    old_spec = set((old or {}).get("spec", []))
+    added += [s for s in (new or {}).get("spec", []) if s not in old_spec]
+    return added
+
+
+def baseline_base_problems():
+    """The baseline only shrinks: compared with the file at `RFC_BASELINE_BASE`
+    (a git revision; CI sets it to the pull request's base), no entry may be added.
+    A hand edit cannot grow it either. The file itself must exist and parse.
+    Needs no fixture corpus. Without a base (a local run) it checks nothing."""
+    base = os.environ.get("RFC_BASELINE_BASE", "").strip()
+    if not base:
+        return []
+    rel = "rfcs/COVERAGE-BASELINE.json"
+    if not COVERAGE_BASELINE_PATH.is_file():
+        return [f"{rel} is missing: the coverage ratchet has nothing to compare against"]
+    try:
+        new = json.loads(COVERAGE_BASELINE_PATH.read_text())
+    except (OSError, json.JSONDecodeError) as e:
+        return [f"{rel} does not parse ({e})"]
+    shown = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "show", f"{base}:{rel}"],
+        capture_output=True, text=True,
+    )
+    if shown.returncode != 0:
+        print(f"note: {rel} at {base} not readable, so its growth was not checked")
+        return []
+    try:
+        old = json.loads(shown.stdout)
+    except json.JSONDecodeError:
+        return []
+    added = baseline_added_entries(old, new)
+    if not added:
+        return []
+    return [
+        f"{rel} gained {len(added)} entr{'y' if len(added) == 1 else 'ies'} over {base}: "
+        + ", ".join(added[:10]) + (" ..." if len(added) > 10 else "")
+        + " -- the baseline only shrinks; cite a fixture, or give the rule a `blocked` exemption"
+    ]
 
 
 def build_coverage_baseline_json(coverage_by_rfc, spec_ids_without_fixture=()):
@@ -3458,6 +3577,7 @@ def cmd_check(args=None):
     # Runs unconditionally, unlike coverage_check_problems() below -- exemption
     # validity needs no fixture corpus, so it isn't gated behind METEL_CORE_ROOT.
     problems.extend(spec_exemption_problems())
+    problems.extend(baseline_base_problems())
     problems.extend(deferred_coverage_problems(
         {rfc_id_from_filename(f): STAGE_FOR_DIR.get(f.parent.name)
          for f in find_rfc_files() if rfc_id_from_filename(f)},

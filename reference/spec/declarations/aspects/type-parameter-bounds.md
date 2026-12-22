@@ -79,7 +79,7 @@ satisfy every declared aspect bound is rejected with `T0012` at that type argume
 An inherent `extend Struct<T>` inherits the declared aspect bounds of `Struct<T>`; its
 methods may use those aspect operations on `T` without restating the bounds.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=17f72b518758 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=ebf62ecac62a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>
@@ -99,7 +99,7 @@ methods may use those aspect operations on `T` without restating the bounds.
 An aspect implementation `extend Struct<T>: Aspect` likewise inherits `Struct<T>`'s
 declared aspect bounds without a duplicate declaration.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=230aab1f3616 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=226814f85498 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>

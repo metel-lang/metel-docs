@@ -406,13 +406,15 @@ RFC-0242) showed where the rules above were followed by hand and could be missed
 
 - **A rule ahead of the code is pending, not uncovered.** A rule that carries a `blocked` exemption counts as
   *pending* in the coverage report, like a rule with only `pending:` fixtures. An integrated RFC whose rules are
-  blocked needs no `COVERAGE-BASELINE.json` entry. The baseline only shrinks: `index --write-coverage-baseline`
-  refuses to record a new uncovered section, and a regression is fixed with a fixture or an exemption.
+  blocked needs no `COVERAGE-BASELINE.json` entry. Only an exemption that names an issue, or an RFC that is not
+  refused or superseded, makes a rule pending. The baseline only shrinks: `index --write-coverage-baseline`
+  refuses to record a new uncovered section, and CI fails a pull request that adds an entry to the file by hand
+  (`RFC_BASELINE_BASE`, the pull request's base). A regression is fixed with a fixture or an exemption.
 - **What a section leaves out is recorded where it is linked.** When the spec states only part of an RFC section,
   and another RFC or issue owns the rest, the section's coverage entry lists it:
   `"5": { spec: "spec.x.y.legality-1", deferred: [{ ref: "rfc-0290", what: "in loans" }] }`. Each `ref` is an RFC id
-  or `metel-core#N`. `check` fails on a `ref` that is not an RFC or issue, or on an RFC ref that is refused or
-  superseded. It warns on a ref that is already integrated: the deferred part should be in the spec by now. A
+  or `metel-core#N`. `check` fails on a `ref` that is not an RFC or issue, on an RFC ref that is refused or
+  superseded, on an item of another shape, and on a section listed twice. It warns on a ref that is already integrated: the deferred part should be in the spec by now. A
   coverage entry that `check` cannot read is an error, so it is never silently ignored.
 - **A section blocked on an RFC is reviewed once that RFC is integrated.** `check` warns when an integrated RFC's
   coverage `kind: blocked` names an RFC that is integrated or implemented: either state the section in the spec or

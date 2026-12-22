@@ -104,7 +104,7 @@ point at which a destructor should run.
 No concrete type instantiation may implement both `Copy` and `Deinit`; overlapping conditional
 implementations are rejected only when an instantiation would receive both aspects.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=b70041a9315a -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=8779c362aa42 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>
