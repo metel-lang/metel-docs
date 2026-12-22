@@ -280,7 +280,7 @@ so reflection and attributes share one model of an item.
 | `@repr` | `Any` | Reserved until Layout and representation (#2515) defines it | #2515 |
 | `@lang::copy`, `@lang::some`, .. | per key | The compiler knows the item as that lang item | RFC-0249 |
 | `@native` | `Fun`, `Type` (`ComptimeFun` with RFC-0298) | The host provides the item | RFC-0249 |
-| `@drops_only(T)` | `Fun`, a `deinit` only | The destructor only drops values of the type parameter `T` | RFC-0122 |
+| `@drops_only(T)` | `Fun` | The function only drops values of the type parameter `T` | RFC-0122 |
 | `@extern` | `Any` | Reserved until Interop (RFC-0027, v0.20.0) defines it | RFC-0027 |
 | `@test` | `Any` | Reserved for test functions | a testing RFC |
 
@@ -357,7 +357,7 @@ directions) may serve instead of an attribute. `cfg` is not reserved.
 - **A type parameter is named, not evaluated.** A parameter of type `meta::TypeParam` takes the name of a type parameter
   of the annotated item or of an enclosing declaration, and denotes that binder; the argument is resolved in the item's
   generic scope and never evaluated, so the rule above does not apply to it. Any other argument for such a parameter is
-  an error. `@drops_only(T)` (RFC-0122 section 2) is declared with one, on a `deinit` only:
+  an error, as is a default for one. `@drops_only(T)` (RFC-0122 section 2) is declared with one:
 
   ```metel
   pub attribute drops_only(self: meta::Fun, param: meta::TypeParam);   // in std::lang

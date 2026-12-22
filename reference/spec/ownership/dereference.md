@@ -86,8 +86,9 @@ over the reference that function returns.
 ##### Legality Rule {#spec.ownership.dereference.acting-like-a-reference.legality-1}
 
 An implementation of `Reborrow` or `CoerceShared<S>` has no body. Its type must be covariant in exactly one anchor
-parameter and have no drop glue, and each of its fields must be reborrowable, or for `CoerceShared` convertible to the
-corresponding field of `S`, which must have no drop glue either. Passing a `Reborrow` value where its type is expected
+parameter and have no drop glue, and each of its fields must be reborrowable. For `CoerceShared<S>`, `S` must have no drop glue and
+the same fields by name, and each field of the type must be of the same type as the field of `S` with its name, a
+`&var('a) U` where that field is `&('a) U`, or a type that implements `CoerceShared` to that field's type. Passing a `Reborrow` value where its type is expected
 reborrows it field by field instead of moving it; a `CoerceShared<S>` value is usable where `S` is expected.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2571" reason="Reborrow and CoerceShared are not yet implemented." -->

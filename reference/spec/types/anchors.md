@@ -204,7 +204,8 @@ Where an anchor is left out, [it is filled by position](#spec.types.anchors.elis
    `extend<T> &T: Copy` covers every shared reference.
 
 A parameter whose type is or contains a type parameter counts as carrying anchors, since its argument may. The
-receiver rule releases every other argument at the call. A result that must keep another exclusive argument borrowed
+receiver rule releases every other argument at the call for a reference result; a returned aspect object or function
+type keeps the union of rule 4. A result that must keep another exclusive argument borrowed
 names the union, `&var(self, token) T`, and [the compiler warns](#spec.types.anchors.elision.legality-2) when a
 function with a receiver takes another exclusive reference and returns an exclusive one with its anchor left out.
 
@@ -258,7 +259,8 @@ So a field path names the loans of that field alone, and a disjoint field stays 
 An anchor is a bound, not a duration. A `&(x) T` is valid at most while the loans named by `x` are; it stops mattering
 at its last use, as every borrow does, and it never extends a loan.
 [Every anchor in a live value's type is live](#spec.types.anchors.what-an-anchor-means.legality-2): no position in a
-type is exempt, and a value whose type has drop glue stays live until its drop.
+type is exempt. A value whose type has drop glue stays live until its drop for the anchors its drop uses, which a
+destructor marked [`@drops_only`](../ownership/borrow-checking.md#spec.ownership.borrow-checking.liveness.legality-4) narrows.
 
 <details>
 <summary>Formal rules</summary>
@@ -280,7 +282,8 @@ for a parameter, the anchors of its type, and a list the union of its entries.
 
 ##### Legality Rule {#spec.types.anchors.what-an-anchor-means.legality-2}
 
-Every anchor in the type of a live value is live at that point.
+Every anchor in the type of a live value is live at that point. A value live only because its drop is ahead keeps live
+only the anchors its drop uses ([liveness](../ownership/borrow-checking.md#spec.ownership.borrow-checking.liveness.legality-1)).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 

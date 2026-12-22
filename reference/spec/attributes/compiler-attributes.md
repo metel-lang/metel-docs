@@ -22,7 +22,7 @@ name; `std::attr` re-exports those user code writes, and the prelude exports `st
 | `@std_only` | `ComptimeFun` | The attribute may be used only in the standard library |
 | `@lang::copy`, `@lang::some`, .. | per key | The compiler knows the item by that role (standard library only) |
 | `@native` | `Fun`, `Type` | The host provides the item (standard library only) |
-| `@drops_only(T)` | `Fun`, a `deinit` only | The destructor only drops values of the type parameter `T` ([borrow checking](../ownership/borrow-checking.md#spec.ownership.borrow-checking.liveness.legality-4)) |
+| `@drops_only(T)` | `Fun` | The function only drops values of the type parameter `T`; on a `deinit`, dropping uses fewer anchors ([borrow checking](../ownership/borrow-checking.md#spec.ownership.borrow-checking.liveness.legality-4)) |
 | `@inherited`, `@allow`, `@warn`, `@deny`, `@repr`, `@extern`, `@test` | `Any` | Reserved |
 
 [`std::lang` declares exactly these attributes, with these declarations](#spec.attributes.the-attribute-table.legality-5);
@@ -39,7 +39,7 @@ pub attribute doc<I: meta::Any>(self: I, text: String);
 pub attribute repeatable(self: meta::ComptimeFun);
 pub attribute std_only(self: meta::ComptimeFun);         // std-only itself, without the mark
 @std_only pub attribute native<I: meta::Native>(self: I);
-pub attribute drops_only(self: meta::Fun, param: meta::TypeParam);   // on a `deinit` only
+pub attribute drops_only(self: meta::Fun, param: meta::TypeParam);
 pub attribute repr<I: meta::Any>(self: I);               // and every other reserved entry
 // each lang key: @std_only pub attribute, receiver only (Lang Items)
 
