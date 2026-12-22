@@ -119,7 +119,9 @@ Every rule of this specification that depends on an item of the standard library
 Each key names the smallest declaration a rule relies on, so `?` and `for` rely on two variants of
 `Option` and of `Result`, not on the enums' other declarations. A reference declaration gives the shape
 the compiler relies on; `_T`-style names are type parameters, `_` is a name not compared, and `..`
-marks what a variant key leaves free.
+marks what a key leaves free: the other variants of a variant key, the fields of a struct key. For `ref` and
+`ref_var` the compiler relies on the two parameters, an anchor and a type, and on `Ref` being `Copy`; their
+representation is the compiler's.
 
 ```text
 @lang::copy     declared derivable aspect Copy requires derived Clone, !Deinit { }

@@ -175,7 +175,8 @@ list; its anchor arguments are all written or all left out.
 
 ##### Legality Rule {#spec.types.anchors.anchors-in-other-types.legality-2}
 
-A bound `'a: 'b` holds when the origin of `'b` is contained in that of `'a`; a bound `T: 'a` holds when every anchor of
+A bound `'a: 'b` holds when every loan in the origin of `'a` is in that of `'b`, so a value with anchor `'a` may flow
+where `'b` is expected; a bound `T: 'a` holds when every anchor of
 `T` outlives `'a`. A function's anchor parameters satisfy only the bounds it declares.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
