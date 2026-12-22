@@ -134,7 +134,7 @@ effect Write<'d> effects .{} {
   `set` is `replace` with the old value dropped after the new one is in place, because the old value's destructor may reach
   the same cell. `take` exists where `T` has a default.
 - **A cell is an ordinary value.** `Cell<'d, T>` can be stored in fields, lists and boxes, and moved. It is not a
-  reference, so B0 does not restrict it. It is never `Copy` and never `Clone`: copying a cell would give two cells, which
+  reference, so B0 does not restrict it, unless its payload's type mentions a loan, which B0 restricts as any value. It is never `Copy` and never `Clone`: copying a cell would give two cells, which
   is never what sharing means. Sharing is `&Cell<'d, T>`, or `Rc<Cell<'d, T>>` for shared ownership.
 - **Exclusive access needs no effect.** `&var Cell<'d, T>` gives `&var T` with no operation, since nothing else can
   reach the cell.
@@ -594,8 +594,9 @@ one place) are a variant.
 **3. In the captured value: the callback enters a private domain.** Also a pattern:
 
 ```metel
-let counter := Rc::new(Private::<Counter>::new(..));
+let counter := Private::<Counter>::new(..);
 let b := Button(on_click = Box::new(move || counter.enter(|c| c.n.set(c.n.get() + 1))));   // row: .{ .Private }
+// Shared with an Rc, the closure captures the Rc's brand, and the field's function type must name it (RFC-0076).
 ```
 
 `enter` handles `Mutate<'d>` inside (section 6a), so the closure's row holds only the marker `.Private`. A field whose

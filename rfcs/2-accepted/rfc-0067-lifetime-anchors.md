@@ -197,8 +197,9 @@ domains are opened this way.
    expected, an outlives bound `'x: 'd` or `T: 'd` whose left side holds a loan, a coercion, or a generic parameter
    instantiated with it. "A borrow cannot be stored under the opened anchor `'d`: opened anchors hold no loans." So
    `shorten<'long, 'd, T>` accepts only a `'long` that holds no loans. This is what makes a value whose type mentions it
-   hold nothing: a live `Cell<'d, T>` or `Key<'arena, T>` conflicts with no borrow, because every anchor
-   in a live value's type is live (RFC-0122's liveness rule, unchanged) and this one is empty.
+   hold nothing: a live `Cell<'d, T>` or `Key<'arena, T>` conflicts with no borrow through its opened anchor, because
+   every anchor in a live value's type is live (RFC-0122's liveness rule, unchanged) and this one holds no loans. The
+   anchors of its payload `T` count as for any value: a `Cell<'d, &(s) String>` keeps `s` borrowed while it lives.
 3. **Its owner** is the value it was opened for: `heap`, `d`. A loan of the owner is an ordinary loan of that place
    (`&(heap) Node`), and is not the opened anchor.
 4. **Hiding it.** A pack may hide an anchor only if
@@ -542,8 +543,8 @@ as uses included, and B2 adds only rules for what crosses a function boundary an
 same meaning at B2.
 
 **One escape rule, stated per stage.** At B2 a value may escape wherever its type's anchors allow: a value whose type
-mentions an anchor may be stored, assigned or returned only where that anchor's loans are still live, which the
-outlives check at that point decides (section 8; RFC-0122). Storing `&x` into an aggregate gives the aggregate's type the
+mentions an anchor may be stored, assigned or returned only where that anchor's loans are still live and its opened
+anchors are in scope, which the outlives check at that point decides (section 8; RFC-0122 section 5). Storing `&x` into an aggregate gives the aggregate's type the
 anchor (`Holder<'(x)>`); returning it names a parameter's loans in the result's anchor, and a local's loans, which end at
 the return, cannot be named, so `fun make() -> Holder { let x := 42; Holder(r = &x) }` is an error at B2 for the same
 reason it is at B0. At B0 the rule is the restriction itself: a value whose type mentions a loan (not only an opened
@@ -563,7 +564,7 @@ auto-dereference as a compiler case); RFC-0290 section 3 the same for returned c
 
 Core has one reference type in two modes, `Ref` and `RefVar`, found by their lang keys. Each anchor elaborates to an origin variable with the constraints its form
 implies: a parameter's anchors, the loans of a field, the union of a list, loans of cell content for `p in 'd`, and an
-empty origin for an opened anchor. The shorthand and elision are surface notation and do not reach Core.
+origin that holds the opened anchor as an identity and no loans. The shorthand and elision are surface notation and do not reach Core.
 
 ### 12. Where the earlier text went
 

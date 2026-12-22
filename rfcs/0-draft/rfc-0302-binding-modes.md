@@ -83,7 +83,8 @@ affected: `q` is `p`, a reference, moved or copied as any value.
 
 - **Bare names.** In `let`, a bare identifier is always a binding, as today. In `match`, a bare identifier is resolved
   against the peeled type first (`spec.expressions.pattern-matching.matching-through-a-reference.legality-4`): if it
-  names a variant of that type it is a variant pattern, otherwise a binding. Peeling is decided from the scrutinee's
+  names a variant of that type with no fields it is a variant pattern, otherwise a binding, which binds the whole
+  scrutinee as it is and is not put in a borrowed mode by the look through the reference. Peeling is decided from the scrutinee's
   type, before the pattern is classified.
 
 - **Positions that are references.** A position whose type is itself a reference is bound by reference too, as a
@@ -122,8 +123,9 @@ An array pattern is `[p1, .., pk]`, with at most one `..` or `..rest` among its 
 | `[T]` reached through `&[T]` or `&var [T]` | `k ≥ 1` positions | yes: the slice may be shorter | `&[T]` or `&var [T]` |
 
 A pattern is irrefutable only if every subpattern is: `let [0, x] := a;` is refutable although its count fits. An
-irrefutable pattern may be used in `let`; a refutable one only in `match`. A `match` on a slice is exhaustive when its
-arms cover every length: `[]` with `[_, ..]`, or any arm `[..]`. Positions before the `..` count from the front and
+irrefutable pattern may be used in `let`; a refutable one only in `match`. A `match` on a slice is exhaustive when, for
+every length, its arms cover every value of the elements, as exhaustiveness is checked for other patterns: `[]` with
+`[_, ..]` is exhaustive, `[]` with `[0, ..]` is not. Positions before the `..` count from the front and
 positions after it from the end. Through a reference `..rest` is a slice even when the array's length is known, so no
 arithmetic on generic constants is needed; in move mode on a `[T; N]` with a generic `N` a named rest is an error and
 `..` is required (open question 2).
@@ -162,8 +164,9 @@ The borrow checker (RFC-0122 section 1) treats each position a pattern names as 
 - **Disjoint by construction.** The positions of one pattern do not overlap: the arm is entered only when the length
   is at least the number of positions named, so a front and a back position are never the same element.
 - **Across patterns, overlap unless the length proves otherwise.** Loans from different patterns, or from a pattern and
-  a projection through a rest binding, are compared by the elements they may cover. On `[T; N]` every position is a
-  known index (back position `j` is `N - 1 - j`), and they overlap when the indices or ranges meet. On a slice the length
+  a projection through a rest binding, are compared by the elements they may cover. On `[T; N]` with a concrete `N`
+  every position is a known index (back position `j` is `N - 1 - j`), and they overlap when the indices or ranges meet;
+  with a generic `N` positions are compared as a slice's are. On a slice the length
   is unknown, so two front positions, or two back positions, overlap only when equal, a front and a back position always
   may, and a sub-slice may overlap every position outside its pattern. So with `p: &var [i64; 1]`, `let [first, ..] := p;`
   and then `let [.., last] := p;` conflict while `first` is live.
@@ -191,7 +194,8 @@ made through a reference was changing a local copy; the fix-it keeps that meanin
 (`let var x := *x;`), and a program that meant to write the matched position writes `*x = ..`.
 
 The change ships as the borrow stages do (RFC-0122 section 10): first a warning on every binding whose type would
-change, with a fix-it (`*x` at its uses, or `*p` as the scrutinee where all bound positions are `Copy`), then the new rule
+change, with a fix-it (`*x` at its uses; `*p` as the scrutinee only where that removes every reference peeled on the
+way to the bound positions and all of them are `Copy`), then the new rule
 behind a flag, then by default in its own release.
 
 ### 7. Stages

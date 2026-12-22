@@ -135,8 +135,8 @@ conversion removes them (section 6).
 ## 6. Conversions
 
 An existential converts to one with fewer facts: it drops an aspect bound, or replaces a bound by a super-aspect. An
-outlives bound is not dropped, because it carries the hidden value's loans; it may only be replaced by one that admits
-more loans. The hidden
+outlives bound is not dropped, because it carries the hidden value's origin; it may only be replaced by one whose origin
+contains it, loans and opened anchors both (RFC-0067 section 8), also for an existential inside `Box` or `List`. The hidden
 value does not change. Owned values and shared references convert. An exclusive reference to the slot does not, because
 the holder could store a value without the dropped fact. Evidence is never added.
 

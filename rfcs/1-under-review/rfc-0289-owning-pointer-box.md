@@ -241,7 +241,7 @@ rule for `Box`. The aspect declarations are illustrative; RFC-0143 owns them.
 | Where | Meaning |
 |---|---|
 | a parameter | a fresh inferred parameter `A`, determined by the argument (RFC-0293) |
-| the result | the `A` of the input it is tied to, by the rules that tie elided origins; the global heap when no input has one |
+| the result | the input's allocator type when every input `Box` and allocator parameter has the same one, the receiver's included; the global heap when no input has one; an error asking for `A` when inputs have different allocator types |
 | a field, a type definition, a `let` annotation | the global heap |
 | an impl header, `extend<T> Box<T>` | every `A` |
 

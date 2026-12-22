@@ -120,7 +120,9 @@ aspect DerefVar requires Deref {
   `*b` exclusively borrows `b` while it is used.
 - **Auto-dereference.** RFC-0110's selector auto-dereference uses these aspects: when a selector or method call needs a
   place of type `T` and the receiver's type has `Deref<Target = T>`, the compiler inserts `deref`, or `deref_var` for an
-  exclusive use. `rc.value`, `gc.next.get()` and `b.field = 3` need no special case.
+  exclusive use. `rc.value`, `gc.next.get()` and `b.field = 3` need no special case. Through `&T` and `&var T` (`Ref`,
+  `RefVar`) and through a `Box`, auto-dereference is a place projection `(*p).f`, not a call, so disjoint fields stay
+  disjoint (RFC-0122 sections 1 and 4).
 - **Shared pointers give `Deref` only.** `Rc<T>` and `Arc<T>` implement `Deref` and not `DerefVar`: a value reached
   through several owners is changed through cells in a domain (RFC-0290), never through an exclusive dereference that
   would need a count check. `Box<T, A>`, guards and `RefVar` implement `DerefVar`.
@@ -150,7 +152,8 @@ can read through" bounds on `Deref`.
   Reborrow;` has no body. The compiler accepts it for a type covariant in one anchor, **with no drop glue**, whose fields
   can each be reborrowed (or shared, for `CoerceShared`, which names the shared counterpart), and the inserted conversion
   is the field-wise reborrow. No user code runs at a conversion the source does not show. The destination of
-  `CoerceShared` must have no drop glue either, and is reached only by this conversion. A type with a destructor, such
+  `CoerceShared` must have no drop glue either, and the conversion from the exclusive source to it is only this
+  field-wise one. A type with a destructor, such
   as a guard, cannot be marked: the reborrowed copy would release what the original still holds. A guard is lent through
   its target, `bump(&var *g)`. A written method would need the same type with
   a shorter anchor in its signature, which aspects cannot name; Rust's reborrow traits take the same form.
@@ -344,8 +347,9 @@ explicit list. Until origins exist:
 - `Deref` cannot be declared as above. Auto-dereference stays the compiler's special case for `Box` (RFC-0289) and for
   references, and libraries use closures (`rc.with(|v| ..)`, `with v := m.lock();` with RFC-0291).
 - Guards are written as `with`-bodies: `fun lock<R>(&self, body: once fun(&var T) -> R) -> R`.
-- Anchors use brands (section 4), and RFC-0139's collected heaps wait for B1: their safety rests on the exclusive
-  borrow of `mutate` conflicting with `collect`, which B0 does not check.
+- Anchors use brands (section 4), and RFC-0139's collected heaps wait for B2: their safety rests on the exclusive
+  borrow of `mutate` conflicting with `collect`, which B0 does not check, and their API returns references
+  (`m.root()`) and selects through handles, which B0 and B1 do not allow.
 
 None of these is part of the target design. Each is replaced when origins arrive, and the replacement changes signatures,
 which is a cost the B0 release accepts. The forms hold at B0 and B1; the target design is B2 (RFC-0067 section 10, RFC-0122

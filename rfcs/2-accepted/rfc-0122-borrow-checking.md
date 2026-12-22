@@ -105,7 +105,10 @@ from where it is made to its last use, and **a drop is a use** of every anchor i
 
 **Writes and kills.** Writing through a reference (`*r = 1`) is a use of `r`'s loans, checked as a write to its
 referent; it kills nothing. Assigning a new value to a place `q` is checked first as a write to `q`, and then kills the
-loans of places under `*q`, which were issued *through the old value at `q`*. A reborrow made before the assignment then
+loans of places under `*q`, which were issued *through the old value at `q`*. When `q` holds a reference, that write
+conflicts with live loans of `q` itself and of its prefixes, not with loans of places under `*q`: those lie in the old
+referent, which the assignment does not touch. When `q` owns what lies under it, a field or a `Box`'s content, the
+write conflicts with loans of places under it as with any write. A reborrow made before the assignment then
 no longer depends on the slot `q`, so `q` may be used again; it still holds the loans the old value held, which the
 assignment does not kill (section 4), so what the old value pointed to stays borrowed:
 
@@ -221,7 +224,15 @@ Origins flow wherever a value does, and each flow requires that the source's loa
   (`Holder<'(x)>`, RFC-0067 section 5), and the aggregate is then live only while that loan may be.
 - **Returns.** A result's anchor may name only loans that outlive the call: those in the parameters' origins (RFC-0067
   section 7). A loan of a local, a temporary or a by-value parameter ends at the return, so returning it is an error.
-- **Opened anchors** hold no loans and accept none (RFC-0067 section 3, rule 2).
+  An anchor that names a place under a reference parameter, `&var(p.x, p.y) i64`, admits a loan of a place rooted at
+  `p` under one of those paths (`&var p.x`, `&var (*p).x.v`) together with `p`'s own origin; in the caller it stands for
+  the narrowed loans of section 4. When the argument is itself a reference, `pick(flag, q)` with `q: &var Point`, the
+  result holds loans of `(*q).x` and `(*q).y` and `q`'s origin, so those fields of `q` are suspended and `q`'s referent
+  stays borrowed.
+- **Opened anchors** hold no loans and accept none (RFC-0067 section 3, rule 2). As identities they are elements of
+  origins (RFC-0067 section 8), and inference keeps them: a value whose origin holds an opened anchor flows only where
+  that anchor is in scope, inside the binding or block that opened it. RFC-0291's escape rule for brand blocks and
+  RFC-0139's for mutation blocks are this check.
 
 Within a body every origin is inferred (RFC-0067 section 7, rule 1). At a function's boundary, its anchor parameters are
 universal: the body may assume only the bounds it declares.
