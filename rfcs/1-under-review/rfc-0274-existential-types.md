@@ -4,7 +4,7 @@ title: "Existential Types"
 date: '2026-12-04'
 status: under-review
 bucket: core
-updated: '2026-12-21'
+updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 ---
 
@@ -61,7 +61,9 @@ rule 4: it was opened in the packing body, and no other value that mentions it i
 ## 2. Packing
 
 Packing chooses the hidden type, checks every bound for it and stores the evidence: the implementations that were
-selected at that place. A later opening uses these implementations and selects nothing again.
+selected at that place. A later opening uses these implementations and selects nothing again. Every anchor the hidden type
+mentions and the existential's type does not is hidden by the pack, and RFC-0067 section 3, rule 4 governs it, whatever
+the existential's spelling (`exists<F: ..> F`, `Dyn<A>`, a function type).
 
 ```metel
 let shape: exists<T: Shape> T := pack circle;

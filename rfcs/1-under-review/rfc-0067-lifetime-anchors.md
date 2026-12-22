@@ -35,7 +35,7 @@ three additions: anchors that name places, anchors opened by a binding, and loan
   of the cells of domain `'d` reached from `p` (section 4).
 - **Type arguments.** Every type that borrows takes its anchor the same way: `Iter<'a, T>` for one anchor,
   `Iter<'(items), T>` for a list.
-- **Opened anchors.** `with arena := Arena::new();` (RFC-0291) opens `'arena`. It is an identity: it holds no loans, ever,
+- **Opened anchors.** `with arena := BrandedArena::new();` (RFC-0291) opens `'arena`. It is an identity: it holds no loans, ever,
   so a value whose type mentions it (a `Key<'arena, T>`, a `Cell<'d, T>`) blocks nothing. This is how Rust's branded
   types (`GhostCell`, `gc-arena`) work, without the closure.
 - **Bounds** are Rust's: `where 'long: 'short`, `where T: 'a`, and distinctness `where 'd != 'e`.
@@ -208,12 +208,19 @@ domains are opened this way.
    The function that packs is the enclosing function wherever its code sits: the rest of a block that `with` passes as
    a callback (RFC-0291 sections 4 and 5) packs as that function does. An anchor a callback receives as its own
    parameter (`once fun<'d>(..)`, `once fun<'g>(..)`) was opened by the function that calls it, not by the callback. A
-   fresh constructor (`fun Arena::new() -> exists<'b> Arena<'b>`), `Private::new` (RFC-0290 section 6a) and a heap's
+   fresh constructor (`fun BrandedArena::new() -> exists<'b> BrandedArena<'b>`), `Private::new` (RFC-0290 section 6a) and a heap's
    constructor (RFC-0139) mint the anchor and pack it; their callbacks cannot. Re-packing a GC handle made in a mutation
    block, or a clone of a branded `Rc` beside its original, fails the rule. An existential that hides an anchor is never
    `Copy` or `Clone` (RFC-0274 section 4): a clone is taken after opening, where this rule forbids packing it again while
    the original lives. So an opened name is never a second name for an owner that another opened name reaches. A place
    cannot be hidden.
+
+   **Every pack that hides a type hides its anchors.** An anchor that the hidden type mentions and the existential's
+   type does not is hidden by the pack, whether the existential is written `exists<'b> ..`, `exists<F: ..> F`, `Dyn<A>`
+   or a function type, and this rule governs it. An outlives bound such as `F: 'a` does not stand in for it, since an
+   opened anchor holds no loans and satisfies every such bound. So a closure that captures a `Gc<'g, Node<'g>>` cannot
+   be returned from a mutation block as `Box<fun(): i64>`: packing it hides `'g`, which the block's callback did not
+   mint (RFC-0139 section 2).
 5. **Variance.** An opened anchor is invariant: it is not shortened and does not unify with another.
 
 In a generic declaration, a parameter `'d` may be given an opened anchor or an ordinary one; the declaration's rules do
@@ -241,7 +248,7 @@ a cell's content (`Cell::borrow`) holds a loan that a write to the domain must n
      section 3, brand distinctness), counts as one over `'d`.
   2. A direct operation on a cell conflicts with a live `p in 'd` loan of the matching mode only when the cell's storage
      may overlap a cell reached from `p`. Places overlap by storage, projections included: a field cell obtained by
-     `Project` (RFC-0242 section 1a) overlaps the cell it came from, whatever their types. Two places are known not to
+     a cell's field view (RFC-0290 sections 3 and 6b) overlaps the cell it came from, whatever their types. Two places are known not to
      overlap only when they have the same root, neither is a prefix of the other, and neither is reached through a
      shared pointer (RFC-0290 section 3, rule 1). Places with different roots may be the same storage, and a cell reached
      through a shared pointer may be any cell of `'d`, of any type.
@@ -383,8 +390,10 @@ Where an anchor is left out:
 3a. **In the result type, for an existential** (an aspect object or a written function type, also inside `Box` or any
    other type), a left-out anchor is the union of every parameter's anchors, the receiver's included. It is never an
    error. The short forms (`Dyn<A>`, `fun(..)`) have no place to write an anchor, so the long form is written only to
-   borrow less, as Rust's `use<..>` narrows its 2024 rule for `impl Trait`. With one parameter that carries anchors, rules
-   3 and 3a agree.
+   borrow less, as Rust's `use<..>` narrows its 2024 rule for `impl Trait`, or to name a loan the body takes itself, such
+   as cell content reached with `c in 'd` (section 4), which no parameter's anchor holds. The rule chooses the origin;
+   the body is checked against it as against a written one. With one parameter that carries anchors, rules 3 and 3a
+   agree.
 4. **In a field of a struct or enum,** a left-out anchor borrows from nothing, so the field holds only values that are
    never freed. This is what an owned `Box<Dyn<Shape>>` field needs. A reference field that should borrow names its
    anchor: storing `&x` of a local in `struct Holder { r: &i64 }` is rejected, with a fix-it that declares
@@ -403,7 +412,7 @@ fun name(&self) -> &String                          // rule 3: from `self`
 fun either(x: &String, y: &String) -> &String       // error: the result could borrow from `x` or `y`
 
 fun adder(base: &i64) -> Box<fun(i64): i64> {       // rule 3a: the closure may borrow from `base`
-    Box::new([&base] |x: i64| -> i64 { *base + x })
+    Box::new([base] |x: i64| -> i64 { *base + x })       // copies the reference, not a loan of the local `base`
 }
 fun greet(prefix: &String, name: &String) -> Box<fun(): String>   // rule 3a: from `prefix` and `name`
 struct Shapes { items: List<Box<Dyn<Shape>>> }      // rule 4: the shapes borrow from nothing
@@ -431,13 +440,15 @@ loans of that place, `p in 'd` names loans of cell content, and an opened anchor
 - **Every anchor in a live value's type is live**, as in Rust. No position in a type is exempt; opened anchors block
   nothing because they are empty.
 - **A drop is a use.** A value stays live until it is moved or dropped, and dropping it uses every anchor in its type when
-  the type has drop glue: a `deinit` of its own, a field with drop glue, or a hidden type whose destruction is not known
-  (every existential, RFC-0274). So `let b: Box<exists<T where T: '(arena)> T> := ..;` keeps `arena` borrowed until `b`'s
+  the type has drop glue, that is when its elaborated destruction (RFC-0241) does anything: a `deinit` of its own, a
+  native owner's release (a `Box` frees its storage), a field with drop glue, or a hidden type held by value whose
+  destruction is not known (every existential that owns its value, RFC-0274). A reference to an existential,
+  `&Dyn<Shape>`, has none, as `exists<T: Shape> &T` has none. So `let b: Box<exists<T where T: '(arena)> T> := ..;` keeps `arena` borrowed until `b`'s
   drop at the end of its scope, and `arena.reset()` before then is an error, though `b` is not used again. A type with no
   drop glue (no `deinit` anywhere, as `&T` or `Key<'a, T>`) is dead at its last use. Rust's unchecked `#[may_dangle]` is
   not offered. A destructor may instead declare a type parameter whose values it only drops, which is checked against its
-  body (RFC-0122 section 2); dropping the value then uses only what dropping those values uses, so a `List<&String>`
-  does not use the loan of the strings.
+  body (RFC-0122 section 2); dropping the value then uses the anchors its type mentions outside that parameter, and of
+  the parameter's only what dropping its values uses, so a `List<&String>` does not use the loan of the strings.
 - **A union is the union of the sets.** A field path names the loans of that place alone, so a disjoint field stays
   usable:
 
@@ -462,13 +473,13 @@ fun main() {
 
 ```metel
 // A branded arena: which value blocks `reset` is visible where it is used
-extend<'a> Arena<'a> {
+extend<'a> BrandedArena<'a> {
     fun insert<T>(&self, value: T) -> (&(self) T, Key<'a, T>)
     fun get<T>(&self, key: Key<'a, T>) -> Option<&(self) T>
     fun reset(&var self)
 }
-with arena := Arena::new();
-with other := Arena::new();
+with arena := BrandedArena::new();
+with other := BrandedArena::new();
 let (node, key) := arena.insert(Node::new());   // node: &(arena) Node    key: Key<'arena, Node>
 arena.reset();                                  // error: `node` holds a loan of `arena`
 print(node.value);
@@ -514,10 +525,13 @@ stage; what changes is which escapes are allowed and what is checked.
 | Anchors written | in parameters, and elided there (section 7, rule 2) | as B0 | everywhere, with every elision rule |
 | An opened anchor, `Cell<'d, T>`, `Key<'a, T>` | allowed: it holds no loans, so nothing escapes through it | as B0 | as B0 |
 | A loan of cell content (`in 'd`) | only inside a `with`-style body (`c.with(\|r\| ..)`); not returned | as B0 | returned and stored (section 4) |
-| Checked | the escape rules below; conflicts are not | many readers or one writer, within a body, over B0's subset | everything here and in RFC-0122: outlives at returns, assignments and stores; drops as uses; reborrows |
+| Checked | the escape rules below; conflicts are not | every rule within a body over B0's subset: many readers or one writer, drops as uses, reborrows | everything here and in RFC-0122: outlives at returns, assignments and stores; drops as uses; reborrows |
 | Claims | nothing about aliasing | no general memory-safety claim | general static memory safety |
 
-What B1 accepts, B2 accepts (monotone). A program that compiles under B0 compiles under B2 with the same meaning.
+What B1 accepts, B2 accepts (monotone): on B0's subset B1 already checks every rule that applies within a body, drops
+as uses included, and B2 adds only rules for what crosses a function boundary and `@drops_only`, which accepts more
+(RFC-0122 section 10). B0 to B1 is not monotone: B1 rejects aliasing B0 does not check. A program accepted at B1 has the
+same meaning at B2.
 
 **One escape rule, stated per stage.** At B2 a value may escape wherever its type's anchors allow: a value whose type
 mentions an anchor may be stored, assigned or returned only where that anchor's loans are still live, which the
@@ -529,8 +543,9 @@ anchor) is not returned, not stored in a field, element or `var` outside its blo
 list; each rejected form has its own diagnostic (metel-core#1360, #274, #1361).
 
 **A reborrow suspends what it borrows from.** `let q := project(p)` gives `q` a type whose anchor names `p`'s loans
-(section 7, rule 3). While `q` is live, `p` is loaned in `q`'s mode, so a write through `p` (or any access, for an
-exclusive `q`) conflicts with it. At B0 and B1 `q` is a block-scoped local and the rule is checked within the block; at B2
+(section 7, rule 3). While `q` is live, the places its anchor names are loaned, each in the mode of its own loan, so a
+write through `p` to them (or any access, for an exclusive loan) conflicts with it; places the anchor does not name stay
+usable (RFC-0122 section 4). At B0 and B1 `q` is a block-scoped local and the rule is checked within the block; at B2
 it holds wherever `q` goes.
 
 RFC-0242 section 8 lists the library forms that stand in for anchored results until B2 (guards as `with`-bodies,

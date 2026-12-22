@@ -96,18 +96,26 @@ partially borrowed, though not partially moved: a borrow returns the value whole
 ### 2. Liveness
 
 Each reference type's anchor is an origin (RFC-0067 section 8). A **loan is live** at a point when it was issued on some
-path to that point, no assignment to its place has killed it since, and it belongs to the origin of a value that is live
-there. A value is live from where it is made to its last use, and **a drop is a use** of every anchor in its type when
-the type has drop glue (RFC-0067 section 8). A value is not live after it is moved.
+path to that point, has not been killed since, and belongs to the origin of a value that is live there. A value is live
+from where it is made to its last use, and **a drop is a use** of every anchor in its type when the type has drop glue
+(RFC-0067 section 8). A value is not live after it is moved.
+
+**Writes and kills.** Writing through a reference (`*r = 1`) is a use of `r`'s loans, checked as a write to its
+referent; it kills nothing. Assigning a new value to a place `q` is checked first as a write to `q`, and then kills the
+loans issued *through the old value at `q`*: a reborrow `&var *q` made before `q` was overwritten no longer depends on
+`q`, so `q` may be used again, while the reborrow still holds the loans of what the old value pointed to.
 
 **A destructor that only drops.** A `deinit` may declare a type parameter whose values it only drops
-(`@drops_only(T)`; the spelling is settled with RFC-0095). Dropping the value then uses only what dropping its `T`
-values uses, recursively, so dropping a `List<&String>` uses no anchor, since `&String` has no drop glue. The checker
+(`@drops_only(T)`; the spelling is settled with RFC-0095). Dropping the value then uses every anchor its type mentions
+outside the argument for `T`, and of the anchors in that argument only what dropping a `T` uses, recursively. So dropping
+a `List<&String>` uses no anchor, since `&String` has no drop glue; but a `Watch<'a, &('a) String>` whose destructor reads
+a field of type `&('a) String` still uses `'a`, because `'a` appears outside `T` too. The checker
 verifies the body: a value of `T`, or a reference to one, is only dropped, moved, or passed where another function
 declares the same. A method or aspect call on it, through a blanket implementation included, and compile-time reflection
 on `T` (RFC-0094) are errors; that is what made Rust abandon inferring this (RFC 769) for its unchecked `#[may_dangle]`.
 A std type implemented natively states it as a trusted fact (RFC-0026). It is declared, never inferred, so a change to a
-destructor's body does not change what its callers may do. It is specified before B2, where drops are uses (section 10).
+destructor's body does not change what its callers may do. It is specified before B2; until then every drop with drop
+glue uses every anchor, which rejects more and keeps B1 a subset of B2 (section 10).
 
 ```metel
 extend<T> List<T>: Deinit {
@@ -152,21 +160,30 @@ domain.
 
 - **Call-site aliasing.** `both(&var x, &var x)` issues two exclusive loans of `x` that are both live at the call: an
   error, found in the caller with no help from the callee's signature.
-- **Two-phase borrows.** An exclusive loan issued for a method receiver or an argument is *reserved* until the call
-  starts, and conflicts only with writes until then: `v.push(v.len())` reads `v` while the receiver's loan is reserved.
-  Only the loans the `ref_var` lang key issues for a call are two-phase (RFC-0067 section 1).
+- **Two-phase borrows.** An exclusive loan issued for a method receiver or an argument written `&var p` is *reserved*
+  where it is evaluated and *activated* where the call starts. At reservation it is checked as a shared loan: it
+  conflicts with a live exclusive loan and with writes, not with live shared loans. At activation it is checked as an
+  exclusive loan against every loan live at that point. So `v.push(v.len())` and `f(&var x, read(r))`, where that is
+  `r`'s last use, are accepted, and `f(&var x, &x)` is not: the shared argument is live at activation. Between the two,
+  reads of the place are allowed and writes are not. Only loans issued by `&var` at a call, and the receiver's, are
+  two-phase (RFC-0067 section 1).
 - **Moves.** A place cannot be moved from while borrowed, and a moved-from place cannot be borrowed (the move checker).
 
 ### 4. Reborrows
 
 A reborrow borrows through a reference: `&*p`, `&var *p`, `&var p.field` where `p: &var T`, and passing a `&var T` where
 a `&var` parameter is expected, which reborrows instead of moving `p` (this replaces the interim rule of RFC-0071 section
-9, question 5). The new loan's place is under `*p`, and its origin is contained in `p`'s.
+9, question 5). It issues a new loan of a place under `*p`, such as `(*p).x`. The new loan depends on `p`'s: the result's
+origin holds the new loan **and** `p`'s loans, so the reborrow is valid only while `p`'s loans are, and `p`'s loans stay
+live while it is.
 
-**A reborrow suspends what it borrows from.** While the reborrow is live, the original reference is loaned in the
-reborrow's mode: an exclusive reborrow makes `p` unusable, a shared one leaves `p` readable. The same holds for a
-function result whose anchor names an argument, `let q := project(p)` (RFC-0067 section 10). A `&var` reached through a
-shared layer can be reborrowed only as `&` (section 6).
+**A reborrow suspends the part it borrows.** While the new loan is live, an access through `p` conflicts with it as
+section 3 says for its place: with `let q := &var p.x;` live, `p.x` and `*p` are unusable through `p`, and `p.y` is
+not. The same holds for a function result whose anchor names an argument (RFC-0067 section 10), with the places the
+anchor names: `-> &var(p) T` suspends all of `*p`, and `-> &var(p.x, p.y) i64` only those fields (RFC-0067's `pick`).
+**Each loan keeps its own mode:** a result `&var(self in 'd) T` from a `&self` method holds a shared loan of the receiver
+and an exclusive loan of the cell content, so `&c` is allowed while it lives and a write to the content is not (RFC-0290
+section 3). A `&var` reached through a shared layer can be reborrowed only as `&` (section 6).
 
 ### 5. Outlives
 
@@ -210,7 +227,8 @@ are written through `&` by their effects, which this rule does not concern.
 A closure's environment is a value whose fields are its captures (RFC-0275), so the rules above apply to it as to a
 struct:
 
-1. **A by-value capture is a move** at the closure literal, checked by the move checker.
+1. **A by-value capture is a move** at the closure literal, checked by the move checker, or a copy when its type is
+   `Copy` (`spec.functions.closures`, capture semantics).
 2. **A `[&x]` or `[&var x]` capture is a loan of `x`** held in a field of the environment, live while the closure is,
    until its last use or drop. A live `[&var x]` closure conflicts with any other access to `x`; a live `[&x]` closure
    allows reads and `&x`, not writes or `&var x`. A `[&var x]` capture makes the closure `var` whatever its body does
@@ -247,10 +265,12 @@ RFC-0067 section 10 states what each stage allows. What this checker does at eac
 | Stage | The checker |
 |---|---|
 | **B0**, Reference rules | No conflict check. The front end enforces the escape restrictions: a value whose type mentions a loan is not returned, stored outside its block or captured outside an explicit list (metel-core#1349). |
-| **B1**, Basic borrow-conflict checking | Sections 1 to 4 and 6 to 8 within each body, over B0's subset, on by default; no general memory-safety claim. |
-| **B2**, Full borrow verification | All of it: section 5 across function boundaries, stored and returned references, cell loans (RFC-0290), drops as uses, closures that escape. General static memory safety is claimed here only. |
+| **B1**, Basic borrow-conflict checking | Every rule of sections 1 to 8 that applies within a body, over B0's subset: loans, liveness with drops as uses (without `@drops_only`, so every drop with drop glue uses every anchor), conflicts, reborrows and their suspension, writes through a shared layer, closures, copy views, cell loans inside `with`-bodies. No general memory-safety claim. |
+| **B2**, Full borrow verification | What crosses a function boundary: section 5 at calls and returns, stored and returned references, returned and stored cell loans (RFC-0290), closures that escape, `@drops_only`. General static memory safety is claimed here only. |
 
-**Monotone.** What B1 accepts, B2 accepts. Each stage only adds programs.
+**B1 to B2 is monotone.** On B0's subset B2 checks exactly what B1 checks, with `@drops_only` added, which only accepts
+more; B2 also lifts B0's escape restrictions. So what B1 accepts, B2 accepts. **B0 to B1 is not**: B1 rejects the
+aliasing that B0 does not check (`both(&var x, &var x)`), which is why each stage ships behind a flag first.
 
 **Rollout.** Each stage ships opt-in behind a flag first, the corpus migrates under it, and enabling it by default is a
 separate decision in its own release, as move checking did (metel-core#2464). The checker is built in the new pipeline

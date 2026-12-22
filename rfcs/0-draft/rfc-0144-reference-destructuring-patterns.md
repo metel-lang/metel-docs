@@ -11,7 +11,9 @@ updated: '2026-12-22'
 > **Array and slice patterns, 2026-12-22 (language owner, RFC-0122 section 1).** Destructuring an array or slice through
 > a reference, `let [a, b] := &var pair;` or `[first, ..rest]`, gives disjoint borrows of the named positions, as this
 > RFC's struct form gives disjoint fields. An index expression stays a borrow of the whole value. This RFC is where that
-> form is specified.
+> form is to be specified: an exact pattern on `[T; N]` is irrefutable, a pattern on a slice is refutable (it is written in
+> a `match` or `if let`, since the slice may be shorter), and `..rest` binds `&var [T]` or `&[T]` over the remaining
+> positions. Sections 1 to 4 do not yet cover it.
 
 > **Split from RFC-0109 (Self-View Narrowing and Reference-Destructuring Patterns),
 > 2026-08-27.** RFC-0109's own §3 proposed this mechanism alongside named views

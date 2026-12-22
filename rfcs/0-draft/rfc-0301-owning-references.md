@@ -71,7 +71,7 @@ the same metadata as `&dyn A` and `&[T]`.
 
 - **Ownership passes when the reference is made.** From that point `p` counts as moved out, on every path, including a
   panic (section 7). The lender never drops `p`'s value again.
-- **The storage is lent until the reference ends.** It is an exclusive loan on `p` (RFC-0067 section 4): `p` cannot be
+- **The storage is lent until the reference ends.** It is an exclusive loan on `p` (RFC-0122 sections 1 to 4): `p` cannot be
   read, written, borrowed, moved or reassigned while it lives.
 - **After it ends, `p` is an uninitialized place.** It may be assigned again (`p = v`), as after a move.
 

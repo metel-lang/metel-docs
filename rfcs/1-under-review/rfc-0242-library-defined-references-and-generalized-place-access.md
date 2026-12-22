@@ -123,7 +123,8 @@ aspect DerefVar requires Deref {
   through several owners is changed through cells in a domain (RFC-0290), never through an exclusive dereference that
   would need a count check. `Box<T, A>`, guards and `RefVar` implement `DerefVar`.
 - **This replaces RFC-0080's `Deref` and `DerefMut`** (its section 2), which RFC-0080 no longer specifies.
-- **`Box` keeps its own places.** Moving out through `*b` and partial moves stay RFC-0289's rules, since a box owns its value
+- **`Box` keeps its own places.** `*b` of a `Box` is a place, not a `deref_var` call, so `&var (*b).x` and `&var (*b).y`
+  are disjoint as RFC-0289 section 2 says. Moving out through `*b` and partial moves stay RFC-0289's rules, since a box owns its value
   and a `Deref` implementer in general does not.
 - **Indexing** is `Index` and `IndexVar` in the same shape (`fun index(&self, i: I) -> &Self::Output`), so `list[i]` and
   `List::get` return a reference instead of a copy (#2439).
@@ -135,18 +136,20 @@ used like one needs each of them:
 
 | Ability | What it gives | Example |
 |---|---|---|
-| `Reborrow` | Passing the value lends it for the call instead of moving it, as an argument of type `&var T` does | `bump(g)` with a guard `g`, then `g` is still usable |
-| `CoerceShared` | An exclusive value is usable where its shared counterpart is expected, as `&var T` coerces to `&T` | a cell's exclusive guard passed where its shared guard is expected |
+| `Reborrow` | Passing the value lends it for the call instead of moving it, as an argument of type `&var T` does | `walk(v)` with a view `v: View<'a, T>` that holds a `&var`, then `v` is still usable |
+| `CoerceShared` | An exclusive value is usable where its shared counterpart is expected, as `&var T` coerces to `&T` | a `View<'a, T>` passed where a `SharedView<'a, T>` is expected |
 | Projection | Borrowing one field through the value gives the same kind of value over that field | `g.map(\|c\| &var c.count)` of a `Guard<'m, Counter>` is a `MappedGuard` over the field, which still releases the lock |
 
 `Ref` and `RefVar`, the types `&T` and `&var T` desugar to (RFC-0067 section 1), have all three abilities through their
 lang keys, and they remain the only types the borrow checker reasons about directly. Generic code that needs "something I
 can read through" bounds on `Deref`.
 
-- **`Reborrow` and `CoerceShared` are markers the compiler checks** (decided 2026-12-22): `extend<'m, T> Guard<'m, T>:
-  Reborrow;` has no body. The compiler accepts it for a type covariant in one anchor whose fields can each be reborrowed
-  (or shared, for `CoerceShared`, which names the shared counterpart), and the inserted conversion is the field-wise
-  reborrow. No user code runs at a conversion the source does not show. A written method would need the same type with
+- **`Reborrow` and `CoerceShared` are markers the compiler checks** (decided 2026-12-22): `extend<'a, T> View<'a, T>:
+  Reborrow;` has no body. The compiler accepts it for a type covariant in one anchor, **with no drop glue**, whose fields
+  can each be reborrowed (or shared, for `CoerceShared`, which names the shared counterpart), and the inserted conversion
+  is the field-wise reborrow. No user code runs at a conversion the source does not show. A type with a destructor, such
+  as a guard, cannot be marked: the reborrowed copy would release what the original still holds. A guard is lent through
+  its target, `bump(&var *g)`. A written method would need the same type with
   a shorter anchor in its signature, which aspects cannot name; Rust's reborrow traits take the same form.
 - **Projection is a `map` method on each type**, as Rust's `Ref::map` and `MutexGuard::map`:
   `fun map<U>(self, f: once fun<'s>(&var('s) T) -> &var('s) U) -> MappedGuard<'m, T, U>`. It needs no language change.

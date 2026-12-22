@@ -4,7 +4,7 @@ title: "Owning Pointer: Box"
 date: '2026-12-14'
 status: under-review
 bucket: core
-updated: '2026-12-21'
+updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2516'
 ---
 
@@ -336,7 +336,7 @@ the option set aside in alternative 10; Zig and Odin pass or install allocators 
 section 10.1's table is untested in any language, and review should test them before they are specified:
 
 - **Elision as "any allocator".** That generic code over a left-out `A` does not split, that its extra instantiations are
-  acceptable, and that a result's left-out `A` is always determined (RFC-0067 section 4 states the same rules for anchors).
+  acceptable, and that a result's left-out `A` is always determined (RFC-0067 section 7 states the same rules for anchors).
 - **The anchor inside `A`.** That an `ArenaRef<'a>` holding the arena's borrow gives the same guarantees as a box with its
   own anchor slot: no box outlives a reset, and a branded arena's boxes are never mixed with another's (RFC-0242
   section 4).

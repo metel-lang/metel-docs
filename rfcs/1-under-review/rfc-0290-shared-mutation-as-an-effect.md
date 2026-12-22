@@ -4,7 +4,7 @@ title: "Shared Mutation as an Effect"
 date: '2026-12-14'
 status: under-review
 bucket: core
-updated: '2026-12-21'
+updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 ---
 
@@ -517,7 +517,7 @@ Five rules keep brands and rows out of most code. Each reuses a rule the languag
    `GcHeap<Ring>` and `Stashed<Node>` use the same convention, and these are its only uses.
 
 A cell of a struct is also reached field by field without a closure: `&Cell<'d, Point>` projects to `&Cell<'d, i64>` for
-the field `x`, so `b.pos.x.get()` reads one coordinate. This is RFC-0242's `Project` (section 1a) for cells. It is offered
+the field `x`, so `b.pos.x.get()` reads one coordinate. This is this RFC's own operation, not RFC-0242's projection, since it gives no access to the content. It is offered
 for structs and not for enums, whose variant can change under the view.
 
 The examples of this RFC, written short:
@@ -705,7 +705,7 @@ shared mutation with no trusted library code.
 - **RFC-0245.** Rows, operation entries, negative bounds; rule 4 (inferred rows of private functions), rule 4b (a
   function parameter's left-out row), rule 4c (a type's left-out row argument, section 6c), rule 6 (no erasure, section
   6c) and rule 9 with entries told apart by their brand (section 6b).
-- **RFC-0242.** `Project` gives field views of cells (section 6b).
+- **RFC-0242.** Library references; a cell's field view is this RFC's own operation (section 6b), not RFC-0242's projection.
 - **RFC-0140.** Handlers; `domain` is one whose operations never capture a continuation.
 - **RFC-0113.** Context parameters (section 8).
 - **RFC-0074.** `Rc<Cell<'d, T>>` for shared ownership of a cell.
