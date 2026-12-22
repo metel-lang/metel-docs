@@ -259,8 +259,8 @@ So a field path names the loans of that field alone, and a disjoint field stays 
 An anchor is a bound, not a duration. A `&(x) T` is valid at most while the loans named by `x` are; it stops mattering
 at its last use, as every borrow does, and it never extends a loan.
 [Every anchor in a live value's type is live](#spec.types.anchors.what-an-anchor-means.legality-2): no position in a
-type is exempt. A value whose type has drop glue stays live until its drop for the anchors its drop uses, which a
-destructor marked [`@drops_only`](../ownership/borrow-checking.md#spec.ownership.borrow-checking.liveness.legality-4) narrows.
+type is exempt. A value whose type has drop glue stays live until its drop for the anchors
+[its drop uses](../ownership/borrow-checking.md#spec.ownership.borrow-checking.liveness.legality-2).
 
 <details>
 <summary>Formal rules</summary>

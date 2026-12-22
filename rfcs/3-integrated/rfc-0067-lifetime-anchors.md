@@ -558,7 +558,7 @@ stage; what changes is which escapes are allowed and what is checked.
 | Claims | nothing about aliasing | no general memory-safety claim | general static memory safety |
 
 What B1 accepts, B2 accepts (monotone): on B0's subset B1 already checks every rule that applies within a body, drops
-as uses included, and B2 adds only rules for what crosses a function boundary and `@drops_only`, which accepts more
+as uses included, and B2 adds only rules for what crosses a function boundary
 (RFC-0122 section 10). B0 to B1 is not monotone: B1 rejects aliasing B0 does not check. A program accepted at B1 has the
 same meaning at B2.
 
