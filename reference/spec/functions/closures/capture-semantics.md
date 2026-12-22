@@ -487,7 +487,7 @@ takes one and returns a value that holds a reference, or as a value that holds o
 tuple, struct, array or enum variant with such a reference in it (`let p := .{ .0 = &x }; [p]`), or a
 part of one (`[q = p.0]`).
 
-<!-- rfc.py:last_reviewed 6b5f10fe39ed9a23e12e501431ef5339e7699a71 text=ab838617d4e2 -->
+<!-- rfc.py:last_reviewed 6b5f10fe39ed9a23e12e501431ef5339e7699a71 text=db73de5bbdaa -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
