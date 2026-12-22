@@ -104,8 +104,8 @@ fun main() {
 The check asks which loans are live at a point, rather than how long a reference lives. It accepts a reference
 returned on one path of a `match` and unused on the others.
 
-**A drop is a use.** [Dropping a value uses every anchor in its type](#spec.ownership.borrow-checking.liveness.legality-2)
-when the type has drop glue: a `deinit` of its own, a native owner's release, a field with drop glue, or a hidden type
+**A drop is a use.** [Dropping a value uses every anchor in its type](#spec.ownership.borrow-checking.liveness.legality-2),
+except as a [`@drops_only`](#spec.ownership.borrow-checking.liveness.legality-4) destructor narrows it, when the type has drop glue: a `deinit` of its own, a native owner's release, a field with drop glue, or a hidden type
 held by value whose destruction is not known. A value whose type has drop glue therefore keeps its loans live until it
 is dropped at the end of its scope, though it is not used again. A type with no drop glue, such as `&T`, is dead at its
 last use.
@@ -119,7 +119,7 @@ same way.
 
 On a `deinit`, [dropping the value then uses](#spec.ownership.borrow-checking.liveness.legality-4)
 every anchor its type mentions outside the argument for `T`, and of the anchors in that argument only what dropping a
-`T` uses; the fields dropped after the `deinit` use what their own drops use. So dropping a `List<&String>` uses no
+`T` uses; the values the body drops, and the fields dropped after the `deinit`, use what their own drops use. So dropping a `List<&String>` uses no
 anchor, since `&String` has no drop glue. The declaration is checked
 against the body, and is never inferred, so a change to a destructor's body does not change what its callers may do.
 
@@ -146,7 +146,8 @@ A loan is live at a point when it was issued on a path to that point, has not be
 in the origin of a value live at that point. A value is live from its creation to its last use, and is not live after it
 is moved. A value whose only remaining use on a path is its drop is live there only for the anchors its drop uses
 ([legality-2](#spec.ownership.borrow-checking.liveness.legality-2), [legality-4](#spec.ownership.borrow-checking.liveness.legality-4)),
-computed from what remains initialized: after a partial move, the fields not moved out.
+computed on each path from the places initialized there: after a partial move on that path, the fields not moved out,
+and after a reinitialization, the whole value again.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
@@ -194,7 +195,9 @@ it where the callee is marked `@drops_only` for each of its type parameters whos
 that hides `T`, to an aspect object or a function type, any other call taking it, a method or aspect call on it
 through a blanket implementation included, and compile-time reflection on `T` are errors. A value whose type does not mention `T`, such as a field of type `&('a) String`, is not restricted. On a
 `deinit`, dropping a value of the implementing type then uses the anchors its type mentions outside the argument for `T`, of that argument's anchors
-only those that dropping a value of it uses, and what dropping each of its fields after the `deinit` uses.
+only those that dropping a value of it uses, what dropping each value the body drops uses, and what dropping each of
+its fields after the `deinit` uses. Whether a type mentions `T` is decided after aliases and `Self` are expanded, and
+a closure's captures count as its fields.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking and @drops_only are not yet implemented." -->
 
@@ -344,20 +347,20 @@ unusable through `p`, and `p.y` is not. A function result whose anchor names an 
 names: `-> &var(p) T` all of `*p`, `-> &var(p.x, p.y) i64` only those fields.
 
 [A call narrows its argument's loan only where the signature says so](#spec.ownership.borrow-checking.reborrows.legality-3).
-If the result's anchor names places under the parameter, the result holds, in place of the loan issued for an
-argument `&var pt`, a loan of each corresponding place under the argument, in the argument's mode. That narrowing is
-the result's alone: the argument's loan itself ends when no other origin holds it.
+A result's anchor is a union, and each entry adds to the result's origin on its own. An entry that names places under
+a parameter adds, in place of the loan the call's own borrow `&var pt` issues, a loan of each corresponding place
+under the argument, in the argument's mode. An anchor parameter adds what the call instantiates it with: in
+`let r := id(&var x);` for `fun id(p: &var i64) -> &var i64`, the whole loan of `x`. An entry `&var(p.x, 'a)` adds
+both, and narrowing one leaves the other whole.
 
-Otherwise, and for every origin other than the result's, the argument's loans flow where the call's instantiation of
-the callee's anchor parameters puts them ([outlives](#outlives)), and stay live while any origin that holds them is:
-the result's, when its anchor is the parameter's, written or left out, as in `let r := id(&var x);` for
-`fun id(p: &var i64) -> &var i64`, and that of every other argument whose type mentions the same anchor, as in
-`put(&var dst, &x)` for `fun put<'a>(dst: &var Option<&('a) i64>, x: &('a) i64)`.
+Outside the result, the call relates origins as any flow does ([outlives](#outlives)). Where an anchor sits in an
+invariant position of a parameter's type, such as a `&var` target, the caller's origin at that position is the
+anchor itself. In `put(&var dst, &x)` for `fun put<'a>(dst: &var Option<&('a) i64>, x: &('a) i64)`, the reference
+that `dst` holds has anchor `'a`, so it holds the loan of `x` and keeps `x` borrowed while `dst` is live, whatever
+`put`'s body does. A loan ends when no live origin holds it.
 
-There `&var` is invariant in its
-target, so `dst`'s own anchor is `'a`, holds the loan of `x`, and keeps `x` borrowed while `dst` is live, whatever
-`put`'s body does. When the argument is itself a reference `q`, the result also holds `q`'s origin, so what `q` borrows
-stays borrowed:
+When the argument is an existing reference `q`, rather than the call's own borrow, the result also holds `q`'s
+origin, so what `q` borrows stays borrowed:
 
 <!-- doc-example: skip reason="pending: anchors and borrow checking are not yet implemented" -->
 ```metel
@@ -409,13 +412,14 @@ by the rules of [conflicts](#spec.ownership.borrow-checking.conflicts.legality-1
 
 ##### Legality Rule {#spec.ownership.borrow-checking.reborrows.legality-3}
 
-When the result's anchor names places under a parameter, the result's origin holds, in place of the loan issued for
-the argument, for each such place a loan of the corresponding place under the argument, in the argument's mode; an
-anchor naming the parameter itself gives a loan of the whole argument place. In every other case, and in every origin
-other than the result's, an argument's loans flow as the call instantiates the callee's anchor parameters, by
-[outlives](#spec.ownership.borrow-checking.outlives.legality-1) and the variance of each argument's type, so every
-argument whose type mentions an instantiated anchor receives them; a loan ends when no live origin holds it. When the argument is a
-reference, the result's origin also holds the argument's origin.
+A call's result origin is the union of what each entry of the result's anchor adds. An entry that names places under a
+parameter adds, for each, a loan of the corresponding place under the argument, in the argument's mode, in place of the
+loan the call's own borrow of that argument issues; an entry naming the parameter itself adds a loan of the whole
+argument place; an anchor parameter adds the origin the call instantiates it with. When the argument is an existing
+reference rather than the call's own borrow, the result's origin also holds that reference's origin. Every other
+origin is related by [outlives](#spec.ownership.borrow-checking.outlives.legality-1): an anchor in an invariant position
+of a parameter's type, such as a `&var` target, equals the caller's origin at that position. A loan ends when no live
+origin holds it.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 

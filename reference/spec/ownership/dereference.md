@@ -72,8 +72,9 @@ each of them:
 
 [`Reborrow` and `CoerceShared` are markers the compiler checks](#spec.ownership.dereference.acting-like-a-reference.legality-1):
 `extend<'a, T> View<'a, T>: Reborrow;` has no body. The compiler accepts it for a type covariant in one anchor, with
-no drop glue, whose fields can each be reborrowed, or shared for `CoerceShared`, which names the shared counterpart. The
-conversion it inserts is the field-wise reborrow, so no user code runs at a conversion the source does not show. A type
+no drop glue, whose fields are each `Copy` or reborrowed, or shared for `CoerceShared`, which names the shared
+counterpart. The conversion it inserts copies the `Copy` fields and reborrows the others under the ordinary borrow
+rules, so a live shared view suspends writes through the source's exclusive field, so no user code runs at a conversion the source does not show. A type
 with a destructor, such as a guard, cannot be marked: the reborrowed copy would release what the original still
 holds. A guard is lent through its target, `bump(&var *g)`.
 

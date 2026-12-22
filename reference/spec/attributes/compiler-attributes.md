@@ -39,7 +39,7 @@ pub attribute doc<I: meta::Any>(self: I, text: String);
 pub attribute repeatable(self: meta::ComptimeFun);
 pub attribute std_only(self: meta::ComptimeFun);         // std-only itself, without the mark
 @std_only pub attribute native<I: meta::Native>(self: I);
-pub attribute drops_only(self: meta::Fun, param: meta::TypeParam);
+@repeatable pub attribute drops_only(self: meta::Fun, param: meta::TypeParam);   // once per type parameter
 pub attribute repr<I: meta::Any>(self: I);               // and every other reserved entry
 // each lang key: @std_only pub attribute, receiver only (Lang Items)
 
