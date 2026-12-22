@@ -149,7 +149,8 @@ can read through" bounds on `Deref`.
 - **`Reborrow` and `CoerceShared` are markers the compiler checks** (decided 2026-12-22): `extend<'a, T> View<'a, T>:
   Reborrow;` has no body. The compiler accepts it for a type covariant in one anchor, **with no drop glue**, whose fields
   can each be reborrowed (or shared, for `CoerceShared`, which names the shared counterpart), and the inserted conversion
-  is the field-wise reborrow. No user code runs at a conversion the source does not show. A type with a destructor, such
+  is the field-wise reborrow. No user code runs at a conversion the source does not show. The destination of
+  `CoerceShared` must have no drop glue either, and is reached only by this conversion. A type with a destructor, such
   as a guard, cannot be marked: the reborrowed copy would release what the original still holds. A guard is lent through
   its target, `bump(&var *g)`. A written method would need the same type with
   a shorter anchor in its signature, which aspects cannot name; Rust's reborrow traits take the same form.
@@ -343,8 +344,8 @@ explicit list. Until origins exist:
 - `Deref` cannot be declared as above. Auto-dereference stays the compiler's special case for `Box` (RFC-0289) and for
   references, and libraries use closures (`rc.with(|v| ..)`, `with v := m.lock();` with RFC-0291).
 - Guards are written as `with`-bodies: `fun lock<R>(&self, body: once fun(&var T) -> R) -> R`.
-- Anchors use brands (section 4) with RFC-0139's rule stated directly over liveness, since loans of an anchor cannot be held
-  in values yet.
+- Anchors use brands (section 4), and RFC-0139's collected heaps wait for B1: their safety rests on the exclusive
+  borrow of `mutate` conflicting with `collect`, which B0 does not check.
 
 None of these is part of the target design. Each is replaced when origins arrive, and the replacement changes signatures,
 which is a cost the B0 release accepts. The forms hold at B0 and B1; the target design is B2 (RFC-0067 section 10, RFC-0122

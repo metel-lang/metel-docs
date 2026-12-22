@@ -336,7 +336,9 @@ the option set aside in alternative 10; Zig and Odin pass or install allocators 
 section 10.1's table is untested in any language, and review should test them before they are specified:
 
 - **Elision as "any allocator".** That generic code over a left-out `A` does not split, that its extra instantiations are
-  acceptable, and that a result's left-out `A` is always determined (RFC-0067 section 7 states the same rules for anchors).
+  acceptable, and that a result's left-out `A` is always determined: the one input allocator, or an error when inputs
+have different allocator types (`fun choose(a: Box<i64>, b: Box<i64>) -> Box<i64>` with two generic allocators asks for
+`A` to be written). RFC-0067 section 7 rule 3 is the analogous rule for anchors; it chooses origins, not allocator types.
 - **The anchor inside `A`.** That an `ArenaRef<'a>` holding the arena's borrow gives the same guarantees as a box with its
   own anchor slot: no box outlives a reset, and a branded arena's boxes are never mixed with another's (RFC-0242
   section 4).

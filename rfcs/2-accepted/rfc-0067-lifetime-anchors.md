@@ -219,10 +219,13 @@ domains are opened this way.
 
    **Every pack that hides a type hides its anchors.** An anchor that the hidden type mentions and the existential's
    type does not is hidden by the pack, whether the existential is written `exists<'b> ..`, `exists<F: ..> F`, `Dyn<A>`
-   or a function type, and this rule governs it. An outlives bound such as `F: 'a` does not stand in for it, since an
-   opened anchor holds no loans and satisfies every such bound. So a closure that captures a `Gc<'g, Node<'g>>` cannot
-   be returned from a mutation block as `Box<fun(): i64>`: packing it hides `'g`, which the block's callback did not
-   mint (RFC-0139 section 2).
+   or a function type, and this rule governs it. An outlives bound keeps an anchor visible: an origin holds the opened
+   anchors that outlive it (section 8), so `F: 'a` with `F` mentioning `'g` needs `'a` to name `'g`, and then the
+   existential's type mentions it. A generic body never decides this: in `labeled<'a, T: Show>(.., value: T) where
+   T: 'a`, the caller instantiates `'a` with an origin that holds every opened anchor `T`'s argument carries, so the
+   result's type mentions them. So a closure that captures a `Gc<'g, Node<'g>>` cannot be returned from a mutation block
+   as `Box<fun(): i64>`: packing the closure needs the result's anchor to name `'g`, and a block's result that names
+   `'g` is its escape error (RFC-0139 section 2).
 5. **Variance.** An opened anchor is invariant: it is not shortened and does not unify with another.
 
 In a generic declaration, a parameter `'d` may be given an opened anchor or an ordinary one; the declaration's rules do
@@ -435,7 +438,10 @@ fun labeled<'a, T: Show>(prefix: &('a) String, value: T)
 ### 8. What an anchor means
 
 An anchor names a set of loans, which RFC-0122 calls an **origin**: a parameter is an origin variable, a place names the
-loans of that place, `p in 'd` names loans of cell content, and an opened anchor is an origin that stays empty.
+loans of that place, `p in 'd` names loans of cell content, and an opened anchor is an origin that holds no loans and
+only itself as an identity. An origin is a set of loans and opened anchors: `'g: 'a` holds when `'a` holds `'g`, so a
+value that mentions `'g` outlives `'a` only if `'a` names `'g` (section 3, rule 2). Opened anchors in an origin are
+identities, not loans: they conflict with nothing.
 
 - **An anchor is a bound, not a duration.** A `&(x) T` is valid at most while the loans named by `x` are. It stops
   mattering at its last use, as every borrow does under RFC-0122's liveness rule, and it never extends a loan.
@@ -547,8 +553,8 @@ list; each rejected form has its own diagnostic (metel-core#1360, #274, #1361).
 **A reborrow suspends what it borrows from.** `let q := project(p)` gives `q` a type whose anchor names `p`'s loans
 (section 7, rule 3). While `q` is live, the places its anchor names are loaned, each in the mode of its own loan, so a
 write through `p` to them (or any access, for an exclusive loan) conflicts with it; places the anchor does not name stay
-usable (RFC-0122 section 4). At B0 and B1 `q` is a block-scoped local and the rule is checked within the block; at B2
-it holds wherever `q` goes.
+usable (RFC-0122 section 4). At B0 `q` is a block-scoped local and the rule is not checked, since B0 checks no
+conflicts; at B1 it is checked within the block; at B2 it holds wherever `q` goes.
 
 RFC-0242 section 8 lists the library forms that stand in for anchored results until B2 (guards as `with`-bodies,
 auto-dereference as a compiler case); RFC-0290 section 3 the same for returned cell borrows.

@@ -105,8 +105,20 @@ from where it is made to its last use, and **a drop is a use** of every anchor i
 
 **Writes and kills.** Writing through a reference (`*r = 1`) is a use of `r`'s loans, checked as a write to its
 referent; it kills nothing. Assigning a new value to a place `q` is checked first as a write to `q`, and then kills the
-loans issued *through the old value at `q`*: a reborrow `&var *q` made before `q` was overwritten no longer depends on
-`q`, so `q` may be used again, while the reborrow still holds the loans of what the old value pointed to.
+loans of places under `*q`, which were issued *through the old value at `q`*. A reborrow made before the assignment then
+no longer depends on the slot `q`, so `q` may be used again; it still holds the loans the old value held, which the
+assignment does not kill (section 4), so what the old value pointed to stays borrowed:
+
+```metel
+var q := &var x;
+let r := &var *q;     // r's origin: the loan of `*q`, and q's loan of `x`
+q = &var y;           // kills the loan of `*q` only
+x = 0;                // error: `x` is still borrowed through `r`
+*r = 1;
+```
+
+An assignment through a reference to a slot that holds a reference, `*s = &var y`, kills the loans of places under `**s`
+in the same way.
 
 **A destructor that only drops.** A `deinit` may declare a type parameter whose values it only drops
 (`@drops_only(T)`; the spelling is settled with RFC-0095). Dropping the value then uses every anchor its type mentions
@@ -157,9 +169,13 @@ An access to a place conflicts with a live loan of an **overlapping** place in a
 | write, `&var`, a `&var self` call | yes | yes |
 | move, drop | yes | yes |
 
-Two places overlap when one is a prefix of the other. Places with different roots do not overlap, except where a cell
-is reached through a shared pointer, which RFC-0067 section 4 and RFC-0290 section 3 treat as possibly any cell of the
-domain.
+A place is named by the path that reaches it: `(*p).x` is rooted at `p`, and is not resolved to the place `p` refers to.
+Two places overlap when they have the same root and one is a prefix of the other. Places with different roots do not
+overlap, except where a cell is reached through a shared pointer, which RFC-0067 section 4 and RFC-0290 section 3 treat as
+possibly any cell of the domain. An access through a reference is authorized by the reference's own origin: its loans
+are of places with other roots, so the access is not checked against them, while an access to those places by their own
+roots is, for as long as the reference is live. With `let p := &var pt;` live, `pt.y = 1` conflicts with `p`'s loan of
+`pt`, and `p.y = 1`, rooted at `p`, does not.
 
 - **Call-site aliasing.** `both(&var x, &var x)` issues two exclusive loans of `x` that are both live at the call: an
   error, found in the caller with no help from the callee's signature.
@@ -167,7 +183,8 @@ domain.
   where it is evaluated and *activated* where the call starts. At reservation it is checked as a shared loan: it
   conflicts with a live exclusive loan and with writes, not with live shared loans. At activation it is checked as an
   exclusive loan against every loan live at that point. So `v.push(v.len())` and `f(&var x, read(r))`, where that is
-  `r`'s last use, are accepted, and `f(&var x, &x)` is not: the shared argument is live at activation. Between the two,
+  `r`'s last use, are accepted, and `f(&var x, &x)` is not: the shared argument is live at activation. Activation is
+  checked against every live loan other than the reserved loan itself. Between the two,
   reads of the place are allowed and writes are not. Only loans issued by `&var` at a call, and the receiver's, are
   two-phase (RFC-0067 section 1).
 - **Moves.** A place cannot be moved from while borrowed, and a moved-from place cannot be borrowed (the move checker).
@@ -184,6 +201,11 @@ live while it is.
 section 3 says for its place: with `let q := &var p.x;` live, `p.x` and `*p` are unusable through `p`, and `p.y` is
 not. The same holds for a function result whose anchor names an argument (RFC-0067 section 10), with the places the
 anchor names: `-> &var(p) T` suspends all of `*p`, and `-> &var(p.x, p.y) i64` only those fields (RFC-0067's `pick`).
+
+**A call narrows its argument's loan.** The loan issued for an argument `&var pt` ends when the call returns. If the
+result's anchor names places under the parameter, the result's origin holds, for each, a loan of the corresponding place
+under the argument, in the argument's mode: after `let r := pick(flag, &var pt);`, `r` holds loans of `pt.x` and `pt.y`,
+and `pt.z += 1` is accepted. An anchor that names the parameter itself holds a loan of the whole argument place.
 **Each loan keeps its own mode:** a result `&var(self in 'd) T` from a `&self` method holds a shared loan of the receiver
 and an exclusive loan of the cell content, so `&c` is allowed while it lives and a write to the content is not (RFC-0290
 section 3). A `&var` reached through a shared layer can be reborrowed only as `&` (section 6).
@@ -268,8 +290,8 @@ RFC-0067 section 10 states what each stage allows. What this checker does at eac
 | Stage | The checker |
 |---|---|
 | **B0**, Reference rules | No conflict check. The front end enforces the escape restrictions: a value whose type mentions a loan is not returned, stored outside its block or captured outside an explicit list (metel-core#1349). |
-| **B1**, Basic borrow-conflict checking | Every rule of sections 1 to 8 that applies within a body, over B0's subset: loans, liveness with drops as uses (without `@drops_only`, so every drop with drop glue uses every anchor), conflicts, reborrows and their suspension, writes through a shared layer, closures, copy views, cell loans inside `with`-bodies. No general memory-safety claim. |
-| **B2**, Full borrow verification | What crosses a function boundary: section 5 at calls and returns, stored and returned references, returned and stored cell loans (RFC-0290), closures that escape, `@drops_only`. General static memory safety is claimed here only. |
+| **B1**, Basic borrow-conflict checking | Every rule of sections 1 to 8 that applies within a body, over B0's subset: loans, liveness with drops as uses (without `@drops_only`, so every drop with drop glue uses every anchor), conflicts, reborrows and their suspension, writes through a shared layer, closures, copy views, cell loans inside `with`-bodies, and section 5 at every call B0 allows: each callee's `where 'a: 'b` and `T: 'a` bounds, and its result's anchors as a reborrow. No general memory-safety claim. |
+| **B2**, Full borrow verification | What B0 forbids: section 5 for stored and returned references and for results that escape a block, returned and stored cell loans (RFC-0290), closures that escape; and `@drops_only`. General static memory safety is claimed here only. |
 
 **B1 to B2 is monotone.** On B0's subset B2 checks exactly what B1 checks, with `@drops_only` added, which only accepts
 more; B2 also lifts B0's escape restrictions. So what B1 accepts, B2 accepts. **B0 to B1 is not**: B1 rejects the

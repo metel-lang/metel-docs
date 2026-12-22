@@ -4,7 +4,7 @@ title: "Garbage-Collected Arenas"
 date: '2026-08-24'
 status: draft
 tracking: 'https://github.com/metel-lang/metel-core/issues/831'
-updated: '2026-12-21'
+updated: '2026-12-22'
 bucket: extended
 ---
 
@@ -151,8 +151,8 @@ extend<R, 'g> Mutation<R, 'g> {
   cells.
 - **Allocation never collects.** `alloc` takes the block's `Mutation` shared; collection needs the heap exclusively,
   which no code inside a block has.
-- **What is stored holds no loans.** `alloc` and the root require `T: 'g`. `'g` is opened and empty (RFC-0067 section 3,
-  rule 2), so `T: 'g` holds only when `T` holds no loans: an arena box (`Box<T, ArenaRef<'(arena)>>`) or a reference
+- **What is stored holds no loans.** `alloc` and the root require `T: 'g`. `'g` is opened and holds only itself (RFC-0067
+  sections 3 and 8), so `T: 'g` holds only when `T` holds no loans and no other opened anchor: an arena box (`Box<T, ArenaRef<'(arena)>>`) or a reference
   cannot enter the heap, where its loan would no longer be visible to `arena.reset()`.
 
 ### 2. Why collection is safe
@@ -169,8 +169,9 @@ Three facts, each a rule the language has already:
    roots.
 
 No exposure analysis, no stack scan, and no rule of the collector's own: the check is the borrow checker's and the escape
-rule's. Under the second-class references of the first release (B0, #1349) it holds as written, since `with` bodies are
-the B0 form of a guard.
+rule's. It needs conflict checking (fact 2), so collected heaps are offered from B1 (RFC-0122 section 10), where `with`
+bodies are still the form of a guard; B0 checks no conflicts, and a second `&var` to the heap captured into a block could
+collect under its handles.
 
 ```metel
 fun step<'g>(m: &Mutation<Ring, 'g>, ring: &Ring<'g>) effects .{ Mutate<'g> } {
