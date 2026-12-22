@@ -360,7 +360,7 @@ directions) may serve instead of an attribute. `cfg` is not reserved.
   an error, as is a default for one or a receiver of that type; an argument is always written. `@drops_only(T)` (RFC-0122 section 2) is declared with one:
 
   ```metel
-  pub attribute drops_only(self: meta::Fun, param: meta::TypeParam);   // in std::lang
+  @repeatable pub attribute drops_only(self: meta::Fun, param: meta::TypeParam);   // in std::lang, once per parameter
 
   extend<T> List<T>: Deinit {
       @drops_only(T)
@@ -445,5 +445,5 @@ Split 2026-12-17 (language owner): this RFC is the v0.18.0 half, the attribute f
 library attributes, comptime calls and the metadata model are RFC-0298.
 
 Amended 2026-12-22 (language owner, review of metel-docs#941): an attribute parameter of type `meta::TypeParam` names
-a type parameter of the annotated item and is not evaluated (section 8); `@drops_only(T)` of RFC-0122 is declared with
+a type parameter of the annotated item or of an enclosing declaration and is not evaluated (section 8); `@drops_only(T)` of RFC-0122 is declared with
 one (section 6).
