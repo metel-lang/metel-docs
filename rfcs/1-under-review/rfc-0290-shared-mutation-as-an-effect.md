@@ -202,7 +202,8 @@ that may be one cell, since two `Rc` fields can point to it.
 
 1. **A direct operation on a cell at a place `q`** (`get`, `set`, `replace`, `borrow`, `borrow_var`) conflicts with a
    live loan at `p` only when `p` and `q` may be the same cell or overlap. Two places are distinct when they have one
-   root, pass through no dereference of a shared pointer, and differ at a field (`self.items` and `self.changes`). A
+   root, pass through no dereference of a shared pointer after the root's own, and differ at a field (`self.items` and
+   `self.changes` through `&self`: two fields of one referent are two storages). A
    place that is a prefix of another overlaps it, so a field view of a cell (section 6b) overlaps the cell. Places with
    different roots, or reached through a shared pointer, may be the same.
 2. **A drop** conflicts as a call with its destruction summary does (rule 3): a summary that may contain `Write<'d>`

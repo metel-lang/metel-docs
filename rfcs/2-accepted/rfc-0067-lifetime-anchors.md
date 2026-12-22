@@ -256,7 +256,8 @@ a cell's content (`Cell::borrow`) holds a loan that a write to the domain must n
      may overlap a cell reached from `p`. Places overlap by storage, projections included: a field cell obtained by
      a cell's field view (RFC-0290 sections 3 and 6b) overlaps the cell it came from, whatever their types. Two places are known not to
      overlap only when they have the same root, neither is a prefix of the other, and neither is reached through a
-     shared pointer (RFC-0290 section 3, rule 1). Places with different roots may be the same storage, and a cell reached
+     shared pointer after the root's own dereference (RFC-0290 section 3, rule 1): `inv.count` and `inv.items` through
+     `&inv` are distinct, a cell reached through an `Rc` field is not. Places with different roots may be the same storage, and a cell reached
      through a shared pointer may be any cell of `'d`, of any type.
   3. Everything that runs at a point counts there: a drop counts as a call with its destruction summary, an unknown
      summary as both a read and a write, and performing an operation as a call with its own entry joined with the row

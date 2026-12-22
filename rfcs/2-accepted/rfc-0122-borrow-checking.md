@@ -174,8 +174,9 @@ An access to a place conflicts with a live loan of an **overlapping** place in a
 
 A place is named by the path that reaches it: `(*p).x` is rooted at `p`, and is not resolved to the place `p` refers to.
 Two places overlap when they have the same root and one is a prefix of the other. Places with different roots do not
-overlap, except where a cell is reached through a shared pointer, which RFC-0067 section 4 and RFC-0290 section 3 treat as
-possibly any cell of the domain. An access through a reference is authorized by the reference's own origin: its loans
+overlap. A direct operation on a cell against a loan of cell content (`p in 'd`) is the exception, decided by RFC-0290
+section 3, rule 1: there, places with different roots, or reached through a shared pointer after the root's own
+dereference, may be the same cell (RFC-0067 section 4). An access through a reference is authorized by the reference's own origin: its loans
 are of places with other roots, so the access is not checked against them, while an access to those places by their own
 roots is, for as long as the reference is live. With `let p := &var pt;` live, `pt.y = 1` conflicts with `p`'s loan of
 `pt`, and `p.y = 1`, rooted at `p`, does not.
