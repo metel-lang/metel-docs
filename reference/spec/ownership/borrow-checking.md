@@ -181,7 +181,8 @@ Copying a value that holds a loan gives the copy the same loan; the loan is live
 
 ##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-4}
 
-A `deinit` marked `@drops_only(T)`, for a type parameter `T` of its implementation, may only drop or move a value of
+`@drops_only` on a function other than a `deinit` is rejected with `T0059`. A `deinit` marked `@drops_only(T)`, for a
+type parameter `T` of its implementation, may only drop or move a value of
 `T` or a reference to one, or pass it where the callee declares the same for its parameter. A method or aspect call on
 it, through a blanket implementation included, and compile-time reflection on `T` are errors. Dropping a value of the
 implementing type then uses the anchors its type mentions outside the argument for `T`, of that argument's anchors

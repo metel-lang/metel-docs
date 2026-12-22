@@ -13,7 +13,7 @@ coverage:
   "8": { spec: "spec.attributes.attribute-arguments.legality-1" }
   "9": { kind: untestable, reason: "A statement of what attributes are not (code generation, macros); the positive rules are sections 1 to 6." }
 status: integrated
-updated: '2026-12-17'
+updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/934'
 bucket: extended
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2566'
@@ -187,9 +187,13 @@ pub attribute doc<I: meta::Any>(self: I, text: String);
 | `Named` | the kinds other code refers to by name: `Module`, `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Const`, `ComptimeFun`, `Field`, `Variant`, `AspectFun`, `AspectType` |
 | `Any` | every kind |
 
+`std::meta` also declares `TypeParam`, which is not a kind of item: it is the type of an attribute parameter that names
+a type parameter of the annotated item (section 8).
+
 The types exist only at compile time. This RFC needs only their names and the aspects, as receivers. **In v0.18.0 the kinds and their aspects may be written only in an attribute declaration's receiver,
 in the bounds of the type parameter that supplies the receiver (`doc<I: meta::Any>(self: I, ..)`; Eleventh stage review, 2026-12-17.),
-and in the `extend` lines that define a group** (`extend meta::Fun: MustUseTarget;`); any other position, such as
+in the `extend` lines that define a group** (`extend meta::Fun: MustUseTarget;`), and, for `TypeParam`, as the type of
+an attribute declaration's parameter; any other position, such as
 `let x: [meta::Const; 0] := [];`, is an error. RFC-0132's static-only rule (section 1.1, rule 7) replaces this
 restriction with the general one, and no v0.18.0 program changes meaning. *(Sixth stage review, language owner, 2026-12-17.)* Values of them,
 and their methods (`self.@return_type()`, `self.@fields()`), are the reflection API that RFC-0092 and RFC-0298 define,
@@ -276,11 +280,12 @@ so reflection and attributes share one model of an item.
 | `@repr` | `Any` | Reserved until Layout and representation (#2515) defines it | #2515 |
 | `@lang::copy`, `@lang::some`, .. | per key | The compiler knows the item as that lang item | RFC-0249 |
 | `@native` | `Fun`, `Type` (`ComptimeFun` with RFC-0298) | The host provides the item | RFC-0249 |
+| `@drops_only(T)` | `Fun`, a `deinit` only | The destructor only drops values of the type parameter `T` | RFC-0122 |
 | `@extern` | `Any` | Reserved until Interop (RFC-0027, v0.20.0) defines it | RFC-0027 |
 | `@test` | `Any` | Reserved for test functions | a testing RFC |
 
 **Active and reserved entries in v0.18.0.** Active: `@inline`, `@no_inline`, `@cold`, `@must_use`, `@deprecated`,
-`@doc`, `@repeatable`, `@std_only`, the lang keys and `@native`. Reserved: `@inherited`, `@allow`, `@warn`, `@deny`,
+`@doc`, `@repeatable`, `@std_only`, the lang keys, `@native` and `@drops_only`. Reserved: `@inherited`, `@allow`, `@warn`, `@deny`,
 `@repr`, `@extern` and `@test`, each declared in `std::lang` with the receiver `meta::Any` and no parameters
 (`pub attribute repr<I: meta::Any>(self: I);`), so the name cannot be taken, and given its parameters by the RFC that
 activates it. **A use of a reserved entry is an error**, "`@repr` is reserved", reported as soon as the attribute's path
@@ -349,6 +354,22 @@ directions) may serve instead of an attribute. `cfg` is not reserved.
   ```
 
   *(Adversarial review, 2026-12-16.)*
+- **A type parameter is named, not evaluated.** A parameter of type `meta::TypeParam` takes the name of a type parameter
+  of the annotated item or of an enclosing declaration, and denotes that binder; the argument is resolved in the item's
+  generic scope and never evaluated, so the rule above does not apply to it. Any other argument for such a parameter is
+  an error. `@drops_only(T)` (RFC-0122 section 2) is declared with one, on a `deinit` only:
+
+  ```metel
+  pub attribute drops_only(self: meta::Fun, param: meta::TypeParam);   // in std::lang
+
+  extend<T> List<T>: Deinit {
+      @drops_only(T)
+      fun deinit(self) { .. }
+  }
+  ```
+
+  A general rule rather than an exception for one attribute: any attribute that is about a binder names it this way,
+  and the binder's identity is fixed by the declaration, so the attribute still applies once per declaration.
 
 ### 9. What attributes cannot do
 
@@ -422,3 +443,7 @@ computed and named metadata, `@inherited`, and composition; attributes apply in 
 
 Split 2026-12-17 (language owner): this RFC is the v0.18.0 half, the attribute form and the compiler's attributes;
 library attributes, comptime calls and the metadata model are RFC-0298.
+
+Amended 2026-12-22 (language owner, review of metel-docs#941): an attribute parameter of type `meta::TypeParam` names
+a type parameter of the annotated item and is not evaluated (section 8); `@drops_only(T)` of RFC-0122 is declared with
+one (section 6).

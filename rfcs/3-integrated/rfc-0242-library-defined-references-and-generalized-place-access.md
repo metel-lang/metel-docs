@@ -31,7 +31,8 @@ impl_status: not-started
 
 > **Status — accepted (2026-12-22).** Memory model settlement: #2117 option A, Deref and DerefVar, guards, anchors and brands; open questions decided (language owner, 2026-12-22)
 
-> **Integration (2026-12-22).** Sections 1, 1a and 2 are in `reference/spec/ownership/dereference.md`, with the keys `deref`, `deref_var`, `reborrow` and `coerce_shared`. Indexing through `Index` and `IndexVar` (section 1) changes the indexing rules and enters with metel-core#2439; `Box` places with RFC-0289; sections 3 and 4 with RFC-0289 and RFC-0274.
+> **Integration (2026-12-22).** Sections 1, 1a and 2 are in `reference/spec/ownership/dereference.md`, with the keys `deref`, `deref_var`, `reborrow` and `coerce_shared`. Indexing through `Index` and `IndexVar` (section 1) changes the indexing rules and enters with metel-core#2439; `Box` places with RFC-0289; sections 3 and 4 with RFC-0289 and RFC-0274. The signature of section 1a's `map` is not
+in the specification: it needs a callable type generic over an anchor, which no RFC defines yet.
 
 > **Status — integrated (2026-12-22).** Spec text integrated 2026-12-22 (Memory model settlement)
 
@@ -176,7 +177,9 @@ can read through" bounds on `Deref`.
   its target, `bump(&var *g)`. A written method would need the same type with
   a shorter anchor in its signature, which aspects cannot name; Rust's reborrow traits take the same form.
 - **Projection is a `map` method on each type**, as Rust's `Ref::map` and `MutexGuard::map`:
-  `fun map<U>(self, f: once fun<'s>(&var('s) T) -> &var('s) U) -> MappedGuard<'m, T, U>`. It needs no language change.
+  `fun map<U>(self, f: once fun<'s>(&var('s) T) -> &var('s) U) -> MappedGuard<'m, T, U>`. It needs one thing the
+  language does not have: a callable type generic over an anchor, `fun<'s>(..)`, so that `f` works for every anchor
+  `map` lends it. No RFC defines that yet; it is an extension of RFC-0067's anchor parameters to callable types.
   A generic `Project` aspect, giving `g.count` field syntax, needs labels (RFC-0175) and generic associated types
   (RFC-0082 question 2), and is left to a later RFC.
 - **A cell's field view** (`&Cell<'d, Point>` to `&Cell<'d, i64>`, structs and not enums, whose variant can change under
