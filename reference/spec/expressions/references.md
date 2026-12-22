@@ -125,8 +125,8 @@ to the chain's leaf storage. A write through the reference updates that original
 
 ## Dereference
 
-`*expr` dereferences a `&T`/`&var T`. As an expression it reads the referent; [as an
-assignment target](assignment.md#spec.expressions.assignment.legality-1), `*p = v` writes through a `&var T`. [Applying `*` to a non-reference is
+`*expr` dereferences a `&T`/`&var T`, or a value whose type implements `Deref`, through `deref`, or `DerefVar` for an exclusive use ([Dereference](../ownership/dereference.md)). As an expression it reads the referent; [as an
+assignment target](assignment.md#spec.expressions.assignment.legality-1), `*p = v` writes through a `&var T`. [Applying `*` to any other operand is
 a type error](#spec.expressions.references.legality-1) ([T0002](../../error-codes.md#t0002--annotation-required)).
 
 Auto-deref covers **selectors only** — field access, indexing, and method dispatch, where

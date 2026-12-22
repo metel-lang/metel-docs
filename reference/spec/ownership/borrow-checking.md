@@ -113,8 +113,11 @@ last use.
 **Copies share a loan.** [Copying a value copies the loans it holds](#spec.ownership.borrow-checking.liveness.legality-3):
 a copied `&T` or `[T]` holds the same loan as the original, which stays live while any copy is.
 
-**A destructor that only drops.** A `deinit` may declare a type parameter whose values it only drops, written
-`@drops_only(T)` on the method. [Dropping the value then uses](#spec.ownership.borrow-checking.liveness.legality-4)
+**A destructor that only drops.** A function may declare a type parameter whose values it only drops, written
+`@drops_only(T)`; the body is checked against it, and passes a value that holds a `T` only to functions marked the
+same way.
+
+On a `deinit`, [dropping the value then uses](#spec.ownership.borrow-checking.liveness.legality-4)
 every anchor its type mentions outside the argument for `T`, and of the anchors in that argument only what dropping a
 `T` uses; the fields dropped after the `deinit` use what their own drops use. So dropping a `List<&String>` uses no
 anchor, since `&String` has no drop glue. The declaration is checked
@@ -140,8 +143,9 @@ fun main() {
 ##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-1}
 
 A loan is live at a point when it was issued on a path to that point, has not been killed on that path since, and is
-in the origin of a value live at that point. A value is live from its creation to its last use or its drop, and is not
-live after it is moved.
+in the origin of a value live at that point. A value is live from its creation to its last use, and is not live after it
+is moved. A value whose drop is still ahead is live only for the anchors its drop uses
+([legality-2](#spec.ownership.borrow-checking.liveness.legality-2), [legality-4](#spec.ownership.borrow-checking.liveness.legality-4)).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
@@ -181,11 +185,12 @@ Copying a value that holds a loan gives the copy the same loan; the loan is live
 
 ##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-4}
 
-`@drops_only` on a function other than a `deinit` is rejected with `T0059`. A `deinit` marked `@drops_only(T)`, for a
-type parameter `T` of its implementation, may only drop or move a value of
-`T` or a reference to one, or pass it where the callee declares the same for its parameter. A method or aspect call on
-it, through a blanket implementation included, and compile-time reflection on `T` are errors. Dropping a value of the
-implementing type then uses the anchors its type mentions outside the argument for `T`, of that argument's anchors
+A function marked `@drops_only(T)`, for a type parameter `T` of its own or of its implementation, may do only this with
+a value whose type mentions `T`, `self` included, or with a reference to one: drop it, move it, project a field of it,
+or pass it where the callee is marked `@drops_only` for the type parameter that `T` instantiates. Any other call taking
+it, a method or aspect call on it through a blanket implementation included, and compile-time reflection on `T` are
+errors. A value whose type does not mention `T`, such as a field of type `&('a) String`, is not restricted. On a
+`deinit`, dropping a value of the implementing type then uses the anchors its type mentions outside the argument for `T`, of that argument's anchors
 only those that dropping a value of it uses, and what dropping each of its fields after the `deinit` uses.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking and @drops_only are not yet implemented." -->
@@ -335,10 +340,17 @@ live, an access through `p` conflicts with it as for any place: with `let q := &
 unusable through `p`, and `p.y` is not. A function result whose anchor names an argument suspends what the anchor
 names: `-> &var(p) T` all of `*p`, `-> &var(p.x, p.y) i64` only those fields.
 
-[A call narrows its argument's loan](#spec.ownership.borrow-checking.reborrows.legality-3). The loan issued for an
-argument `&var pt` ends when the call returns. If the result's anchor names places under the parameter, the result
-holds, for each, a loan of the corresponding place under the argument, in the argument's mode. When the argument is
-itself a reference `q`, the result also holds `q`'s origin, so what `q` borrows stays borrowed:
+[A call narrows its argument's loan only where the signature says so](#spec.ownership.borrow-checking.reborrows.legality-3).
+If the result's anchor names places under the parameter, the loan issued for an argument `&var pt` ends when the call
+returns, and the result holds, for each place, a loan of the corresponding place under the argument, in the argument's
+mode.
+
+Otherwise the argument's loans flow into the callee's anchors ([outlives](#outlives)) and stay live while any
+origin that holds them is: the result's, when its anchor is the parameter's, written or left out, as in
+`let r := id(&var x);` for `fun id(p: &var i64) -> &var i64`, and storage the callee can reach, as in
+`put(&var dst, &x)` for `fun put<'a>(dst: &var Option<&('a) i64>, x: &('a) i64)`, which keeps `x` borrowed while
+`dst` is live. When the argument is itself a reference `q`, the result also holds `q`'s origin, so what `q` borrows
+stays borrowed:
 
 <!-- doc-example: skip reason="pending: anchors and borrow checking are not yet implemented" -->
 ```metel
@@ -390,10 +402,13 @@ by the rules of [conflicts](#spec.ownership.borrow-checking.conflicts.legality-1
 
 ##### Legality Rule {#spec.ownership.borrow-checking.reborrows.legality-3}
 
-The loan issued for a borrowed argument ends when the call returns. For each place the result's anchor names under a
-parameter, the result's origin holds a loan of the corresponding place under the argument, in the argument's mode; an
-anchor naming the parameter itself gives a loan of the whole argument place. When the argument is a reference, the
-result's origin also holds the argument's origin.
+When the result's anchor names places under a parameter, the loan issued for the argument ends when the call returns,
+and for each such place the result's origin holds a loan of the corresponding place under the argument, in the
+argument's mode; an anchor naming the parameter itself gives a loan of the whole argument place. Every other loan of
+an argument flows into the anchor parameters it instantiates, by
+[outlives](#spec.ownership.borrow-checking.outlives.legality-1), and stays live while an origin that holds it is live,
+the result's and those of places the callee can reach through its parameters included. When the argument is a
+reference, the result's origin also holds the argument's origin.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 

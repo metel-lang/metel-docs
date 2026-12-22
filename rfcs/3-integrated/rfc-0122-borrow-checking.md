@@ -143,13 +143,13 @@ x = 0;                // error: `x` is still borrowed through `r`
 An assignment through a reference to a slot that holds a reference, `*s = &var y`, kills the loans of places under `**s`
 in the same way.
 
-**A destructor that only drops.** A `deinit` may declare a type parameter whose values it only drops
+**A destructor that only drops.** A function, and a `deinit` in particular, may declare a type parameter whose values it only drops
 (`@drops_only(T)`, declared in RFC-0095 section 6 with a `meta::TypeParam` parameter, section 8). Dropping the value then uses every anchor its type mentions
 outside the argument for `T`, and of the anchors in that argument only what dropping a `T` uses, recursively. So dropping
 a `List<&String>` uses no anchor, since `&String` has no drop glue; but a `Watch<'a, &('a) String>` whose destructor reads
 a field of type `&('a) String` still uses `'a`, because `'a` appears outside `T` too. The checker
-verifies the body: a value of `T`, or a reference to one, is only dropped, moved, or passed where another function
-declares the same. A method or aspect call on it, through a blanket implementation included, and compile-time reflection
+verifies the body: a value whose type mentions `T`, `self` included, or a reference to one, is only dropped, moved,
+projected to a field, or passed where another function declares the same, so `inspect(&self)` cannot reach a `T`. A method or aspect call on it, through a blanket implementation included, and compile-time reflection
 on `T` (RFC-0094) are errors; that is what made Rust abandon inferring this (RFC 769) for its unchecked `#[may_dangle]`.
 A std type implemented natively states it as a trusted fact (RFC-0026). It is declared, never inferred, so a change to a
 destructor's body does not change what its callers may do. It is specified before B2; until then every drop with drop
@@ -226,10 +226,12 @@ section 3 says for its place: with `let q := &var p.x;` live, `p.x` and `*p` are
 not. The same holds for a function result whose anchor names an argument (RFC-0067 section 10), with the places the
 anchor names: `-> &var(p) T` suspends all of `*p`, and `-> &var(p.x, p.y) i64` only those fields (RFC-0067's `pick`).
 
-**A call narrows its argument's loan.** The loan issued for an argument `&var pt` ends when the call returns. If the
-result's anchor names places under the parameter, the result's origin holds, for each, a loan of the corresponding place
+**A call narrows its argument's loan where the signature says so.** If the result's anchor names places under the
+parameter, the loan issued for an argument `&var pt` ends when the call returns, and the result's origin holds, for each, a loan of the corresponding place
 under the argument, in the argument's mode: after `let r := pick(flag, &var pt);`, `r` holds loans of `pt.x` and `pt.y`,
-and `pt.z += 1` is accepted. An anchor that names the parameter itself holds a loan of the whole argument place.
+and `pt.z += 1` is accepted. An anchor that names the parameter itself holds a loan of the whole argument place. Any
+other argument loan flows into the callee's anchors (section 5) and stays live while they do, in the result or in
+storage the callee reaches through a parameter (`put(&var dst, &x)`).
 **Each loan keeps its own mode:** a result `&var(self in 'd) T` from a `&self` method holds a shared loan of the receiver
 and an exclusive loan of the cell content, so `&c` is allowed while it lives and a write to the content is not (RFC-0290
 section 3). A `&var` reached through a shared layer can be reborrowed only as `&` (section 6).

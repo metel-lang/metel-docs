@@ -477,9 +477,11 @@ only by an initializer is not a capture of the closure being built.
 
 ##### Legality Rule {#spec.functions.closures.legality-35}
 
+> **Pending** metel-core#847 the current interpreter rejects each of these with `T0030`.
+
 A reference result is a captured reference value, as `[r]` of a local that holds one is. A
-reference into the environment of an enclosing closure is rejected as `[&x]` is
-([legality-11](#spec.functions.closures.legality-11)), however it is written: as the borrow
+reference into the environment of an enclosing closure is a reborrow of that environment and is
+checked as `[&x]` is ([legality-11](#spec.functions.closures.legality-11)), however it is written: as the borrow
 itself (`[r = &x]`, `[r = &p.n]`), as a local that holds one (`let r := &x; [r]`), as a call that
 takes one and returns a value that holds a reference, or as a value that holds one inside: a record,
 tuple, struct, array or enum variant with such a reference in it (`let p := .{ .0 = &x }; [p]`), or a
