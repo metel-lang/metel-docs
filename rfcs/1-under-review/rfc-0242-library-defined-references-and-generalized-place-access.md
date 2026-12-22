@@ -2,7 +2,7 @@
 id: rfc-0242
 title: "Library-Defined References: Dereference, Guards and Anchors"
 date: '2026-11-17'
-updated: '2026-12-21'
+updated: '2026-12-22'
 status: under-review
 bucket: extended
 tracking: 'https://github.com/metel-lang/metel-core/issues/2556'
@@ -133,19 +133,28 @@ aspect DerefVar requires Deref {
 `Deref` lets a library type be read through. A reference can do three more things, and a library type that should be
 used like one needs each of them:
 
-| Aspect | What it gives | Example |
+| Ability | What it gives | Example |
 |---|---|---|
 | `Reborrow` | Passing the value lends it for the call instead of moving it, as an argument of type `&var T` does | `bump(g)` with a guard `g`, then `g` is still usable |
 | `CoerceShared` | An exclusive value is usable where its shared counterpart is expected, as `&var T` coerces to `&T` | a cell's exclusive guard passed where its shared guard is expected |
-| `Project` | Borrowing one field through the value gives the same kind of value over that field | `g.count` of a `Guard<'m, Counter>` is a `Guard<'m, i64>` over the field, which still releases the lock |
+| Projection | Borrowing one field through the value gives the same kind of value over that field | `g.map(\|c\| &var c.count)` of a `Guard<'m, Counter>` is a `MappedGuard` over the field, which still releases the lock |
 
-`Ref` and `RefVar`, the types `&T` and `&var T` desugar to (RFC-0067 section 1), implement all four aspects
-in `std`, and they remain the only types the borrow checker reasons about
-directly. A library type gets the same syntax by implementing the aspects; generic code that needs "something I can read
-through" bounds on `Deref`. The aspects' exact signatures are open (question 5): `Reborrow` and `CoerceShared` relate a
-type to the same type with a shorter anchor, and `Project` maps a field of the target to the wrapper over that field.
-Cells of RFC-0290 use `Project` the same way: `&Cell<'d, Point>` projects to `&Cell<'d, i64>` for a field, for structs and
-not for enums, whose variant can change under the view.
+`Ref` and `RefVar`, the types `&T` and `&var T` desugar to (RFC-0067 section 1), have all three abilities through their
+lang keys, and they remain the only types the borrow checker reasons about directly. Generic code that needs "something I
+can read through" bounds on `Deref`.
+
+- **`Reborrow` and `CoerceShared` are markers the compiler checks** (decided 2026-12-22): `extend<'m, T> Guard<'m, T>:
+  Reborrow;` has no body. The compiler accepts it for a type covariant in one anchor whose fields can each be reborrowed
+  (or shared, for `CoerceShared`, which names the shared counterpart), and the inserted conversion is the field-wise
+  reborrow. No user code runs at a conversion the source does not show. A written method would need the same type with
+  a shorter anchor in its signature, which aspects cannot name; Rust's reborrow traits take the same form.
+- **Projection is a `map` method on each type**, as Rust's `Ref::map` and `MutexGuard::map`:
+  `fun map<U>(self, f: once fun<'s>(&var('s) T) -> &var('s) U) -> MappedGuard<'m, T, U>`. It needs no language change.
+  A generic `Project` aspect, giving `g.count` field syntax, needs labels (RFC-0175) and generic associated types
+  (RFC-0082 question 2), and is left to a later RFC.
+- **A cell's field view** (`&Cell<'d, Point>` to `&Cell<'d, i64>`, structs and not enums, whose variant can change under
+  the view) gives no access to the content, so it cannot be a closure over the content: it stays RFC-0290's own
+  operation.
 
 The reference types stay types, not aspects. An aspect's methods take `&self`, so a reference aspect would be defined in
 terms of the reference it abstracts; and the borrow rules, which the checker enforces for the built-in types, would become
@@ -172,10 +181,26 @@ extend<'m, T> Guard<'m, T>: Deinit { fun deinit(self) { self.mutex.raw.release()
 A guard can be stored, returned and passed on like any value
 with an origin, and released early with `discard(guard)`.
 
-**Leaks.** A guard that is never dropped never releases. Where that would break the library's own invariant (not just hold
-a lock forever), the guard is declared linear (RFC-0089): it must be consumed, and dropping it at the end of its scope is the
-consumption. This is the guarantee that Rust's guards lack, which made `mem::forget` safe and some guard-based APIs unsound
-(the "leakpocalypse").
+**Leaks.** A guard that is never dropped never releases. A guard is `Discard`, and so dropped at the end of its scope or
+early by `discard(g)`, unless a leak would make the library unsound. A lock or a borrow count that is leaked stays held: a
+deadlock or a run-time failure, not undefined behaviour. A guard whose ending is needed for soundness is linear
+(RFC-0089): it is not `Discard`, it is never dropped implicitly (it cannot be passed to `discard` or held in an `Rc`),
+and it is ended by a method its type defines. The example is a scope of fibers that borrow local data, whose ending joins
+them:
+
+```metel
+let scope := fibers::scope();        // linear: its ending joins the fibers
+scope.spawn([&data] || { .. });      // the fiber borrows `data`
+scope.join();                        // the ending; leaving the block without it is an error
+```
+
+On a panic the scope is still ended, by unwinding (RFC-0089). Since safe code cannot leak it, the fibers cannot outlive
+`data`: the guarantee whose absence made Rust's `thread::scoped` unsound (the "leakpocalypse").
+
+**Computed places are guards.** A place that needs code after it changes, such as a field whose update must re-establish
+an invariant, is offered as a method returning a guard: the guard dereferences to the place and does the follow-up when
+it is dropped (`*rect.width_var() += 1.0`). No accessor coroutine is added. Field syntax for such a place
+(`rect.width += 1.0`) may come in a later RFC as sugar over a guard.
 
 ### 3. Anchors
 
@@ -349,8 +374,9 @@ holds its storage, a loan of it gives a fraction of that invariant, and exclusiv
 | **Closures only** (`cell.with(|v| ..)`) | The library takes a closure | No language change | No auto-dereference; nesting |
 
 Lending was this RFC's proposal while it was written against B0. With origins, a guard does everything a lent reference
-does and can also be stored, and linear guards give the release guarantee. Accessor coroutines remain attractive for
-computed places, which neither guards nor lending cover well (open question 3).
+does and can also be stored, and a linear guard gives the release guarantee where a leak would be unsound. Computed places
+are guards too (section 2); what an accessor coroutine adds is field syntax, which can be sugar over a guard, so it is not
+added (open question 3).
 
 ### Keeping storage valid
 
@@ -398,19 +424,23 @@ computed places, which neither guards nor lending cover well (open question 3).
 
 None blocks acceptance; each names where it is settled.
 
-1. **Linear guards by default.** Whether std's guards (`Mutex`) are linear, and what `discard` means for them. Proposed:
-   not linear by default, linear only where a leak breaks the library's invariant (section 2); settled with Linear types.
+1. ~~**Linear guards by default.**~~ Decided 2026-12-22 (language owner): std's guards are `Discard`, and `discard(g)`
+   releases early; a guard is linear only where a leak would be unsound, such as a scope that joins borrowing fibers
+   (section 2). Every std guard linear was the alternative.
 2. **Moving an anchor.** A borrowed anchor cannot move. An arena that should move with its boxes inside (a `Box`ed arena,
-   whose storage is stable) needs a way to say that its loans survive a move of the handle. With RFC-0067 question 5.
-3. **Accessors for computed places.** Whether yield-once accessors (`_modify`) are added for places that need code after
-   a change, and whether they share syntax with guards. A later RFC.
-4. **Brand or origin for arenas.** Plain arenas use loans; whether any std arena also offers a branded form for code that
-   must keep its allocations apart (RFC-0076's `alloc_branded`). A library decision with the arena types (RFC-0143).
-5. **The signatures of section 1a.** `Reborrow` and `CoerceShared` need "the same type with a shorter anchor" and
-   `Project` needs a field of the target as a parameter (labels, RFC-0175). Whether they are ordinary aspects with
-   methods or markers the compiler implements field by field, as Rust's reborrow traits are designed. Until settled,
-   `Ref` and `RefVar` have these abilities through their lang keys (RFC-0067 section 1), and no library type implements
-   them; at B0 guards are `with`-bodies (section 8), which need none of them.
+   whose storage is stable) needs a way to say that its loans survive a move of the handle. Folded 2026-12-22 (language
+   owner) into RFC-0067 question 7, self-referential values: a borrowed anchor cannot move until then, and a library may
+   bundle an owner with its dependents as a trusted type (section 5).
+3. ~~**Accessors for computed places.**~~ Decided 2026-12-22 (language owner): computed places are guards, and no
+   yield-once accessor is added (section 2). Field syntax over a guard may come in a later RFC.
+4. ~~**Brand or origin for arenas.**~~ Decided 2026-12-22 (language owner): two types. `Arena` holds loans only, so boxes
+   of several arenas mix; a separate `BrandedArena<'b>` carries a brand as well, with one `alloc` each (RFC-0076's arena
+   example). The branded type's design and timing belong with the arena types (RFC-0143). One type with two allocation
+   methods, and branded arenas whose brand a conversion forgets, were the alternatives; the second may be revisited.
+5. ~~**The signatures of section 1a.**~~ Decided 2026-12-22 (language owner): `Reborrow` and `CoerceShared` are markers
+   the compiler checks, and projection is a `map` method per type (section 1a). A generic `Project` aspect waits on
+   labels and generic associated types. Written aspect methods, which need aspects over a type with its anchor left
+   out, were the alternative. At B0 guards are `with`-bodies (section 8), which need none of them.
 
 ---
 

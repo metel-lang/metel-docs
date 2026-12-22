@@ -2,7 +2,7 @@
 id: rfc-0067
 title: "Lifetime Anchors"
 date: '2026-06-28'
-updated: '2026-12-21'
+updated: '2026-12-22'
 status: under-review
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
@@ -351,6 +351,17 @@ extend<T> List<T>: Container<T, .{}> {
 - **`dyn`** names the row: `dyn Container<Item, .{ Read<'d> }>`.
 - **An implementation is checked against the row:** an anchor `self in 'e` or an effect `Read<'e>` outside the aspect's
   row argument is an error.
+- **An implementation may borrow less, and callers see the aspect's anchor.** An implementation may write an anchor no
+  wider than its aspect's (`&(self.items in 'd)` for `&(self in ..E)`); the narrower borrow is sound wherever the wider is
+  expected. Every caller, the concrete type's included, sees the aspect's anchor, so an implementation can change its
+  body without changing what callers may do. A caller that needs the narrower borrow calls an inherent method. An
+  opt-in refinement (Rust's `#[refine]`) can be added later without breaking a program.
+- **An aspect's row parameter is invariant.** `Dyn<Container<Item, .{}>>` does not convert to
+  `Dyn<Container<Item, .{ Read<'d> }>>`; code that accepts several rows is generic over `..E`. A later RFC may let an
+  aspect declare a sign (`+..E`, `-..E`), checked against every method by the position rules of nested callable
+  signatures (`spec.functions.callable-types.legality-8`), as Scala, C# and Kotlin check declared variance. Adding a sign
+  only allows conversions, so it breaks no program. Variance is not inferred from use, so adding a method never changes
+  what converts.
 - **Lending through a callback** (`fun with_first<R, ..F>(&self, f: once fun(&T) -> R effects .{ ..F }) -> R`) is the
   idiom for an aspect that should not carry a row, and for state behind a private domain, whose brand is hidden and whose
   borrows cannot leave a method.
@@ -369,6 +380,11 @@ Where an anchor is left out:
    receiver takes another exclusive reference and returns an exclusive one with an elided anchor (RFC-0242 section 5).
    An elided anchor carries the loans in its input's origin, `in` loans included, but never admits one the function
    takes itself by reaching cell content (section 4).
+3a. **In the result type, for an existential** (an aspect object or a written function type, also inside `Box` or any
+   other type), a left-out anchor is the union of every parameter's anchors, the receiver's included. It is never an
+   error. The short forms (`Dyn<A>`, `fun(..)`) have no place to write an anchor, so the long form is written only to
+   borrow less, as Rust's `use<..>` narrows its 2024 rule for `impl Trait`. With one parameter that carries anchors, rules
+   3 and 3a agree.
 4. **In a field of a struct or enum,** a left-out anchor borrows from nothing, so the field holds only values that are
    never freed. This is what an owned `Box<Dyn<Shape>>` field needs. A reference field that should borrow names its
    anchor: storing `&x` of a local in `struct Holder { r: &i64 }` is rejected, with a fix-it that declares
@@ -377,22 +393,24 @@ Where an anchor is left out:
 5. **In the header of an `extend` block,** each left-out anchor is a fresh anchor parameter of the block, so
    `extend<T> &T: Copy` covers every shared reference.
 
-Rules 2 and 3 apply to aspect methods as to functions. The rules treat the hidden type of an aspect object or a function
-type as they treat a reference. In rule 3 a parameter whose type is or contains a type parameter counts as carrying
-anchors, since its argument may.
+Rules 2, 3 and 3a apply to aspect methods as to functions. Apart from rule 3a, the rules treat the hidden type of an
+aspect object or a function type as they treat a reference. In rules 3 and 3a a parameter whose type is or contains a type
+parameter counts as carrying anchors, since its argument may.
 
 ```metel
 fun first<T>(items: &List<T>) -> &T                 // rule 3: from `items`
 fun name(&self) -> &String                          // rule 3: from `self`
 fun either(x: &String, y: &String) -> &String       // error: the result could borrow from `x` or `y`
 
-fun adder(base: &i64) -> Box<fun(i64): i64> {       // rule 3: the closure borrows from `base`
+fun adder(base: &i64) -> Box<fun(i64): i64> {       // rule 3a: the closure may borrow from `base`
     Box::new([&base] |x: i64| -> i64 { *base + x })
 }
+fun greet(prefix: &String, name: &String) -> Box<fun(): String>   // rule 3a: from `prefix` and `name`
 struct Shapes { items: List<Box<Dyn<Shape>>> }      // rule 4: the shapes borrow from nothing
 ```
 
-When elision cannot decide, the long form is written:
+To borrow less than rule 3a's union, or where rule 3 cannot decide, the long form is written. Here the result borrows
+from `prefix` and from what `value` holds, which the bound `T: 'a` folds into `'a`:
 
 ```metel
 fun labeled<'a, T: Show>(prefix: &('a) String, value: T)
@@ -416,8 +434,10 @@ loans of that place, `p in 'd` names loans of cell content, and an opened anchor
   the type has drop glue: a `deinit` of its own, a field with drop glue, or a hidden type whose destruction is not known
   (every existential, RFC-0274). So `let b: Box<exists<T where T: '(arena)> T> := ..;` keeps `arena` borrowed until `b`'s
   drop at the end of its scope, and `arena.reset()` before then is an error, though `b` is not used again. A type with no
-  drop glue (no `deinit` anywhere, as `&T` or `Key<'a, T>`) is dead at its last use. Rust's `#[may_dangle]`, which lets a
-  destructor promise not to use an anchor, is not offered; RFC-0122 may add it with a checked form.
+  drop glue (no `deinit` anywhere, as `&T` or `Key<'a, T>`) is dead at its last use. Rust's unchecked `#[may_dangle]` is
+  not offered. A destructor may instead declare a type parameter whose values it only drops, which is checked against its
+  body (RFC-0122 section 2); dropping the value then uses only what dropping those values uses, so a `List<&String>`
+  does not use the loan of the strings.
 - **A union is the union of the sets.** A field path names the loans of that place alone, so a disjoint field stays
   usable:
 
@@ -646,25 +666,30 @@ RFC-0301 proposes it; it is not part of this RFC. Nothing here rules it out: `ow
 
 ## Open questions
 
-Questions 1 and 6 are decided at acceptance; the others do not block it and name where they will be settled.
+Questions 1 and 6, the two that blocked acceptance, are decided; the others do not block it and name where they will
+be settled.
 
-1. **The keyword `in`.** Proposed: keep `in`. `p in 'd` reads as "in the domain"; `under` and `of` are the alternatives.
-2. **Refinement.** Whether an implementation may declare a narrower anchor than its aspect (`&(self.items in 'd)` within
-   `&(self in ..E)`), seen by calls through the concrete type, as Rust's `#[refine]` allows.
-3. **Rows and `Dyn`.** Whether `Dyn<Container<Item, .{}>>` may be used where `Dyn<Container<Item, .{ Read<'d> }>>` is
-   expected, which needs subtyping of rows (RFC-0245).
-4. **Indexed places.** Whether an anchor may name `items[i]`, or only `items`, while RFC-0122 tracks an index as the
-   whole value.
-5. **Anchors whose referent moves.** A borrowed value cannot move; RFC-0242's question 2 asks for values whose storage
-   does not move with them.
-6. **What a left-out anchor of a returned existential means.** Rule 3 asks for the anchor when two parameters could
-   supply it. The alternative is the union of every parameter's anchors, as Rust's return-position `impl Trait`.
-   Proposed: keep rule 3's error. It can later be relaxed to the union without breaking a program; the reverse cannot.
+1. ~~**The keyword `in`.**~~ Decided 2026-12-21 (language owner): `in`, a contextual word as in `for (x in xs)`; inside an
+   anchor list it cannot clash with an expression. `under`, `of` and `through` were the alternatives.
+2. ~~**Refinement.**~~ Decided 2026-12-22 (language owner): an implementation may declare a narrower anchor, and callers
+   see the aspect's (section 6). Opt-in refinement, as Rust's `#[refine]`, is left for later.
+3. ~~**Rows and `Dyn`.**~~ Decided 2026-12-22 (language owner): an aspect's row parameter is invariant; declared,
+   checked signs may come later (section 6). Variance inferred from use was the alternative.
+4. ~~**Indexed places.**~~ Decided 2026-12-22 (language owner): an index names the whole value, also a constant index on
+   `[T; N]`; a position named by a destructuring pattern is its own place (RFC-0122 section 1, RFC-0144). A constant
+   index as its own place was the alternative.
+5. ~~**Anchors whose referent moves.**~~ Folded into question 7 on 2026-12-22 (language owner): a borrowed value cannot
+   move, even when its storage does not move with it (a `Box`ed arena). A marker for stable storage alone is unsound,
+   since the new owner may drop the value while its loans live; making the loans travel with the value is the interior
+   reference rule. Until then a library may bundle an owner with its dependents as a trusted type (RFC-0242 section 5).
+6. ~~**What a left-out anchor of a returned existential means.**~~ Decided 2026-12-21 (language owner): the union of every
+   parameter's anchors (section 7, rule 3a), since the short forms have no place to write one; references keep rule 3.
+   Rule 3's error was the alternative.
 7. **Interior references.** A field that borrows from another field of the same value needs a rule that moving the value
-   keeps the reference valid. It is out of this RFC's scope.
+   keeps the reference valid; so does moving an anchor whose dependents live on (question 5, RFC-0242 question 2). It is
+   out of this RFC's scope.
 
-Not blocking: 2 (refinement) is settled with aspect implementations, 3 with RFC-0245's row subtyping, 4 with RFC-0122's
-place tracking, 5 with RFC-0242's question 2, and 7 in a later RFC on self-referential values.
+Not blocking: 7, with 5 folded into it, is settled in a later RFC on self-referential values.
 
 ---
 

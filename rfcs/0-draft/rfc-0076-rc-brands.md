@@ -4,7 +4,7 @@ title: "Generative Brands and Their Applications"
 date: '2026-06-29'
 status: draft
 tracking: 'https://github.com/metel-lang/metel-core/issues/849'
-updated: '2026-12-21'
+updated: '2026-12-22'
 bucket: core
 ---
 
@@ -115,20 +115,21 @@ for the same cell.
 
 ### Arena identity
 
-An arena's boxes hold a loan of the arena (`Box<T, ArenaRef<'(arena)>>`, RFC-0289 section 10.1), which keeps it from
-being reset while they live. An arena whose boxes must also be told apart from another arena's carries a brand as well,
-opened when it is made (RFC-0242 section 4, RFC-0291):
+A plain `Arena`'s boxes hold a loan of the arena (`Box<T, ArenaRef<'(arena)>>`, RFC-0289 section 10.1), which keeps it
+from being reset while they live, and boxes of two arenas can be mixed. Boxes that must also be told apart from another
+arena's come from a separate type, `BrandedArena<'b>`, which carries a brand opened when it is made (RFC-0242 section 4
+and open question 4, RFC-0291):
 
 ```metel
-let arena1 := Arena::new();                         // exists<'b> Arena<'b>, opened as 'arena1
-let arena2 := Arena::new();                         // a second fresh brand, 'arena2
-let x := arena1.alloc_branded(Node(val = 1));       // Branded<'arena1, Node>
-let y := arena2.alloc_branded(Node(val = 2));
+let arena1 := BrandedArena::new();                  // exists<'b> BrandedArena<'b>, opened as 'arena1
+let arena2 := BrandedArena::new();                  // a second fresh brand, 'arena2
+let x := arena1.alloc(Node(val = 1));               // identity 'arena1, a loan of `arena1`
+let y := arena2.alloc(Node(val = 2));
 arena1.get(&x);                                     // fine
 // arena1.get(&y);                                  // error: 'arena2 is not 'arena1
 ```
 
-Whether std's arenas offer the branded form is RFC-0242 open question 4.
+Its design, and whether std or a library provides it, belong with the arena types (RFC-0143).
 
 ### Capability tokens
 

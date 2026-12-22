@@ -3,7 +3,7 @@ id: rfc-0122
 title: "Borrow Checking"
 date: '2026-07-24'
 status: under-review
-updated: '2026-12-21'
+updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
 ---
@@ -85,9 +85,12 @@ A **loan** is issued where a place is borrowed, and records the place and a **mo
 | a borrow of a cell's content, `p in 'd` (RFC-0067 section 4) | the mode of the borrow |
 | a library reference built on these (RFC-0242) | the mode of the reference it holds |
 
-**Granularity.** A statically named field or tuple position is its own place, so `&var p.x` and `&var p.y` coexist. A
-dynamic index is the whole container: `&var v[i]` borrows `v`, and disjoint elements need an explicit split. This
-matches the move checker, which tracks partial moves per field and not per index. A type with a destructor may be
+**Granularity.** A statically named field or tuple position is its own place, so `&var p.x` and `&var p.y` coexist. An
+index is the whole container, a constant index on `[T; N]` included: `&var v[i]` and `&var pair[0]` borrow the whole
+value, since for a library type indexing is a call to `IndexVar`, which borrows its receiver. A position named by a
+pattern is its own place, as a field is: `let [a, b] := &var pair;` gives two disjoint exclusive borrows (RFC-0144), as
+does `[first, ..rest]` on a slice. Computed boundaries need a splitting method. This matches the move checker, which
+tracks partial moves per field and not per index. A type with a destructor may be
 partially borrowed, though not partially moved: a borrow returns the value whole.
 
 ### 2. Liveness
@@ -96,6 +99,27 @@ Each reference type's anchor is an origin (RFC-0067 section 8). A **loan is live
 path to that point, no assignment to its place has killed it since, and it belongs to the origin of a value that is live
 there. A value is live from where it is made to its last use, and **a drop is a use** of every anchor in its type when
 the type has drop glue (RFC-0067 section 8). A value is not live after it is moved.
+
+**A destructor that only drops.** A `deinit` may declare a type parameter whose values it only drops
+(`@drops_only(T)`; the spelling is settled with RFC-0095). Dropping the value then uses only what dropping its `T`
+values uses, recursively, so dropping a `List<&String>` uses no anchor, since `&String` has no drop glue. The checker
+verifies the body: a value of `T`, or a reference to one, is only dropped, moved, or passed where another function
+declares the same. A method or aspect call on it, through a blanket implementation included, and compile-time reflection
+on `T` (RFC-0094) are errors; that is what made Rust abandon inferring this (RFC 769) for its unchecked `#[may_dangle]`.
+A std type implemented natively states it as a trusted fact (RFC-0026). It is declared, never inferred, so a change to a
+destructor's body does not change what its callers may do. It is specified before B2, where drops are uses (section 10).
+
+```metel
+extend<T> List<T>: Deinit {
+    @drops_only(T)
+    fun deinit(self) { .. }
+}
+
+var names: List<&String> := List::new();
+let s := String::from("ana");
+names.push(&s);
+// `s` is dropped before `names`: accepted, since dropping `names` only drops `&String` values
+```
 
 So a borrow lasts until its last use, not to the end of a scope:
 
@@ -189,7 +213,8 @@ struct:
 1. **A by-value capture is a move** at the closure literal, checked by the move checker.
 2. **A `[&x]` or `[&var x]` capture is a loan of `x`** held in a field of the environment, live while the closure is,
    until its last use or drop. A live `[&var x]` closure conflicts with any other access to `x`; a live `[&x]` closure
-   allows reads and `&x`, not writes or `&var x`.
+   allows reads and `&x`, not writes or `&var x`. A `[&var x]` capture makes the closure `var` whatever its body does
+   (`spec.functions.closures.legality-25`); when the body never writes through it, the compiler warns and offers `[&x]`.
 3. **Calling a `var` closure** borrows the callee exclusively for the call (`CallMut`'s `&var self`). A reentrant call,
    through the same closure or another one holding `[&var x]` to the same `x`, is the two-exclusive-loans error. This
    replaces RFC-0153's run-time in-call flag (metel-core#1712).
@@ -211,7 +236,9 @@ Moving a field out of an owned value narrows its type to the residual (RFC-0137)
 allowed: when the borrow ends the owner would have a hole that its type does not show, and no soundness argument exists
 for either writing it back or narrowing the owner's type through the signature. A non-`Copy` field is moved out through
 a reference only by `replace` or `take` (or, later, an owning reference, RFC-0301). Draining a field selected by a label
-parameter (RFC-0175) and splitting references (RFC-0144) wait on this (open question 1).
+parameter (RFC-0175) waits on this (open question 1). A later extension may accept moving a field out when every path
+writes it back before the borrow ends, if a panic inside that window aborts, as Rust's `take_mut` does; it belongs with the
+Drop and partial moves stage and RFC-0283's unwinding, not with this RFC.
 
 ### 10. Stages and rollout
 
@@ -285,7 +312,7 @@ sketched or deferred to metel-core#2083 at acceptance (language owner, 2026-12-1
 
 - **Rust.** Shared XOR exclusive, two-phase borrows, reborrowing and drop check are Rust's. Its NLL checker computes
   liveness of regions; Polonius, its loan-based successor, is what section 2 specifies. Metel does not offer
-  `#[may_dangle]` (RFC-0067 section 8).
+  the unchecked `#[may_dangle]`; a destructor declares `@drops_only(T)`, checked against its body (section 2).
 - **Swift's exclusivity enforcement** checks the same rule for `inout` accesses, statically where it can and dynamically
   otherwise. Metel checks statically only, with run-time checks confined to library types (RFC-0290 section 6a).
 - **λRust and RustBelt** give the model the formal work builds on (RFC-0241).
@@ -322,11 +349,17 @@ sketched or deferred to metel-core#2083 at acceptance (language owner, 2026-12-1
 
 None blocks acceptance.
 
-1. **Moving a field out through `&var`** (section 9): settled with the Drop and partial moves stage or RFC-0301.
-2. **`[&var x]` closures that only read** are `var` closures (`spec.functions.closures.legality-25`); section 6 would allow
-   them to need shared access only. Whether to relax that rule.
-3. **A checked `may_dangle`.** Whether a destructor may declare that it does not use an anchor, and how that is verified.
-4. **Indexed places** (RFC-0067 question 4): whether a constant index is its own place.
+1. ~~**Moving a field out through `&var`**~~ (section 9). Decided 2026-12-22 (language owner): forbidden for now; only
+   `replace`, `take` and `swap`. Write-back with abort on panic is a later extension; RFC-0301 transfers ownership.
+2. ~~**`[&var x]` closures that only read**~~. Decided 2026-12-22 (language owner): such a closure stays `var`
+   (`spec.functions.closures.legality-25`), so its class follows from its capture list, and the compiler warns, with a
+   fix-it to `[&x]`, when the body never writes through a `[&var x]` capture (section 7). Inferring `Call` from the body
+   was the alternative.
+3. ~~**A checked `may_dangle`.**~~ Decided 2026-12-22 (language owner): a destructor declares a type parameter it only
+   drops, checked against its body and trusted only for native std types (section 2); its full rules and spelling are
+   specified before B2. Rust's unchecked attribute and inference from the body were the alternatives.
+4. ~~**Indexed places**~~ (RFC-0067 question 4). Decided 2026-12-22 (language owner): an index is the whole value;
+   pattern positions are places (section 1).
 
 ---
 

@@ -5,8 +5,13 @@ date: '2026-08-27'
 status: draft
 tracking: 'https://github.com/metel-lang/metel-core/issues/843'
 bucket: extended
-updated: '2026-12-04'
+updated: '2026-12-22'
 ---
+
+> **Array and slice patterns, 2026-12-22 (language owner, RFC-0122 section 1).** Destructuring an array or slice through
+> a reference, `let [a, b] := &var pair;` or `[first, ..rest]`, gives disjoint borrows of the named positions, as this
+> RFC's struct form gives disjoint fields. An index expression stays a borrow of the whole value. This RFC is where that
+> form is specified.
 
 > **Split from RFC-0109 (Self-View Narrowing and Reference-Destructuring Patterns),
 > 2026-08-27.** RFC-0109's own §3 proposed this mechanism alongside named views

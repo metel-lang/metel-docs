@@ -3,7 +3,7 @@ id: rfc-0082
 title: "Associated Types"
 date: '2026-07-01'
 status: implemented
-updated: '2026-07-13'
+updated: '2026-12-22'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/546'
 impl_status: implemented
 coverage:
@@ -401,7 +401,9 @@ under the overlap rules. No current use case requires defaults.
    inference (RFC-0031) is already implemented.
 
 2. **Higher-kinded associated types.** Whether an associated type may itself be generic
-   (`type Container<T>;`) is deferred. No current use case requires this.
+   (`type Container<T>;`) is deferred. No current use case requires this. *(2026-12-22: RFC-0242 section 1a names one,
+   a generic `Project` aspect whose projected type depends on the anchor and the field's type; it is left to a later
+   RFC.)*
 
 3. **Standalone type aliases.** `type Alias = ConcreteType;` at module level is deferred
    (§8).
