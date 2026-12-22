@@ -334,9 +334,10 @@ requires the enclosing closure to hold `s` by value (naming an enclosing `[&s]` 
 `[&var s]` capture is a `move out of borrowed content` error); and an inner `[s]` that
 moves an enclosing-held `s` makes the *enclosing* closure
 `once` ([legality-8](#spec.functions.closures.legality-8)), even if the inner closure is
-never called. An inner `[&s]` / `[&var s]` does not change the enclosing closure's
-multiplicity, but is a reborrow by
-[legality-11](#spec.functions.closures.legality-11).
+never called. An inner `[&s]` / `[&var s]` does not make the enclosing closure `once`; it is
+a reborrow by [legality-11](#spec.functions.closures.legality-11), and an inner `[&var s]` is
+an exclusive reborrow of the enclosing capture, a write that makes the enclosing closure at
+least `var` ([legality-25](#spec.functions.closures.legality-25)).
 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3d58a4aec8d8 -->
 

@@ -294,8 +294,9 @@ auto-dereference through every reference layer necessary to reach their receiver
 
 ##### Legality Rule {#spec.expressions.references.legality-1}
 
-The unary `*` operator requires a shared or exclusive reference operand. Applying it to a
-non-reference is a `T0002` type error.
+The unary `*` operator requires a shared or exclusive reference operand, or one whose type
+implements `Deref` ([Dereference](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-1)).
+Applying it to any other operand is a `T0002` type error.
 
 <!-- rfc.py:last_reviewed 3b5f8e02ba5c01e56fe960064a697f6247f0ced7 text=320822234e23 -->
 

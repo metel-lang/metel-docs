@@ -31,8 +31,11 @@ when it needs a place of type `T` and the receiver's type has `Deref<Target = T>
 `deref_var` for an exclusive use. `rc.value` and `g.field = 3` need no special case. Through `&T` and `&var T`, auto-dereference
 is a place projection `(*p).f`, not a call, so disjoint fields stay disjoint for the borrow checker.
 
-A value reached through several owners, such as an `Rc<T>`, gives `Deref` and not `DerefVar`: it is changed through
-cells, never through an exclusive dereference that would need a count check.
+A value reached through several owners, such as an `Rc<T>`, gives `Deref` and not `DerefVar`: it is never changed
+through an exclusive dereference, which would need a count check.
+
+[An explicit `*x`](#spec.ownership.dereference.deref-and-derefvar.legality-1) on such a value is the same call: `*g` is
+`*g.deref()`, or `*g.deref_var()` where the place is used exclusively, so `&var *g` lends a guard's target.
 
 <details>
 <summary>Formal rules</summary>
@@ -41,7 +44,8 @@ cells, never through an exclusive dereference that would need a count check.
 
 Where a selector or method call needs a place of type `T` and its receiver's type is not a reference and implements
 `Deref<Target = T>`, the receiver is replaced by a call of `deref`, or of `deref_var` when the use is exclusive, which
-requires `DerefVar`. Through `&T` and `&var T` the dereference is a place projection.
+requires `DerefVar`. An explicit `*x` whose operand is such a value is `*x.deref()`, or `*x.deref_var()` when the use
+is exclusive. Through `&T` and `&var T` the dereference is a place projection.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2571" reason="Deref and DerefVar are not yet implemented." -->
 

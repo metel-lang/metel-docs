@@ -22,6 +22,7 @@ records the place and a mode:
 |---|---|
 | `&p`, a `&self` receiver, a `[&p]` capture | shared |
 | `&var p`, a `&var self` receiver, a `[&var p]` capture | exclusive |
+| a coercion of a place to a view `[T]` ([Arrays](../types/arrays.md)) | shared |
 | a library reference built on these ([Dereference](dereference.md)) | the mode of the reference it holds |
 
 [A statically named field or tuple position is its own place](#spec.ownership.borrow-checking.places-and-loans.legality-2),
@@ -110,12 +111,13 @@ is dropped at the end of its scope, though it is not used again. A type with no 
 last use.
 
 **Copies share a loan.** [Copying a value copies the loans it holds](#spec.ownership.borrow-checking.liveness.legality-3):
-a copied `&T` or `T[]` holds the same loan as the original, which stays live while any copy is.
+a copied `&T` or `[T]` holds the same loan as the original, which stays live while any copy is.
 
 **A destructor that only drops.** A `deinit` may declare a type parameter whose values it only drops, written
 `@drops_only(T)` on the method. [Dropping the value then uses](#spec.ownership.borrow-checking.liveness.legality-4)
 every anchor its type mentions outside the argument for `T`, and of the anchors in that argument only what dropping a
-`T` uses. So dropping a `List<&String>` uses no anchor, since `&String` has no drop glue. The declaration is checked
+`T` uses; the fields dropped after the `deinit` use what their own drops use. So dropping a `List<&String>` uses no
+anchor, since `&String` has no drop glue. The declaration is checked
 against the body, and is never inferred, so a change to a destructor's body does not change what its callers may do.
 
 <!-- doc-example: skip reason="pending: metel-core#847 borrow checking and @drops_only are not yet implemented" -->
@@ -182,8 +184,8 @@ Copying a value that holds a loan gives the copy the same loan; the loan is live
 A `deinit` marked `@drops_only(T)`, for a type parameter `T` of its implementation, may only drop or move a value of
 `T` or a reference to one, or pass it where the callee declares the same for its parameter. A method or aspect call on
 it, through a blanket implementation included, and compile-time reflection on `T` are errors. Dropping a value of the
-implementing type then uses the anchors its type mentions outside the argument for `T`, and of that argument's anchors
-only those that dropping a value of it uses.
+implementing type then uses the anchors its type mentions outside the argument for `T`, of that argument's anchors
+only those that dropping a value of it uses, and what dropping each of its fields after the `deinit` uses.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking and @drops_only are not yet implemented." -->
 
@@ -334,7 +336,8 @@ names: `-> &var(p) T` all of `*p`, `-> &var(p.x, p.y) i64` only those fields.
 
 [A call narrows its argument's loan](#spec.ownership.borrow-checking.reborrows.legality-3). The loan issued for an
 argument `&var pt` ends when the call returns. If the result's anchor names places under the parameter, the result
-holds, for each, a loan of the corresponding place under the argument, in the argument's mode:
+holds, for each, a loan of the corresponding place under the argument, in the argument's mode. When the argument is
+itself a reference `q`, the result also holds `q`'s origin, so what `q` borrows stays borrowed:
 
 <!-- doc-example: skip reason="pending: metel-core#848 anchors and borrow checking are not yet implemented" -->
 ```metel
@@ -388,7 +391,8 @@ by the rules of [conflicts](#spec.ownership.borrow-checking.conflicts.legality-1
 
 The loan issued for a borrowed argument ends when the call returns. For each place the result's anchor names under a
 parameter, the result's origin holds a loan of the corresponding place under the argument, in the argument's mode; an
-anchor naming the parameter itself gives a loan of the whole argument place.
+anchor naming the parameter itself gives a loan of the whole argument place. When the argument is a reference, the
+result's origin also holds the argument's origin.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
@@ -403,7 +407,8 @@ anchor naming the parameter itself gives a loan of the whole argument place.
 > **Pending** metel-core#848 anchors are not yet implemented, so no origin is checked across a function boundary.
 
 Origins flow wherever a value does, and [each flow requires the source's loans to fit the destination](#spec.ownership.borrow-checking.outlives.legality-1):
-an initialization or assignment to a type with a written anchor, an argument passed to a parameter, whose anchor
+an initialization or assignment to a type with a written anchor, a returned value, which flows into the result type,
+an argument passed to a parameter, whose anchor
 parameters are instantiated and whose `where 'a: 'b` and `T: 'a` bounds are checked at the call, and a borrow stored
 into an aggregate, whose anchor parameter then holds the loan.
 
@@ -420,8 +425,8 @@ assume only the bounds it declares.
 
 ##### Legality Rule {#spec.ownership.borrow-checking.outlives.legality-1}
 
-Where a value flows into a place whose type has an anchor, by initialization, assignment, argument passing or a store
-into an aggregate, every loan in the value's origin must be in the destination's origin, and the bounds of the callee
+Where a value flows into a place whose type has an anchor, by initialization, assignment, a return into the function's
+result type, argument passing or a store into an aggregate, every loan in the value's origin must be in the destination's origin, and the bounds of the callee
 or the declaration must hold for the anchors they are instantiated with.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
@@ -436,9 +441,9 @@ or the declaration must hold for the anchors they are instantiated with.
 
 ##### Legality Rule {#spec.ownership.borrow-checking.outlives.legality-2}
 
-A returned value's origin may hold only loans in the origins of the function's parameters, or loans of places under a
-reference parameter that the result's anchor names. Returning a loan of a local, a temporary or a by-value parameter
-is rejected with `T0020`.
+A result's anchor may stand only for loans in the origins of the function's parameters and loans of places under a
+reference parameter that it names, and a returned value's loans must be among those the result's anchor stands for.
+Returning a loan of a local, a temporary or a by-value parameter is rejected with `T0020`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
@@ -490,7 +495,8 @@ of a `&var self` method. It may be read and borrowed with `&`.
 A closure's environment is a value whose fields are its captures, so the rules above apply to it as to a struct.
 [A `[&x]` or `[&var x]` capture is a loan of `x`](#spec.ownership.borrow-checking.closures.legality-1) held in a
 field of the environment, live while the closure is, until its last use or drop. A live `[&var x]` closure conflicts
-with any other access to `x`; a live `[&x]` closure allows reads and `&x`, not writes or `&var x`.
+with any other access to `x`; a live `[&x]` closure allows reads and `&x`, not writes or `&var x`. A `[&var x]` capture
+the body never writes through draws a warning that offers `[&x]`.
 
 [Calling a `var` closure borrows it exclusively for the call](#spec.ownership.borrow-checking.closures.legality-2). A
 reentrant call, through the same closure or another one holding `[&var x]` to the same `x`, is two live exclusive
@@ -504,7 +510,7 @@ environment, checked as any other reborrow. A returned closure carries its captu
 
 A `[&x]` capture issues a shared loan of `x` and a `[&var x]` capture an exclusive one, held by the closure value; an
 inner closure's `[&s]` or `[&var s]` of an enclosing closure's by-value capture `s` reborrows the enclosing
-environment's field.
+environment's field. A `[&var x]` capture that the body never writes through draws a warning that offers `[&x]`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
@@ -533,6 +539,7 @@ while that loan is live is rejected with `T0020`.
 
 [Every borrow error names two program points and one binding](#spec.ownership.borrow-checking.diagnostics.legality-1):
 where the conflicting loan was issued, where the conflict occurs, and the binding whose later use keeps the loan live.
+An escape, such as returning `&local`, names instead the borrowed storage and where it ends.
 No anchor the program did not write appears in it.
 
 ```text
@@ -549,9 +556,9 @@ A drop that keeps a loan live names the binding and says that its destructor run
 
 ##### Legality Rule {#spec.ownership.borrow-checking.diagnostics.legality-1}
 
-A `T0020` diagnostic attributes each loan to the binding that holds it, names where the loan was issued, where the
-conflict occurs and the later use, with its location, that keeps the loan live, and gives a `help:` line with a
-concrete edit.
+A `T0020` diagnostic attributes each loan to the binding that holds it, names where the loan was issued and where the
+conflict or the escape occurs, and gives a `help:` line with a concrete edit. For a conflict it names the later use,
+with its location, that keeps the loan live; for an escape, the borrowed storage and where it ends.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
