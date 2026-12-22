@@ -74,7 +74,7 @@ The braceless form desugars to a single-expression block. Three restrictions app
 
 An `if` branch may be a single braceless expression.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=e48e8201cf4f -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md)_</span>
@@ -90,7 +90,7 @@ An `if` branch may be a single braceless expression.
 A braceless `if` without `else` has type `Unit` and may occur wherever a `Unit`-typed
 expression is accepted.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=00c10b1dab4c -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md)_</span>
@@ -105,7 +105,7 @@ expression is accepted.
 
 A braceless `if`-`else` is an expression when its two branches have the same type.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=e27572e91630 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md)_</span>
@@ -121,7 +121,7 @@ A braceless `if`-`else` is an expression when its two branches have the same typ
 A braceless outer branch cannot contain an inner `if`-`else`; braces are required to
 avoid dangling-`else` ambiguity.
 
-<!-- rfc.py:last_reviewed 90ce03190abb6a5e7304b51d513a85e2bbb3265e -->
+<!-- rfc.py:last_reviewed 90ce03190abb6a5e7304b51d513a85e2bbb3265e text=df3c435e547f -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md)_</span>
@@ -137,7 +137,7 @@ avoid dangling-`else` ambiguity.
 The `then` and `else` branches of an `if`-`else` must use the same body style: both
 braced or both braceless.
 
-<!-- rfc.py:last_reviewed 3b5f8e02ba5c01e56fe960064a697f6247f0ced7 -->
+<!-- rfc.py:last_reviewed 3b5f8e02ba5c01e56fe960064a697f6247f0ced7 text=6aa5550ac48b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md)_</span>

@@ -400,6 +400,43 @@ built until another RFC or milestone lands is transferred to that dependency, so
 Every integrated RFC has a stated exit: the open issues of its own work, each in a milestone with a planned release.
 An issue that is unscheduled (`Backlog`, or a milestone with no planned release) is either scheduled or transferred.
 
+**Integration checks *(2026-12-22, metel-docs#941's follow-up)*.** The memory-model integration (RFC-0067, RFC-0122,
+RFC-0242) showed where the rules above were followed by hand and could be missed. `rfc.py check`, `spec_lint.py` and
+`check_architecture.py` now check them:
+
+- **A rule ahead of the code is pending, not uncovered.** A rule that carries a `blocked` exemption counts as
+  *pending* in the coverage report, like a rule with only `pending:` fixtures. An integrated RFC whose rules are
+  blocked needs no `COVERAGE-BASELINE.json` entry. Only an exemption that names an issue, or an RFC that is not
+  refused or superseded, makes a rule pending. The baseline only shrinks: `index --write-coverage-baseline`
+  refuses to record a new uncovered section, and CI fails a pull request that adds an entry to the file by hand
+  (`RFC_BASELINE_BASE`, the pull request's base). A regression is fixed with a fixture or an exemption.
+- **What a section leaves out is recorded where it is linked.** When the spec states only part of an RFC section,
+  and another RFC or issue owns the rest, the section's coverage entry lists it:
+  `"5": { spec: "spec.x.y.legality-1", deferred: [{ ref: "rfc-0290", what: "in loans" }] }`. Each `ref` is an RFC id
+  or `metel-core#N`. `check` fails on a `ref` that is not an RFC or issue, on an RFC ref that is refused or
+  superseded, on an item of another shape, and on a section listed twice. It warns on a ref that is already integrated: the deferred part should be in the spec by now. A
+  coverage entry that `check` cannot read is an error, so it is never silently ignored.
+- **A section blocked on an RFC is reviewed once that RFC is integrated.** `check` warns when an integrated RFC's
+  coverage `kind: blocked` names an RFC that is integrated or implemented: either state the section in the spec or
+  change the coverage entry to `elsewhere`.
+- **The reviewed text of a rule is pinned.** The `last_reviewed` marker also records a hash of the rule's prose,
+  `<!-- rfc.py:last_reviewed <sha> text=<hash> -->`. Editing the rule invalidates the review, as a changed fixture
+  does. Re-read the rule against its fixtures, then copy the new hash that `check` prints into the marker. A new
+  marker gets its hash from `rfc.py index --stamp-review-text`.
+- **A new production is marked until the parser has it.** `grammar.md` is generated from the parser. A production
+  that a chapter states in a `text` block, and that `grammar.md` does not have, needs a `Pending` marker on that page
+  (the `grammar-unpending` rule of `spec_lint.py`).
+- **A pending doc example names its issue.** A `doc-example: skip` whose reason starts with "pending" must be
+  written `reason="pending: metel-core#N ..."`. `metel-core/tools/check_doc_examples.py` checks that the issue is
+  open and has a milestone, the same check as a `Pending` marker.
+- **A gap closes when its RFC lands.** `check_architecture.py` warns when a `known` or `planned` `GAP-*` record
+  names RFCs in its `rfc:` field that are all integrated. `rfc:` names the RFCs that carry the remaining work, not
+  the one that set the current rule. Resolve the record, or point `rfc:` at the RFC that still has to land; when no
+  RFC proposes the work, drop `rfc:` and say so in the record's Resolution.
+- **The transition updates `INDEX.md`.** `rfc.py transition` writes the new stage, date and tracking issue at the
+  start of the RFC's `INDEX.md` entry. `--no-check` skips the check run that follows, when several RFCs move
+  together; run `rfc.py check` once after the last one.
+
 **4-implemented.** Built against the integrated spec, not against the accepted RFC text
 directly — by the time something reaches this stage, "the spec" and "the RFC" should
 agree, because §3-integrated is what makes them agree.
@@ -779,9 +816,11 @@ of this process that don't need judgment:
 - `rfc.py transition <id> --to <stage> -r "reason" [--tracking LINK]` — `git mv`s to the
   right directory, updates frontmatter (`status`, `updated`), inserts a dated status
   blockquote, and fixes any other file's literal path references to the old location.
-  Rebuilds `REGISTRY.md` and runs `check` afterward automatically. `--to integrated`
-  refuses to run without `--tracking`, and sets `impl_status: not-started` alongside it;
-  `--to implemented` sets `impl_status: implemented`.
+  Rebuilds `REGISTRY.md` and runs `check` afterward automatically (`--no-check` skips
+  it). `--to integrated` refuses to run without `--tracking`, and sets
+  `impl_status: not-started` alongside it; `--to implemented` sets
+  `impl_status: implemented`. *Since 2026-12-22* it also writes the stage, the date and
+  the tracking issue at the start of the RFC's `INDEX.md` entry.
 - `rfc.py impl-status <id> --set not-started|in-progress|implemented [--tracking LINK]`
   — updates `impl_status` (and optionally `impl_tracking`) on an RFC already at
   integrated or implemented, without moving it, and rebuilds `REGISTRY.md`. The
@@ -855,8 +894,11 @@ of this process that don't need judgment:
   `rfc.py:origins`/`rfc.py:fixtures` marker pairs those regenerate wholesale on every
   run); `check` compares that SHA against the most recent commit to touch the citing
   fixture's `.toml`/`.mtl` file(s) and fails if the fixture moved after the recorded
-  review. Like #1191's field, this is hand-typed and never auto-written — the tool only
-  ever audits it. Scoped to rules that actually have a citing fixture: an uncited rule
+  review. Like #1191's field, the SHA is hand-typed and never auto-written — the tool only
+  ever audits it. *Since 2026-12-22* the marker also carries `text=<hash>`, a hash of the
+  rule's prose with its generated regions and tracking markers removed. `check` fails when
+  the hash is missing or no longer matches, so an edit to the rule also needs a review.
+  After the review, copy the new hash that `check` prints into the marker. Scoped to rules that actually have a citing fixture: an uncited rule
   has nothing to review yet, and that gap is already the "untested" list `check` prints
   separately. Migrated once, corpus-wide (350 cited rules at the time), seeding each
   with its fixture's own current last-touch commit.
@@ -874,12 +916,14 @@ of this process that don't need judgment:
   tracking issues. It writes no roadmap file; the report is a live view of the
   scheduling authority described above.
 - `rfc.py index --write-coverage-baseline` (added 2026-08-19) — regenerates
-  `COVERAGE-BASELINE.json` from the current per-RFC coverage state. Run this after
-  deliberately widening a gap (a new typed exemption, a fixture intentionally retired) so
-  `check`'s ratchet stops treating the new state as a regression — not something to run
-  reflexively whenever `check` fails; a fresh, uncommitted-elsewhere gap should get a
-  fixture or an exemption instead, the same judgment call the per-transition gate already
-  demands. Needs `metel-interpreter/tests` reachable, same as `check`'s coverage summary.
+  `COVERAGE-BASELINE.json` from the current per-RFC coverage state, after a gap closes.
+  *Since 2026-12-22* the baseline only shrinks: the command refuses to record a section
+  that is not already in it, and names it. A new gap gets a fixture, or a `blocked`
+  exemption that makes it pending, instead. Needs `metel-interpreter/tests` reachable,
+  same as `check`'s coverage summary.
+- `rfc.py index --stamp-review-text` (added 2026-12-22) — writes the `text=` hash into
+  every `last_reviewed` marker that lacks one. It never changes a recorded hash: only a
+  review does that.
 
 None of this replaces the `3-integrated` phase's actual judgment work (is the design
 sound, do the worked examples really stress-test the interaction) — it only makes the

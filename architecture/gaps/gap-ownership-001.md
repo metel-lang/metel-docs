@@ -5,9 +5,7 @@ summary: "Nothing prevents a shared and an exclusive reference to the same place
 scope: "reference/spec/ownership/index.md#what-ownership-does-not-cover"
 owner: language
 discovered_by: "metel-core#1212 limitation analysis; `reference/spec/ownership/index.md` (References and Moves); `typed_ast` `RefTemp` note"
-disposition: known
-tracked_by: metel-core#1293
-rfc: RFC-0122, RFC-0067
+disposition: resolved
 review: null
 ---
 
@@ -120,13 +118,10 @@ same place by `&var` (the aliased-capture case left open by RFC-0050).
 
 ## Resolution
 
-None yet, and closing it fully needs two RFCs, not one. RFC-0122
-(`1-under-review`) covers local-borrow exclusivity and duration
-(shared-XOR-exclusive, reborrow scoping) — reaching `3-integrated` resolves
-that slice of this gap. It does **not** cover any reference stored past its
-originating local (a struct/enum field, a `T[]` view, a returned reference)
-— nothing statically tracks those without an anchor, which is RFC-0067's
-job. Both must reach `3-integrated` for this record to close in full;
-RFC-0122 landing first would narrow this gap's scope rather than resolve
-it, and that narrowing should be reflected here when it happens rather than
-closing the record early.
+Resolved by RFC-0122 and RFC-0067 (`3-integrated`, 2026-12-22), the two RFCs this record named. The spec now states
+borrow checking (`spec.ownership.borrow-checking.*`: loans and liveness, conflicts, reborrows, outlives, writes through
+a shared layer, closure captures) and anchors (`spec.types.anchors.*`), which cover stored and returned references,
+`T[]` views as shared loans, and reference-typed fields. The current interpreter checks none of it: that is
+implementation work, carried by the Pending markers on metel-core#847 (borrow checking) and metel-core#848 (anchors),
+not a gap in the spec. Until then the run-time `R0015` check of `spec.functions.closures.dynamics-9` stays the only
+enforced exclusivity.

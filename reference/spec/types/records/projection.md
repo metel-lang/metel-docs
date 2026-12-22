@@ -35,7 +35,7 @@ for it.
 Record identity is structural: records with the same labelled fields and field types are
 the same type regardless of declaration-free spelling order.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=47275f86ae1c -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0116](../../../../rfcs/4-implemented/rfc-0116-anonymous-record-types.md)_</span>
@@ -56,7 +56,7 @@ record target whose row it has ([Implementing an aspect for a
 record](../generics/implementing-an-aspect-for-a-record.md)); with no such implementation the bound is
 rejected with `T0012`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=6a49a7e96bde -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0116](../../../../rfcs/4-implemented/rfc-0116-anonymous-record-types.md)_</span>
@@ -72,7 +72,7 @@ rejected with `T0012`.
 Projection `Handle.{ .fd, .mode }` yields the record made from precisely the named fields of
 the nominal receiver type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a93beb8ad9f2 -->
 
 
 
@@ -95,7 +95,7 @@ The empty record is the one exception, and the reason is that it is not a record
 value ([the empty tuple](../tuples.md#spec.types.tuples.legality-2)), the unit's rendering is `()`, and printing `.{}` for the same value
 would give a value two renderings.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a93beb8ad9f2 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0116](../../../../rfcs/4-implemented/rfc-0116-anonymous-record-types.md)_</span>
@@ -115,7 +115,7 @@ would give a value two renderings.
 An anonymous record is rejected as an inherent-implementation target, as the target of a
 non-local aspect implementation, and as the target of a custom `Deinit` implementation.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=492a34ee77ac -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0116](../../../../rfcs/4-implemented/rfc-0116-anonymous-record-types.md)_</span>

@@ -28,7 +28,7 @@ A `let` binding must be initialized with the `:=` separator and cannot be assign
 after initialization. `:=` is the sole separator that introduces a kept binding; the
 plain `=` spelling is a parse error.
 
-<!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 -->
+<!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 text=14ffc417cd79 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0042](../../../../rfcs/4-implemented/rfc-0042-let-mut-bindings.md)_</span>
@@ -68,7 +68,7 @@ assigns to an existing place; the compound assignment operators `+=`, `-=`, `*=`
 `/=`, `%=` keep their spelling. The bare `=` spelling for a `var` initializer, and `:=` for a
 reassignment, are parse errors.
 
-<!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 -->
+<!-- rfc.py:last_reviewed 6fecc8dcbfdd36500a77b2f6139e5f5ef970ce10 text=78a7f8c4c302 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0042](../../../../rfcs/4-implemented/rfc-0042-let-mut-bindings.md), [rfc-0098](../../../../rfcs/4-implemented/rfc-0098-surface-keyword-renames.md), [rfc-0136](../../../../rfcs/4-implemented/rfc-0136-walrus-for-kept-bindings.md)_</span>

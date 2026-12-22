@@ -65,7 +65,7 @@ module's public API without making it locally visible — but both equally decid
 Every non-prelude import must resolve to a loadable module. A missing module is a load
 error rather than an import that contributes an empty scope.
 
-<!-- rfc.py:last_reviewed 722a13049df7dd2ba817e781ebbc6bb3689f9d6e -->
+<!-- rfc.py:last_reviewed 722a13049df7dd2ba817e781ebbc6bb3689f9d6e text=56ea875ecb0d -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
@@ -82,7 +82,7 @@ Imports and re-exports both contribute module-graph edges. A missing module is a
 bare re-export loads its target module. A cycle in the graph is not an error
 ([circular-imports legality-1](#spec.modules.circular-imports.legality-1)).
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=a5e65d3f72fa -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md)_</span>

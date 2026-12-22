@@ -6,7 +6,6 @@ scope: "reference/spec/functions/callable-types.md#spec.functions.callable-types
 owner: language
 discovered_by: "language owner, design review of the callable aspects, 2026-12-03"
 disposition: known
-rfc: RFC-0071
 review: null
 ---
 ## Gap
@@ -24,4 +23,4 @@ No program can observe the difference until destructors run; afterwards the orde
 
 ## Resolution
 
-No design is proposed. RFC-0071, which owns ownership and drop order, owns the question.
+No design is proposed. RFC-0071 (integrated), which owns ownership and drop order, holds the question, so settling it is an amendment to RFC-0071. It becomes observable when destructors run.

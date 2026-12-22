@@ -11,7 +11,7 @@ row says so, do not change what a program means.
 
 > **Pending** metel-core#2566 attributes are not yet implemented; the current interpreter parses `@` only in `native(@..)`.
 
-<!-- doc-example: skip reason="pending: attributes are not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#2566 attributes are not yet implemented" -->
 ```metel
 /// Returns the origin.
 @deprecated("use `Point::origin()`")
@@ -340,7 +340,7 @@ K, params);`](#spec.attributes.attribute-declarations.legality-1) declares an at
 of item, or a type parameter bounded by kinds' aspects and inferred from the item. A group of kinds
 is an aspect that the kinds implement:
 
-<!-- doc-example: skip reason="pending: attributes are not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#2566 attributes are not yet implemented" -->
 ```metel
 pub attribute inline(self: meta::Fun);
 pub attribute deprecated<I: meta::Named>(self: I, note: String, since: Option<String> := None);

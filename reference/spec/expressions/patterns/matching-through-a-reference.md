@@ -79,7 +79,7 @@ fun name(c: &Colour) -> String {
 A `&T`, `&var T`, or nested-reference scrutinee is accepted against the ordinary
 patterns of its referent type `T`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=947ed22ebfae -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
@@ -95,7 +95,7 @@ patterns of its referent type `T`.
 Type checking a match uses the reference-peeled scrutinee type when checking its
 patterns.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=74ab961a8053 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
@@ -110,7 +110,7 @@ patterns.
 
 Exhaustiveness checking a match uses the reference-peeled scrutinee type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5366f7012423 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
@@ -126,7 +126,7 @@ Exhaustiveness checking a match uses the reference-peeled scrutinee type.
 At runtime, matching through a reference compares the patterns with the fully dereferenced
 scrutinee value.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=bf84c00cf6f4 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
@@ -142,7 +142,7 @@ scrutinee value.
 Bindings introduced while matching through a reference copy values from the peeled
 referent.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7b27bd46d463 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
@@ -158,7 +158,7 @@ referent.
 For a reference scrutinee, `match reference` and `match *reference` compare patterns
 against the same referent value.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=08a1b921a98d -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0110](../../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
@@ -174,7 +174,7 @@ against the same referent value.
 Reference peeling happens before unqualified-variant resolution, so a bare variant is
 resolved against the referent's enum type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ac919dbbb9ad -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
@@ -190,7 +190,7 @@ resolved against the referent's enum type.
 Reference transparency is limited to the match-scrutinee position and does not change
 the types required in call arguments or other non-match contexts.
 
-<!-- rfc.py:last_reviewed cfff5473333ed9035b5f8fc9ecf285c8fc394a1d -->
+<!-- rfc.py:last_reviewed cfff5473333ed9035b5f8fc9ecf285c8fc394a1d text=2efe37f71af6 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>

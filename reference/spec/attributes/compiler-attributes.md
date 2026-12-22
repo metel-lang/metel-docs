@@ -166,7 +166,7 @@ too. Each consulted declaration gives its own deprecation warning when the call 
 declaration's module. A discarded result gives one must-use warning, even when the callee and the
 result's type both carry `@must_use`.
 
-<!-- doc-example: skip reason="pending: attributes are not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#2566 attributes are not yet implemented" -->
 ```metel
 // shapes.mtl
 pub aspect A { @deprecated("use new_m") fun m(&self); }
@@ -224,7 +224,7 @@ it](#spec.attributes.documentation-comments.legality-2) is rejected with `T0059`
 silently, and [an item with both `///` and `@doc`](#spec.attributes.documentation-comments.legality-3) is rejected
 with `T0060`. Ordinary `//` comments are unchanged.
 
-<!-- doc-example: skip reason="pending: attributes are not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#2566 attributes are not yet implemented" -->
 ```metel
 /// A point in the plane.
 pub struct Point {
