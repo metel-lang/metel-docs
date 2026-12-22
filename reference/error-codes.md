@@ -1466,7 +1466,7 @@ element out of an array.
 
 ### T0020 — Borrow conflict
 
-An access conflicts with a live borrow of an overlapping place
+Either an access conflicts with a live borrow of an overlapping place, or a reference escapes its borrowed storage
 ([conflicts](spec/ownership/borrow-checking.md#spec.ownership.borrow-checking.conflicts.legality-1)): two exclusive
 borrows of one place, a write or a move while it is borrowed, a reentrant call of a `var` closure, or a returned
 reference to a local ([outlives](spec/ownership/borrow-checking.md#spec.ownership.borrow-checking.outlives.legality-2)).
@@ -1667,7 +1667,7 @@ A `var` closure is called through a shared reference.
 > **Pending** metel-core#847 an inner closure that borrows a by-value capture of an enclosing closure reborrows it ([capture semantics](spec/functions/closures/capture-semantics.md#spec.functions.closures.legality-11)); the current interpreter rejects it with this code until borrow checking lands.
 
 An inner closure borrows a binding held by value in an enclosing closure's capture
-environment. A local that shadows the captured binding is a different binding and may
+environment. Under the specified rule such a borrow [is checked as a reborrow](spec/functions/closures/capture-semantics.md#spec.functions.closures.legality-11), and a conflict or an escape is `T0020`. A local that shadows the captured binding is a different binding and may
 be borrowed.
 
 **Fix:** restructure the code until a borrow analysis can accept it.
@@ -2302,13 +2302,13 @@ from `std::meta` outside an attribute declaration.
 
 An attribute's argument list contains `..`, which an attribute never needs since every unwritten
 parameter takes its default ([the attribute form](spec/attributes/index.md#spec.attributes.the-attribute-form.legality-2)),
-or an argument mentions a generic parameter in scope at the item
+or an argument for a parameter other than a `meta::TypeParam` one mentions a generic parameter in scope at the item
 ([attribute arguments](spec/attributes/index.md#spec.attributes.attribute-arguments.legality-2)), or an argument for a
-`meta::TypeParam` parameter is not the name of a type parameter in scope at the item
+`meta::TypeParam` parameter is not the name of a type parameter of the item or of an enclosing declaration
 ([legality-3](spec/attributes/index.md#spec.attributes.attribute-arguments.legality-3)), as `@drops_only(i64)`. An
 attribute applies once per declaration, so its arguments cannot depend on an instantiation.
 
-**Fix:** remove the `..`, use a constant in place of the generic parameter, or name a type parameter of the item.
+**Fix:** remove the `..`, use a constant in place of the generic parameter, or name a type parameter of the item or an enclosing declaration.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 

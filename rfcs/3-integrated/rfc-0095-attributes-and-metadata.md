@@ -357,7 +357,7 @@ directions) may serve instead of an attribute. `cfg` is not reserved.
 - **A type parameter is named, not evaluated.** A parameter of type `meta::TypeParam` takes the name of a type parameter
   of the annotated item or of an enclosing declaration, and denotes that binder; the argument is resolved in the item's
   generic scope and never evaluated, so the rule above does not apply to it. Any other argument for such a parameter is
-  an error, as is a default for one. `@drops_only(T)` (RFC-0122 section 2) is declared with one:
+  an error, as is a default for one or a receiver of that type; an argument is always written. `@drops_only(T)` (RFC-0122 section 2) is declared with one:
 
   ```metel
   pub attribute drops_only(self: meta::Fun, param: meta::TypeParam);   // in std::lang
