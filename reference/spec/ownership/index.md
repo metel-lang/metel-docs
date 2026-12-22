@@ -98,8 +98,8 @@ referent is untouched.
 ## What ownership does not cover
 
 Ownership answers *how many owners a value has*, and `Copy` answers *whether a value may be
-duplicated*. Neither answers *what is borrowed at a given point*, which is a borrow checker's job; see the
-References section of the Type System page.
+duplicated*. Neither answers *what is borrowed at a given point*, which is the
+[borrow checker's](borrow-checking.md) job, over the [anchors](../types/anchors.md) of reference types.
 
 > **Gap** GAP-OWNERSHIP-001
 

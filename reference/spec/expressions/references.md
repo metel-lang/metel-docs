@@ -225,8 +225,11 @@ fun apply_all(fns: Array<&fun(): ()>) {
 Field access, method dispatch, and calling through a reference all chain through
 multiple reference layers, not just one — `rr: &&var Counter` auto-derefs through both
 levels to reach the `Counter` for a field read, a field write, or a method call
-(`&var self` included: a shared outer layer doesn't remove the write access the inner
-`&var` layer carries, it just adds a read-only step to reach it):
+for reads. A write, a `&var` borrow or a `&var self` call through a shared outer layer is
+[rejected by the borrow checker](../ownership/borrow-checking.md#spec.ownership.borrow-checking.writes-through-a-shared-layer.legality-1),
+whatever the inner layer is: copying the outer `&` would otherwise give several writers.
+
+> **Pending** metel-core#847 the current interpreter still writes through a shared outer layer to an inner `&var`.
 
 ```metel
 struct Counter { value: i64 }
@@ -238,9 +241,9 @@ extend Counter {
 fun main() -> i64 {
     var c := Counter(value = 0);
     let p: &var Counter := &var c;
+    p.increment();
     let rr: &&var Counter := &p;
-    rr.increment();   // auto-deref through both layers
-    return rr.value;  // likewise for a field read
+    return rr.value;  // auto-deref through both layers
 }
 ```
 

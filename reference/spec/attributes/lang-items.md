@@ -112,6 +112,10 @@ Every rule of this specification that depends on an item of the standard library
 
 ## The Key Table
 
+> **Pending** metel-core#848 the standard library does not yet declare `Ref` and `RefVar`.
+
+> **Pending** metel-core#2571 the standard library does not yet declare `Deref`, `DerefVar`, `Reborrow` and `CoerceShared`.
+
 Each key names the smallest declaration a rule relies on, so `?` and `for` rely on two variants of
 `Option` and of `Result`, not on the enums' other declarations. A reference declaration gives the shape
 the compiler relies on; `_T`-style names are type parameters, `_` is a name not compared, and `..`
@@ -134,6 +138,12 @@ marks what a variant key leaves free.
 enum _<_T> { @lang::some _ { pub _: _T }, @lang::none _, .. }
 enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 @lang::range    struct Range<_T> { _start: _T, _end: _T }   // and range_inclusive
+@lang::ref      struct Ref<'_a, _T> { .. }                  // Copy for every _T
+@lang::ref_var  struct RefVar<'_a, _T> { .. }
+@lang::deref    aspect Deref { type Target; fun deref(&self) -> &Self::Target; }
+@lang::deref_var aspect DerefVar requires Deref { fun deref_var(&var self) -> &var Self::Target; }
+@lang::reborrow aspect Reborrow { }
+@lang::coerce_shared aspect CoerceShared<_S> { }
 ```
 
 | Key | Item | What the compiler relies on |
@@ -151,6 +161,9 @@ enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 | `some`, `none` | `Option`'s variants | `for` loops; `?` on options; absent values |
 | `ok`, `err` | `Result`'s variants | `?` on results |
 | `range`, `range_inclusive` | `Range`, `RangeInclusive` | Range syntax |
+| `ref`, `ref_var` | `Ref`, `RefVar` | `&T` and `&var T`, borrows and the borrow rules ([Anchors](../types/anchors.md#spec.types.anchors.reference-types.legality-1)) |
+| `deref`, `deref_var` | `Deref`, `DerefVar` | Auto-dereference of library types ([Dereference](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-1)) |
+| `reborrow`, `coerce_shared` | `Reborrow`, `CoerceShared` | Reborrowing and sharing library references ([Dereference](../ownership/dereference.md#spec.ownership.dereference.acting-like-a-reference.legality-1)) |
 
 A scalar key also fixes its type's host representation kind ([opaque host
 types](../functions/native-functions.md#opaque-host-types)): `boolean` is `bool`, `char` is `char`,

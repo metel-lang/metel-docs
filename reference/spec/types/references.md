@@ -21,6 +21,9 @@ Metel has two reference types:
 - `&T` — shared immutable reference to `T`
 - `&var T` — exclusive mutable reference to `T`
 
+Both are standard-library types written with sugar, and may carry an [anchor](anchors.md) that names what they borrow
+from: `&(items) T`.
+
 > **Gap** GAP-OWNERSHIP-001
 
 "Exclusive" means shared XOR exclusive: a place may have any number of `&T` borrows, or

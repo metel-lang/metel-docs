@@ -2,10 +2,26 @@
 id: rfc-0122
 title: "Borrow Checking"
 date: '2026-07-24'
-status: accepted
+coverage:
+  "1": { spec: "spec.ownership.borrow-checking.places-and-loans.legality-1" }
+  "2": { spec: "spec.ownership.borrow-checking.liveness.legality-1" }
+  "3": { spec: "spec.ownership.borrow-checking.conflicts.legality-1" }
+  "4": { spec: "spec.ownership.borrow-checking.reborrows.legality-1" }
+  "5": { spec: "spec.ownership.borrow-checking.outlives.legality-1" }
+  "6": { spec: "spec.ownership.borrow-checking.writes-through-a-shared-layer.legality-1" }
+  "7": { spec: "spec.ownership.borrow-checking.closures.legality-1" }
+  "8": { spec: "spec.ownership.borrow-checking.liveness.legality-3" }
+  "9": { spec: "spec.ownership.references-and-moves.legality-1" }
+  "10": { kind: untestable, reason: "The rollout schedule of the checker by stage; it states no rule of its own." }
+  "11": { spec: "spec.ownership.borrow-checking.diagnostics.legality-1" }
+  "12": { kind: untestable, reason: "States how the checker runs over Metel-Core, which the language specification does not describe." }
+  "13": { kind: untestable, reason: "Where the earlier text went; no rule." }
+status: integrated
 updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/847'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
@@ -20,6 +36,10 @@ bucket: core
 > Metel-Core gives it one. Section 13 says where the rest of the earlier text went.
 
 > **Status — accepted (2026-12-22).** Memory model settlement: borrow checking over RFC-0067's loans, stages and diagnostics; open questions decided (language owner, 2026-12-22)
+
+> **Integration (2026-12-22).** Sections 1 to 9 and 11 are in `reference/spec/ownership/borrow-checking.md`, with `T0020` in the error-code reference. Two parts wait for the RFCs they rest on: the cell-content exception of section 3 and the opened-anchor bullet of section 5 enter with RFC-0290 and RFC-0274. Section 7 replaces the spec's inner-closure restriction (`spec.functions.closures.legality-11`); its `T0030` fixtures change with the implementation (metel-core#847).
+
+> **Status — integrated (2026-12-22).** Spec text integrated 2026-12-22 (Memory model settlement)
 
 ## Summary
 

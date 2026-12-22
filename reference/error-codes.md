@@ -1465,6 +1465,23 @@ element out of an array.
 </details>
 <!-- rfc.py:fixtures:end -->
 
+### T0020 — Borrow conflict
+
+An access conflicts with a live borrow of an overlapping place
+([conflicts](spec/ownership/borrow-checking.md#spec.ownership.borrow-checking.conflicts.legality-1)): two exclusive
+borrows of one place, a write or a move while it is borrowed, a reentrant call of a `var` closure, or a returned
+reference to a local ([outlives](spec/ownership/borrow-checking.md#spec.ownership.borrow-checking.outlives.legality-2)).
+The message names where the conflicting borrow was made, the binding that holds it, and the later use that keeps it live.
+
+**Fix:** move the later use of the earlier borrow before the conflicting access, borrow disjoint fields, or return an
+owned value instead of a reference to a local.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 ### T0021 — `break`/`continue` with no enclosing loop
 
 `break` or `continue` appeared with no enclosing loop of any kind (`loop`, `while`, `for`,

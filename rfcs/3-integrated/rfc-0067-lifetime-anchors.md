@@ -2,10 +2,25 @@
 id: rfc-0067
 title: "Lifetime Anchors"
 date: '2026-06-28'
+coverage:
+  "1": { spec: "spec.types.anchors.reference-types.legality-1" }
+  "2": { spec: "spec.types.anchors.anchor-lists.legality-1" }
+  "3": { kind: blocked, reason: "Opened anchors are unpacked from brand existentials, which enter the specification with RFC-0274.", ref: "rfc-0274" }
+  "4": { kind: blocked, reason: "Loans of cell content need the cells and domains of RFC-0290.", ref: "rfc-0290" }
+  "5": { spec: "spec.types.anchors.anchors-in-other-types.legality-1" }
+  "6": { kind: blocked, reason: "Anchors over the effect row of an aspect name cell domains, which enter with RFC-0290.", ref: "rfc-0290" }
+  "7": { spec: "spec.types.anchors.elision.legality-1" }
+  "8": { spec: "spec.types.anchors.what-an-anchor-means.legality-1" }
+  "9": { kind: untestable, reason: "Worked examples of sections 2 to 8; no rule of their own." }
+  "10": { kind: untestable, reason: "States what each stage allows; the rollout, not a rule." }
+  "11": { kind: untestable, reason: "States the Metel-Core elaboration, which the language specification does not describe." }
+  "12": { kind: untestable, reason: "Where the earlier text went; no rule." }
 updated: '2026-12-22'
-status: accepted
+status: integrated
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/848'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-21).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Rewritten
@@ -22,6 +37,10 @@ bucket: core
 > the open questions split into the two decided at acceptance and the rest. Section 12 says where the earlier text went.
 
 > **Status — accepted (2026-12-22).** Memory model settlement: merged anchors, stages B0/B1/B2, drop as a use; open questions decided (language owner, 2026-12-22)
+
+> **Integration (2026-12-22).** Sections 1, 2, 5, 7 and 8 are in `reference/spec/types/anchors.md`, with the keys `ref` and `ref_var` in the lang-item table. Sections 3, 4 and 6, and the parts of 1, 5 and 7 that use them (`&[T]` and `&str`, the long form of an existential's anchor, `!=` bounds and `in` loans), enter with RFC-0274, RFC-0290, RFC-0124 and RFC-0277.
+
+> **Status — integrated (2026-12-22).** Spec text integrated 2026-12-22 (Memory model settlement)
 
 ## Summary
 

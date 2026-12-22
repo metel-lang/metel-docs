@@ -188,7 +188,7 @@ narrow case. Not revisited here.
   existing CFG analysis.
 - **RFC-0152 (Function-Type Multiplicity Widening, `4-implemented`)** — unaffected; `once
   var` widens like any other `once` value.
-- **RFC-0122 (Borrow Checking, `accepted`)** — orthogonal. RFC-0122 makes the
+- **RFC-0122 (Borrow Checking, `integrated`)** — orthogonal. RFC-0122 makes the
   `mutating`-call exclusive-borrow rule static; this RFC is about *multiplicity*, not
   borrow shape. No dependency either way.
 - **RFC-0140 (Algebraic Effects, `draft`)** — if `?` is later expressed through

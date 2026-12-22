@@ -1,0 +1,566 @@
+---
+sidebar_position: 12
+---
+
+# Borrow checking
+
+> **Pending** metel-core#847 the current interpreter does not check borrows; the checker is built in the new pipeline.
+
+A place may have any number of shared borrows or one exclusive borrow, never both. The borrow checker enforces this
+over places and loans. A reference's [anchor](../types/anchors.md) names the loans it may hold, and the checker
+decides, at each point of a body, which of them are still live and whether an access conflicts with one.
+
+## Places and loans
+
+A **place** is a root, a local, a parameter or a temporary, followed by projections: a field, a tuple position, a
+dereference or an index. The move checker and the borrow checker are two analyses over this one notion of place.
+
+[A **loan** is issued where a place is borrowed](#spec.ownership.borrow-checking.places-and-loans.legality-1), and
+records the place and a mode:
+
+| Issued by | Mode |
+|---|---|
+| `&p`, a `&self` receiver, a `[&p]` capture | shared |
+| `&var p`, a `&var self` receiver, a `[&var p]` capture | exclusive |
+| a library reference built on these ([Dereference](dereference.md)) | the mode of the reference it holds |
+
+[A statically named field or tuple position is its own place](#spec.ownership.borrow-checking.places-and-loans.legality-2),
+so `&var p.x` and `&var p.y` may both be live. A position a pattern binds is its own place, as a field is. An index
+names the whole indexed value, a constant index included: `&var v[i]` and `&var pair[0]` borrow all of the value,
+because indexing a library type is a call that borrows its receiver. Computed boundaries need a splitting method. A
+type with a destructor may be partially borrowed, though not partially moved: a borrow returns the value whole.
+
+<!-- doc-example: skip reason="pending: borrow checking is not yet implemented" -->
+```metel
+struct Point { x: i64, y: i64 }
+
+fun main() {
+    var p := Point(x = 1, y = 2);
+    let a := &var p.x;
+    let b := &var p.y;     // fine: another field
+    *a += 1;
+    *b += 1;
+}
+```
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.ownership.borrow-checking.places-and-loans.legality-1}
+
+Borrowing a place issues a loan of it. `&p`, a `&self` receiver and a `[&p]` capture issue a shared loan; `&var p`, a
+`&var self` receiver and a `[&var p]` capture issue an exclusive loan.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.borrow-checking.places-and-loans.legality-2}
+
+Distinct statically named fields and tuple positions of a value are distinct places, as are distinct positions bound by
+one pattern. An index expression names the whole indexed value, whatever the index.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
+## Liveness
+
+[A loan is live](#spec.ownership.borrow-checking.liveness.legality-1) at a point when it was issued on some path to
+that point, has not been killed since, and belongs to the origin of a value that is live there. A value is live from
+where it is made to its last use, and not after it is moved. So a borrow lasts until its last use, not to the end of
+a scope:
+
+<!-- doc-example: skip reason="pending: borrow checking is not yet implemented" -->
+```metel
+struct Counter { n: i64 }
+
+extend Counter {
+    fun bump(&var self) { self.n += 1; }
+}
+
+fun main() {
+    var c := Counter(n = 0);
+    let r := &var c;
+    r.n = 1;              // r's last use
+    let s := &var c;      // fine: no loan of `r` is live
+    s.bump();
+    c.bump();             // each `&var self` call's loan ends inside the call
+    c.bump();
+}
+```
+
+The check asks which loans are live at a point, rather than how long a reference lives. It accepts a reference
+returned on one path of a `match` and unused on the others.
+
+**A drop is a use.** [Dropping a value uses every anchor in its type](#spec.ownership.borrow-checking.liveness.legality-2)
+when the type has drop glue: a `deinit` of its own, a native owner's release, a field with drop glue, or a hidden type
+held by value whose destruction is not known. A value whose type has drop glue therefore keeps its loans live until it
+is dropped at the end of its scope, though it is not used again. A type with no drop glue, such as `&T`, is dead at its
+last use.
+
+**Copies share a loan.** [Copying a value copies the loans it holds](#spec.ownership.borrow-checking.liveness.legality-3):
+a copied `&T` or `T[]` holds the same loan as the original, which stays live while any copy is.
+
+**A destructor that only drops.** A `deinit` may declare a type parameter whose values it only drops, written
+`@drops_only(T)` on the method. [Dropping the value then uses](#spec.ownership.borrow-checking.liveness.legality-4)
+every anchor its type mentions outside the argument for `T`, and of the anchors in that argument only what dropping a
+`T` uses. So dropping a `List<&String>` uses no anchor, since `&String` has no drop glue. The declaration is checked
+against the body, and is never inferred, so a change to a destructor's body does not change what its callers may do.
+
+<!-- doc-example: skip reason="pending: borrow checking and @drops_only are not yet implemented" -->
+```metel
+extend<T> List<T>: Deinit {
+    @drops_only(T)
+    fun deinit(self) { .. }
+}
+
+fun main() {
+    var names: List<&String> := List::new();
+    let s := String::from("ana");
+    names.push(&s);
+}   // `s` is dropped before `names`: accepted, since dropping `names` only drops `&String` values
+```
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-1}
+
+A loan is live at a point when it was issued on a path to that point, has not been killed on that path since, and is
+in the origin of a value live at that point. A value is live from its creation to its last use or its drop, and is not
+live after it is moved.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-2}
+
+Dropping a value whose type has drop glue is a use of every anchor in its type. A type has drop glue when its
+destruction does anything: it has a `deinit`, it is a native owner that releases storage, a field has drop glue, or it
+holds by value a hidden type whose destruction is not known.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-3}
+
+Copying a value that holds a loan gives the copy the same loan; the loan is live while any copy that holds it is.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-4}
+
+A `deinit` marked `@drops_only(T)`, for a type parameter `T` of its implementation, may only drop or move a value of
+`T` or a reference to one, or pass it where the callee declares the same for its parameter. A method or aspect call on
+it, through a blanket implementation included, and compile-time reflection on `T` are errors. Dropping a value of the
+implementing type then uses the anchors its type mentions outside the argument for `T`, and of that argument's anchors
+only those that dropping a value of it uses.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking and @drops_only are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking and @drops_only are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
+## Assignments and kills
+
+Writing through a reference (`*r = 1`) is a use of `r`'s loans, checked as a write to its referent; it kills nothing.
+[Assigning a new value to a place `q`](#spec.ownership.borrow-checking.assignments-and-kills.legality-1) is checked
+first as a write to `q`, and then kills the loans of places under `*q`, which were issued through the old value.
+
+When `q` holds a reference, that write conflicts with live loans of `q` itself and of its prefixes, not with loans of
+places under `*q`: those lie in the old referent, which the assignment does not touch. When `q` owns what lies under
+it, the write conflicts with loans of places under it as any write does.
+
+[A reborrow made before the assignment](#spec.ownership.borrow-checking.assignments-and-kills.legality-2) no longer
+depends on the slot `q`, so `q` may be used again. It still holds the loans the old value held, so what the old value
+pointed to stays borrowed:
+
+<!-- doc-example: skip reason="pending: borrow checking is not yet implemented" -->
+```metel
+fun main() {
+    var x := 1;
+    var y := 2;
+    var q := &var x;
+    let r := &var *q;     // r's origin: the loan of `*q`, and q's loan of `x`
+    q = &var y;           // kills the loan of `*q` only
+    x = 0;                // error: `x` is still borrowed through `r`
+    *r = 1;
+}
+```
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.ownership.borrow-checking.assignments-and-kills.legality-1}
+
+An assignment to a place `q` is a write to `q` and then kills every loan of a place under `*q`. When `q` has a
+reference type, the write conflicts only with live loans of `q` and of its prefixes. An assignment `*s = v` to a slot
+that holds a reference kills the loans of places under `**s` in the same way.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.borrow-checking.assignments-and-kills.legality-2}
+
+Killing the loans under `*q` does not remove from a reborrow's origin the loans of the old value at `q` that the
+reborrow holds.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
+## Conflicts
+
+[An access to a place conflicts with a live loan](#spec.ownership.borrow-checking.conflicts.legality-1) of an
+overlapping place in a conflicting mode:
+
+| Access | Conflicts with a live shared loan | with a live exclusive loan |
+|---|---|---|
+| read, copy, `&` | no | yes |
+| write, `&var`, a `&var self` call | yes | yes |
+| move, drop | yes | yes |
+
+[A place is named by the path that reaches it](#spec.ownership.borrow-checking.conflicts.legality-2): `(*p).x` is
+rooted at `p`, and is not resolved to the place `p` refers to. Two places overlap when they have the same root and one
+is a prefix of the other. An access through a reference is authorized by the reference's own origin, so it is not
+checked against that reference's loans. An access to the borrowed place by its own root is checked against them, for
+as long as the reference is live. With `let p := &var pt;` live, `pt.y = 1` conflicts with `p`'s loan, and `p.y = 1`
+does not.
+
+Two exclusive borrows of one place in one call, `both(&var x, &var x)`, are both live at the call, and
+[conflict](#spec.ownership.borrow-checking.conflicts.legality-1) in the caller.
+
+**Two-phase borrows.** [An exclusive loan for a method receiver or for an argument written `&var p`](#spec.ownership.borrow-checking.conflicts.legality-3)
+is reserved where it is evaluated and activated where the call starts. So `v.push(v.len())` is accepted, and
+`f(&var x, &x)` is not: the shared argument is still live when the exclusive one activates.
+
+A place cannot be moved from while it is borrowed, and a moved-from place cannot be borrowed.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.ownership.borrow-checking.conflicts.legality-1}
+
+A read, a copy or a shared borrow of a place conflicts with a live exclusive loan of an overlapping place. A write, an
+exclusive borrow, a `&var self` call, a move and a drop of a place conflict with every live loan of an overlapping
+place. A conflict is rejected with `T0020`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.borrow-checking.conflicts.legality-2}
+
+Two places overlap when they have the same root and one is a prefix of the other; a place reached through a
+dereference is rooted at the reference it dereferences. An access rooted at a reference is not checked against the
+loans in that reference's own origin.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.borrow-checking.conflicts.legality-3}
+
+An exclusive loan issued for a method receiver, or for an argument written `&var p`, is reserved where it is evaluated
+and activated where the call starts. At reservation it is checked as a shared loan; until activation the place may be
+read and not written; at activation it is checked as an exclusive loan against every other loan live there. No other
+loan is two-phase.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
+## Reborrows
+
+A reborrow borrows through a reference: `&*p`, `&var *p`, `&var p.field` where `p: &var T`, and passing a `&var T`
+where a `&var` parameter is expected. [It issues a new loan of a place under `*p`](#spec.ownership.borrow-checking.reborrows.legality-1),
+and the result's origin holds the new loan and `p`'s loans, so the reborrow is valid only while `p`'s loans are.
+
+[A reborrow suspends the part it borrows](#spec.ownership.borrow-checking.reborrows.legality-2). While the new loan is
+live, an access through `p` conflicts with it as for any place: with `let q := &var p.x;` live, `p.x` and `*p` are
+unusable through `p`, and `p.y` is not. A function result whose anchor names an argument suspends what the anchor
+names: `-> &var(p) T` all of `*p`, `-> &var(p.x, p.y) i64` only those fields.
+
+[A call narrows its argument's loan](#spec.ownership.borrow-checking.reborrows.legality-3). The loan issued for an
+argument `&var pt` ends when the call returns. If the result's anchor names places under the parameter, the result
+holds, for each, a loan of the corresponding place under the argument, in the argument's mode:
+
+<!-- doc-example: skip reason="pending: anchors and borrow checking are not yet implemented" -->
+```metel
+struct Point { x: i64, y: i64, z: i64 }
+
+fun pick(flag: boolean, p: &var Point) -> &var(p.x, p.y) i64 {
+    if (flag) { &var p.x } else { &var p.y }
+}
+
+fun main() {
+    var pt := Point(x = 1, y = 2, z = 3);
+    let r := pick(flag = true, p = &var pt);
+    pt.z += 1;            // fine: `r` borrows only `pt.x` or `pt.y`
+    *r += 1;
+}
+```
+
+Each loan keeps its own mode, and a `&var` reached through a shared layer can be reborrowed only as `&`
+([Writes through a shared layer](#writes-through-a-shared-layer)).
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.ownership.borrow-checking.reborrows.legality-1}
+
+A borrow of a place under `*p`, and passing a `&var T` value `p` where a `&var` parameter is expected, reborrow
+through `p`: the result's origin holds the new loan and every loan in `p`'s origin, and `p` is not moved.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.borrow-checking.reborrows.legality-2}
+
+While a reborrow's loan of a place under `*p` is live, an access through `p` to an overlapping place conflicts with it
+by the rules of [conflicts](#spec.ownership.borrow-checking.conflicts.legality-1).
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.borrow-checking.reborrows.legality-3}
+
+The loan issued for a borrowed argument ends when the call returns. For each place the result's anchor names under a
+parameter, the result's origin holds a loan of the corresponding place under the argument, in the argument's mode; an
+anchor naming the parameter itself gives a loan of the whole argument place.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
+## Outlives
+
+> **Pending** metel-core#848 anchors are not yet implemented, so no origin is checked across a function boundary.
+
+Origins flow wherever a value does, and [each flow requires the source's loans to fit the destination](#spec.ownership.borrow-checking.outlives.legality-1):
+an initialization or assignment to a type with a written anchor, an argument passed to a parameter, whose anchor
+parameters are instantiated and whose `where 'a: 'b` and `T: 'a` bounds are checked at the call, and a borrow stored
+into an aggregate, whose anchor parameter then holds the loan.
+
+[A result's anchor may name only loans that outlive the call](#spec.ownership.borrow-checking.outlives.legality-2):
+those in the parameters' origins. A loan of a local, a temporary or a by-value parameter ends at the return, so
+returning it is an error. An anchor that names a place under a reference parameter, `&var(p.x, p.y) i64`, admits a
+loan of a place rooted at `p` under one of those paths, together with `p`'s own origin.
+
+Within a body every origin is inferred. At a function's boundary its anchor parameters are universal: the body may
+assume only the bounds it declares.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.ownership.borrow-checking.outlives.legality-1}
+
+Where a value flows into a place whose type has an anchor, by initialization, assignment, argument passing or a store
+into an aggregate, every loan in the value's origin must be in the destination's origin, and the bounds of the callee
+or the declaration must hold for the anchors they are instantiated with.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.borrow-checking.outlives.legality-2}
+
+A returned value's origin may hold only loans in the origins of the function's parameters, or loans of places under a
+reference parameter that the result's anchor names. Returning a loan of a local, a temporary or a by-value parameter
+is rejected with `T0020`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
+## Writes through a shared layer
+
+[A place reached through a `&T` layer is not writable](#spec.ownership.borrow-checking.writes-through-a-shared-layer.legality-1),
+whatever lies beneath it. It cannot be assigned, borrowed as `&var`, or used as the receiver of a `&var self` method,
+through any number of reference layers. Reading through the layers is unchanged, and a `&var` reached this way can be
+reborrowed as `&`. `&T` is `Copy`, so if writing through `& &var T` were allowed, copying the outer reference would give
+any number of writers.
+
+<!-- doc-example: skip reason="pending: the current interpreter accepts a write through a shared outer layer" -->
+```metel
+fun poke(r: &&var i64) {
+    **r = 5;              // error: `*r` is reached through `&`
+}
+
+fun main() {}
+```
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.ownership.borrow-checking.writes-through-a-shared-layer.legality-1}
+
+A place whose path dereferences a shared reference cannot be assigned, borrowed with `&var`, or used as the receiver
+of a `&var self` method. It may be read and borrowed with `&`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="The current interpreter accepts an exclusive access through a shared outer layer." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: The current interpreter accepts an exclusive access through a shared outer layer._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
+## Closures
+
+A closure's environment is a value whose fields are its captures, so the rules above apply to it as to a struct.
+[A `[&x]` or `[&var x]` capture is a loan of `x`](#spec.ownership.borrow-checking.closures.legality-1) held in a
+field of the environment, live while the closure is, until its last use or drop. A live `[&var x]` closure conflicts
+with any other access to `x`; a live `[&x]` closure allows reads and `&x`, not writes or `&var x`.
+
+[Calling a `var` closure borrows it exclusively for the call](#spec.ownership.borrow-checking.closures.legality-2). A
+reentrant call, through the same closure or another one holding `[&var x]` to the same `x`, is two live exclusive
+loans. An inner closure that borrows a by-value capture of an enclosing closure reborrows a field of the enclosing
+environment, checked as any other reborrow. A returned closure carries its captures' anchors in its type.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.ownership.borrow-checking.closures.legality-1}
+
+A `[&x]` capture issues a shared loan of `x` and a `[&var x]` capture an exclusive one, held by the closure value; an
+inner closure's `[&s]` or `[&var s]` of an enclosing closure's by-value capture `s` reborrows the enclosing
+environment's field.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.borrow-checking.closures.legality-2}
+
+Calling a `var` closure issues an exclusive loan of the closure for the duration of the call; a call that reenters it
+while that loan is live is rejected with `T0020`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented; re-entry is caught at run time." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented; re-entry is caught at run time._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
+## Diagnostics
+
+[Every borrow error names two program points and one binding](#spec.ownership.borrow-checking.diagnostics.legality-1):
+where the conflicting loan was issued, where the conflict occurs, and the binding whose later use keeps the loan live.
+No anchor the program did not write appears in it.
+
+```text
+[T0020] main.mtl:6:13: cannot borrow `x` as exclusive more than once
+  `x` is already borrowed exclusively by `c`, created at main.mtl:5:13
+  that borrow is still live because `c` is used again at main.mtl:9:20
+  help: the borrow ends after its last use; move that use before line 6
+```
+
+A drop that keeps a loan live names the binding and says that its destructor runs at the end of its scope.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.ownership.borrow-checking.diagnostics.legality-1}
+
+A `T0020` diagnostic attributes each loan to the binding that holds it, names where the loan was issued, where the
+conflict occurs and the later use, with its location, that keeps the loan live, and gives a `help:` line with a
+concrete edit.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
