@@ -339,7 +339,7 @@ a reborrow by [legality-11](#spec.functions.closures.legality-11), and an inner 
 an exclusive reborrow of the enclosing capture, a write that makes the enclosing closure at
 least `var` ([legality-25](#spec.functions.closures.legality-25)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3d58a4aec8d8 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=27cb15f8d647 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
