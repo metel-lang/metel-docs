@@ -1667,7 +1667,7 @@ A `var` closure is called through a shared reference.
 > **Pending** metel-core#847 an inner closure that borrows a by-value capture of an enclosing closure reborrows it ([capture semantics](spec/functions/closures/capture-semantics.md#spec.functions.closures.legality-11)); the current interpreter rejects it with this code until borrow checking lands.
 
 An inner closure borrows a binding held by value in an enclosing closure's capture
-environment. Under the specified rule such a borrow is checked as a reborrow, and a conflict or an escape is `T0020`. A local that shadows the captured binding is a different binding and may
+environment. Under the specified rule such a borrow [is checked as a reborrow](spec/functions/closures/capture-semantics.md#spec.functions.closures.legality-11), and a conflict or an escape is `T0020`. A local that shadows the captured binding is a different binding and may
 be borrowed.
 
 **Fix:** restructure the code until a borrow analysis can accept it.
