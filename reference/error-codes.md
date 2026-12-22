@@ -448,11 +448,10 @@ whose type is always written. So, for now, is an unannotated parameter of a `let
 is "closure parameter `x` has no determined type; add an annotation or give the closure an
 expected function type". An expected function type or the body normally fixes it.
 
-The same code also covers dereferencing (`*expr`) an operand that isn't a reference type at
-all — not an inference gap, but sharing the code with the annotation case above since both
+The same code also covers dereferencing (`*expr`) an operand that is neither a reference nor of a type implementing `Deref` — not an inference gap, but sharing the code with the annotation case above since both
 are "the checker has nothing to work with here":
 
-**Fix:** remove the `*`, or check that the operand actually has reference type (`&T` / `&var T`).
+**Fix:** remove the `*`, or check that the operand has reference type (`&T` / `&var T`) or implements `Deref` (`DerefVar` for a write).
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -1471,7 +1470,8 @@ An access conflicts with a live borrow of an overlapping place
 ([conflicts](spec/ownership/borrow-checking.md#spec.ownership.borrow-checking.conflicts.legality-1)): two exclusive
 borrows of one place, a write or a move while it is borrowed, a reentrant call of a `var` closure, or a returned
 reference to a local ([outlives](spec/ownership/borrow-checking.md#spec.ownership.borrow-checking.outlives.legality-2)).
-The message names where the conflicting borrow was made, the binding that holds it, and the later use that keeps it live.
+For a conflict, the message names where the conflicting borrow was made, the binding that holds it, and the later use
+that keeps it live; for a reference that escapes, the borrowed storage and where it ends.
 
 **Fix:** move the later use of the earlier borrow before the conflicting access, borrow disjoint fields, or return an
 owned value instead of a reference to a local.
@@ -2303,10 +2303,12 @@ from `std::meta` outside an attribute declaration.
 An attribute's argument list contains `..`, which an attribute never needs since every unwritten
 parameter takes its default ([the attribute form](spec/attributes/index.md#spec.attributes.the-attribute-form.legality-2)),
 or an argument mentions a generic parameter in scope at the item
-([attribute arguments](spec/attributes/index.md#spec.attributes.attribute-arguments.legality-2)). An
+([attribute arguments](spec/attributes/index.md#spec.attributes.attribute-arguments.legality-2)), or an argument for a
+`meta::TypeParam` parameter is not the name of a type parameter in scope at the item
+([legality-3](spec/attributes/index.md#spec.attributes.attribute-arguments.legality-3)), as `@drops_only(i64)`. An
 attribute applies once per declaration, so its arguments cannot depend on an instantiation.
 
-**Fix:** remove the `..`, or use a constant in place of the generic parameter.
+**Fix:** remove the `..`, use a constant in place of the generic parameter, or name a type parameter of the item.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 

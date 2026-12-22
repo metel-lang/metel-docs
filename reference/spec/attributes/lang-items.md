@@ -140,7 +140,7 @@ representation is the compiler's.
 enum _<_T> { @lang::some _ { pub _: _T }, @lang::none _, .. }
 enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 @lang::range    struct Range<_T> { _start: _T, _end: _T }   // and range_inclusive
-@lang::ref      struct Ref<'_a, _T> { .. }                  // Copy for every _T
+@lang::ref      copy struct Ref<'_a, _T> { .. }             // Copy for every _T, with no bound on _T
 @lang::ref_var  struct RefVar<'_a, _T> { .. }
 @lang::deref    aspect Deref { type Target; fun deref(&self) -> &Self::Target; }
 @lang::deref_var aspect DerefVar requires Deref { fun deref_var(&var self) -> &var Self::Target; }
