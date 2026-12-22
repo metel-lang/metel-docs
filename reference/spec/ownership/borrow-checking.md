@@ -118,7 +118,7 @@ a copied `&T` or `[T]` holds the same loan as the original, which stays live whi
 
 **Storage drops its elements.** [The standard library's storage types are trusted to drop only their
 elements](#spec.ownership.borrow-checking.liveness.legality-4): dropping a `Box<T>`, a `List<T>`'s element buffer or
-the allocation of an `Rc<T>` or `Arc<T>` uses what dropping its `T`s uses, and nothing else. A container built on them
+an `Rc<T>` or `Arc<T>` handle, in the global heap, uses what dropping its `T`s uses, and nothing else. A container built on them
 without a `deinit` of its own is checked by its fields, so dropping a `List<&String>` uses no anchor. A type that
 releases a resource keeps its `deinit` on a field whose type does not mention the elements, and stays precise:
 
@@ -160,11 +160,21 @@ and after a reinitialization, the whole value again.
 
 ##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-2}
 
-Dropping a value is a use of the anchors its type's drop uses: for a type with a `deinit`, every anchor in the type
-and what dropping the fields its body did not move out uses; for a struct, enum, tuple, record or array without one,
-the union of what dropping each field or element initialized on the path uses; for a type with no drop glue, nothing;
-for a storage type of the standard library, what [legality-4](#spec.ownership.borrow-checking.liveness.legality-4)
-states; for a type parameter, an aspect object or a closure's hidden environment, every anchor in the type. A type has
+Dropping a value is a use of the anchors its type's drop uses, decided where the drop is checked, in a generic body
+before its type parameters are instantiated:
+
+1. For a type that may have a `deinit` of its own, because an implementation of `Deinit` applies to it or could apply
+   under some instantiation of the type parameters at that point: every anchor in the type at the `deinit`'s entry,
+   then what dropping the fields still initialized when its body ends uses.
+2. For a struct, tuple, record or array without one: the union of what dropping each field or element initialized on
+   the path uses; for an enum without one, that union over every variant the value may hold there.
+3. For a closure whose environment type is known at the drop: the union of what dropping each capture it still owns
+   uses, a reference capture using nothing.
+4. For a type with no drop glue: nothing.
+5. For a storage type of the standard library: what [legality-4](#spec.ownership.borrow-checking.liveness.legality-4)
+   states.
+6. For a type whose destruction is not known (a type parameter, an aspect object, an existential, a function type, an
+   opaque or native type with a host destructor): every anchor in the type, its bounds' anchors included. A type has
 drop glue when its destruction does anything: it has a `deinit`, it is a native owner that releases storage, a field
 has drop glue, or it holds by value a hidden type whose destruction is not known.
 
@@ -190,9 +200,10 @@ Copying a value that holds a loan gives the copy the same loan; the loan is live
 
 ##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-4}
 
-Dropping a `Box<T>`, the element buffer of a `List<T>`, or the allocation of an `Rc<T>` or `Arc<T>` uses what dropping
-the `T` values it holds uses, and no other anchor. These are trusted facts of the standard library's native
-implementations, not checked against a body.
+Dropping a `Box<T>`, the element buffer of a `List<T>`, or an `Rc<T>` or `Arc<T>` handle, each in the global heap, uses
+what dropping the `T` values it holds uses, and no other anchor; each `Rc` or `Arc` handle is taken to be the one that
+releases its value. Storage in another allocator also uses the anchors in its allocator's type. These are trusted facts
+of the standard library's native implementations, not checked against a body.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 

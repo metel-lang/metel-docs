@@ -468,16 +468,16 @@ identities, not loans: they conflict with nothing.
   mattering at its last use, as every borrow does under RFC-0122's liveness rule, and it never extends a loan.
 - **Every anchor in a live value's type is live**, as in Rust. No position in a type is exempt; opened anchors block
   nothing because they are empty.
-- **A drop is a use.** A value stays live until it is moved or dropped, and dropping it uses every anchor in its type when
+- **A drop is a use.** A value stays live until it is moved or dropped, and dropping it is a use when
   the type has drop glue, that is when its elaborated destruction (RFC-0241) does anything: a `deinit` of its own, a
   native owner's release (a `Box` frees its storage), a field with drop glue, or a hidden type held by value whose
   destruction is not known (every existential that owns its value, RFC-0274). A reference to an existential,
   `&Dyn<Shape>`, has none, as `exists<T: Shape> &T` has none. So `let b: Box<exists<T where T: '(arena)> T> := ..;` keeps `arena` borrowed until `b`'s
   drop at the end of its scope, and `arena.reset()` before then is an error, though `b` is not used again. A type with no
-  drop glue (no `deinit` anywhere, as `&T` or `Key<'a, T>`) is dead at its last use. Rust's unchecked `#[may_dangle]` is
-  not offered. A destructor may instead declare a type parameter whose values it only drops, which is checked against its
-  body (RFC-0122 section 2); dropping the value then uses the anchors its type mentions outside that parameter, and of
-  the parameter's only what dropping its values uses, so a `List<&String>` does not use the loan of the strings.
+  drop glue (no `deinit` anywhere, as `&T` or `Key<'a, T>`) is dead at its last use. What a drop uses follows the
+  type (RFC-0122 section 2): a type with a `deinit` uses every anchor in it, a type without one what its fields' drops
+  use, and std's storage types only what dropping their elements uses, so a `List<&String>` does not use the loan of
+  the strings.
 - **A union is the union of the sets.** A field path names the loans of that place alone, so a disjoint field stays
   usable:
 
