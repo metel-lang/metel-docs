@@ -168,8 +168,9 @@ lang keys, and they remain the only types the borrow checker reasons about direc
 can read through" bounds on `Deref`.
 
 - **`Reborrow` and `CoerceShared` are markers the compiler checks** (decided 2026-12-22): `extend<'a, T> View<'a, T>:
-  Reborrow;` has no body. The compiler accepts it for a type covariant in one anchor, **with no drop glue**, whose fields
-  can each be reborrowed (or shared, for `CoerceShared`, which names the shared counterpart), and the inserted conversion
+  Reborrow;` has no body. The compiler accepts it for a struct covariant in one anchor, **with no drop glue**, whose fields
+  are each `Copy` or can be reborrowed (or shared, for `CoerceShared`, which names the shared counterpart, a struct with
+  the same field names), and the inserted conversion
   is the field-wise reborrow. No user code runs at a conversion the source does not show. The destination of
   `CoerceShared` must have no drop glue either, and the conversion from the exclusive source to it is only this
   field-wise one. A type with a destructor, such

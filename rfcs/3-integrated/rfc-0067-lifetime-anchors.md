@@ -129,7 +129,7 @@ anchor parameter (section 5).
   | `&[T]`, `&str` | `Ref<[T]>`, `Ref<str>` |
 
   ```metel
-  @lang::ref     pub struct Ref<'a, T: ?Sized> derives Copy { ptr: *const T }   // Copy is granted in the declaration (RFC-0206)
+  @lang::ref     pub copy struct Ref<'a, T: ?Sized> { ptr: *const T }   // Copy for every T, granted in the declaration (RFC-0206)
   @lang::ref_var pub struct RefVar<'a, T: ?Sized>             { ptr: *mut T }
 
   extend<'a, T: ?Sized> Ref<'a, T>: Deref<Target = T> { .. }
