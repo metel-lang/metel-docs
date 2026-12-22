@@ -490,7 +490,7 @@ part of the same records/views substrate review):
   moved to RFC-0144, and the by-value struct-pattern prerequisite this RFC originally
   defined turned out to be moot — `Pattern::Struct`/`Pattern::Record` were already
   implemented by RFC-0032/RFC-0034/RFC-0107. Amends RFC-0044.
-- **RFC-0144** *(draft again 2026-12-04, was under review 2026-08-27, opened 2026-08-27, split from RFC-0109)* — Reference-
+- **RFC-0144** *(superseded 2026-12-22 by RFC-0302's binding modes; was draft again 2026-12-04, was under review 2026-08-27, opened 2026-08-27, split from RFC-0109)* — Reference-
   Destructuring Patterns — the ad hoc, one-off counterpart to RFC-0109's named views:
   `&var { golden_tickets, bars } = h;` (mutable, `h` already `&var`-typed) and
   `{ x, y } = &point;` (shared, reference taken on the right-hand side of a plain
@@ -1863,6 +1863,11 @@ generated file as the exact source of truth.
   destruction can be observed; not on `Arc::clone` or exclusive access. A row without it, `.Private` and `Write<#d>`
   sees no change by anyone else, completing RFC-0290 section 4's promise of `&T`. Never discharged; part of option A
   of metel-core#2518 (chosen 2026-12-20).
+- **RFC-0302** *(draft 2026-12-22, core)* — Binding modes. A pattern matched through `&T` or `&var T` binds every
+  position by reference in that mode, in every pattern kind, in `match` and in `let`, which takes any irrefutable
+  pattern; copying is written by matching `*p`, with no `ref` bindings. Array patterns gain an unnamed or middle `..`,
+  slice patterns are refutable and bind `..rest` as a slice reference, and pattern positions are borrow places
+  (front, from the end, sub-slice) for RFC-0122. Replaces RFC-0144 and RFC-0108 section 1.4; staged migration.
 - **RFC-0301** *(draft 2026-12-21, core)* — Owning references. A third reference mode `&own(a) T` (`RefOwn<'a, T>`,
   lang key `ref_own`) that owns the value and borrows its storage: ownership passes when it is made, the place is
   moved out, the storage stays lent until it ends. Hands over unsized values without allocating (`&own dyn Job`);

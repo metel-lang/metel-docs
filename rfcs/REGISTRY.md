@@ -13,9 +13,9 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**297 RFCs total.** 77 draft, 30 under review, 0 accepted, 12 integrated (119 live), 112 implemented, 37 superseded, 29 refused (178 settled).
+**298 RFCs total.** 77 draft, 30 under review, 0 accepted, 12 integrated (119 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
-Open RFCs by bucket: 30 core, 38 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 31 core, 37 extended, 21 addition, 18 undecided.
 
 ## Draft (77)
 
@@ -33,7 +33,7 @@ Open RFCs by bucket: 30 core, 38 extended, 21 addition, 18 undecided.
 - **RFC-0092** — Comptime Core — Type-as-Value, Reflection, and Emit (`0-draft` ; rfcs/0-draft/rfc-0092-comptime-core.md ; bucket extended ; date 2026-07-09 ; updated 2026-12-15)
 - **RFC-0094** — Comptime Metaprogramming — Generalized Emit, Comptime-Callable Parsing, Diagnostics (`0-draft` ; rfcs/0-draft/rfc-0094-comptime-metaprogramming.md ; bucket extended ; date 2026-07-09 ; updated 2026-12-04)
 - **RFC-0101** — Grammar-Enforced Naming Case Conventions (`0-draft` ; rfcs/0-draft/rfc-0101-grammar-enforced-naming-case-conventions.md ; bucket undecided ; date 2026-07-14 ; updated 2026-07-17)
-- **RFC-0109** — Self-View Narrowing (`0-draft` ; rfcs/0-draft/rfc-0109-self-view-narrowing-and-reference-destructuring-patterns.md ; bucket core ; date 2026-07-18 ; updated 2026-12-09)
+- **RFC-0109** — Self-View Narrowing (`0-draft` ; rfcs/0-draft/rfc-0109-self-view-narrowing-and-reference-destructuring-patterns.md ; bucket core ; date 2026-07-18 ; updated 2026-12-22)
 - **RFC-0113** — Context Parameters (`0-draft` ; rfcs/0-draft/rfc-0113-context-parameters.md ; bucket extended ; date 2026-07-21 ; updated 2026-12-21)
 - **RFC-0114** — Constructor Aspect and Canonical Construction (`0-draft` ; rfcs/0-draft/rfc-0114-constructor-aspect-and-canonical-construction.md ; bucket undecided ; date 2026-07-23 ; updated 2026-11-27)
 - **RFC-0119** — Record Conversions (`0-draft` ; rfcs/0-draft/rfc-0119-record-conversions.md ; bucket addition ; date 2026-07-24 ; updated 2026-12-04)
@@ -42,9 +42,8 @@ Open RFCs by bucket: 30 core, 38 extended, 21 addition, 18 undecided.
 - **RFC-0139** — Garbage-Collected Arenas (`0-draft` ; rfcs/0-draft/rfc-0139-garbage-collected-allocators-and-allocator-determined-pointer-types.md ; bucket extended ; date 2026-08-24 ; updated 2026-12-21)
 - **RFC-0140** — Algebraic Effects (`0-draft` ; rfcs/0-draft/rfc-0140-algebraic-effects.md ; bucket core ; date 2026-08-25 ; updated 2026-12-09)
 - **RFC-0143** — Allocator Storage Resources and Custody-Aware Typed Allocation (`0-draft` ; rfcs/0-draft/rfc-0143-allocator-placement-storage-identity-and-allocator-selected-handles.md ; bucket extended ; date 2026-08-26 ; updated 2026-12-15)
-- **RFC-0144** — Reference-Destructuring Patterns (`0-draft` ; rfcs/0-draft/rfc-0144-reference-destructuring-patterns.md ; bucket extended ; date 2026-08-27 ; updated 2026-12-22)
 - **RFC-0145** — Static Storage Duration (`0-draft` ; rfcs/0-draft/rfc-0145-static-storage-duration.md ; bucket extended ; date 2026-08-27)
-- **RFC-0146** — Row-Polymorphic Self-Views (`0-draft` ; rfcs/0-draft/rfc-0146-row-polymorphic-self-views.md ; bucket extended ; date 2026-08-28 ; updated 2026-12-04)
+- **RFC-0146** — Row-Polymorphic Self-Views (`0-draft` ; rfcs/0-draft/rfc-0146-row-polymorphic-self-views.md ; bucket extended ; date 2026-08-28 ; updated 2026-12-22)
 - **RFC-0149** — Aspect Method Constraint Domain Inclusion (`0-draft` ; rfcs/0-draft/rfc-0149-aspect-method-constraint-domain-inclusion.md ; bucket extended ; date 2026-08-29 ; updated 2026-12-04)
 - **RFC-0150** — Nested Row Narrowing (`0-draft` ; rfcs/0-draft/rfc-0150-nested-row-narrowing.md ; bucket extended ; date 2026-08-29 ; updated 2026-12-04)
 - **RFC-0158** — Share and Clone: Separating Aliasing from Duplication (`0-draft` ; rfcs/0-draft/rfc-0158-share-and-clone-separating-aliasing-from-duplication.md ; bucket addition ; date 2026-08-31 ; updated 2026-12-04)
@@ -96,6 +95,7 @@ Open RFCs by bucket: 30 core, 38 extended, 21 addition, 18 undecided.
 - **RFC-0299** — Private names in public signatures (`0-draft` ; rfcs/0-draft/rfc-0299-private-names-in-public-signatures.md ; bucket core ; date 2026-12-17)
 - **RFC-0300** — The Shared Effect: Change Made by Other Fibers (`0-draft` ; rfcs/0-draft/rfc-0300-the-shared-effect-change-made-by-other-fibers.md ; bucket core ; date 2026-12-20)
 - **RFC-0301** — Owning References (`0-draft` ; rfcs/0-draft/rfc-0301-owning-references.md ; bucket core ; date 2026-12-21)
+- **RFC-0302** — Binding Modes (`0-draft` ; rfcs/0-draft/rfc-0302-binding-modes.md ; bucket core ; date 2026-12-22)
 
 ## Under Review (30)
 
@@ -193,7 +193,7 @@ Open RFCs by bucket: 30 core, 38 extended, 21 addition, 18 undecided.
 - **RFC-0103** — Bodyless Aspect Declarations (`4-implemented` ; rfcs/4-implemented/rfc-0103-bodyless-aspect-declarations.md ; date 2026-07-14 ; updated 2026-07-14 ; impl implemented ; tracking archived Codeberg PR #273 (no GitHub counterpart per the 2026-08-04 migration policy; see internal/archive/codeberg-tracker/metel-core/comments/273.json))
 - **RFC-0106** — Optional Braces for Empty Constructors (`4-implemented` ; rfcs/4-implemented/rfc-0106-optional-braces-for-empty-constructors.md ; date 2026-07-14 ; updated 2026-07-14 ; impl implemented)
 - **RFC-0107** — Unqualified Enum Variants in Match Patterns (`4-implemented` ; rfcs/4-implemented/rfc-0107-unqualified-enum-variants-in-match-patterns.md ; date 2026-07-17 ; updated 2026-07-21 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/559)
-- **RFC-0108** — Reference-Transparent Match Scrutinees (`4-implemented` ; rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md ; date 2026-07-17 ; updated 2026-07-21 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/559)
+- **RFC-0108** — Reference-Transparent Match Scrutinees (`4-implemented` ; rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md ; date 2026-07-17 ; updated 2026-12-22 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/559)
 - **RFC-0110** — Explicit Dereference Operator (`4-implemented` ; rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md ; date 2026-07-20 ; updated 2026-07-21 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/559)
 - **RFC-0111** — Unqualified Enum Variants in Expression Position (`4-implemented` ; rfcs/4-implemented/rfc-0111-unqualified-enum-variants-in-expression-position.md ; date 2026-07-21 ; updated 2026-07-21 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/572)
 - **RFC-0115** — Field Initializer Separator (`4-implemented` ; rfcs/4-implemented/rfc-0115-field-initializer-separator.md ; date 2026-07-24 ; updated 2026-07-24 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/575)
@@ -264,7 +264,7 @@ Open RFCs by bucket: 30 core, 38 extended, 21 addition, 18 undecided.
 - **RFC-0284** — Deinit: Renaming Drop and a By-Value Destructor (`4-implemented` ; rfcs/4-implemented/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md ; date 2026-12-09 ; updated 2026-12-14 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/261)
 - **RFC-0285** — Deinit Without an Object-Safety Exception (`4-implemented` ; rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md ; date 2026-12-09 ; updated 2026-12-09 ; impl implemented ; tracking https://github.com/metel-lang/metel-core/issues/2418)
 
-## Superseded (37)
+## Superseded (38)
 
 - **RFC-0001** — Pointer Syntax and Semantics (`5-superseded` ; rfcs/5-superseded/rfc-0001-pointer-syntax.md ; date 2026-05-19)
 - **RFC-0002** — Aspect Bound Syntax (`5-superseded` ; rfcs/5-superseded/rfc-0002-aspect-bound-syntax.md ; date 2026-05-19)
@@ -288,6 +288,7 @@ Open RFCs by bucket: 30 core, 38 extended, 21 addition, 18 undecided.
 - **RFC-0105** — Struct-Embedded Aspect Lists (`5-superseded` ; rfcs/5-superseded/rfc-0105-struct-embedded-aspect-lists.md ; date 2026-07-14 ; updated 2026-11-16)
 - **RFC-0112** — Auto-Deref Scope and Expected-Type Provenance (`5-superseded` ; rfcs/5-superseded/rfc-0112-auto-deref-scope-and-expected-type-provenance.md ; date 2026-07-21 ; updated 2026-10-26)
 - **RFC-0133** — From-Metel List: the Runtime-Sized Buffer Gap (`5-superseded` ; rfcs/5-superseded/rfc-0133-from-metel-list-the-runtime-sized-buffer-gap.md ; date 2026-08-13 ; updated 2026-12-04)
+- **RFC-0144** — Reference-Destructuring Patterns (`5-superseded` ; rfcs/5-superseded/rfc-0144-reference-destructuring-patterns.md ; date 2026-08-27 ; updated 2026-12-22)
 - **RFC-0148** — Row-Parametric Destructors (`5-superseded` ; rfcs/5-superseded/rfc-0148-row-parametric-destructors.md ; date 2026-08-28 ; updated 2026-12-04)
 - **RFC-0155** — Higher-Order Function-Type Multiplicity Variance (`5-superseded` ; rfcs/5-superseded/rfc-0155-higher-order-function-type-multiplicity-variance.md ; date 2026-08-30 ; updated 2026-12-04)
 - **RFC-0159** — Abstract Regions and a Dedicated Identity Channel (`5-superseded` ; rfcs/5-superseded/rfc-0159-abstract-regions-and-a-dedicated-identity-channel.md ; date 2026-09-01 ; updated 2026-12-21)

@@ -2,18 +2,12 @@
 id: rfc-0144
 title: "Reference-Destructuring Patterns"
 date: '2026-08-27'
-status: draft
+status: superseded
 tracking: 'https://github.com/metel-lang/metel-core/issues/843'
 bucket: extended
 updated: '2026-12-22'
+superseded_by: rfc-0302
 ---
-
-> **Array and slice patterns, 2026-12-22 (language owner, RFC-0122 section 1).** Destructuring an array or slice through
-> a reference, `let [a, b] := &var pair;` or `[first, ..rest]`, gives disjoint borrows of the named positions, as this
-> RFC's struct form gives disjoint fields. An index expression stays a borrow of the whole value. This RFC is where that
-> form is to be specified: an exact pattern on `[T; N]` is irrefutable, a pattern on a slice is refutable (it is written in
-> a `match` or `if let`, since the slice may be shorter), and `..rest` binds `&var [T]` or `&[T]` over the remaining
-> positions. Sections 1 to 4 do not yet cover it.
 
 > **Split from RFC-0109 (Self-View Narrowing and Reference-Destructuring Patterns),
 > 2026-08-27.** RFC-0109's own §3 proposed this mechanism alongside named views
@@ -48,6 +42,8 @@ updated: '2026-12-22'
 > **Status — under review (2026-08-27).** Committed to v0.18.1 (issue #843, milestoned 2026-08-27), same milestone as sibling RFC-0109 (metel-core#842).
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — superseded (2026-12-22).** Binding modes give one rule for every pattern: a pattern matched through a reference binds by reference, so the struct split is let Handle { a, b, .. } := h, and arrays and slices are covered (language owner, 2026-12-22)
 
 ## Summary
 

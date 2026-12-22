@@ -3,7 +3,7 @@ id: rfc-0146
 title: "Row-Polymorphic Self-Views"
 date: '2026-08-28'
 status: draft
-updated: '2026-12-04'
+updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/886'
 bucket: extended
 ---
@@ -34,7 +34,7 @@ bucket: extended
 >   `self: &V`, which it defines as exactly `self: &S.{ .a }`. This RFC generalizes that
 >   fixed residual to a parametric one; it builds directly on RFC-0109's
 >   residual-typed-receiver form.
-> - **RFC-0144 (Reference-Destructuring Patterns, `draft`, `metel-core#843`)**
+> - **RFC-0144 (Reference-Destructuring Patterns, `superseded` by RFC-0302, `metel-core#843`)**
 >   is RFC-0109's split-off sibling — `&var { a, b } = h;` pattern work, unrelated to
 >   receiver typing. Named only to disambiguate.
 > - **RFC-0044 (Explicit Receiver Semantics, implemented)** — the receiver forms
@@ -355,7 +355,7 @@ In a generic `Drop` impl (`extend<T> Pair<T>: Drop`) the bound is a fixed set of
 - RFC-0109 (Self-View Narrowing, `draft`, `metel-core#842`) — fixed named
   residual receivers (`view V for S { a }`, `self: &V` = `self: &S.{ .a }`); this RFC
   generalizes the residual to a parameter
-- RFC-0144 (Reference-Destructuring Patterns, `draft`, `metel-core#843`) —
+- RFC-0144 (Reference-Destructuring Patterns, `superseded` by RFC-0302, `metel-core#843`) —
   RFC-0109's split-off sibling; pattern work, unrelated to receiver typing
 - RFC-0118 (Row Bounds, implemented) — `{ a, .. }` open-bound spelling reused for the
   `where` clause

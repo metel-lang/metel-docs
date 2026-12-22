@@ -674,7 +674,7 @@ RFC-0301 proposes it; it is not part of this RFC. Nothing here rules it out: `ow
 - **RFC-0289.** `Box<T>` replaces the allocator pointer of the earlier text. Its allocator parameter carries an arena's
   anchor, `Box<T, ArenaRef<'(arena)>>`, and its elision rules for `A` follow section 7.
 - **RFC-0124, RFC-0172.** `&[T]` and `&str` are references to unsized types.
-- **RFC-0109, RFC-0144, RFC-0146.** Views narrow which fields an operation uses; field-path anchors name which fields a
+- **RFC-0109, RFC-0146, RFC-0302.** Views narrow which fields an operation uses; field-path anchors name which fields a
   reference borrows.
 
 ---
@@ -691,7 +691,7 @@ be settled.
 3. ~~**Rows and `Dyn`.**~~ Decided 2026-12-22 (language owner): an aspect's row parameter is invariant; declared,
    checked signs may come later (section 6). Variance inferred from use was the alternative.
 4. ~~**Indexed places.**~~ Decided 2026-12-22 (language owner): an index names the whole value, also a constant index on
-   `[T; N]`; a position named by a destructuring pattern is its own place (RFC-0122 section 1, RFC-0144). A constant
+   `[T; N]`; a position named by a destructuring pattern is its own place (RFC-0122 section 1, RFC-0302). A constant
    index as its own place was the alternative.
 5. ~~**Anchors whose referent moves.**~~ Folded into question 7 on 2026-12-22 (language owner): a borrowed value cannot
    move, even when its storage does not move with it (a `Box`ed arena). A marker for stable storage alone is unsound,

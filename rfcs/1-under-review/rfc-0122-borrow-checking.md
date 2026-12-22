@@ -88,8 +88,9 @@ A **loan** is issued where a place is borrowed, and records the place and a **mo
 **Granularity.** A statically named field or tuple position is its own place, so `&var p.x` and `&var p.y` coexist. An
 index is the whole container, a constant index on `[T; N]` included: `&var v[i]` and `&var pair[0]` borrow the whole
 value, since for a library type indexing is a call to `IndexVar`, which borrows its receiver. A position named by a
-pattern is its own place, as a field is: `let [a, b] := &var pair;` gives two disjoint exclusive borrows (RFC-0144), as
-does `[first, ..rest]` on a slice. Computed boundaries need a splitting method. This matches the move checker, which
+pattern is its own place, as a field is: under binding modes (RFC-0302), `let [a, b] := &var pair;` gives two disjoint
+exclusive borrows, as does `[first, ..rest]` on a slice, whose positions are counted from the front or the end and whose
+rest is a sub-slice (RFC-0302 section 4). Computed boundaries need a splitting method. This matches the move checker, which
 tracks partial moves per field and not per index. A type with a destructor may be
 partially borrowed, though not partially moved: a borrow returns the value whole.
 
