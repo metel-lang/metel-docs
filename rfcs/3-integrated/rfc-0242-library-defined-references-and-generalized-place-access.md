@@ -4,7 +4,7 @@ title: "Library-Defined References: Dereference, Guards and Anchors"
 date: '2026-11-17'
 coverage:
   "1": { spec: "spec.ownership.dereference.deref-and-derefvar.legality-1", deferred: [{ ref: "metel-core#2439", what: "indexing through `Index` and `IndexVar`" }, { ref: "rfc-0289", what: "a `Box` keeps its own places" }, { ref: "rfc-0074", what: "`Rc` and `Arc` give `Deref` only" }] }
-  "1a": { spec: "spec.ownership.dereference.acting-like-a-reference.legality-1" }
+  "1a": { spec: "spec.ownership.dereference.acting-like-a-reference.legality-1", deferred: [{ ref: "rfc-0303", what: "the signature of `map`, whose callback is generic over an anchor" }] }
   "2": { kind: untestable, reason: "Guards are ordinary library values; the section gives library design, not a language rule." }
   "3": { kind: blocked, reason: "Arena dependents are boxes with an arena allocator, which enter with RFC-0289.", ref: "rfc-0289" }
   "4": { kind: blocked, reason: "Opened anchors enter the specification with RFC-0274.", ref: "rfc-0274" }
@@ -32,7 +32,7 @@ impl_status: not-started
 > **Status — accepted (2026-12-22).** Memory model settlement: #2117 option A, Deref and DerefVar, guards, anchors and brands; open questions decided (language owner, 2026-12-22)
 
 > **Integration (2026-12-22).** Sections 1, 1a and 2 are in `reference/spec/ownership/dereference.md`, with the keys `deref`, `deref_var`, `reborrow` and `coerce_shared`. Indexing through `Index` and `IndexVar` (section 1) changes the indexing rules and enters with metel-core#2439; `Box` places with RFC-0289; sections 3 and 4 with RFC-0289 and RFC-0274. The signature of section 1a's `map` is not
-in the specification: it needs a callable type generic over an anchor, which no RFC defines yet.
+in the specification: it needs a callable type generic over an anchor, which RFC-0303 proposes.
 
 > **Status — integrated (2026-12-22).** Spec text integrated 2026-12-22 (Memory model settlement)
 
@@ -179,7 +179,7 @@ can read through" bounds on `Deref`.
 - **Projection is a `map` method on each type**, as Rust's `Ref::map` and `MutexGuard::map`:
   `fun map<U>(self, f: once fun<'s>(&var('s) T) -> &var('s) U) -> MappedGuard<'m, T, U>`. It needs one thing the
   language does not have: a callable type generic over an anchor, `fun<'s>(..)`, so that `f` works for every anchor
-  `map` lends it. No RFC defines that yet; it is an extension of RFC-0067's anchor parameters to callable types.
+  `map` lends it. RFC-0303 proposes that extension of RFC-0067's anchor parameters to callable types.
   A generic `Project` aspect, giving `g.count` field syntax, needs labels (RFC-0175) and generic associated types
   (RFC-0082 question 2), and is left to a later RFC.
 - **A cell's field view** (`&Cell<'d, Point>` to `&Cell<'d, i64>`, structs and not enums, whose variant can change under

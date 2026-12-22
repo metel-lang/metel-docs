@@ -1863,6 +1863,11 @@ generated file as the exact source of truth.
   destruction can be observed; not on `Arc::clone` or exclusive access. A row without it, `.Private` and `Write<#d>`
   sees no change by anyone else, completing RFC-0290 section 4's promise of `&T`. Never discharged; part of option A
   of metel-core#2518 (chosen 2026-12-20).
+- **RFC-0303** *(draft 2026-12-22, core)* — Anchor-generic callable types. A function type may declare anchor
+  parameters, `fun<'s>(&var('s) T): &var('s) U`, chosen at each call; the general form is an anchor-quantified aspect,
+  `for<'s> Call<..>`, in bounds and aspect objects. Left-out anchors in a function type's own parameters are its own,
+  so `fun(&T): ()` takes a reference of any anchor and cannot keep it, which lending callbacks (RFC-0067 section 6,
+  RFC-0242 section 1a's `map`) need. Only anchors are quantified; erased, no run-time change.
 - **RFC-0302** *(draft 2026-12-22, core)* — Binding modes. A pattern matched through `&T` or `&var T` binds every
   position by reference in that mode, in every pattern kind, in `match` and in `let`, which takes any irrefutable
   pattern; copying is written by matching `*p`, with no `ref` bindings. Array patterns gain an unnamed or middle `..`,

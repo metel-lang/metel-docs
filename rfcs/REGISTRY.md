@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**298 RFCs total.** 77 draft, 27 under review, 0 accepted, 15 integrated (119 live), 112 implemented, 38 superseded, 29 refused (179 settled).
+**299 RFCs total.** 78 draft, 27 under review, 0 accepted, 15 integrated (120 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
-Open RFCs by bucket: 29 core, 36 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 30 core, 36 extended, 21 addition, 18 undecided.
 
-## Draft (77)
+## Draft (78)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-22)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -96,6 +96,7 @@ Open RFCs by bucket: 29 core, 36 extended, 21 addition, 18 undecided.
 - **RFC-0300** — The Shared Effect: Change Made by Other Fibers (`0-draft` ; rfcs/0-draft/rfc-0300-the-shared-effect-change-made-by-other-fibers.md ; bucket core ; date 2026-12-20)
 - **RFC-0301** — Owning References (`0-draft` ; rfcs/0-draft/rfc-0301-owning-references.md ; bucket core ; date 2026-12-21)
 - **RFC-0302** — Binding Modes (`0-draft` ; rfcs/0-draft/rfc-0302-binding-modes.md ; bucket core ; date 2026-12-22)
+- **RFC-0303** — Anchor-Generic Callable Types (`0-draft` ; rfcs/0-draft/rfc-0303-anchor-generic-callable-types.md ; bucket core ; date 2026-12-22)
 
 ## Under Review (27)
 
