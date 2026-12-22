@@ -34,7 +34,7 @@ on its arguments. A dependency is negative through a `!` bound, and for every as
 implementation's bounds. A cycle through a negative dependency is rejected with `T0052` at the
 implementations, before any type is asked about:
 
-<!-- doc-example: skip reason="pending: stratification is not yet checked, so the cycle is not yet rejected" -->
+<!-- doc-example: skip reason="pending: metel-core#2567 stratification is not yet checked, so the cycle is not yet rejected" -->
 ```metel
 aspect A;
 aspect B;
@@ -70,7 +70,7 @@ ruled out because one of its bounds fails is unaffected by an overflow in anothe
 A negative bound is written `T: !Aspect` and may appear wherever a positive aspect bound
 may appear; it binds tightly to the aspect name.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=68eefaae5b6e -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
@@ -92,7 +92,7 @@ may appear; it binds tightly to the aspect name.
 `T: !Aspect` is satisfied precisely when no reachable positive implementation of `Aspect`
 applies to `T`.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=8d744c206886 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
@@ -114,7 +114,7 @@ applies to `T`.
 For a concrete type, negative-bound satisfaction is determined by the reachable
 implementations of the negated aspect.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=56f15253f3d1 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
@@ -130,7 +130,7 @@ implementations of the negated aspect.
 A generic type parameter does not satisfy a negative bound unless that bound is stated
 and its eventual instantiation satisfies it.
 
-<!-- rfc.py:last_reviewed e0c143ea1a24c86cd470a1fc5ef08b82ea0adc9f -->
+<!-- rfc.py:last_reviewed e0c143ea1a24c86cd470a1fc5ef08b82ea0adc9f text=96d93f9a8483 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
@@ -146,7 +146,7 @@ and its eventual instantiation satisfies it.
 Every type satisfying `Copy` also satisfies `!Deinit`; no type may satisfy both `Copy` and
 `Deinit`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=81438e051a21 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
@@ -162,7 +162,7 @@ Every type satisfying `Copy` also satisfies `!Deinit`; no type may satisfy both 
 `T: !Deinit` concerns `T`'s own `Deinit` implementation, not whether any of its fields
 implement `Deinit`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=71b6f23e0e9c -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
@@ -178,7 +178,7 @@ implement `Deinit`.
 Negative bounds are permitted in `where` clauses and are equivalent there to inline
 negative bounds.
 
-<!-- rfc.py:last_reviewed e0c143ea1a24c86cd470a1fc5ef08b82ea0adc9f -->
+<!-- rfc.py:last_reviewed e0c143ea1a24c86cd470a1fc5ef08b82ea0adc9f text=350b5adcdbe3 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
@@ -194,7 +194,7 @@ negative bounds.
 A negative bound on a conditional implementation is checked at each instantiation on the
 same terms as a positive conditional bound.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3bec115df5d0 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
@@ -210,7 +210,7 @@ same terms as a positive conditional bound.
 Negative bounds are use-site constraints and do not themselves declare that a type lacks
 an aspect implementation.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f4b55070c43f -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
@@ -226,7 +226,7 @@ an aspect implementation.
 Explicit negative implementations are a distinct definition-site mechanism that affects
 which implementations negative-bound checking finds.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7c13413092bb -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>

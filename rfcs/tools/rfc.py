@@ -56,13 +56,18 @@ Subcommands:
   index --write-coverage-baseline      Regenerate rfcs/COVERAGE-BASELINE.json
                                        (ADR-0049 §7) from the current per-RFC
                                        coverage state -- the snapshot `check`'s
-                                       coverage ratchet compares against. Run
-                                       this after deliberately widening a gap
-                                       (a new typed exemption, e.g.) so `check`
-                                       stops treating it as a regression; needs
+                                       coverage ratchet compares against. It
+                                       only shrinks: it refuses to record a new
+                                       gap, which is closed with a fixture or a
+                                       `blocked` exemption instead; needs
                                        metel-interpreter/tests reachable (see
                                        ADR-0049 §6), same as `check`'s own
                                        coverage summary.
+  index --stamp-review-text            Add `text=<hash>` of the rule's current
+                                       text to every `last_reviewed` marker
+                                       that lacks one. Never changes a recorded
+                                       hash: a rule edited after its review
+                                       fails `check` until a human re-reviews.
   index --write-spec-origins           Regenerate every rigor block's origins
                                        backlink (ADR-0050 §3a) in
                                        reference/spec/*.md from the
@@ -85,6 +90,7 @@ No dependencies beyond the Python 3 standard library.
 import argparse
 import base64
 import datetime
+import hashlib
 import json
 import math
 import os
@@ -422,14 +428,46 @@ def do_transition(rid, to_stage, reason, extra_fm=None):
     new_path.write_text(text)
 
     changed = fix_referrers(old_rel, new_rel)
+    index_updated = update_index_status(rid, to_stage, today(), (extra_fm or {}).get("impl_tracking", ""))
 
     print(f"{rid.upper()}: {old_rel} -> {new_rel}")
     if changed:
         print("Fixed path references in:")
         for c in changed:
             print(f"  {c}")
-    print("Reminder: rfcs/INDEX.md may need updating for this RFC's new status.")
+    if index_updated:
+        print(f"Updated {rid.upper()}'s status in rfcs/INDEX.md; reread its description there.")
+    else:
+        print("Reminder: rfcs/INDEX.md has no `- **RFC-NNNN** *(...)*` entry for this RFC to update.")
     return new_path
+
+
+INDEX_ENTRY_RE_TEMPLATE = r"^(?P<lead>- \*\*{rid}\*\* \*\()"
+
+
+def index_status_prefix(to_stage, date, tracking=""):
+    """`integrated 2026-12-22, implementation metel-core#847; ` -- the clause a
+    transition puts first in an INDEX.md entry's parenthetical, before the history."""
+    label = to_stage.replace("-", " ")
+    m = re.search(r"github\.com/metel-lang/([^/]+)/issues/(\d+)", tracking or "")
+    where = f", implementation {m.group(1)}#{m.group(2)}" if m else ""
+    return f"{label} {date}{where}; "
+
+
+def update_index_status(rid, to_stage, date, tracking="", index_path=None):
+    """Put the new stage first in the RFC's INDEX.md entry, keeping its history
+    after it. True when an entry was found and updated."""
+    index_path = index_path or INDEX_PATH
+    if not index_path.is_file():
+        return False
+    text = index_path.read_text()
+    pattern = re.compile(INDEX_ENTRY_RE_TEMPLATE.format(rid=re.escape(rid.upper())), re.M)
+    m = pattern.search(text)
+    if not m:
+        return False
+    text = text[: m.end()] + index_status_prefix(to_stage, date, tracking) + text[m.end():]
+    index_path.write_text(text)
+    return True
 
 
 def fix_referrers(old_rel, new_rel):
@@ -562,6 +600,9 @@ def cmd_transition(args):
             )
     do_transition(rid, args.to, args.reason, extra_fm=extra_fm or None)
     rebuild_registry()
+    if getattr(args, "no_check", False):
+        print("Skipped `check` (--no-check); run `rfc.py check` once the batch is done.")
+        return
     cmd_check(args)
 
 
@@ -665,8 +706,65 @@ FIXTURES_MARKER_END = "<!-- rfc.py:fixtures:end -->"
 # a merge conflict. Lives in the rule's hand-authored body text, right after
 # its prose paragraph by convention, so it survives that rewrite untouched.
 SPEC_LAST_REVIEWED_RE = re.compile(
-    r"^<!--\s*rfc\.py:last_reviewed\s+(?P<sha>[0-9a-f]{7,40})\s*-->\s*$", re.M
+    r"^<!--\s*rfc\.py:last_reviewed\s+(?P<sha>[0-9a-f]{7,40})"
+    r"(?:\s+text=(?P<text>[0-9a-f]{12}))?\s*-->\s*$",
+    re.M,
 )
+
+# The `text=` half of a `last_reviewed` marker: a hash of the rule's own text as
+# it stood when its fixtures were last checked against it. The SHA half catches a
+# fixture that moved; this catches the rule moving under its fixtures, which the
+# SHA cannot see (the rule lives in this repo, the SHA names a metel-core commit).
+# Generated regions, comments and tracking-marker lines are left out, so
+# regenerating backlinks or adding a Pending marker does not count as a change.
+_GENERATED_REGION_RE = re.compile(
+    r"<!-- rfc\.py:(?P<name>[a-z:]+):start -->.*?<!-- rfc\.py:(?P=name):end -->", re.S
+)
+_TRACKING_MARKER_LINE_RE = re.compile(
+    r"^>\s*\*\*(?:Pending|Gap|Limitation|Planned for)\b.*$", re.M
+)
+
+
+def spec_rule_text_hash(block_text):
+    """12 hex digits of SHA-256 over a rule block's hand-written text, normalized:
+    generated regions, HTML comments and tracking-marker lines removed, whitespace
+    collapsed. Stored as `text=` in the block's `last_reviewed` marker."""
+    text = _GENERATED_REGION_RE.sub("", block_text)
+    # A block's body can end inside its last generated region (the fixtures list
+    # closes after the block's own `</details>`), so drop an unclosed one too.
+    text = re.sub(r"<!-- rfc\.py:[a-z:]+:start -->.*\Z", "", text, flags=re.S)
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    text = _TRACKING_MARKER_LINE_RE.sub("", text)
+    normalized = " ".join(text.split())
+    return hashlib.sha256(normalized.encode()).hexdigest()[:12]
+
+
+def stamp_review_text():
+    """Add `text=<hash>` to every `last_reviewed` marker that lacks one, from the
+    rule's current text. A one-time migration for markers written before the
+    hash existed, and the helper for a new marker; it never changes a hash
+    already recorded, which only a human re-review may do. Returns the paths
+    changed."""
+    bodies = spec_block_bodies()
+    changed = []
+    for spec_path in specindex.pages_under(SPEC_DIR):
+        lines = spec_path.read_text().split("\n")
+        current = None
+        dirty = False
+        for i, line in enumerate(lines):
+            m = SPEC_BLOCK_HEADING_RE.match(line)
+            if m:
+                current = m.group("id")
+                continue
+            rm = SPEC_LAST_REVIEWED_RE.match(line)
+            if rm and current and rm.group("text") is None and current in bodies:
+                digest = spec_rule_text_hash(bodies[current][1])
+                lines[i] = f"<!-- rfc.py:last_reviewed {rm.group('sha')} text={digest} -->"
+                dirty = True
+        if dirty:
+            spec_path.write_text("\n".join(lines))
+            changed.append(spec_path)
+    return changed
 
 # metel-core#944: the fixture backlink renders as an inline collapsible viewer
 # on the site (`<details class="spec-fixture" data-fixture="<base64 JSON>">`,
@@ -830,6 +928,16 @@ def exemption_block_text(kind, ref, reason):
     else:
         label = kind or "exempt"
     return f'<span class="rigor-backlink">_Exempt from fixture coverage — {label}: {reason}_</span>'
+
+
+def blocked_spec_ids():
+    """Spec ids whose rule carries a `blocked` exemption with a `ref`. `check`
+    separately fails one whose blocking issue is closed, so the set only ever
+    holds rules whose blocker is still open."""
+    return frozenset(
+        sid for sid, (kind, ref, *_rest) in scan_spec_exemptions().items()
+        if kind == "blocked" and ref
+    )
 
 
 def scan_spec_exemptions():
@@ -2115,7 +2223,15 @@ COVERAGE_SPEC_ID_RE = re.compile(
 # the two never collide -- an RFC-to-spec-id link isn't a typed exemption
 # and doesn't participate in COVERAGE_VALID_KINDS validation at all.
 COVERAGE_FM_SPEC_ENTRY_RE = re.compile(
-    r'"(?P<section>[^"]+)"\s*:\s*\{\s*spec:\s*"(?P<spec_id>[^"]+)"\s*\}'
+    r'"(?P<section>[^"]+)"\s*:\s*\{\s*spec:\s*"(?P<spec_id>[^"]+)"'
+    r'(?:\s*,\s*deferred:\s*\[(?P<deferred>(?:\s*\{[^{}]*\}\s*,?)*)\s*\])?\s*\}'
+)
+# A section integrated in part: `"3": { spec: "spec.x", deferred: [{ ref: "rfc-0290",
+# what: "the cell-content exception" }] }`. The spec link covers what landed; each
+# deferred entry names a part held out of the spec and what it waits on, so a partial
+# integration is visible to the tool and not only to a reader of the RFC's prose.
+COVERAGE_DEFERRED_ITEM_RE = re.compile(
+    r'\{\s*ref:\s*"(?P<ref>[^"]+)"\s*,\s*what:\s*"(?P<what>[^"]*)"\s*\}'
 )
 
 
@@ -2181,6 +2297,60 @@ def parse_coverage_spec_links(fm_text):
         m.group("section"): m.group("spec_id")
         for m in COVERAGE_FM_SPEC_ENTRY_RE.finditer(fm_text)
     }
+
+
+def parse_coverage_deferred(fm_text):
+    """`deferred:` lists of `coverage` spec-link entries -> {section: [(ref, what)]}."""
+    if "coverage:" not in fm_text:
+        return {}
+    out = {}
+    for m in COVERAGE_FM_SPEC_ENTRY_RE.finditer(fm_text):
+        if m.group("deferred") is not None:
+            out[m.group("section")] = [
+                (d.group("ref"), d.group("what"))
+                for d in COVERAGE_DEFERRED_ITEM_RE.finditer(m.group("deferred"))
+            ]
+    return out
+
+
+def deferred_coverage_problems(rfc_stage, warnings=None):
+    """Each `deferred:` part must name an RFC that exists or an issue, and must say
+    what it is; a part whose RFC is now integrated or implemented can land, which
+    is advisory on a pull request and a failure at release, as for `blocked`."""
+    problems = []
+    for f in find_rfc_files():
+        rid = rfc_id_from_filename(f)
+        if rid is None:
+            continue
+        fm_text = frontmatter_raw_text(f.read_text())
+        # An entry neither shape matches would be dropped without a word: say so.
+        for line in fm_text.splitlines():
+            if re.match(r'^\s*"[^"]+"\s*:\s*\{', line) and not (
+                COVERAGE_FM_ENTRY_RE.fullmatch(line.strip())
+                or COVERAGE_FM_SPEC_ENTRY_RE.fullmatch(line.strip())
+            ):
+                problems.append(f"{rid}: coverage entry not understood, so ignored: {line.strip()[:100]}")
+        for section, items in parse_coverage_deferred(fm_text).items():
+            if not items:
+                problems.append(f"{rid} §{section}: `deferred: []` lists nothing; remove it")
+            for ref, what in items:
+                if not what.strip():
+                    problems.append(f"{rid} §{section}: a deferred part on `{ref}` has no `what`")
+                if re.match(r"rfc-\d{4}$", ref, re.IGNORECASE):
+                    stage = rfc_stage.get(ref.lower())
+                    if stage is None:
+                        problems.append(f"{rid} §{section}: deferred on `{ref}`, which doesn't exist")
+                    elif stage in ("integrated", "implemented"):
+                        (warnings if warnings is not None else problems).append(
+                            f"{rid} §{section}: \"{what}\" is deferred on `{ref}`, which is now "
+                            f"{stage} -- integrate it into the spec and drop the deferred entry"
+                        )
+                elif not SPEC_EXEMPTION_ISSUE_REF_RE.match(ref):
+                    problems.append(
+                        f"{rid} §{section}: deferred ref `{ref}` is neither `rfc-NNNN` nor "
+                        f"`<repo>#<n>`"
+                    )
+    return problems
 
 
 def parse_inline_coverage(body):
@@ -2465,6 +2635,22 @@ def spec_review_finding(core, spec_id, spec_path, block_text, citing_toml_paths)
             f"`last_reviewed` marker (metel-core#1192) -- add "
             f"`<!-- rfc.py:last_reviewed <sha> -->` after its prose"
         )
+    current_text = spec_rule_text_hash(block_text)
+    recorded_text = reviewed.group("text")
+    if recorded_text is None:
+        return "error", (
+            f"{spec_path.relative_to(REPO_ROOT)}: `{spec_id}`'s `last_reviewed` has no "
+            f"`text=` hash of the rule it reviewed -- write "
+            f"`<!-- rfc.py:last_reviewed {reviewed.group('sha')} text={current_text} -->` "
+            f"(or run `rfc.py index --stamp-review-text`)"
+        )
+    if recorded_text != current_text:
+        return "error", (
+            f"{spec_path.relative_to(REPO_ROOT)}: `{spec_id}`'s rule text changed after its "
+            f"`last_reviewed` (text={recorded_text}, now {current_text}) -- re-read its "
+            f"citing fixture(s) against the new text; if they still demonstrate it, set "
+            f"`text={current_text}` and bump the SHA, otherwise change or re-cite them"
+        )
     reviewed_sha = resolve_commit(core, reviewed.group("sha"))
     if reviewed_sha is None:
         return "warning", (
@@ -2603,6 +2789,7 @@ def per_rfc_coverage(
     prose,
     spec_citations,
     pending_citations,
+    blocked_spec=frozenset(),
 ):
     """ADR-0049 §5/§9, extended by ADR-0050 §5: {rid: (sections, uncovered,
     whole_rfc_kind, spec_anchored, rfc_only, pending)} for every `implemented`/
@@ -2631,9 +2818,11 @@ def per_rfc_coverage(
     the state the migration is aiming for; it's not double-counted.
 
     `pending` is the sections of an `integrated` RFC whose linked rule has only
-    skipped fixtures: the feature is landing in parts, so this is not a gap.
-    An `implemented` RFC claims to be finished, so there the same section is
-    `uncovered`."""
+    skipped fixtures, or no fixture and a `blocked` exemption naming its
+    blocker (`blocked_spec`): the feature is landing in parts, and the blocker
+    is tracked where the rule is, so this is not a gap and needs no baseline
+    entry. An `implemented` RFC claims to be finished, so there the same
+    section is `uncovered`."""
     out = {}
     for rid in sorted(rfc_sections, key=rfc_sort_key):
         if rfc_stage.get(rid) not in ("implemented", "integrated"):
@@ -2657,9 +2846,30 @@ def per_rfc_coverage(
         uncovered = sections - cited - exempted
         pending = set()
         if rfc_stage.get(rid) == "integrated":
-            pending = {s for s in uncovered if spec_links.get(s) in pending_citations}
+            pending = {
+                s for s in uncovered
+                if spec_links.get(s) in pending_citations or spec_links.get(s) in blocked_spec
+            }
         uncovered -= pending
         out[rid] = (sections, uncovered, None, spec_anchored, rfc_only, pending)
+    return out
+
+
+def coverage_baseline_growth(old_baseline, coverage_by_rfc, untested):
+    """What writing a new baseline would add over `old_baseline`, as messages; []
+    when it only shrinks or stays. With no baseline yet, nothing counts as growth."""
+    if not isinstance(old_baseline, dict):
+        return []
+    old_rfc = old_baseline.get("rfc", {})
+    old_spec = set(old_baseline.get("spec", []))
+    out = []
+    for rid, (_sections, uncovered, *_rest) in coverage_by_rfc.items():
+        added = set(uncovered) - set(old_rfc.get(rid, []))
+        if added:
+            out.append(f"{rid} sections {', '.join(sorted(added))}")
+    added_spec = set(untested) - old_spec
+    if added_spec:
+        out.append("spec blocks " + ", ".join(sorted(added_spec)))
     return out
 
 
@@ -2843,6 +3053,17 @@ def coverage_check_problems(warnings=None):
                             f"4-implemented -- verify the blocker actually closed, and "
                             f"drop this exemption if so"
                         )
+                    elif rfc_stage[ref_id] == "integrated" and rfc_stage.get(rid) in (
+                        "integrated", "implemented"
+                    ):
+                        # The section was held out of the spec because the RFC it rests on
+                        # was not there yet. Once that RFC is integrated, its text can land:
+                        # advisory on a pull request, a failure at release (`--strict`).
+                        (warnings if warnings is not None else problems).append(
+                            f"{rid} §{section}: blocked on `{ref}`, which is now "
+                            f"3-integrated -- integrate this section into the spec now, "
+                            f"and replace the exemption with its `spec` link"
+                        )
 
     # 5. Per-RFC coverage summary, informational -- what's uncovered after
     #    citations and exemptions are both counted. A `"*"` frontmatter entry
@@ -2866,7 +3087,7 @@ def coverage_check_problems(warnings=None):
     #    that baseline fails `check`.
     coverage_by_rfc = per_rfc_coverage(
         rfc_sections, rfc_coverage_fm, rfc_coverage_spec, rfc_stage, sidecar, prose,
-        spec_citations, pending_citations,
+        spec_citations, pending_citations, blocked_spec_ids(),
     )
     baseline = load_coverage_baseline()
     # Back-compat with the pre-spec-check baseline shape (a bare {rid: [...]}
@@ -2925,9 +3146,8 @@ def coverage_check_problems(warnings=None):
                     f"{rid}: coverage regressed against rfcs/COVERAGE-BASELINE.json "
                     f"-- newly uncovered: {', '.join(sorted(new_gaps))}. Cite a fixture "
                     f"(`options.rfc` sidecar key) or add a `coverage` frontmatter exemption "
-                    f"for each; if the gap is deliberate and already tracked elsewhere (e.g. "
-                    f"a filed issue), update the baseline instead: "
-                    f"`rfc.py index --write-coverage-baseline`"
+                    f"for each, or a `blocked` exemption on the linked rule naming the issue "
+                    f"that tracks it; the baseline only shrinks"
                 )
     if info:
         info.insert(0, "coverage summary (implemented/integrated RFCs):")
@@ -2999,9 +3219,8 @@ def coverage_check_problems(warnings=None):
                 "spec blocks newly missing a citing fixture, against "
                 "rfcs/COVERAGE-BASELINE.json: "
                 + ", ".join(sorted(new_untested))
-                + ". Cite one (`spec = [...]` sidecar key); if the gap is deliberate and "
-                "already tracked elsewhere, update the baseline instead: "
-                "`rfc.py index --write-coverage-baseline`"
+                + ". Cite one (`spec = [...]` sidecar key), or give the rule a `blocked` "
+                "exemption naming the issue that tracks it; the baseline only shrinks"
             )
 
     # 6b. metel-core#1192: a cited spec block's own review checkpoint --
@@ -3239,6 +3458,11 @@ def cmd_check(args=None):
     # Runs unconditionally, unlike coverage_check_problems() below -- exemption
     # validity needs no fixture corpus, so it isn't gated behind METEL_CORE_ROOT.
     problems.extend(spec_exemption_problems())
+    problems.extend(deferred_coverage_problems(
+        {rfc_id_from_filename(f): STAGE_FOR_DIR.get(f.parent.name)
+         for f in find_rfc_files() if rfc_id_from_filename(f)},
+        warnings,
+    ))
 
     # metel-core#985: the version half needs no corpus; the proof halves self-gate
     # on metel_core_tests_dir() reachability the same way.
@@ -3361,13 +3585,22 @@ def cmd_index(args):
         ) = scanned
         coverage_by_rfc = per_rfc_coverage(
             rfc_sections, rfc_coverage_fm, rfc_coverage_spec, rfc_stage, sidecar, prose,
-            spec_citations, pending_citations,
+            spec_citations, pending_citations, blocked_spec_ids(),
         )
         exemptions = scan_spec_exemptions()
         untested = [
             sid for sid in all_spec_block_ids()
             if sid not in spec_citations and sid not in pending_citations and sid not in exemptions
         ]
+        growth = coverage_baseline_growth(load_coverage_baseline(), coverage_by_rfc, untested)
+        if growth:
+            error(
+                "refusing to grow rfcs/COVERAGE-BASELINE.json, which only shrinks: "
+                + "; ".join(growth)
+                + ". Cite a fixture, or give the rule a `blocked` exemption naming the issue "
+                "that tracks it (an integrated RFC's section linked to such a rule is pending, "
+                "not a gap), or a typed `coverage` entry in the RFC."
+            )
         COVERAGE_BASELINE_PATH.write_text(
             build_coverage_baseline_json(coverage_by_rfc, untested)
         )
@@ -3380,6 +3613,14 @@ def cmd_index(args):
             f"Wrote {COVERAGE_BASELINE_PATH.relative_to(REPO_ROOT)} "
             f"({gap_count} RFC(s) with a recorded gap, {len(untested)} spec block(s) "
             f"with no citing fixture)"
+        )
+        return
+
+    if args.stamp_review_text:
+        changed = stamp_review_text()
+        print(
+            f"Stamped `text=` into last_reviewed markers in {len(changed)} spec file(s)."
+            if changed else "Every last_reviewed marker already has a `text=` hash."
         )
         return
 
@@ -3400,7 +3641,7 @@ def cmd_index(args):
 
     error(
         "index requires --check-drift, --rebuild-registry, --suggest-placement RFC-ID, "
-        "--write-coverage-baseline, or --write-spec-origins"
+        "--write-coverage-baseline, --stamp-review-text, or --write-spec-origins"
     )
 
 
@@ -3449,6 +3690,7 @@ def main():
     p_trans.add_argument("--to", required=True, choices=list(STAGES))
     p_trans.add_argument("-r", "--reason", default="", help="One-line reason, used in the inserted status note")
     p_trans.add_argument("--tracking", default="", help="Tracking task/URL — required when --to under-review or --to integrated")
+    p_trans.add_argument("--no-check", action="store_true", help="Skip the full `check` after the move, for a batch of transitions; run `check` once at the end")
     p_trans.set_defaults(func=cmd_transition)
 
     p_impl = sub.add_parser("impl-status", help="Update impl_status on an integrated/implemented RFC")
@@ -3477,6 +3719,7 @@ def main():
     p_index.add_argument("--rebuild-registry", action="store_true")
     p_index.add_argument("--suggest-placement", metavar="RFC_ID")
     p_index.add_argument("--write-coverage-baseline", action="store_true")
+    p_index.add_argument("--stamp-review-text", action="store_true")
     p_index.add_argument("--write-spec-origins", action="store_true")
     p_index.set_defaults(func=cmd_index)
 

@@ -191,7 +191,7 @@ let full := "hello" + ", " + "world";   // "hello, world"
 A string literal may contain `${expr}` placeholders; each placeholder's expression is
 rendered to text and the result is a `String`.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=5150be5115b8 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/4-implemented/rfc-0010-string-interpolation.md)_</span>
@@ -206,7 +206,7 @@ rendered to text and the result is a `String`.
 
 Placeholder expressions are evaluated once each, in source order.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=e7dab40fb686 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/4-implemented/rfc-0010-string-interpolation.md)_</span>
@@ -222,7 +222,7 @@ Placeholder expressions are evaluated once each, in source order.
 Interpolation combines literal fragments and rendered placeholder values using ordinary
 string-concatenation semantics.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=ebe543bab4a9 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/4-implemented/rfc-0010-string-interpolation.md)_</span>
@@ -237,7 +237,7 @@ string-concatenation semantics.
 
 Within a string literal, `\${` produces the literal characters `${`.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=5c210df95ac0 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/4-implemented/rfc-0010-string-interpolation.md)_</span>
@@ -253,7 +253,7 @@ Within a string literal, `\${` produces the literal characters `${`.
 An integer literal with an integer suffix has the suffix's sized integer type; a float
 literal with a float suffix has the suffix's sized float type.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=f45cb0f7b567 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -268,7 +268,7 @@ literal with a float suffix has the suffix's sized float type.
 An integer literal and a float literal do not implicitly coerce between integer and float
 types.
 
-<!-- rfc.py:last_reviewed c4008b52bff3b8219995f940f6404844f8705c49 -->
+<!-- rfc.py:last_reviewed c4008b52bff3b8219995f940f6404844f8705c49 text=1707be687fca -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -287,7 +287,7 @@ range, including a negative literal for an unsigned type, is
 [P0002](../error-codes.md#p0002--invalid-integer-literal). A negative literal is judged as the
 negative value it writes, so `-128` fits `i8`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d874d6250b4f -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -314,7 +314,7 @@ negative value it writes, so `-128` fits `i8`.
 
 A character literal has type `Char`.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=753eb4ffeb37 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -354,7 +354,7 @@ A character literal has type `Char`.
 `char`, or a type parameter bounded by `Eq`. Two operands of different types are `T0001`; an operand
 of any other type, a struct, enum, array, tuple or reference, is a type error (`T0005`).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a9e59e44cd13 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

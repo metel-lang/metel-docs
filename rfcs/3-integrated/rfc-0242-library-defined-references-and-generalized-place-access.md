@@ -3,7 +3,7 @@ id: rfc-0242
 title: "Library-Defined References: Dereference, Guards and Anchors"
 date: '2026-11-17'
 coverage:
-  "1": { spec: "spec.ownership.dereference.deref-and-derefvar.legality-1" }
+  "1": { spec: "spec.ownership.dereference.deref-and-derefvar.legality-1", deferred: [{ ref: "metel-core#2439", what: "indexing through `Index` and `IndexVar`" }, { ref: "rfc-0289", what: "a `Box` keeps its own places, and `Rc` and `Arc` give `Deref` only" }] }
   "1a": { spec: "spec.ownership.dereference.acting-like-a-reference.legality-1" }
   "2": { kind: untestable, reason: "Guards are ordinary library values; the section gives library design, not a language rule." }
   "3": { kind: blocked, reason: "Arena dependents are boxes with an arena allocator, which enter with RFC-0289.", ref: "rfc-0289" }

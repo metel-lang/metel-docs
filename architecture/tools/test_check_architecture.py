@@ -413,6 +413,22 @@ class GapRecordTests(ArchitectureCorpusCase):
         self.write_gap_corpus()
         self.assertEqual([], self.findings())
 
+    def landed_warnings(self, disposition, stage):
+        text = VALID_GAP.replace("disposition: known", f"disposition: {disposition}\nrfc: RFC-0122")
+        self.write_gap_corpus(gap_text=text)
+        self.write_rfc(stage)
+        gaps = sorted((self.tmp / "architecture" / "gaps").glob("*.md"))
+        return [str(w) for w in ca.gap_landed_rfc_warnings(gaps, self.tmp / "rfcs", self.tmp)]
+
+    def test_a_known_gap_whose_rfcs_all_landed_is_warned_about(self):
+        warnings = self.landed_warnings("known", "3-integrated")
+        self.assertEqual(1, len(warnings))
+        self.assertIn("every RFC in `rfc:` has landed", warnings[0])
+
+    def test_a_gap_whose_rfc_has_not_landed_or_that_is_accepted_is_not(self):
+        self.assertEqual([], self.landed_warnings("known", "2-accepted"))
+        self.assertEqual([], self.landed_warnings("accepted", "4-implemented"))
+
     def test_unknown_area_is_a_finding(self):
         text = VALID_GAP.replace("GAP-TYPES-001", "GAP-WIDGETS-001")
         self.write_gap_corpus(gap_text=text, gap_name="gap-widgets-001.md")

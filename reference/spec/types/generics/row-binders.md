@@ -36,7 +36,7 @@ and an owned struct is converted explicitly with `.{ ..s }`
 ([Open rows](open-rows.md#spec.types.generics.open-rows.legality-4))
 ([legality-6](#spec.types.generics.row-binders.legality-6)):
 
-<!-- doc-example: skip reason="pending -- the errors are the point" -->
+<!-- doc-example: skip reason="fragment: `session` is a struct value not defined here, and the error is the point" -->
 ```metel
 fun peek<..R>(v: &.{ .id: i32, R }) -> i32 { v.id }
 peek(&.{ .id = 1, .name = "a" });   // OK
@@ -56,7 +56,7 @@ ordinary unification; a row literal, `..{ .id: i32 }`, denotes exactly its liste
 open literal `..{ .id: i32, R }` requires `.id` to be provably absent from `R`. Row parameters are
 erased.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=8666d91a8b96 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0208](../../../../rfcs/4-implemented/rfc-0208-row-only-generic-parameters.md)_</span>
@@ -95,7 +95,7 @@ at the binder or in a `where` clause with the same meaning: `<..R: .{ .id: i32, 
 bounds `<..R: !{ .token }>`, and negative entries. A bound's right-hand side is a shape, written
 `.{ … }`. A field-wise bound, `where R: A`, requires every field of `R` to implement `A`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5adb04f43c20 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -117,7 +117,7 @@ remainder `Rest` that lacks it; several equations may apply to one row, and a me
 equation on its impl's row. An equation whose row ends in an anonymous tail is the equivalent bound,
 `where R: .{ .label: Type, .. }`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=377828676cd4 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -131,7 +131,7 @@ equation on its impl's row. An equation whose row ends in an anonymous tail is t
 
 A row-bound parameter takes no explicit type argument; a call infers it.
 
-<!-- rfc.py:last_reviewed 6942baddc64d6a1b3e52dc6329d39002e9b422bc -->
+<!-- rfc.py:last_reviewed 6942baddc64d6a1b3e52dc6329d39002e9b422bc text=468d266fc23e -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -144,7 +144,7 @@ A row where a type is expected (`v: R`, `List<R>`, `-> R`) is an error suggestin
 where a row is expected (`.{ T }`, `Packet<T>` for a row parameter) is an error suggesting `..T`;
 extraction applied to a row (`..R`) is an error suggesting `R`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=311953cd5b3b -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -166,7 +166,7 @@ A borrowed row view, `&.{ … R }` or `&var .{ … R }`, accepts only a referenc
 record or tuple. A reference to a struct or residual is rejected, so dereferencing, whole-value
 assignment and the implementations of `.{ R }` never act on a nominal value's storage.
 
-<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 -->
+<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 text=ed358f90cf56 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

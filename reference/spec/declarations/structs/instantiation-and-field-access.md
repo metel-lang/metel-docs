@@ -77,7 +77,7 @@ name both the field and a local binding in scope at the literal (shorthand/punni
 init). Shorthand and explicit fields may be freely mixed within one struct literal.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d19802bdfb69 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0115](../../../../rfcs/4-implemented/rfc-0115-field-initializer-separator.md)_</span>
@@ -99,7 +99,7 @@ A shorthand field `ident` in a struct literal evaluates identically to the expli
 scope at the literal.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d57bdbe92107 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0115](../../../../rfcs/4-implemented/rfc-0115-field-initializer-separator.md)_</span>
@@ -119,7 +119,7 @@ allows a brace literal. Its bare type name is not a value: written where a value
 expected, it is an error (`T0003`).
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=42ef667c240a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0106](../../../../rfcs/4-implemented/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
@@ -140,7 +140,7 @@ For a zero-field struct, the call and empty-brace constructor forms evaluate to 
 struct value.
 
 
-<!-- rfc.py:last_reviewed 835a4303a97094cc5995363f542d90fd5ffe9fa8 -->
+<!-- rfc.py:last_reviewed 835a4303a97094cc5995363f542d90fd5ffe9fa8 text=b51211001b31 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0106](../../../../rfcs/4-implemented/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
@@ -156,7 +156,7 @@ struct value.
 A struct with fields cannot omit its constructor fields; its bare type name, like a
 zero-field struct's, is not a value.
 
-<!-- rfc.py:last_reviewed 835a4303a97094cc5995363f542d90fd5ffe9fa8 -->
+<!-- rfc.py:last_reviewed 835a4303a97094cc5995363f542d90fd5ffe9fa8 text=990904c002ee -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0106](../../../../rfcs/4-implemented/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
@@ -202,7 +202,7 @@ share one namespace: declaring a type and a value under the same name in the sam
 is an ordinary redeclaration error, so `T(args)` is never ambiguous between construction
 and a function call.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=73f5e8594def -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0100](../../../../rfcs/4-implemented/rfc-0100-constructor-call-construction.md)_</span>
@@ -227,7 +227,7 @@ Construction arguments evaluate left to right as written, then the canonical
 construction operation runs on the complete, ordered field row. Construction specifies
 neither heap allocation nor a fresh runtime identity.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=229451fe5069 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -275,7 +275,7 @@ error. Elsewhere in the declaring module, and in every other module, constructio
 the call syntax. A literal that initializes no field (`Empty {}`, `Flag::On {}`) is
 restricted the same way.
 
-<!-- rfc.py:last_reviewed 9bb187e16530b2ba42c35db4377c71025e38b9bf -->
+<!-- rfc.py:last_reviewed 9bb187e16530b2ba42c35db4377c71025e38b9bf text=9657391eecfb -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0100](../../../../rfcs/4-implemented/rfc-0100-constructor-call-construction.md)_</span>

@@ -40,7 +40,7 @@ most once](#spec.declarations.aspects.aspect-declaration-properties.legality-4).
 
 A `declared` aspect is satisfied by a named type only if the type's declaration grants it, through the colon list or `derives`, or, for a type declared in the standard library and an aspect that is not, an `extend T: A` in the aspect's defining module grants it. Any other `extend T: A` of a `declared` aspect for a named type is an error with a fix-it that moves it into the declaration.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=a56d038dfc5d -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0212](../../../../rfcs/4-implemented/rfc-0212-aspect-declaration-properties.md)_</span>
@@ -62,7 +62,7 @@ A `declared` aspect is satisfied by a named type only if the type's declaration 
 
 The properties of an aspect are read from its declaration by identity. A re-export, alias or import of the aspect carries them unchanged.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=df1ed552859e -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -73,7 +73,7 @@ The properties of an aspect are read from its declaration by identity. A re-expo
 
 A property written twice on one aspect declaration is rejected with `T0045`.
 
-<!-- rfc.py:last_reviewed 24bc3c472fb53cef0d90d196a2a962905ddf99f8 -->
+<!-- rfc.py:last_reviewed 24bc3c472fb53cef0d90d196a2a962905ddf99f8 text=dd6d608efd88 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

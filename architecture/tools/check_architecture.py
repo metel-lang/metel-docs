@@ -537,6 +537,31 @@ def rfc_stage(rfcs_dir: Path, number: str):
     return None
 
 
+def gap_landed_rfc_warnings(gap_files: list, rfcs_dir: Path, repo_root: Path) -> list:
+    """A `known` or `planned` gap whose `rfc:` field names only RFCs that are now
+    3-integrated or 4-implemented: the spec text those RFCs were to supply has
+    landed, so the record is stale. Resolve it, or name in `rfc:` the RFC that
+    still has to land for what remains. An `accepted` gap is deliberate and not
+    flagged. Warnings, not findings: deciding what is left is a judgment."""
+    warnings = []
+    for path in gap_files:
+        fm, _affects, _resolution = parse_limitation_file(path)
+        if fm.get("disposition", "") not in ("known", "planned"):
+            continue
+        numbers = re.findall(r"RFC-(\d{4})", fm.get("rfc", "") or "", re.IGNORECASE)
+        if not numbers:
+            continue
+        stages = {n: rfc_stage(rfcs_dir, n) for n in numbers}
+        if all(st in RFC_LANDED_STAGES for st in stages.values()):
+            landed = ", ".join(f"RFC-{n} ({st})" for n, st in stages.items())
+            warnings.append(Finding(
+                str(path.relative_to(repo_root)),
+                f"every RFC in `rfc:` has landed ({landed}): resolve this {fm.get('disposition')} gap, "
+                "or name the RFC that still has to land for what remains",
+            ))
+    return warnings
+
+
 def known_gaps_section(text: str):
     """The body of a chapter's `## Known gaps` section, or None if absent."""
     m = KNOWN_GAPS_HEADING_RE.search(text)
@@ -1351,6 +1376,8 @@ def main() -> int:
         print("Skipped-fixture LIMIT-* citations: skipped (needs --core; same structural gap as the arch=[...] cross-check above).")
 
     warnings = lint_claim_length(SPEC_DIR, REPO_ROOT) + fixture_warnings + tracked_warnings
+    if GAPS_DIR.is_dir():
+        warnings += gap_landed_rfc_warnings(sorted(GAPS_DIR.glob("*.md")), RFCS_DIR, REPO_ROOT)
     if pending_unresolved:
         print(
             "Issue state (pending markers, skipped fixtures, `tracked_by`) not checked for "

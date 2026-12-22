@@ -40,7 +40,7 @@ fun main() -> i64 {
 An expression in `return` position is typechecked against the enclosing function or
 method's declared return type, which supplies its expected type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=44934288149f -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0019](../../../rfcs/4-implemented/rfc-0019-return-context-type-propagation.md)_</span>
@@ -56,7 +56,7 @@ method's declared return type, which supplies its expected type.
 An expression in `break` position is typechecked against its enclosing `loop`'s value
 type, independently of the enclosing function's return type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e927c75378ea -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0019](../../../rfcs/4-implemented/rfc-0019-return-context-type-propagation.md)_</span>
@@ -74,7 +74,7 @@ nested inside arrays, tuples, function types, and record fields. A generic param
 `Self` where it is permitted, resolve as types; any other unknown name is `T0003`, reported when the
 declaration is type-checked even if no value ever reaches the annotation.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3e809322ce8c -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

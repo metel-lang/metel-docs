@@ -70,7 +70,7 @@ never becomes reachable across a module boundary, regardless of how a value of t
 struct's type was obtained (e.g. returned from a `pub` function that never names the
 struct type itself). `public` is a reserved legacy spelling and is a parse error.
 
-<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 -->
+<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 text=af99decb8c23 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md), [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md), [rfc-0032](../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md), [rfc-0098](../../../rfcs/4-implemented/rfc-0098-surface-keyword-renames.md), [rfc-0218](../../../rfcs/4-implemented/rfc-0218-spell-visibility-pub.md)_</span>
@@ -96,7 +96,7 @@ public API; an omitted required annotation is `T0010`. A function type that appe
 public signature, or as the type of a public struct's field, is written in full, parameter
 and return types included.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=066bd674608b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
@@ -130,7 +130,7 @@ whose expansion names a private field cannot be used outside the field's module.
 the checker infers and nobody wrote is not checked by this rule, and a diagnostic prints its
 private fields elided (`Box<T>.{ .label, … }`).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=248454a6529d -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
@@ -158,7 +158,7 @@ construction call names any private field. A module-local constructor or helper 
 construct the value.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=60de06f8cf6a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
@@ -180,7 +180,7 @@ of a struct that is not itself `pub` is not reported: `pub` puts the field in th
 which row bounds see in every module, the struct's own included
 ([Records](../declarations/records.md#spec.declarations.records.legality-4)).
 
-<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 -->
+<!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 text=7ee8dda769b7 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
@@ -201,7 +201,7 @@ Named fields of an enum struct-like variant follow the same visibility rules as 
 ordinary struct's fields: constructing a variant outside the enum's declaring
 module with a call that names a private field is rejected with `T0009`, the same as for a struct.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=156cb98e9f18 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
@@ -218,7 +218,7 @@ Naming a private field in a struct pattern from outside the struct's declaring m
 rejected with `T0009`. The pattern must either omit that field with a trailing `..`, or
 be written inside the declaring module, where private fields remain nameable.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=8b94fb0cd73e -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
@@ -248,7 +248,7 @@ signature may mention it only inside a residual anchored on the same type
 (`pub fun fwd<..R>(h: Handle.{ .name: String, R }) -> String`), never as `.{ R }`, as a row
 argument, or in a `where` clause, so the private field's name and type never reach the API.
 
-<!-- rfc.py:last_reviewed 080d3f6fba57775abaec1da9e6c86a5a2fb6c92f -->
+<!-- rfc.py:last_reviewed 080d3f6fba57775abaec1da9e6c86a5a2fb6c92f text=20cfc2842f1c -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -272,7 +272,7 @@ so `import m::name` looks `name` up once in `m`: it is rejected with `T0009` whe
 found is private, with `T0003` when `m` has none, and with `T0011` when `m`'s glob re-exports give two
 different declarations under `name` ([re-exports legality-4](imports.md#spec.modules.re-exports.legality-4)).
 
-<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 -->
+<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 text=015aa5601d12 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -293,7 +293,7 @@ is checked exactly as a `pub` function's signature is. A module-level `let`
 always has a written type ([Constants](../declarations/variables/constants.md)), so no inferred type
 crosses a module boundary.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=68914e76f6cb -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Not run yet</em></p>

@@ -24,7 +24,7 @@ Metel has two reference types:
 Both are standard-library types written with sugar, and may carry an [anchor](anchors.md) that names what they borrow
 from: `&(items) T`.
 
-> **Gap** GAP-OWNERSHIP-001
+> **Pending** metel-core#847 the current interpreter does not check borrows, so it does not enforce shared XOR exclusive.
 
 "Exclusive" means shared XOR exclusive: a place may have any number of `&T` borrows, or
 exactly one `&var T`, never both.
@@ -63,7 +63,7 @@ fun main() -> i64 {
 An `&var T` reference may be used where `&T` is expected; an `&T` reference may not be
 used where `&var T` is expected.
 
-<!-- rfc.py:last_reviewed 356734ed88bb2af4847fbe11199b889b1f38f586 -->
+<!-- rfc.py:last_reviewed 356734ed88bb2af4847fbe11199b889b1f38f586 text=ee405161aa3f -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/4-implemented/rfc-0067a-reference-types.md)_</span>
@@ -137,7 +137,7 @@ A reference-typed expression is never implicitly converted to its referent type.
 non-reference type is expected, a reference-typed expression is a type error; `*r` reads
 the referent out, one `*` per reference layer, and only a `Copy` referent can be read out.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=cef46313b214 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/4-implemented/rfc-0067a-reference-types.md), [rfc-0185](../../../rfcs/4-implemented/rfc-0185-remove-type-directed-dereference.md)_</span>

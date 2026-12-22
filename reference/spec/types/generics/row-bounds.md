@@ -162,7 +162,7 @@ writing `<record T>` or `where record T: …` is an error that suggests `<..R>` 
 for a parameter used as a row, or `<T>` with a bound where the argument's own type is kept.
 `.{ .. }` alone is not a bound.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9c49f18aa292 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md), [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
@@ -188,7 +188,7 @@ for a parameter used as a row, or `<T>` with a bound where the argument's own ty
 A negative row bound is satisfied only when none of its named fields match; it accepts no
 trailing `..` and a negative bound in a `where` clause is enforced like an inline one.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=2b8e9a158bf5 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md)_</span>
@@ -211,7 +211,7 @@ trailing `..` and a negative bound in a `where` clause is enforced like an inlin
 A field in a row bound may omit its type, constraining the field label while accepting any
 field type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ecea3dde5c6a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md)_</span>
@@ -233,7 +233,7 @@ it; a private field never contributes, and an exact bound constrains only the pu
 residual or named view, the interface row is its present fields that are public in its brand.
 An enum's row is empty.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=69292e9ca0bd -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md), [rfc-0243](../../../../rfcs/4-implemented/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md)_</span>
@@ -258,7 +258,7 @@ An enum's row is empty.
 Brace syntax after a parameter or `let` annotation denotes an exact record type, while the
 same syntax in a generic parameter or `where` constraint denotes a row bound.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=32bf0fa2de3e -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md)_</span>
@@ -278,7 +278,7 @@ A field a row bound lists is accessible via field access (`p.x`) from inside the
 body, for reading only ([legality-11](#spec.types.generics.row-bounds.legality-11)); a field the
 bound doesn't list is not, even when a caller's concrete argument happens to carry it.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=903732667814 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -296,7 +296,7 @@ must end in `..`, even under a closed bound, since an exact public row says noth
 private fields; it binds by copy or shared borrow; and it neither consumes nor discards the
 value. Naming a field the bound doesn't list is rejected regardless of `..`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3078ea5f0e69 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -316,7 +316,7 @@ A row bound is a list of entries, optionally followed by `..`. An entry is `.x` 
 `.x`) or `!.x: T` (no field `.x` of type `T`), and the bound holds when every entry holds. The whole-row form `!{ .a, .b: T }` is sugar for
 `{ !.a, !.b: T, .. }`, and `.{ .. }` alone is not a bound.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=08e15f4870e0 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0189](../../../../rfcs/4-implemented/rfc-0189-per-label-negative-row-bounds.md)_</span>
@@ -342,7 +342,7 @@ A bound with a negative entry must end in `..`: in a closed bound the entry stat
 negatively; entries that cannot all hold, such as `.{ .x, !.x, .. }` and `.{ .x: T, !.x: T, .. }`, are an error (T0043), and a negative entry inside an outer `!{ }` is an error
 (T0043).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=0d048eb17b08 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0189](../../../../rfcs/4-implemented/rfc-0189-per-label-negative-row-bounds.md)_</span>
@@ -366,7 +366,7 @@ the stated type where it states one. An argument lacking a listed field is rejec
 `T0012`, naming the missing label; outside the declaring module the diagnostic says the type
 has no public field of that name and reveals nothing about private fields.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e3a77c229e16 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -393,7 +393,7 @@ fields, and the body is checked once for all of them. Code that owns or writes f
 anonymous record through a row binder ([Row binders](row-binders.md)). `Self` in a structural
 `extend` is that impl's own target, and is not affected.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f662f7e57995 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>

@@ -73,7 +73,7 @@ provided in this language version.
 Structural type constructors are owned by `std::core` for orphan-rule purposes; outside
 `std::core`, an implementation for one is legal only when the aspect is local.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=6e2e1b53b599 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
@@ -92,7 +92,7 @@ Structural type constructors are owned by `std::core` for orphan-rule purposes; 
 `std::core` may declare conditional implementations for structural constructors; a
 generic structural target is registered and dispatched subject to its stated bounds.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=fdb9cd39e946 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md), [rfc-0177](../../../../rfcs/4-implemented/rfc-0177-coercion-aware-structural-aspect-lookup.md)_</span>
@@ -119,7 +119,7 @@ generic structural target is registered and dispatched subject to its stated bou
 Without an applicable structural implementation, using a structural type where an aspect
 bound is required is rejected with `T0012`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=fa8ce5508734 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
@@ -135,7 +135,7 @@ bound is required is rejected with `T0012`.
 `std::core` provides `Display` and `Eq` for `[T]` when `T` satisfies the same aspect;
 these implementations cannot be overridden by user code.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=211d4830ccae -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
@@ -150,7 +150,7 @@ these implementations cannot be overridden by user code.
 
 Array marker-aspect propagation is not part of structural implementation lookup.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=2c39abc4b9ad -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
@@ -169,7 +169,7 @@ Array marker-aspect propagation is not part of structural implementation lookup.
 A tuple is a row, so it satisfies an aspect bound through the row impls of `Display`, `Clone` and `Copy`
 and through a local aspect implementation for its tuple type; a bound it does not meet is `T0012`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=eced5c33ee9c -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
@@ -185,7 +185,7 @@ and through a local aspect implementation for its tuple type; a bound it does no
 Function values have the ordinary function type `fun(A): B`; there is no separate
 function-pointer type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=022d779f59eb -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
@@ -202,7 +202,7 @@ function-pointer type.
 [the callable aspects](../../functions/callable-types.md#spec.functions.callable-types.legality-11), which
 [written function types implement](../../functions/callable-types.md#spec.functions.callable-types.legality-14).
 
-<!-- rfc.py:last_reviewed 269e0a30 -->
+<!-- rfc.py:last_reviewed 269e0a30 text=5a0ee6dc95c5 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
@@ -220,7 +220,7 @@ moved unless it adds `+ Copy`. Neither satisfies aspect bounds such as `Copy` or
 callable object that adds `+ Copy`, which satisfies both
 ([Callable Types](../../functions/callable-types.md#spec.functions.callable-types.legality-7)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=b60af597d7a6 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
@@ -235,7 +235,7 @@ callable object that adds `+ Copy`, which satisfies both
 
 Function types do not implement `Display`, `Eq`, `Ord`, `Hash`, `Send`, `Sync`, or `Deinit`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ae0414170528 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
@@ -251,7 +251,7 @@ Function types do not implement `Display`, `Eq`, `Ord`, `Hash`, `Send`, `Sync`, 
 Closures and plain functions share the same function type; captures distinguish closure
 values at runtime rather than introducing a distinct closure type.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=f6dc235991d1 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>

@@ -41,7 +41,7 @@ chapter check them as they check a program's own.
 Every module has the `std::core` names available without an import; the same names may also
 be named through their explicit `std::core::` paths.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e42bbf0fa57a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md), [rfc-0057](../../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
@@ -70,7 +70,7 @@ be named through their explicit `std::core::` paths.
 A declaration or an explicit import of a name in a module takes precedence over the prelude's
 name, without a diagnostic.
 
-<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 -->
+<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 text=13a48692949a -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -168,7 +168,7 @@ scope, then the user globs, then the prelude, then, in an expression or type pos
 enum type, among that enum's variants, with or without fields. The first tier holding the name selects its declaration;
 the tiers change no namespace-category or conflict rule.
 
-<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 -->
+<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 text=dc6bef064061 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
@@ -199,7 +199,7 @@ A name in a pattern and a qualified path are not looked up in the tiers: a bare 
 is a unit variant of the scrutinee's enum when it has one by that name and otherwise a new binding,
 and a qualified path is resolved from its root.
 
-<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 -->
+<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 text=a27635e49d8a -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -212,7 +212,7 @@ A tier selects a declaration by name before its visibility is checked: an explic
 that names a declaration not visible to the module is rejected with `T0009`, not skipped in favour of a
 lower tier. A glob import supplies only the names in its module's export set.
 
-<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 -->
+<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 text=c4604697d6f6 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

@@ -6,7 +6,7 @@ scope: "reference/spec/types/generics/open-rows.md#open-rows"
 owner: language
 discovered_by: "RFC-0178 review"
 disposition: known
-rfc: RFC-0178
+rfc: RFC-0270
 review: null
 ---
 

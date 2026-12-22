@@ -90,7 +90,7 @@ operands, left to right, and whose body calls them in order, applying `?` where
 the operand has a trailing `?`. The names cannot be written by a program.
 
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=a34317c92663 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
@@ -115,7 +115,7 @@ between the range and the additive levels: `range_expr = compose_expr (range_op
 compose_expr)?` and `compose_expr = add_expr (">->" add_expr)*`.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5e45f9d18e10 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
@@ -138,7 +138,7 @@ known where the chain is checked, is an error.
 
 > **Pending** metel-core#2409 inside a generic function or an `extend` method, a chain whose first operand's parameter types are not written in its declaration (a generic function, an imported function, a local holding a call's result) is `T0002`: the closure it lowers to has unwritten parameters, which closures legality-26 rejects there.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=6f12ca84e2ca -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -169,7 +169,7 @@ A trailing `?` on an operand is applied to the result of that operand's call.
 It is the last `?` written on the operand.
 
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=fb5fb2c43b19 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
@@ -190,7 +190,7 @@ It is the last `?` written on the operand.
 An operand is a value callable with the arguments of its stage. An operand with
 an open rest parameter is an error.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=4c2f1d2188b6 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
@@ -218,7 +218,7 @@ an open rest parameter is an error.
 
 A diagnostic arising from a stage's call is reported at that stage's operand.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=3eaf7f7dde8c -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -235,7 +235,7 @@ Evaluate the operands once each, left to right, producing the closure's
 captures, then create the closure. Applying the closure calls the operands in
 order.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=449ed1332369 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -253,7 +253,7 @@ order.
 A `?` on a stage exits the closure with the failure, converted as for any `?`
 in a closure, and no later stage is called.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=319a6daf07a5 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>

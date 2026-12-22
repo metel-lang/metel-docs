@@ -30,7 +30,7 @@ names the whole indexed value, a constant index included: `&var v[i]` and `&var 
 because indexing a library type is a call that borrows its receiver. Computed boundaries need a splitting method. A
 type with a destructor may be partially borrowed, though not partially moved: a borrow returns the value whole.
 
-<!-- doc-example: skip reason="pending: borrow checking is not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#847 borrow checking is not yet implemented" -->
 ```metel
 struct Point { x: i64, y: i64 }
 
@@ -81,7 +81,7 @@ that point, has not been killed since, and belongs to the origin of a value that
 where it is made to its last use, and not after it is moved. So a borrow lasts until its last use, not to the end of
 a scope:
 
-<!-- doc-example: skip reason="pending: borrow checking is not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#847 borrow checking is not yet implemented" -->
 ```metel
 struct Counter { n: i64 }
 
@@ -118,7 +118,7 @@ every anchor its type mentions outside the argument for `T`, and of the anchors 
 `T` uses. So dropping a `List<&String>` uses no anchor, since `&String` has no drop glue. The declaration is checked
 against the body, and is never inferred, so a change to a destructor's body does not change what its callers may do.
 
-<!-- doc-example: skip reason="pending: borrow checking and @drops_only are not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#847 borrow checking and @drops_only are not yet implemented" -->
 ```metel
 extend<T> List<T>: Deinit {
     @drops_only(T)
@@ -207,7 +207,7 @@ it, the write conflicts with loans of places under it as any write does.
 depends on the slot `q`, so `q` may be used again. It still holds the loans the old value held, so what the old value
 pointed to stays borrowed:
 
-<!-- doc-example: skip reason="pending: borrow checking is not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#847 borrow checking is not yet implemented" -->
 ```metel
 fun main() {
     var x := 1;
@@ -336,7 +336,7 @@ names: `-> &var(p) T` all of `*p`, `-> &var(p.x, p.y) i64` only those fields.
 argument `&var pt` ends when the call returns. If the result's anchor names places under the parameter, the result
 holds, for each, a loan of the corresponding place under the argument, in the argument's mode:
 
-<!-- doc-example: skip reason="pending: anchors and borrow checking are not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#848 anchors and borrow checking are not yet implemented" -->
 ```metel
 struct Point { x: i64, y: i64, z: i64 }
 
@@ -456,7 +456,7 @@ through any number of reference layers. Reading through the layers is unchanged,
 reborrowed as `&`. `&T` is `Copy`, so if writing through `& &var T` were allowed, copying the outer reference would give
 any number of writers.
 
-<!-- doc-example: skip reason="pending: the current interpreter accepts a write through a shared outer layer" -->
+<!-- doc-example: skip reason="pending: metel-core#847 the current interpreter accepts a write through a shared outer layer" -->
 ```metel
 fun poke(r: &&var i64) {
     **r = 5;              // error: `*r` is reached through `&`
