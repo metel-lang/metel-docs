@@ -280,12 +280,11 @@ so reflection and attributes share one model of an item.
 | `@repr` | `Any` | Reserved until Layout and representation (#2515) defines it | #2515 |
 | `@lang::copy`, `@lang::some`, .. | per key | The compiler knows the item as that lang item | RFC-0249 |
 | `@native` | `Fun`, `Type` (`ComptimeFun` with RFC-0298) | The host provides the item | RFC-0249 |
-| `@drops_only(T)` | `Fun` | The function only drops values of the type parameter `T` | RFC-0122 |
 | `@extern` | `Any` | Reserved until Interop (RFC-0027, v0.20.0) defines it | RFC-0027 |
 | `@test` | `Any` | Reserved for test functions | a testing RFC |
 
 **Active and reserved entries in v0.18.0.** Active: `@inline`, `@no_inline`, `@cold`, `@must_use`, `@deprecated`,
-`@doc`, `@repeatable`, `@std_only`, the lang keys, `@native` and `@drops_only`. Reserved: `@inherited`, `@allow`, `@warn`, `@deny`,
+`@doc`, `@repeatable`, `@std_only`, the lang keys and `@native`. Reserved: `@inherited`, `@allow`, `@warn`, `@deny`,
 `@repr`, `@extern` and `@test`, each declared in `std::lang` with the receiver `meta::Any` and no parameters
 (`pub attribute repr<I: meta::Any>(self: I);`), so the name cannot be taken, and given its parameters by the RFC that
 activates it. **A use of a reserved entry is an error**, "`@repr` is reserved", reported as soon as the attribute's path
@@ -357,15 +356,13 @@ directions) may serve instead of an attribute. `cfg` is not reserved.
 - **A type parameter is named, not evaluated.** A parameter of type `meta::TypeParam` takes the name of a type parameter
   of the annotated item or of an enclosing declaration, and denotes that binder; the argument is resolved in the item's
   generic scope and never evaluated, so the rule above does not apply to it. Any other argument for such a parameter is
-  an error, as is a default for one or a receiver of that type; an argument is always written. `@drops_only(T)` (RFC-0122 section 2) is declared with one:
+  an error, as is a default for one or a receiver of that type; an argument is always written. No attribute of
+  v0.18.0 takes one; the rule is for attributes about a binder, such as the unsafe drop promise RFC-0122 section 2
+  leaves to a later RFC:
 
   ```metel
-  @repeatable pub attribute drops_only(self: meta::Fun, param: meta::TypeParam);   // in std::lang, once per parameter
-
-  extend<T> List<T>: Deinit {
-      @drops_only(T)
-      fun deinit(self) { .. }
-  }
+  attribute a(self: meta::Fun, param: meta::TypeParam);
+  extend<T> List<T> { @a(T) fun f(&self) { .. } }      // names `T`, the extend block's binder
   ```
 
   A general rule rather than an exception for one attribute: any attribute that is about a binder names it this way,
@@ -445,5 +442,5 @@ Split 2026-12-17 (language owner): this RFC is the v0.18.0 half, the attribute f
 library attributes, comptime calls and the metadata model are RFC-0298.
 
 Amended 2026-12-22 (language owner, review of metel-docs#941): an attribute parameter of type `meta::TypeParam` names
-a type parameter of the annotated item or of an enclosing declaration and is not evaluated (section 8); `@drops_only(T)` of RFC-0122 is declared with
-one (section 6).
+a type parameter of the annotated item or of an enclosing declaration and is not evaluated (section 8). It was added for RFC-0122's `@drops_only`, which was then
+replaced by drop checking by type; it is kept for an unsafe drop promise a later RFC may add.

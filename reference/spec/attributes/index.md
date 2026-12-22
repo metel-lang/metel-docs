@@ -288,7 +288,7 @@ item](#spec.attributes.attribute-arguments.legality-2): the item's own, an enclo
 
 [A parameter of type `meta::TypeParam` names a type parameter instead](#spec.attributes.attribute-arguments.legality-3):
 its argument is the name of a type parameter of the item or of an enclosing declaration, resolved in the item's
-generic scope and never evaluated, as `T` in `@drops_only(T)`. Any other argument for it is rejected with `T0062`.
+generic scope and never evaluated, as `T` in `@a(T)` for `attribute a(self: meta::Fun, p: meta::TypeParam)`. Any other argument for it is rejected with `T0062`.
 
 An argument is computed only when a check reads it, whatever the attribute's position among the
 item's attributes, so `@doc(TEXT) pub let TEXT: String := "text";` reads `TEXT` and forms no cycle

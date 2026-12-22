@@ -2304,7 +2304,7 @@ parameter takes its default ([the attribute form](spec/attributes/index.md#spec.
 or an argument for a parameter other than a `meta::TypeParam` one mentions a generic parameter in scope at the item
 ([attribute arguments](spec/attributes/index.md#spec.attributes.attribute-arguments.legality-2)), or an argument for a
 `meta::TypeParam` parameter is not the name of a type parameter of the item or of an enclosing declaration
-([legality-3](spec/attributes/index.md#spec.attributes.attribute-arguments.legality-3)), as `@drops_only(i64)`. An
+([legality-3](spec/attributes/index.md#spec.attributes.attribute-arguments.legality-3)), as `i64` for such a parameter. An
 attribute applies once per declaration, so its arguments cannot depend on an instantiation.
 
 **Fix:** remove the `..`, use a constant in place of the generic parameter, or name a type parameter of the item or an enclosing declaration.

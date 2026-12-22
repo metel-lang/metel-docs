@@ -104,31 +104,30 @@ fun main() {
 The check asks which loans are live at a point, rather than how long a reference lives. It accepts a reference
 returned on one path of a `match` and unused on the others.
 
-**A drop is a use.** [Dropping a value uses every anchor in its type](#spec.ownership.borrow-checking.liveness.legality-2),
-except as a [`@drops_only`](#spec.ownership.borrow-checking.liveness.legality-4) destructor narrows it, when the type has drop glue: a `deinit` of its own, a native owner's release, a field with drop glue, or a hidden type
-held by value whose destruction is not known. A value whose type has drop glue therefore keeps its loans live until it
-is dropped at the end of its scope, though it is not used again. A type with no drop glue, such as `&T`, is dead at its
-last use.
+**A drop is a use.** [What dropping a value uses follows its type](#spec.ownership.borrow-checking.liveness.legality-2).
+A type with a `deinit` of its own uses every anchor in its type, since the `deinit` may read any of its fields. A type
+without one uses what dropping its fields uses, a reference or any type with no drop glue uses nothing, and a type
+whose destruction is not known, a type parameter in generic code, an aspect object or a closure's environment, uses
+every anchor in its type.
+
+A value whose drop uses an anchor therefore keeps those loans live until it is dropped at
+the end of its scope, though it is not used again; a type with no drop glue, such as `&T`, is dead at its last use.
 
 **Copies share a loan.** [Copying a value copies the loans it holds](#spec.ownership.borrow-checking.liveness.legality-3):
 a copied `&T` or `[T]` holds the same loan as the original, which stays live while any copy is.
 
-**A destructor that only drops.** A function may declare a type parameter whose values it only drops, written
-`@drops_only(T)`; the body is checked against it, and passes a value that holds a `T` only to functions marked the
-same way.
+**Storage drops its elements.** [The standard library's storage types are trusted to drop only their
+elements](#spec.ownership.borrow-checking.liveness.legality-4): dropping a `Box<T>`, a `List<T>`'s element buffer or
+the allocation of an `Rc<T>` or `Arc<T>` uses what dropping its `T`s uses, and nothing else. A container built on them
+without a `deinit` of its own is checked by its fields, so dropping a `List<&String>` uses no anchor. A type that
+releases a resource keeps its `deinit` on a field whose type does not mention the elements, and stays precise:
 
-On a `deinit`, [dropping the value then uses](#spec.ownership.borrow-checking.liveness.legality-4)
-every anchor its type mentions outside the argument for `T`, and of the anchors in that argument only what dropping a
-`T` uses; the values the body drops, and the fields dropped after the `deinit`, use what their own drops use. So dropping a `List<&String>` uses no
-anchor, since `&String` has no drop glue. The declaration is checked
-against the body, and is never inferred, so a change to a destructor's body does not change what its callers may do.
-
-<!-- doc-example: skip reason="pending: borrow checking and @drops_only are not yet implemented" -->
+<!-- doc-example: skip reason="pending: borrow checking is not yet implemented" -->
 ```metel
-extend<T> List<T>: Deinit {
-    @drops_only(T)
-    fun deinit(self) { .. }
-}
+struct PooledList<T> { items: List<T>, lease: PoolLease }   // PoolLease: Deinit returns a block to the pool
+
+struct Watch<'a> { name: &('a) String }
+extend<'a> Watch<'a>: Deinit { fun deinit(self) { log(self.name); } }   // dropping a Watch<'a> uses 'a
 
 fun main() {
     var names: List<&String> := List::new();
@@ -145,7 +144,7 @@ fun main() {
 A loan is live at a point when it was issued on a path to that point, has not been killed on that path since, and is
 in the origin of a value live at that point. A value is live from its creation to its last use, and is not live after it
 is moved. A value whose only remaining use on a path is its drop is live there only for the anchors its drop uses
-([legality-2](#spec.ownership.borrow-checking.liveness.legality-2), [legality-4](#spec.ownership.borrow-checking.liveness.legality-4)),
+([legality-2](#spec.ownership.borrow-checking.liveness.legality-2)),
 computed on each path from the places initialized there: after a partial move on that path, the fields not moved out,
 and after a reinitialization, the whole value again.
 
@@ -161,10 +160,13 @@ and after a reinitialization, the whole value again.
 
 ##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-2}
 
-Dropping a value whose type has drop glue is a use of every anchor in its type, except as
-[legality-4](#spec.ownership.borrow-checking.liveness.legality-4) narrows it. A type has drop glue when its
-destruction does anything: it has a `deinit`, it is a native owner that releases storage, a field has drop glue, or it
-holds by value a hidden type whose destruction is not known.
+Dropping a value is a use of the anchors its type's drop uses: for a type with a `deinit`, every anchor in the type
+and what dropping the fields its body did not move out uses; for a struct, enum, tuple, record or array without one,
+the union of what dropping each field or element initialized on the path uses; for a type with no drop glue, nothing;
+for a storage type of the standard library, what [legality-4](#spec.ownership.borrow-checking.liveness.legality-4)
+states; for a type parameter, an aspect object or a closure's hidden environment, every anchor in the type. A type has
+drop glue when its destruction does anything: it has a `deinit`, it is a native owner that releases storage, a field
+has drop glue, or it holds by value a hidden type whose destruction is not known.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
@@ -188,21 +190,14 @@ Copying a value that holds a loan gives the copy the same loan; the loan is live
 
 ##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-4}
 
-A function marked `@drops_only(T)`, for a type parameter `T` of its own or of its implementation, may do only this with
-a value whose type mentions `T`, `self` included, or with a reference to one: drop it, move it to a place whose type
-still mentions `T`, project a field of it, the projection being restricted in turn when its type mentions `T`, or pass
-it where the callee is marked `@drops_only` for each of its type parameters whose argument mentions `T`. A coercion
-that hides `T`, to an aspect object or a function type, any other call taking it, a method or aspect call on it
-through a blanket implementation included, and compile-time reflection on `T` are errors. A value whose type does not mention `T`, such as a field of type `&('a) String`, is not restricted. On a
-`deinit`, dropping a value of the implementing type then uses the anchors its type mentions outside the argument for `T`, of that argument's anchors
-only those that dropping a value of it uses, what dropping each value the body drops uses, and what dropping each of
-its fields after the `deinit` uses. Whether a type mentions `T` is decided after aliases and `Self` are expanded, and
-a closure's captures count as its fields.
+Dropping a `Box<T>`, the element buffer of a `List<T>`, or the allocation of an `Rc<T>` or `Arc<T>` uses what dropping
+the `T` values it holds uses, and no other anchor. These are trusted facts of the standard library's native
+implementations, not checked against a body.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking and @drops_only are not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking and @drops_only are not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>

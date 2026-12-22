@@ -143,30 +143,31 @@ x = 0;                // error: `x` is still borrowed through `r`
 An assignment through a reference to a slot that holds a reference, `*s = &var y`, kills the loans of places under `**s`
 in the same way.
 
-**A destructor that only drops.** A function, and a `deinit` in particular, may declare a type parameter whose values it only drops
-(`@drops_only(T)`, declared in RFC-0095 section 6 with a `meta::TypeParam` parameter, section 8). Dropping the value then uses every anchor its type mentions
-outside the argument for `T`, and of the anchors in that argument only what dropping a `T` uses, recursively. So dropping
-a `List<&String>` uses no anchor, since `&String` has no drop glue; but a `Watch<'a, &('a) String>` whose destructor reads
-a field of type `&('a) String` still uses `'a`, because `'a` appears outside `T` too. The checker
-verifies the body: a value whose type mentions `T`, `self` included, or a reference to one, is only dropped, moved,
-projected to a field (restricted in turn), or passed where another function declares the same for each type
-parameter whose argument mentions `T` (`@drops_only` repeats, once per parameter), so `inspect(&self)` cannot reach a `T`;
-dropping such a value counts what its drop uses; a coercion that hides `T` in an aspect object or a function type is an error. A method or aspect call on it, through a blanket implementation included, and compile-time reflection
-on `T` (RFC-0094) are errors; that is what made Rust abandon inferring this (RFC 769) for its unchecked `#[may_dangle]`.
-A std type implemented natively states it as a trusted fact (RFC-0026). It is declared, never inferred, so a change to a
-destructor's body does not change what its callers may do. It is specified before B2; until then every drop with drop
-glue uses every anchor, which rejects more and keeps B1 a subset of B2 (section 10).
+**What a drop uses follows the type.** A type with a `deinit` of its own uses every anchor in its type when dropped,
+since the `deinit` receives `self` and may read any field. A type without one uses what dropping its fields uses, on
+each path after partial moves; a reference, or any type with no drop glue, uses nothing; a type whose destruction is
+not known (a type parameter, an aspect object, a closure's environment) uses every anchor in its type. The standard
+library's storage types are trusted to drop only their elements: dropping a `Box<T>` (RFC-0289), a `List<T>`'s element
+buffer or an `Rc<T>`/`Arc<T>` allocation (RFC-0074) uses what dropping the `T`s uses. A container built on them with
+no `deinit` of its own is checked by its fields, and a type that releases a resource keeps its `deinit` on a field whose
+type does not mention the elements. No body is checked and nothing is inferred, so a change to a destructor's body
+never changes what its callers may do. The storage contract stage and raw storage (RFC-0143) decide which storage
+types std exposes; each declares its fact.
+
+A later RFC may let a `deinit` promise, as unsafe code (RFC-0026), that it only drops a type parameter's values, as
+Rust's `#[may_dangle]` does. That narrows the rule for its own type, accepts more and rejects nothing, and the storage
+types' facts become instances of it; its parameter names the binder with RFC-0095's `meta::TypeParam` (section 8).
+Rust's earlier inference from parametricity (RFC 769) failed because blanket implementations and reflection reach an
+unbounded `T`, which Metel has too; a checked form of the promise was drafted and dropped for the same reason.
 
 ```metel
-extend<T> List<T>: Deinit {
-    @drops_only(T)
-    fun deinit(self) { .. }
-}
-
 var names: List<&String> := List::new();
 let s := String::from("ana");
 names.push(&s);
-// `s` is dropped before `names`: accepted, since dropping `names` only drops `&String` values
+// `s` is dropped before `names`: accepted, since `List` has no `deinit` and its buffer only drops `&String` values
+
+struct Watch<'a> { name: &('a) String }
+extend<'a> Watch<'a>: Deinit { fun deinit(self) { log(self.name); } }   // dropping a Watch<'a> uses 'a
 ```
 
 So a borrow lasts until its last use, not to the end of a scope:
@@ -329,11 +330,10 @@ RFC-0067 section 10 states what each stage allows. What this checker does at eac
 | Stage | The checker |
 |---|---|
 | **B0**, Reference rules | No conflict check. The front end enforces the escape restrictions: a value whose type mentions a loan is not returned, stored outside its block or captured outside an explicit list (metel-core#1349). |
-| **B1**, Basic borrow-conflict checking | Every rule of sections 1 to 8 that applies within a body, over B0's subset: loans, liveness with drops as uses (without `@drops_only`, so every drop with drop glue uses every anchor), conflicts, reborrows and their suspension, writes through a shared layer, closures, copy views, cell loans inside `with`-bodies, and section 5 at every call B0 allows: each callee's `where 'a: 'b` and `T: 'a` bounds, and its result's anchors as a reborrow. No general memory-safety claim. |
-| **B2**, Full borrow verification | What B0 forbids: section 5 for stored and returned references and for results that escape a block, returned and stored cell loans (RFC-0290), closures that escape; and `@drops_only`. General static memory safety is claimed here only. |
+| **B1**, Basic borrow-conflict checking | Every rule of sections 1 to 8 that applies within a body, over B0's subset: loans, liveness with drops as uses (section 2's rule by type), conflicts, reborrows and their suspension, writes through a shared layer, closures, copy views, cell loans inside `with`-bodies, and section 5 at every call B0 allows: each callee's `where 'a: 'b` and `T: 'a` bounds, and its result's anchors as a reborrow. No general memory-safety claim. |
+| **B2**, Full borrow verification | What B0 forbids: section 5 for stored and returned references and for results that escape a block, returned and stored cell loans (RFC-0290), closures that escape. General static memory safety is claimed here only. |
 
-**B1 to B2 is monotone.** On B0's subset B2 checks exactly what B1 checks, with `@drops_only` added, which only accepts
-more; B2 also lifts B0's escape restrictions. So what B1 accepts, B2 accepts. **B0 to B1 is not**: B1 rejects the
+**B1 to B2 is monotone.** On B0's subset B2 checks exactly what B1 checks; B2 also lifts B0's escape restrictions. So what B1 accepts, B2 accepts. **B0 to B1 is not**: B1 rejects the
 aliasing that B0 does not check (`both(&var x, &var x)`), which is why each stage ships behind a flag first.
 
 **Rollout.** Each stage ships opt-in behind a flag first, the corpus migrates under it, and enabling it by default is a
@@ -395,8 +395,9 @@ sketched or deferred to metel-core#2083 at acceptance (language owner, 2026-12-1
 ## Prior art
 
 - **Rust.** Shared XOR exclusive, two-phase borrows, reborrowing and drop check are Rust's. Its NLL checker computes
-  liveness of regions; Polonius, its loan-based successor, is what section 2 specifies. Metel does not offer
-  the unchecked `#[may_dangle]`; a destructor declares `@drops_only(T)`, checked against its body (section 2).
+  liveness of regions; Polonius, its loan-based successor, is what section 2 specifies. Metel has no
+  `#[may_dangle]` yet: drops are checked by type, with std's storage types trusted, and a later RFC may add the unsafe
+  promise (section 2).
 - **Swift's exclusivity enforcement** checks the same rule for `inout` accesses, statically where it can and dynamically
   otherwise. Metel checks statically only, with run-time checks confined to library types (RFC-0290 section 6a).
 - **λRust and RustBelt** give the model the formal work builds on (RFC-0241).
