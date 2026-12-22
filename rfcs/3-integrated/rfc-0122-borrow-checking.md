@@ -144,7 +144,7 @@ An assignment through a reference to a slot that holds a reference, `*s = &var y
 in the same way.
 
 **A destructor that only drops.** A `deinit` may declare a type parameter whose values it only drops
-(`@drops_only(T)`; the spelling is settled with RFC-0095). Dropping the value then uses every anchor its type mentions
+(`@drops_only(T)`, declared in RFC-0095 section 6 with a `meta::TypeParam` parameter, section 8). Dropping the value then uses every anchor its type mentions
 outside the argument for `T`, and of the anchors in that argument only what dropping a `T` uses, recursively. So dropping
 a `List<&String>` uses no anchor, since `&String` has no drop glue; but a `Watch<'a, &('a) String>` whose destructor reads
 a field of type `&('a) String` still uses `'a`, because `'a` appears outside `T` too. The checker

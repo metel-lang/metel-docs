@@ -77,8 +77,8 @@ conversion it inserts is the field-wise reborrow, so no user code runs at a conv
 with a destructor, such as a guard, cannot be marked: the reborrowed copy would release what the original still
 holds. A guard is lent through its target, `bump(&var *g)`.
 
-Projection is a `map` method of each type, `fun map<U>(self, f: once fun<'s>(&var('s) T) -> &var('s) U) ->
-MappedGuard<'m, T, U>`, and needs no language rule.
+Projection is a `map` method of each type, which lends the target to a function and returns the same kind of value
+over the reference that function returns.
 
 <details>
 <summary>Formal rules</summary>
