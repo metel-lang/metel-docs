@@ -152,6 +152,12 @@ If the value's destructor panics, the allocation is still freed when the panic l
 dropping the box drops only what is still initialized and then frees the allocation. For the borrow checker, dropping a
 `Box<T>` uses only what dropping its value uses (RFC-0122 section 2, a trusted fact of std's storage types).
 
+**The drop fact this RFC declares** (`spec.ownership.borrow-checking.liveness.legality-4`, added 2026-12-23): dropping a
+global-heap `Box<T>` uses what dropping its `T` uses, and no other anchor. After a partial move it is what dropping the
+parts of `T` still initialized uses. The fact is trusted, not checked against a body, and applies whatever `Box`'s fields
+are declared as (`liveness.legality-2`, clause 1). A box in another allocator, `Box<T, A>` (section 10.1), has no fact
+until RFC-0143 states one (its open question 10); until then it is a type whose destruction is not known.
+
 ### 5. Aspects
 
 - `Box<T>: Clone` where `T: Clone`. `clone` allocates a new box holding a clone of the value.
