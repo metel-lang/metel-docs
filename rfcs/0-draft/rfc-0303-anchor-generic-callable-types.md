@@ -105,7 +105,10 @@ own level:
 
 1. **In a function type's parameter types,** each left-out anchor is a fresh anchor of that function type, quantified
    by it. This replaces rule 2 for anchors inside a function type: rule 2 still gives the enclosing function a fresh
-   anchor parameter for a left-out anchor in its own parameter types, outside any function type.
+   anchor parameter for a left-out anchor in its own parameter types, outside any function type. Integration amends
+   `spec.types.anchors.elision.legality-1`, which makes a left-out anchor in a parameter type a fresh anchor parameter
+   of the enclosing function: it then reads "in a parameter type, outside any function type written in it". Without
+   the amendment the integrated rule alone cannot type a lending callback such as RFC-0067 section 6's `with_first`.
 2. **In a function type's result type,** a left-out anchor is the anchor of its one parameter that carries anchors, when
    exactly one does. Otherwise it is an error that lists the parameters the result could borrow from, as rule 3. A
    function type has no receiver, so rule 3's receiver case does not apply.
