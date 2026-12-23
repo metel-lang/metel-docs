@@ -201,6 +201,51 @@ closure's **effective row**: there is no count at run time and no panic, which i
 3. **A drop** in the closure counts as a call with its destruction summary: one that may contain `Write<'d>` is a write,
    one that may contain `Read<'d>` a read, and a summary that is not known counts as both (metel-core#1674). This
    covers every drop, implicit ones included.
+4. **No suspension past the handler clause.** An operation performed in the closure, directly or through a call, whose
+   handler is outside the lend must be `fun` or `final ctl` (RFC-0245, control classification). A `ctl` entry in the
+   closure's expanded row is rejected unless the closure handles it itself. A `ctl` handler may store its continuation
+   and return; code after its `handle` then runs while the lend is suspended, in no row the lend checks. This is a
+   limit of this stage, recorded as GAP-OWNERSHIP-005; "Lends across a suspension" below gives the end state.
+
+Two requirements hold whatever is performed. **Unwinding comes before release:** a continuation that is abandoned
+unwinds its frames first, running the closure's drops while the lend is active (rule 3), and only then does `with` or
+`with_var` release the lend, or `enter` clear its flag (section 6a, rule 2). **A lend frame is never resumed twice:** a
+continuation whose frames include a `with` or `with_var` call is not `Clone` (RFC-0140 section 2), since resuming it
+twice would run the rest of a `once` closure twice and end one lend twice.
+
+```metel
+effect Log   { fun log(s: String); }
+effect Fail  { final ctl fun fail(e: Error); }
+effect Ask   { ctl fun ask() -> i64; }
+
+c.with_var(|p| { log("push"); p.push(4) })                 // fine: resumes at once; the handler clause is in the row
+c.with_var(|p| { if (p.is_empty()) { fail(Empty); } p.pop() })   // fine: never resumes; unwinding ends the lend
+c.with(|l| ask() + l.len())                                // rejected (rule 4), though a handler that resumes in its
+                                                           // clause would be safe; accepted once lends are loans
+```
+
+**Lends across a suspension: the end state.** The design this stage leads to, recorded so the rule above can be lifted
+without breaking a program. A lend becomes a loan of the cell's content in its domain, the content loans that
+metel-core#2576 defers, and a continuation is a value whose origin holds the loans of the frames it captured, as
+RFC-0140 section 4 already says for a captured `&var` ("the borrow is outstanding"). The ordinary conflict rule then
+decides every case: a write to `'d` conflicts with a live loan of `'d` content, wherever the loan is held.
+
+```metel
+effect Pause { ctl fun pause(); }
+handle { c.with_var(|p| { pause(); p.push(4) }) }
+with Pause { ctl fun pause(k) { parked.set(Some(k)); } }  // parked's origin now holds the lend of c's content
+c.set(List::new());                                        // error: writes 'd while `parked` holds a loan of its content
+parked.take().unwrap().resume(());                         // the lend ends when the continuation completes
+c.set(List::new());                                        // fine
+```
+
+A handler that resumes or abandons inside its clause holds the continuation only there, so its loan ends there and the
+`ask` example is accepted with no rule of its own. A task that suspends inside a lend holds the loan, so spawning it
+where a task must hold no loans of its caller is rejected, as Rust's `tokio::spawn` rejects a future that holds a
+`&mut` across `.await`. Every program rule 4 accepts is accepted here, so lifting rule 4 breaks nothing. A run-time
+check (a flag set while a lend is suspended) was set aside: it is `RefCell`'s failure mode, kept at most for an opt-in
+cell (open question 18). A continuation that cannot be stored (Effekt's second-class `resume`) was set aside too: it
+is a third class of operation, still excludes generators and tasks, and loans make it unnecessary.
 
 **Why reads are safe during a shared lend.** A read copies a `Copy` value out of a cell: it runs no code of the program
 (the copy is the sealed native load of RFC-0206), so nothing can reach the lent content through a destructor or a
@@ -338,7 +383,10 @@ extend<S> Private<S> {                                   // illustrative
    existential twice gives two brands (RFC-0274 section 3, rule 3), so a nested entry would hold `Mutate<'d2>`, which the
    outer `with`'s exclusion of `Mutate<'d>` does not cover, and could change content that is lent. The flag is cleared
    exactly once when the call ends, whether it returns, unwinds from a panic, or is left by a handler that does not
-   resume it; a program that catches the panic finds the private domain free again.
+   resume it; a program that catches the panic finds the private domain free again. The flag stays set while the entry
+   is suspended in a stored continuation, so another entry meanwhile panics or returns `Busy`, and an abandoned
+   continuation unwinds its frames before the flag is cleared (section 3). A `ctl` operation may therefore be performed
+   inside an entry, though not inside a lend.
 3. **A private domain is an ordinary value.** No brand appears in its type, so it can be stored, returned and kept
    for as long as its owner wants.
 4. **Entering performs `.Private`.** The state of a private domain outlives each entry, so handling `Mutate<'d>` inside

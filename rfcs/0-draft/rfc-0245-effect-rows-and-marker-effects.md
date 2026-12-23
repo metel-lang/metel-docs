@@ -318,7 +318,9 @@ adopted here as the classification the row tracks (RFC-0140 open question 4):
 | `final ctl` | never resume | a call that does not return |
 
 An operation is `fun` unless declared otherwise, because it is the case that needs no continuation capture (state reads,
-configuration, logging); the class is part of the declaration, so a handler cannot strengthen it.
+configuration, logging); the class is part of the declaration, so a handler cannot strengthen it. A lend of cell content
+admits only `fun` and `final ctl` operations handled outside it, since a `ctl` handler may store the continuation past
+its clause (RFC-0290 section 3, rule 4; GAP-OWNERSHIP-005).
 
 **Rule 8 (control survives handling).** A body is **control-transparent** when every operation it performs, including operations
 it handles itself, is `fun`. Handling a `ctl` or `final ctl` operation inside a block removes its label from the row but does
