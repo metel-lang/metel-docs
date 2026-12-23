@@ -2,10 +2,25 @@
 id: rfc-0067
 title: "Lifetime Anchors"
 date: '2026-06-28'
+coverage:
+  "1": { spec: "spec.types.anchors.reference-types.legality-1" }
+  "2": { spec: "spec.types.anchors.anchor-lists.legality-1" }
+  "3": { kind: blocked, reason: "Opened anchors are unpacked from brand existentials, which enter the specification with RFC-0274.", ref: "rfc-0274" }
+  "4": { kind: blocked, reason: "Loans of cell content need the cells and domains of RFC-0290.", ref: "rfc-0290" }
+  "5": { spec: "spec.types.anchors.anchors-in-other-types.legality-1" }
+  "6": { kind: blocked, reason: "Anchors over the effect row of an aspect name cell domains, which enter with RFC-0290.", ref: "rfc-0290" }
+  "7": { spec: "spec.types.anchors.elision.legality-1" }
+  "8": { spec: "spec.types.anchors.what-an-anchor-means.legality-1" }
+  "9": { kind: untestable, reason: "Worked examples of sections 2 to 8; no rule of their own." }
+  "10": { kind: untestable, reason: "States what each stage allows; the rollout, not a rule." }
+  "11": { kind: untestable, reason: "States the Metel-Core elaboration, which the language specification does not describe." }
+  "12": { kind: untestable, reason: "Where the earlier text went; no rule." }
 updated: '2026-12-22'
-status: accepted
+status: integrated
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/848'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-21).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Rewritten
@@ -22,6 +37,10 @@ bucket: core
 > the open questions split into the two decided at acceptance and the rest. Section 12 says where the earlier text went.
 
 > **Status — accepted (2026-12-22).** Memory model settlement: merged anchors, stages B0/B1/B2, drop as a use; open questions decided (language owner, 2026-12-22)
+
+> **Integration (2026-12-22).** Sections 1, 2, 5, 7 and 8 are in `reference/spec/types/anchors.md`, with the keys `ref` and `ref_var` in the lang-item table. Sections 3, 4 and 6, and the parts of 1, 5 and 7 that use them (`&[T]` and `&str`, the long form of an existential's anchor, `!=` bounds and `in` loans), enter with RFC-0274, RFC-0290, RFC-0124 and RFC-0277.
+
+> **Status — integrated (2026-12-22).** Spec text integrated 2026-12-22 (Memory model settlement)
 
 ## Summary
 
@@ -110,7 +129,7 @@ anchor parameter (section 5).
   | `&[T]`, `&str` | `Ref<[T]>`, `Ref<str>` |
 
   ```metel
-  @lang::ref     pub struct Ref<'a, T: ?Sized> derives Copy { ptr: *const T }   // Copy is granted in the declaration (RFC-0206)
+  @lang::ref     pub copy struct Ref<'a, T: ?Sized> { ptr: *const T }   // Copy for every T, granted in the declaration (RFC-0206)
   @lang::ref_var pub struct RefVar<'a, T: ?Sized>             { ptr: *mut T }
 
   extend<'a, T: ?Sized> Ref<'a, T>: Deref<Target = T> { .. }
@@ -174,8 +193,9 @@ A list of several entries is their union: `&(x, y.name) T`.
 **Anchors.** An anchor is written with a tick, wherever it appears: `<'a>` declares one, `'a` uses one. The tick tells an
 anchor from a place in a list and from a type in `< >`. A tick followed by a name and a closing quote, `'a'`, is a
 character literal; without the closing quote it is an anchor, as in Rust. A list in a type argument whose first entry
-is an anchor is written with a space after the parenthesis, `'( 'a, p)`, because `'('` is the character literal `(`; the
-formatter writes the space. An anchor is one of:
+is an anchor, `'('a, p)`, begins with what the lexer reads as the character literal `(`. The parser splits it into the
+list's opener and the anchor's tick, as Rust splits `>>` into `> >`. A character literal is never a type argument, so
+nothing else is read differently, and expressions are not affected (decided 2026-12-23, metel-core#2577). An anchor is one of:
 
 - **a parameter**, declared among the generic parameters of a function, struct, enum, aspect, `extend` block or type alias,
   before the type parameters: `struct Pair<'a, 'b, T> { left: &('a) T, right: &('b) T }`. It stands for whatever the
@@ -449,16 +469,16 @@ identities, not loans: they conflict with nothing.
   mattering at its last use, as every borrow does under RFC-0122's liveness rule, and it never extends a loan.
 - **Every anchor in a live value's type is live**, as in Rust. No position in a type is exempt; opened anchors block
   nothing because they are empty.
-- **A drop is a use.** A value stays live until it is moved or dropped, and dropping it uses every anchor in its type when
+- **A drop is a use.** A value stays live until it is moved or dropped, and dropping it is a use when
   the type has drop glue, that is when its elaborated destruction (RFC-0241) does anything: a `deinit` of its own, a
   native owner's release (a `Box` frees its storage), a field with drop glue, or a hidden type held by value whose
   destruction is not known (every existential that owns its value, RFC-0274). A reference to an existential,
   `&Dyn<Shape>`, has none, as `exists<T: Shape> &T` has none. So `let b: Box<exists<T where T: '(arena)> T> := ..;` keeps `arena` borrowed until `b`'s
   drop at the end of its scope, and `arena.reset()` before then is an error, though `b` is not used again. A type with no
-  drop glue (no `deinit` anywhere, as `&T` or `Key<'a, T>`) is dead at its last use. Rust's unchecked `#[may_dangle]` is
-  not offered. A destructor may instead declare a type parameter whose values it only drops, which is checked against its
-  body (RFC-0122 section 2); dropping the value then uses the anchors its type mentions outside that parameter, and of
-  the parameter's only what dropping its values uses, so a `List<&String>` does not use the loan of the strings.
+  drop glue (no `deinit` anywhere, as `&T` or `Key<'a, T>`) is dead at its last use. What a drop uses follows the
+  type (RFC-0122 section 2): a type with a `deinit` uses every anchor in it, a type without one what its fields' drops
+  use, and std's storage types only what dropping their elements uses, so a `List<&String>` does not use the loan of
+  the strings.
 - **A union is the union of the sets.** A field path names the loans of that place alone, so a disjoint field stays
   usable:
 
@@ -539,7 +559,7 @@ stage; what changes is which escapes are allowed and what is checked.
 | Claims | nothing about aliasing | no general memory-safety claim | general static memory safety |
 
 What B1 accepts, B2 accepts (monotone): on B0's subset B1 already checks every rule that applies within a body, drops
-as uses included, and B2 adds only rules for what crosses a function boundary and `@drops_only`, which accepts more
+as uses included, and B2 adds only rules for what crosses a function boundary
 (RFC-0122 section 10). B0 to B1 is not monotone: B1 rejects aliasing B0 does not check. A program accepted at B1 has the
 same meaning at B2.
 
@@ -722,3 +742,8 @@ Not blocking: 7, with 5 folded into it, is settled in a later RFC on self-refere
 
 **Outcome:** Accepted 2026-12-22 (language owner) for v0.18.0, Memory model settlement. The open questions are decided or
 assigned in the text; integration into the spec is the next step.
+
+**`'('a, p)` (2026-12-23, language owner).** The earlier text required a space, `'( 'a, p)`, because the lexer reads `'('`
+as a character literal. The parser now splits that token wherever an anchor argument may appear (section 2, metel-core#2577). A lexer rule
+was set aside: `'('` followed by a letter would have changed `c == '('and d`, which is valid today. Respelling the list
+argument (`&(list)`) was set aside because it reads as a reference type.

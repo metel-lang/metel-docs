@@ -222,7 +222,7 @@ Two things change the meaning of an accepted program, and both are corrections:
   A named capture that owns a linear result is subject to that rule just like a bare owned capture.
 - RFC-0245 owns effect tracking.
   Effects of computing a capture belong to closure creation.
-- RFC-0122 (accepted) owns how long a captured reference may live and the enforcement of a retained borrow.
+- RFC-0122 (integrated) owns how long a captured reference may live and the enforcement of a retained borrow.
 - RFC-0089 and RFC-0194: the abort rule of section 2 needs `Discard` of every value an abort drops.
 - RFC-0197: an initializer's type is monomorphic in the closure; a still-polymorphic
   environment field is not allowed, so a generic operand is named, not captured (section 4).

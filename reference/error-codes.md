@@ -448,11 +448,10 @@ whose type is always written. So, for now, is an unannotated parameter of a `let
 is "closure parameter `x` has no determined type; add an annotation or give the closure an
 expected function type". An expected function type or the body normally fixes it.
 
-The same code also covers dereferencing (`*expr`) an operand that isn't a reference type at
-all — not an inference gap, but sharing the code with the annotation case above since both
+The same code also covers dereferencing (`*expr`) an operand that is neither a reference nor of a type implementing `Deref` — not an inference gap, but sharing the code with the annotation case above since both
 are "the checker has nothing to work with here":
 
-**Fix:** remove the `*`, or check that the operand actually has reference type (`&T` / `&var T`).
+**Fix:** remove the `*`, or check that the operand has reference type (`&T` / `&var T`) or implements `Deref` (`DerefVar` for a write).
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -1465,6 +1464,24 @@ element out of an array.
 </details>
 <!-- rfc.py:fixtures:end -->
 
+### T0020 — Borrow conflict
+
+Either an access conflicts with a live borrow of an overlapping place, or a reference escapes its borrowed storage
+([conflicts](spec/ownership/borrow-checking.md#spec.ownership.borrow-checking.conflicts.legality-1)): two exclusive
+borrows of one place, a write or a move while it is borrowed, a reentrant call of a `var` closure, or a returned
+reference to a local ([outlives](spec/ownership/borrow-checking.md#spec.ownership.borrow-checking.outlives.legality-2)).
+For a conflict, the message names where the conflicting borrow was made, the binding that holds it, and the later use
+that keeps it live; for a reference that escapes, the borrowed storage and where it ends.
+
+**Fix:** move the later use of the earlier borrow before the conflicting access, borrow disjoint fields, or return an
+owned value instead of a reference to a local.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#847: Borrow checking is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 ### T0021 — `break`/`continue` with no enclosing loop
 
 `break` or `continue` appeared with no enclosing loop of any kind (`loop`, `while`, `for`,
@@ -1647,8 +1664,10 @@ A `var` closure is called through a shared reference.
 
 ### T0030 — Inner closure borrows an outer by-value capture
 
-An inner closure borrows a binding held by value in an enclosing closure's capture
-environment. A local that shadows the captured binding is a different binding and may
+The current implementation's restriction while borrow checking is pending: an inner closure
+borrows a binding held by value in an enclosing closure's capture environment. The specified rule checks such a
+borrow as a reborrow ([closures](spec/functions/closures/capture-semantics.md#spec.functions.closures.legality-11)),
+and reports a conflict or an escape with `T0020`. A local that shadows the captured binding is a different binding and may
 be borrowed.
 
 **Fix:** restructure the code until a borrow analysis can accept it.
@@ -2267,8 +2286,9 @@ An attribute that is not `@repeatable` is applied twice to one item
 
 A construct whose syntax is reserved is used: a reserved attribute such as `@repr`
 ([attribute table](spec/attributes/compiler-attributes.md#spec.attributes.the-attribute-table.legality-4)),
-an `@` in an expression, an `attribute` declaration outside the standard library, or a kind of item
-from `std::meta` outside an attribute declaration.
+an `@` in an expression, an `attribute` declaration outside the standard library, a kind of item
+from `std::meta` outside an attribute declaration, or `meta::TypeParam` other than as the whole type of an attribute
+parameter that is not the receiver ([kinds of item](spec/attributes/index.md#spec.attributes.kinds-of-item.legality-1)).
 
 **Fix:** remove the construct; its syntax is reserved.
 
@@ -2282,11 +2302,13 @@ from `std::meta` outside an attribute declaration.
 
 An attribute's argument list contains `..`, which an attribute never needs since every unwritten
 parameter takes its default ([the attribute form](spec/attributes/index.md#spec.attributes.the-attribute-form.legality-2)),
-or an argument mentions a generic parameter in scope at the item
-([attribute arguments](spec/attributes/index.md#spec.attributes.attribute-arguments.legality-2)). An
+or an argument for a parameter other than a `meta::TypeParam` one mentions a generic parameter in scope at the item
+([attribute arguments](spec/attributes/index.md#spec.attributes.attribute-arguments.legality-2)), or an argument for a
+`meta::TypeParam` parameter is not the name of a type parameter of the item or of an enclosing declaration
+([legality-3](spec/attributes/index.md#spec.attributes.attribute-arguments.legality-3)), as `i64` for such a parameter. An
 attribute applies once per declaration, so its arguments cannot depend on an instantiation.
 
-**Fix:** remove the `..`, or use a constant in place of the generic parameter.
+**Fix:** remove the `..`, use a constant in place of the generic parameter, or name a type parameter of the item or an enclosing declaration.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 

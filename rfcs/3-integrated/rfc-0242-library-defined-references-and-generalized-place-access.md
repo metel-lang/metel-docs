@@ -2,10 +2,24 @@
 id: rfc-0242
 title: "Library-Defined References: Dereference, Guards and Anchors"
 date: '2026-11-17'
+coverage:
+  "1": { spec: "spec.ownership.dereference.deref-and-derefvar.legality-1" }
+  "1a": { spec: "spec.ownership.dereference.acting-like-a-reference.legality-1" }
+  "2": { kind: untestable, reason: "Guards are ordinary library values; the section gives library design, not a language rule." }
+  "3": { kind: blocked, reason: "Arena dependents are boxes with an arena allocator, Box<T, A>, which RFC-0289 section 10.1 only directs and RFC-0143 specifies.", ref: "rfc-0143" }
+  "4": { kind: blocked, reason: "Opened anchors enter the specification with RFC-0274.", ref: "rfc-0274" }
+  "5": { kind: untestable, reason: "Proof obligations of trusted library code, stated in the formal model." }
+  "6": { kind: untestable, reason: "Where the earlier draft went; no rule." }
+  "7": { spec: "spec.types.anchors.reference-types.legality-1" }
+  "8": { kind: untestable, reason: "The library forms that stand in at B0; the rollout, not a rule." }
+  "9": { kind: untestable, reason: "States that Metel-Core gains no construct; no rule." }
+  "10": { kind: untestable, reason: "The order of the work; no rule." }
 updated: '2026-12-22'
-status: accepted
+status: integrated
 bucket: extended
 tracking: 'https://github.com/metel-lang/metel-core/issues/2556'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2571'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Respelled
@@ -16,6 +30,11 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2556'
 > section 10, and the open questions are split (none blocks acceptance).
 
 > **Status — accepted (2026-12-22).** Memory model settlement: #2117 option A, Deref and DerefVar, guards, anchors and brands; open questions decided (language owner, 2026-12-22)
+
+> **Integration (2026-12-22).** Sections 1, 1a and 2 are in `reference/spec/ownership/dereference.md`, with the keys `deref`, `deref_var`, `reborrow` and `coerce_shared`. Indexing through `Index` and `IndexVar` (section 1) changes the indexing rules and enters with metel-core#2439; `Box` places with RFC-0289; sections 3 and 4 with RFC-0143, which specifies the arena allocator parameter of `Box`, and RFC-0274. The signature of section 1a's `map` is not
+in the specification: it needs a callable type generic over an anchor, which no RFC defines yet.
+
+> **Status — integrated (2026-12-22).** Spec text integrated 2026-12-22 (Memory model settlement)
 
 ## Summary
 
@@ -149,8 +168,9 @@ lang keys, and they remain the only types the borrow checker reasons about direc
 can read through" bounds on `Deref`.
 
 - **`Reborrow` and `CoerceShared` are markers the compiler checks** (decided 2026-12-22): `extend<'a, T> View<'a, T>:
-  Reborrow;` has no body. The compiler accepts it for a type covariant in one anchor, **with no drop glue**, whose fields
-  can each be reborrowed (or shared, for `CoerceShared`, which names the shared counterpart), and the inserted conversion
+  Reborrow;` has no body. The compiler accepts it for a struct covariant in one anchor, **with no drop glue**, whose fields
+  are each `Copy` or can be reborrowed (or shared, for `CoerceShared`, which names the shared counterpart, a struct with
+  the same field names), and the inserted conversion
   is the field-wise reborrow. No user code runs at a conversion the source does not show. The destination of
   `CoerceShared` must have no drop glue either, and the conversion from the exclusive source to it is only this
   field-wise one. A type with a destructor, such
@@ -158,7 +178,9 @@ can read through" bounds on `Deref`.
   its target, `bump(&var *g)`. A written method would need the same type with
   a shorter anchor in its signature, which aspects cannot name; Rust's reborrow traits take the same form.
 - **Projection is a `map` method on each type**, as Rust's `Ref::map` and `MutexGuard::map`:
-  `fun map<U>(self, f: once fun<'s>(&var('s) T) -> &var('s) U) -> MappedGuard<'m, T, U>`. It needs no language change.
+  `fun map<U>(self, f: once fun<'s>(&var('s) T) -> &var('s) U) -> MappedGuard<'m, T, U>`. It needs one thing the
+  language does not have: a callable type generic over an anchor, `fun<'s>(..)`, so that `f` works for every anchor
+  `map` lends it. No RFC defines that yet; it is an extension of RFC-0067's anchor parameters to callable types.
   A generic `Project` aspect, giving `g.count` field syntax, needs labels (RFC-0175) and generic associated types
   (RFC-0082 question 2), and is left to a later RFC.
 - **A cell's field view** (`&Cell<'d, Point>` to `&Cell<'d, i64>`, structs and not enums, whose variant can change under

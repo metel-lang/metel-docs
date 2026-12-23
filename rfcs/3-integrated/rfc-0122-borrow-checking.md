@@ -2,10 +2,26 @@
 id: rfc-0122
 title: "Borrow Checking"
 date: '2026-07-24'
-status: accepted
+coverage:
+  "1": { spec: "spec.ownership.borrow-checking.places-and-loans.legality-1" }
+  "2": { spec: "spec.ownership.borrow-checking.liveness.legality-1" }
+  "3": { spec: "spec.ownership.borrow-checking.conflicts.legality-1" }
+  "4": { spec: "spec.ownership.borrow-checking.reborrows.legality-1" }
+  "5": { spec: "spec.ownership.borrow-checking.outlives.legality-1" }
+  "6": { spec: "spec.ownership.borrow-checking.writes-through-a-shared-layer.legality-1" }
+  "7": { spec: "spec.ownership.borrow-checking.closures.legality-1" }
+  "8": { spec: "spec.ownership.borrow-checking.liveness.legality-3" }
+  "9": { spec: "spec.ownership.references-and-moves.legality-1" }
+  "10": { kind: untestable, reason: "The rollout schedule of the checker by stage; it states no rule of its own." }
+  "11": { spec: "spec.ownership.borrow-checking.diagnostics.legality-1" }
+  "12": { kind: untestable, reason: "States how the checker runs over Metel-Core, which the language specification does not describe." }
+  "13": { kind: untestable, reason: "Where the earlier text went; no rule." }
+status: integrated
 updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/847'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
@@ -20,6 +36,10 @@ bucket: core
 > Metel-Core gives it one. Section 13 says where the rest of the earlier text went.
 
 > **Status — accepted (2026-12-22).** Memory model settlement: borrow checking over RFC-0067's loans, stages and diagnostics; open questions decided (language owner, 2026-12-22)
+
+> **Integration (2026-12-22).** Sections 1 to 9 and 11 are in `reference/spec/ownership/borrow-checking.md`, with `T0020` in the error-code reference. Two parts wait for the RFCs they rest on: the cell-content exception of section 3 and the opened-anchor bullet of section 5 enter with RFC-0290 and RFC-0274. Section 7 replaces the spec's inner-closure restriction (`spec.functions.closures.legality-11`); its `T0030` fixtures change with the implementation (metel-core#847).
+
+> **Status — integrated (2026-12-22).** Spec text integrated 2026-12-22 (Memory model settlement)
 
 ## Summary
 
@@ -123,28 +143,38 @@ x = 0;                // error: `x` is still borrowed through `r`
 An assignment through a reference to a slot that holds a reference, `*s = &var y`, kills the loans of places under `**s`
 in the same way.
 
-**A destructor that only drops.** A `deinit` may declare a type parameter whose values it only drops
-(`@drops_only(T)`; the spelling is settled with RFC-0095). Dropping the value then uses every anchor its type mentions
-outside the argument for `T`, and of the anchors in that argument only what dropping a `T` uses, recursively. So dropping
-a `List<&String>` uses no anchor, since `&String` has no drop glue; but a `Watch<'a, &('a) String>` whose destructor reads
-a field of type `&('a) String` still uses `'a`, because `'a` appears outside `T` too. The checker
-verifies the body: a value of `T`, or a reference to one, is only dropped, moved, or passed where another function
-declares the same. A method or aspect call on it, through a blanket implementation included, and compile-time reflection
-on `T` (RFC-0094) are errors; that is what made Rust abandon inferring this (RFC 769) for its unchecked `#[may_dangle]`.
-A std type implemented natively states it as a trusted fact (RFC-0026). It is declared, never inferred, so a change to a
-destructor's body does not change what its callers may do. It is specified before B2; until then every drop with drop
-glue uses every anchor, which rejects more and keeps B1 a subset of B2 (section 10).
+**What a drop uses follows the type.** A type with a `deinit` of its own uses every anchor in its type when dropped,
+since the `deinit` receives `self` and may read any field. A type without one uses what dropping its fields uses, on
+each path after partial moves; a reference, or any type with no drop glue, uses nothing; a type whose destruction is
+not known (a type parameter, an aspect object, a closure's environment once it is passed, returned, stored or
+converted) uses every anchor in its type; a closure still in the body that created it is checked by what it owns. An
+enum is checked over every variant, except one constructed as a known variant on the path and not changed since.
+The storage contract applies first, whatever its fields' declared types. The standard
+library's storage types are trusted to drop only their elements: dropping a `Box<T>` (RFC-0289) or a `List<T>`'s element
+buffer, in the global heap, uses what dropping the `T`s uses; `Rc` and `Arc` handles join them with RFC-0074, each
+handle taken to be the one that releases its value; storage in
+another allocator is a type whose destruction is not known until allocator parameters are specified (RFC-0143,
+RFC-0289). A `deinit` counts wherever an implementation could
+apply, so a conditional `Deinit` in generic code is assumed, and the rule is decided before instantiation. A container built on them with
+no `deinit` of its own is checked by its fields, and a type that releases a resource keeps its `deinit` on a field whose
+type does not mention the elements. No body is checked and nothing is inferred, so a change to a destructor's body
+never changes what its callers may do. The storage contract stage and raw storage (RFC-0143) decide which storage
+types std exposes; each declares its fact.
+
+A later RFC may let a `deinit` promise, as unsafe code (RFC-0026), that it only drops a type parameter's values, as
+Rust's `#[may_dangle]` does. That narrows the rule for its own type, accepts more and rejects nothing, and the storage
+types' facts become instances of it; its parameter names the binder with RFC-0095's `meta::TypeParam` (section 8).
+Rust's earlier inference from parametricity (RFC 769) failed because blanket implementations and reflection reach an
+unbounded `T`, which Metel has too; a checked form of the promise was drafted and dropped for the same reason.
 
 ```metel
-extend<T> List<T>: Deinit {
-    @drops_only(T)
-    fun deinit(self) { .. }
-}
-
 var names: List<&String> := List::new();
 let s := String::from("ana");
 names.push(&s);
-// `s` is dropped before `names`: accepted, since dropping `names` only drops `&String` values
+// `s` is dropped before `names`: accepted, since `List` has no `deinit` and its buffer only drops `&String` values
+
+struct Watch<'a> { name: &('a) String }
+extend<'a> Watch<'a>: Deinit { fun deinit(self) { log(self.name); } }   // dropping a Watch<'a> uses 'a
 ```
 
 So a borrow lasts until its last use, not to the end of a scope:
@@ -206,10 +236,15 @@ section 3 says for its place: with `let q := &var p.x;` live, `p.x` and `*p` are
 not. The same holds for a function result whose anchor names an argument (RFC-0067 section 10), with the places the
 anchor names: `-> &var(p) T` suspends all of `*p`, and `-> &var(p.x, p.y) i64` only those fields (RFC-0067's `pick`).
 
-**A call narrows its argument's loan.** The loan issued for an argument `&var pt` ends when the call returns. If the
-result's anchor names places under the parameter, the result's origin holds, for each, a loan of the corresponding place
+**A call narrows its argument's loan where the signature says so.** If the result's anchor names places under the
+parameter, the result's origin holds, in place of the loan issued for an argument `&var pt`, for each, a loan of the corresponding place
 under the argument, in the argument's mode: after `let r := pick(flag, &var pt);`, `r` holds loans of `pt.x` and `pt.y`,
-and `pt.z += 1` is accepted. An anchor that names the parameter itself holds a loan of the whole argument place.
+and `pt.z += 1` is accepted. An anchor that names the parameter itself holds a loan of the whole argument place. The
+result's anchor is a union, and each entry adds on its own: an anchor parameter adds what the call instantiates it
+with, so `&var(p.x, 'a)` keeps the `'a` loans whole. Outside the result, an anchor in an invariant position of a
+parameter's type is the caller's origin there (section 5), so `put(&var dst, &x)` with
+`dst: &var Option<&('a) i64>, x: &('a) i64` puts the loan of `x` in the anchor of the reference `dst` holds, whatever
+`put`'s body does.
 **Each loan keeps its own mode:** a result `&var(self in 'd) T` from a `&self` method holds a shared loan of the receiver
 and an exclusive loan of the cell content, so `&c` is allowed while it lives and a write to the content is not (RFC-0290
 section 3). A `&var` reached through a shared layer can be reborrowed only as `&` (section 6).
@@ -302,11 +337,10 @@ RFC-0067 section 10 states what each stage allows. What this checker does at eac
 | Stage | The checker |
 |---|---|
 | **B0**, Reference rules | No conflict check. The front end enforces the escape restrictions: a value whose type mentions a loan is not returned, stored outside its block or captured outside an explicit list (metel-core#1349). |
-| **B1**, Basic borrow-conflict checking | Every rule of sections 1 to 8 that applies within a body, over B0's subset: loans, liveness with drops as uses (without `@drops_only`, so every drop with drop glue uses every anchor), conflicts, reborrows and their suspension, writes through a shared layer, closures, copy views, cell loans inside `with`-bodies, and section 5 at every call B0 allows: each callee's `where 'a: 'b` and `T: 'a` bounds, and its result's anchors as a reborrow. No general memory-safety claim. |
-| **B2**, Full borrow verification | What B0 forbids: section 5 for stored and returned references and for results that escape a block, returned and stored cell loans (RFC-0290), closures that escape; and `@drops_only`. General static memory safety is claimed here only. |
+| **B1**, Basic borrow-conflict checking | Every rule of sections 1 to 8 that applies within a body, over B0's subset: loans, liveness with drops as uses (section 2's rule by type), conflicts, reborrows and their suspension, writes through a shared layer, closures, copy views, cell loans inside `with`-bodies, and section 5 at every call B0 allows: each callee's `where 'a: 'b` and `T: 'a` bounds, and its result's anchors as a reborrow. No general memory-safety claim. |
+| **B2**, Full borrow verification | What B0 forbids: section 5 for stored and returned references and for results that escape a block, returned and stored cell loans (RFC-0290), closures that escape. General static memory safety is claimed here only. |
 
-**B1 to B2 is monotone.** On B0's subset B2 checks exactly what B1 checks, with `@drops_only` added, which only accepts
-more; B2 also lifts B0's escape restrictions. So what B1 accepts, B2 accepts. **B0 to B1 is not**: B1 rejects the
+**B1 to B2 is monotone.** On B0's subset B2 checks exactly what B1 checks; B2 also lifts B0's escape restrictions. So what B1 accepts, B2 accepts. **B0 to B1 is not**: B1 rejects the
 aliasing that B0 does not check (`both(&var x, &var x)`), which is why each stage ships behind a flag first.
 
 **Rollout.** Each stage ships opt-in behind a flag first, the corpus migrates under it, and enabling it by default is a
@@ -368,8 +402,9 @@ sketched or deferred to metel-core#2083 at acceptance (language owner, 2026-12-1
 ## Prior art
 
 - **Rust.** Shared XOR exclusive, two-phase borrows, reborrowing and drop check are Rust's. Its NLL checker computes
-  liveness of regions; Polonius, its loan-based successor, is what section 2 specifies. Metel does not offer
-  the unchecked `#[may_dangle]`; a destructor declares `@drops_only(T)`, checked against its body (section 2).
+  liveness of regions; Polonius, its loan-based successor, is what section 2 specifies. Metel has no
+  `#[may_dangle]` yet: drops are checked by type, with std's storage types trusted, and a later RFC may add the unsafe
+  promise (section 2).
 - **Swift's exclusivity enforcement** checks the same rule for `inout` accesses, statically where it can and dynamically
   otherwise. Metel checks statically only, with run-time checks confined to library types (RFC-0290 section 6a).
 - **λRust and RustBelt** give the model the formal work builds on (RFC-0241).
@@ -412,9 +447,9 @@ None blocks acceptance.
    (`spec.functions.closures.legality-25`), so its class follows from its capture list, and the compiler warns, with a
    fix-it to `[&x]`, when the body never writes through a `[&var x]` capture (section 7). Inferring `Call` from the body
    was the alternative.
-3. ~~**A checked `may_dangle`.**~~ Decided 2026-12-22 (language owner): a destructor declares a type parameter it only
-   drops, checked against its body and trusted only for native std types (section 2); its full rules and spelling are
-   specified before B2. Rust's unchecked attribute and inference from the body were the alternatives.
+3. ~~**A checked `may_dangle`.**~~ Decided 2026-12-22 (language owner): drops are checked by type, with std's storage
+   types trusted (section 2). A checked attribute was drafted and dropped; Rust's unsafe form may come with RFC-0026,
+   and inference from the body was rejected.
 4. ~~**Indexed places**~~ (RFC-0067 question 4). Decided 2026-12-22 (language owner): an index is the whole value;
    pattern positions are places (section 1).
 

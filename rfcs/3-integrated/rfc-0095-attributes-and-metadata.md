@@ -13,7 +13,7 @@ coverage:
   "8": { spec: "spec.attributes.attribute-arguments.legality-1" }
   "9": { kind: untestable, reason: "A statement of what attributes are not (code generation, macros); the positive rules are sections 1 to 6." }
 status: integrated
-updated: '2026-12-17'
+updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/934'
 bucket: extended
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2566'
@@ -187,9 +187,13 @@ pub attribute doc<I: meta::Any>(self: I, text: String);
 | `Named` | the kinds other code refers to by name: `Module`, `Fun`, `Struct`, `Record`, `Enum`, `Aspect`, `Type`, `Const`, `ComptimeFun`, `Field`, `Variant`, `AspectFun`, `AspectType` |
 | `Any` | every kind |
 
+`std::meta` also declares `TypeParam`, which is not a kind of item: it is the type of an attribute parameter that names
+a type parameter of the annotated item (section 8).
+
 The types exist only at compile time. This RFC needs only their names and the aspects, as receivers. **In v0.18.0 the kinds and their aspects may be written only in an attribute declaration's receiver,
 in the bounds of the type parameter that supplies the receiver (`doc<I: meta::Any>(self: I, ..)`; Eleventh stage review, 2026-12-17.),
-and in the `extend` lines that define a group** (`extend meta::Fun: MustUseTarget;`); any other position, such as
+in the `extend` lines that define a group** (`extend meta::Fun: MustUseTarget;`), and, for `TypeParam`, as the type of
+an attribute declaration's parameter; any other position, such as
 `let x: [meta::Const; 0] := [];`, is an error. RFC-0132's static-only rule (section 1.1, rule 7) replaces this
 restriction with the general one, and no v0.18.0 program changes meaning. *(Sixth stage review, language owner, 2026-12-17.)* Values of them,
 and their methods (`self.@return_type()`, `self.@fields()`), are the reflection API that RFC-0092 and RFC-0298 define,
@@ -349,6 +353,20 @@ directions) may serve instead of an attribute. `cfg` is not reserved.
   ```
 
   *(Adversarial review, 2026-12-16.)*
+- **A type parameter is named, not evaluated.** A parameter of type `meta::TypeParam` takes the name of a type parameter
+  of the annotated item or of an enclosing declaration, and denotes that binder; the argument is resolved in the item's
+  generic scope and never evaluated, so the rule above does not apply to it. Any other argument for such a parameter is
+  an error, as is a default for one or a receiver of that type; an argument is always written. No attribute of
+  v0.18.0 takes one; the rule is for attributes about a binder, such as the unsafe drop promise RFC-0122 section 2
+  leaves to a later RFC:
+
+  ```metel
+  attribute a(self: meta::Fun, param: meta::TypeParam);
+  extend<T> List<T> { @a(T) fun f(&self) { .. } }      // names `T`, the extend block's binder
+  ```
+
+  A general rule rather than an exception for one attribute: any attribute that is about a binder names it this way,
+  and the binder's identity is fixed by the declaration, so the attribute still applies once per declaration.
 
 ### 9. What attributes cannot do
 
@@ -422,3 +440,7 @@ computed and named metadata, `@inherited`, and composition; attributes apply in 
 
 Split 2026-12-17 (language owner): this RFC is the v0.18.0 half, the attribute form and the compiler's attributes;
 library attributes, comptime calls and the metadata model are RFC-0298.
+
+Amended 2026-12-22 (language owner, review of metel-docs#941): an attribute parameter of type `meta::TypeParam` names
+a type parameter of the annotated item or of an enclosing declaration and is not evaluated (section 8). It was added for RFC-0122's `@drops_only`, which was then
+replaced by drop checking by type; it is kept for an unsafe drop promise a later RFC may add.

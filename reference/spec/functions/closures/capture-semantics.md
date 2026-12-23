@@ -304,10 +304,13 @@ consumes nothing.
 
 ##### Legality Rule {#spec.functions.closures.legality-11}
 
-An inner closure may not capture, by `&` or `&var`, a binding that is a by-value capture
-of an enclosing closure. It may capture such a binding by value (`[s]`, which moves it out
-of the enclosing closure's environment). This restriction is lifted when the borrow
-checker lands.
+> **Pending** metel-core#847 the current interpreter rejects every such borrow with `T0030`.
+
+An inner closure that captures, by `&` or `&var`, a binding that is a by-value capture of an
+enclosing closure reborrows that field of the enclosing environment, and is checked as any
+[reborrow](../../ownership/borrow-checking.md#spec.ownership.borrow-checking.closures.legality-1).
+It may also capture such a binding by value (`[s]`, which moves it out of the enclosing
+closure's environment).
 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
@@ -331,9 +334,10 @@ requires the enclosing closure to hold `s` by value (naming an enclosing `[&s]` 
 `[&var s]` capture is a `move out of borrowed content` error); and an inner `[s]` that
 moves an enclosing-held `s` makes the *enclosing* closure
 `once` ([legality-8](#spec.functions.closures.legality-8)), even if the inner closure is
-never called. An inner `[&s]` / `[&var s]` does not change the enclosing closure's
-multiplicity, but is subject to
-[legality-11](#spec.functions.closures.legality-11)'s interim borrow restriction.
+never called. An inner `[&s]` / `[&var s]` does not make the enclosing closure `once`; it is
+a reborrow by [legality-11](#spec.functions.closures.legality-11), and an inner `[&var s]` is
+an exclusive reborrow of the enclosing capture, a write that makes the enclosing closure at
+least `var` ([legality-25](#spec.functions.closures.legality-25)).
 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
 
@@ -473,9 +477,11 @@ only by an initializer is not a capture of the closure being built.
 
 ##### Legality Rule {#spec.functions.closures.legality-35}
 
+> **Pending** metel-core#847 the current interpreter rejects each of these with `T0030`.
+
 A reference result is a captured reference value, as `[r]` of a local that holds one is. A
-reference into the environment of an enclosing closure is rejected as `[&x]` is
-([legality-11](#spec.functions.closures.legality-11)), however it is written: as the borrow
+reference into the environment of an enclosing closure is a reborrow of that environment and is
+checked as `[&x]` is ([legality-11](#spec.functions.closures.legality-11)), however it is written: as the borrow
 itself (`[r = &x]`, `[r = &p.n]`), as a local that holds one (`let r := &x; [r]`), as a call that
 takes one and returns a value that holds a reference, or as a value that holds one inside: a record,
 tuple, struct, array or enum variant with such a reference in it (`let p := .{ .0 = &x }; [p]`), or a

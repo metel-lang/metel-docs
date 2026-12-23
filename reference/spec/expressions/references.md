@@ -125,8 +125,8 @@ to the chain's leaf storage. A write through the reference updates that original
 
 ## Dereference
 
-`*expr` dereferences a `&T`/`&var T`. As an expression it reads the referent; [as an
-assignment target](assignment.md#spec.expressions.assignment.legality-1), `*p = v` writes through a `&var T`. [Applying `*` to a non-reference is
+`*expr` dereferences a `&T`/`&var T`, or a value whose type implements `Deref`, through `deref`, or `DerefVar` for an exclusive use ([Dereference](../ownership/dereference.md)). As an expression it reads the referent; [as an
+assignment target](assignment.md#spec.expressions.assignment.legality-1), `*p = v` writes through a `&var T`. [Applying `*` to any other operand is
 a type error](#spec.expressions.references.legality-1) ([T0002](../../error-codes.md#t0002--annotation-required)).
 
 Auto-deref covers **selectors only** — field access, indexing, and method dispatch, where
@@ -225,8 +225,11 @@ fun apply_all(fns: Array<&fun(): ()>) {
 Field access, method dispatch, and calling through a reference all chain through
 multiple reference layers, not just one — `rr: &&var Counter` auto-derefs through both
 levels to reach the `Counter` for a field read, a field write, or a method call
-(`&var self` included: a shared outer layer doesn't remove the write access the inner
-`&var` layer carries, it just adds a read-only step to reach it):
+for reads. A write, a `&var` borrow or a `&var self` call through a shared outer layer is
+[rejected by the borrow checker](../ownership/borrow-checking.md#spec.ownership.borrow-checking.writes-through-a-shared-layer.legality-1),
+whatever the inner layer is: copying the outer `&` would otherwise give several writers.
+
+> **Pending** metel-core#847 the current interpreter still writes through a shared outer layer to an inner `&var`.
 
 ```metel
 struct Counter { value: i64 }
@@ -238,9 +241,9 @@ extend Counter {
 fun main() -> i64 {
     var c := Counter(value = 0);
     let p: &var Counter := &var c;
+    p.increment();
     let rr: &&var Counter := &p;
-    rr.increment();   // auto-deref through both layers
-    return rr.value;  // likewise for a field read
+    return rr.value;  // auto-deref through both layers
 }
 ```
 
@@ -291,8 +294,9 @@ auto-dereference through every reference layer necessary to reach their receiver
 
 ##### Legality Rule {#spec.expressions.references.legality-1}
 
-The unary `*` operator requires a shared or exclusive reference operand. Applying it to a
-non-reference is a `T0002` type error.
+The unary `*` operator requires a shared or exclusive reference operand, or one whose type
+implements `Deref` ([Dereference](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-1)).
+Applying it to any other operand is a `T0002` type error.
 
 <!-- rfc.py:last_reviewed 3b5f8e02ba5c01e56fe960064a697f6247f0ced7 -->
 
