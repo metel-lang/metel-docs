@@ -97,6 +97,11 @@ order to keep such a method (RFC-0274).
 - **RFC-0121** (implemented), **RFC-0180** (implemented), **RFC-0208** and **RFC-0243** (integrated). Their rows,
   literal rows, binders and bounds are unchanged. This extends what one row may be built from.
 - **RFC-0125** (under review). Concatenation that renumbers positions stays there.
+- **RFC-0067, RFC-0290, RFC-0245** (2026-12-23). `#` is also the planned bound for anchors, read as sets of loans and
+  opened anchors (RFC-0067 section 8): `'d # 'e` says two brands are distinct (metel-core#2576). Row disjointness over
+  entries of a brand-indexed interface comes down to it, `..{ Mutate<'a> } # ..{ Mutate<'b> }` when `'a # 'b`. Effect
+  rows are sets and merge an overlap (RFC-0245 rule 9), so there `#` only proves entries distinct; it never makes a
+  join legal.
 - **RFC-0255** and **RFC-0256** (under review). Row sections and argument expansion stay exact; a general join is not
   assumed by them.
 - **GAP-TYPES-008** and **RFC-0178** (implemented). Sections 1 and 2 would close the gap: two spreads in one literal for

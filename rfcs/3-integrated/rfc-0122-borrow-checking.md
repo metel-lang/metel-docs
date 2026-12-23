@@ -5,7 +5,7 @@ date: '2026-07-24'
 coverage:
   "1": { spec: "spec.ownership.borrow-checking.places-and-loans.legality-1", deferred: [{ ref: "rfc-0302", what: "a pattern through a reference binding references to its positions, as `let [a, b] := &var pair;` does" }] }
   "2": { spec: "spec.ownership.borrow-checking.liveness.legality-1", deferred: [{ ref: "rfc-0074", what: "`Rc` and `Arc` handles among the trusted storage types of drop checking" }] }
-  "3": { spec: "spec.ownership.borrow-checking.conflicts.legality-1", deferred: [{ ref: "rfc-0290", what: "the exception for a direct operation on a cell against a loan of its content" }] }
+  "3": { spec: "spec.ownership.borrow-checking.conflicts.legality-1" }
   "4": { spec: "spec.ownership.borrow-checking.reborrows.legality-1" }
   "5": { spec: "spec.ownership.borrow-checking.outlives.legality-1", deferred: [{ ref: "rfc-0274", what: "opened anchors as identities in origins, and their escape check" }] }
   "6": { spec: "spec.ownership.borrow-checking.writes-through-a-shared-layer.legality-1" }
@@ -17,7 +17,7 @@ coverage:
   "12": { kind: untestable, reason: "States how the checker runs over Metel-Core, which the language specification does not describe." }
   "13": { kind: untestable, reason: "Where the earlier text went; no rule." }
 status: integrated
-updated: '2026-12-22'
+updated: '2026-12-23'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/847'
@@ -51,7 +51,7 @@ Two rules, checked statically:
 > **A borrow does not outlive its loans.** A value whose type mentions an anchor is used only where every loan in that
 > anchor is still live.
 
-RFC-0067 gives the names: an anchor (`&(x) T`, `'a`, `p in 'd`) is an **origin**, a set of loans. This RFC gives the
+RFC-0067 gives the names: an anchor (`&(x) T`, `'a`) is an **origin**, a set of loans. This RFC gives the
 rules: where loans are issued, when they are live, which accesses conflict with them, and how origins flow through
 assignments, calls, returns and stores. It adds no syntax.
 
@@ -104,7 +104,6 @@ A **loan** is issued where a place is borrowed, and records the place and a **mo
 |---|---|
 | `&p`, a `&self` receiver, a `[&p]` capture | shared |
 | `&var p`, a `&var self` receiver, a `[&var p]` capture | exclusive |
-| a borrow of a cell's content, `p in 'd` (RFC-0067 section 4) | the mode of the borrow |
 | a library reference built on these (RFC-0242) | the mode of the reference it holds |
 
 **Granularity.** A statically named field or tuple position is its own place, so `&var p.x` and `&var p.y` coexist. An
@@ -204,9 +203,8 @@ An access to a place conflicts with a live loan of an **overlapping** place in a
 
 A place is named by the path that reaches it: `(*p).x` is rooted at `p`, and is not resolved to the place `p` refers to.
 Two places overlap when they have the same root and one is a prefix of the other. Places with different roots do not
-overlap. A direct operation on a cell against a loan of cell content (`p in 'd`) is the exception, decided by RFC-0290
-section 3, rule 1: there, places with different roots, or reached through a shared pointer after the root's own
-dereference, may be the same cell (RFC-0067 section 4). An access through a reference is authorized by the reference's own origin: its loans
+overlap. A cell's content is never loaned: it is lent only inside RFC-0290's scoped access, whose exclusion is decided
+by the closure's effects, not by places (RFC-0067 section 4). An access through a reference is authorized by the reference's own origin: its loans
 are of places with other roots, so the access is not checked against them, while an access to those places by their own
 roots is, for as long as the reference is live. With `let p := &var pt;` live, `pt.y = 1` conflicts with `p`'s loan of
 `pt`, and `p.y = 1`, rooted at `p`, does not.
@@ -245,9 +243,7 @@ with, so `&var(p.x, 'a)` keeps the `'a` loans whole. Outside the result, an anch
 parameter's type is the caller's origin there (section 5), so `put(&var dst, &x)` with
 `dst: &var Option<&('a) i64>, x: &('a) i64` puts the loan of `x` in the anchor of the reference `dst` holds, whatever
 `put`'s body does.
-**Each loan keeps its own mode:** a result `&var(self in 'd) T` from a `&self` method holds a shared loan of the receiver
-and an exclusive loan of the cell content, so `&c` is allowed while it lives and a write to the content is not (RFC-0290
-section 3). A `&var` reached through a shared layer can be reborrowed only as `&` (section 6).
+**Each loan keeps its own mode.** A `&var` reached through a shared layer can be reborrowed only as `&` (section 6).
 
 ### 5. Outlives
 
@@ -416,7 +412,8 @@ sketched or deferred to metel-core#2083 at acceptance (language owner, 2026-12-1
 - **RFC-0067.** The names this checks: anchors, elision, opened anchors, cell loans, stages.
 - **RFC-0071, RFC-0137.** Moves, partial moves and residuals, over the same places.
 - **RFC-0242.** Library references hold a `Ref` or `RefVar` and are checked through it; guards and anchors.
-- **RFC-0290.** Loans of cell content and their conflicts with effects.
+- **RFC-0290.** Cell content is lent by scoped access, checked by effects rather than loans (metel-core#2576 defers
+  content loans).
 - **RFC-0050, RFC-0153, RFC-0275.** Closures (section 7).
 - **RFC-0126, RFC-0124, RFC-0277.** Copy views (section 8).
 - **RFC-0241.** The checker runs on Core.

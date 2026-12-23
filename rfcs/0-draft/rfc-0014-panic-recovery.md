@@ -34,6 +34,11 @@ The spec ([Panics](../../reference/spec/runtime.md#panics)) defines panics as ha
   panic is a non-resumable effect; a handler receives control after the abandoned frames are unwound; nested panics
   continue unwinding and are reported with the first; a panic's payload is `Discard`, so it carries no linear value
   out of an unwound frame (RFC-0089 section 2.5).
+- **Payload anchors** (RFC-0290 section 3, 2026-12-23). A typed payload leaves the unwound frames as a result does,
+  so every anchor in it, through generic and erased values too, must outlive the recovery point (RFC-0122 section 5).
+  Otherwise `c.with(|p| panic(p))` would hand a lent reference to a handler outside the lend, which could replace `c`
+  and then read it. An owned message payload meets the rule trivially. The arguments of an aborting effect operation
+  follow the same rule.
 - **Relationship to concurrency**: RFC-0003 specifies that a fiber panic terminates the program. Does panic recovery change this?
 
 ---
