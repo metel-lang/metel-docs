@@ -432,8 +432,8 @@ have different allocator types (`fun choose(a: Box<i64>, b: Box<i64>) -> Box<i64
 - **RFC-0080.** `Send` and `Sync`.
 - **RFC-0137.** Partial moves, which moving out through `*b` uses (section 3).
 - **RFC-0110.** The dereference operator and selector auto-dereference, which section 2 extends to boxes.
-- **RFC-0122, RFC-0067 (borrowing).** A box is an owner, so it may be stored in fields and returned under B0; `Box<&T>`
-  is a stored reference, rejected under B0 and ordinary from B1. Places under `*b` are places of `b` (section 2a), and
+- **RFC-0122, RFC-0067 (borrowing).** A box is an owner, so it may be stored in fields and returned at every step of the
+  rollout (RFC-0067 section 10); `Box<&T>` is a stored reference, rejected by the first checker, B1, and ordinary at B2. Places under `*b` are places of `b` (section 2a), and
   dropping a box uses only what dropping its value uses (RFC-0122 section 2, metel-core#2573).
 - **RFC-0283, spec `ownership/drop.md`.** Drop and unwinding (section 4).
 - **RFC-0249.** Language items (section 10).
