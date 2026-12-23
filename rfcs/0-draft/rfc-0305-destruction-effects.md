@@ -17,8 +17,10 @@ bucket: core
 Every type has a **destruction row**: the row that dropping a value of the type may perform. It is decided by the type,
 in the same clauses and order as what a drop uses for the borrow checker (`spec.ownership.borrow-checking.liveness.legality-2`).
 A body's row includes the destruction rows of every value it drops, implicit drops included, so a row describes
-everything a call may do. A type parameter's destruction row is a row parameter of the function, joined into its row
-where its body may drop one, as RFC-0245 rule 4b joins a callback's row. A bound `T: drops .{ ..E }` limits it.
+everything a call may do. A type parameter's destruction row is a row parameter of the function, joined into an
+unwritten row where its body may drop one, as RFC-0245 rule 4b joins a callback's row, and listed in a written row. A
+bound `T: drops .{ ..E }` limits it. An erased type's destruction row is markers only unless its `drops` clause says
+more, so no destruction row is unknown.
 
 ## Motivation
 
@@ -36,7 +38,7 @@ c.with(|s| { helper(&c); s.len() })       // the lend sees helper's row, which s
 Under this RFC `g`'s drop performs `Mutate<'d>`, so `helper` must state it (RFC-0245 rule 4a: an operation entry is
 written, never inferred), and the lend rejects the call. The same gap lets a
 string placeholder's temporary perform I/O in its destructor (#1674), a value dropped inside a refinement predicate
-change state, and a `GcHeap` collection run a destructor with effects (RFC-0139 section 6).
+change state, and a `GcHeap` collection run a destructor with effects (RFC-0139 section 5).
 
 ## Proposal
 
@@ -45,8 +47,12 @@ change state, and a `GcHeap` collection run a destructor with effects (RFC-0139 
 `drops(T)` is decided where the drop is checked, in a generic body before instantiation. The first clause that applies
 decides:
 
-1. **A storage type of the standard library** (`Box<T>`, `List<T>`'s buffer, and the others its RFC declares): the
-   destruction row of its elements, trusted as its drop use is (`liveness.legality-4`).
+1. **A storage type of the standard library:** the destruction row of its elements joined with the **release row** of
+   the storage itself, both declared by the RFC that owns the type, as its drop use is (`liveness.legality-4`). The
+   release row is what releasing the storage may perform besides the elements' drops: `.{}` for a global-heap `Box<T>`
+   (RFC-0289) and `List<T>`'s buffer (RFC-0124) and for `Rc<T>`; `.{ .Shared }` for `Arc<T>` (RFC-0074), since whether
+   a handle is the last depends on another fiber (RFC-0300 section 2). The drop-use fact alone does not give a release
+   row; a storage type whose RFC declares none is clause 7's.
 2. **A type that may have a `deinit`:** the `deinit`'s row, joined with the destruction rows of the fields still
    initialized when its body ends. A `deinit` states its row as any function of its visibility does (RFC-0245 rules 4
    and 4a); the row of the `Deinit` implementation is part of the type's interface.
@@ -54,16 +60,19 @@ decides:
 4. **A closure whose environment is known:** the union of its owned captures'.
 5. **A type with no drop glue:** `.{}`.
 6. **A type parameter:** its own destruction row, `..drops(T)` (section 3).
-7. **A type whose destruction is otherwise not known** (an aspect object or existential without a `drops` clause, a
-   function type, an opaque or native type): its declared row, if it has one (section 4), and otherwise unknown. An
-   unknown row satisfies no negative entry and fits no written row.
+7. **An erased type** (an aspect object or existential, a written function type, an opaque type): its `drops` clause,
+   and without one the **markers-only** row: its drop may perform markers, which an unwritten row covers (RFC-0245 rule
+   4), and no operation, which none may imply (rule 4a). The clause, or the default, is checked where a value is packed
+   into the type (section 4), so `fun release(x: Box<Dyn<A>>) {}` performs at most markers when `x` is dropped and
+   needs no written row. A native or host type declares its row (section 4). So no destruction row is unknown.
 
 ### 2. A body's row includes its drops
 
 Every drop a body performs contributes the destruction row of its type at that point:
 
 - a binding or temporary whose scope ends, on every path, unwinding included;
-- the old value of an assignment and of a cell's `set` or `replace`;
+- the old value of an assignment and of a cell's `set` (`replace` returns the old value, which is dropped where its new
+  owner drops it, RFC-0290 section 2);
 - a discarded result;
 - the frames of an abandoned continuation (RFC-0140 section 5).
 
@@ -71,31 +80,41 @@ A written row must fit them (RFC-0245 rule 1). A function with no written row co
 but an operation entry is never implied (rule 4a), so `helper` above must write `effects .{ Mutate<'d> }`; without it,
 or with `effects .{}`, the error names `g`'s drop.
 
+Drops count for control as well as for the row. A destructor that may panic makes the body that drops its value not
+control-transparent (RFC-0245 rule 8), whatever its row, so under RFC-0245 section 8's ambient panic a no-panic
+guarantee is carried through implicit drops too.
+
 ### 3. Type parameters
 
-A type parameter `T` of a function whose body may drop a `T` gives the function the row parameter `..drops(T)`, joined
-into its row as RFC-0245 rule 4b joins a callback's row:
+A type parameter `T` of a function whose body may drop a `T` gives a function **with no written row** the row
+parameter `..drops(T)`, joined into its row as RFC-0245 rule 4b joins a callback's row:
 
 ```metel
-fun discard<T>(x: T) { }
-// is fun discard<T>(x: T) effects .{ ..drops(T) }
+fun discard<T: Discard>(x: T) { }
+// is fun discard<T: Discard>(x: T) effects .{ ..drops(T) }
 discard(5);                  // drops(i64) = .{}: the call performs nothing
 discard(Guard(c = &c));      // the call performs Mutate<'d>
 ```
 
-A written row does not need to list it: a generic function passes on its arguments' destruction as it passes on its
-callbacks' operations (Swift's `rethrows`). Where the destruction must be limited, a bound says so:
+A generic function passes on its arguments' destruction as it passes on its callbacks' operations (Swift's
+`rethrows`). **A written row is exact about it**, as about any entry, so nothing widens it unseen: it lists
+`..drops(T)`, or a bound limits `T`:
 
 ```metel
-fun quiet<T>(x: T) effects .{} where T: drops .{} { }      // only types whose drop performs nothing
+fun pass_on<T: Discard>(x: T) effects .{ ..drops(T) } { }      // passes it on, written
+fun quiet<T: Discard>(x: T) effects .{} where T: drops .{} { } // only types whose drop performs nothing
+fun wrong<T: Discard>(x: T) effects .{} { }                    // error: dropping `x` performs ..drops(T)
 ```
 
 ### 4. Aspect objects and natives
 
-- **An aspect object** carries a `drops` clause in its type, `Dyn<A + drops .{}>` or `Box<dyn fun() + drops .{ ..E }>`.
-  Coercing a value to it checks its destruction row against the clause. Without one, its destruction row is unknown.
+- **An erased type** carries a `drops` clause in its type, a form this RFC adds: `Dyn<A + drops .{ ..E }>`, and for a
+  written function type, which is `Dyn<Call<..>>` behind a pointer (RFC-0274 sections 8 and 9), `Box<Dyn<Call<(), ()> +
+  drops .{ ..E }>>`. Packing a value into it checks the value's destruction row against the clause, or against the
+  markers-only default when there is none (section 1, clause 7). Packing a `Guard<'d>` into a `Box<Dyn<A>>` is an error
+  that names its `Mutate<'d>` and the clause to write.
 - **A native or opaque host type** declares the row of its host destructor, trusted as a native's row is (RFC-0245
-  section 9). Without one, it is unknown.
+  section 9). A native type that declares none is an error at its declaration.
 
 ### 5. What relies on it
 
@@ -103,15 +122,19 @@ fun quiet<T>(x: T) effects .{} where T: drops .{} { }      // only types whose d
 |---|---|
 | RFC-0245 | Restricted contexts: rows describe every call, so section 10's "explicit calls only" is removed |
 | RFC-0290 | A lend's exclusion counts a call's full row, callee drops included (section 3, rules 1 and 3) |
-| RFC-0300 | A computation that lacks `.Shared` observes no change; an unknown destruction row counts as observable |
-| RFC-0139 | `collect` runs only destructors whose rows are `.{}` |
+| RFC-0300 | A computation that lacks `.Shared` observes no change; dropping an `Arc` performs `.Shared` (section 1, clause 1) |
+| RFC-0139 | `collect` runs only destructors whose rows are `.{}` (its section 5) |
 | #1674 | Restricted interpolation: a placeholder's temporaries are dropped with their rows |
 
 ### 6. Order
 
 This RFC is integrated into the spec with RFC-0245's rows or right after them, and before RFC-0290, RFC-0300 and
-RFC-0139, each of which states its dependency. Until it is integrated, those RFCs keep their interim rule: a
-destruction that is not known counts as both a read and a write of every domain.
+RFC-0139, each of which states the dependency. The spec therefore never needs an interim rule for them. Today none of
+the four is integrated, so neither a lend nor `collect` relies on this checker yet. Each draft's own interim reading:
+
+- **RFC-0290** has none: it relies on this RFC (section 3, Destructors).
+- **RFC-0300** counts a destruction whose row it cannot see as observable.
+- **RFC-0139** admits a collected type only under its section 5 (no `deinit` on a type that mentions `'g`).
 
 ## Prior art
 
@@ -134,8 +157,9 @@ destruction that is not known counts as both a read and a write of every domain.
 ## Open questions
 
 1. **Spelling.** `T: drops .{ ..E }`, `drops(T)` in a row, and `+ drops ..` on an aspect object are candidates.
-2. **Aspect objects without a clause.** Unknown (section 4), or `.{}` by default with a clause to widen? Unknown is sound
-   and costs every `Box<dyn ..>` dropped in a restricted context; `.{}` by default needs a check at every coercion.
+2. ~~**Aspect objects without a clause.**~~ Answered 2026-12-23 (pre-merge review): the markers-only row by default,
+   checked at every pack (section 1, clause 7). An unknown row could not be represented in a function with no written
+   row, since an operation is never implied.
 3. **Unwinding paths.** Every drop on an unwinding path counts (section 2). Is a separate row for paths that only run on
    panic useful, so that a destructor that logs on panic does not mark every caller?
 4. **`deinit` rows of private types.** Inferred from the body, as any non-`pub` function's (RFC-0245 rule 4), or always
