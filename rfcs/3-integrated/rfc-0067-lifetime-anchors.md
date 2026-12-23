@@ -193,8 +193,9 @@ A list of several entries is their union: `&(x, y.name) T`.
 **Anchors.** An anchor is written with a tick, wherever it appears: `<'a>` declares one, `'a` uses one. The tick tells an
 anchor from a place in a list and from a type in `< >`. A tick followed by a name and a closing quote, `'a'`, is a
 character literal; without the closing quote it is an anchor, as in Rust. A list in a type argument whose first entry
-is an anchor is written with a space after the parenthesis, `'( 'a, p)`, because `'('` is the character literal `(`; the
-formatter writes the space. An anchor is one of:
+is an anchor, `'('a, p)`, begins with what the lexer reads as the character literal `(`. The parser splits it into the
+list's opener and the anchor's tick, as Rust splits `>>` into `> >`. A character literal is never a type argument, so
+nothing else is read differently, and expressions are not affected (decided 2026-12-23, metel-core#2577). An anchor is one of:
 
 - **a parameter**, declared among the generic parameters of a function, struct, enum, aspect, `extend` block or type alias,
   before the type parameters: `struct Pair<'a, 'b, T> { left: &('a) T, right: &('b) T }`. It stands for whatever the
@@ -741,3 +742,8 @@ Not blocking: 7, with 5 folded into it, is settled in a later RFC on self-refere
 
 **Outcome:** Accepted 2026-12-22 (language owner) for v0.18.0, Memory model settlement. The open questions are decided or
 assigned in the text; integration into the spec is the next step.
+
+**`'('a, p)` (2026-12-23, language owner).** The earlier text required a space, `'( 'a, p)`, because the lexer reads `'('`
+as a character literal. The parser now splits that token in type arguments (section 1, metel-core#2577). A lexer rule
+was set aside: `'('` followed by a letter would have changed `c == '('and d`, which is valid today. Respelling the list
+argument (`&(list)`) was set aside because it reads as a reference type.

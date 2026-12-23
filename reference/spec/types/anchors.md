@@ -131,8 +131,9 @@ Anchor parameters are declared before the type parameters of a generic parameter
 
 [A type that borrows declares anchor parameters](#spec.types.anchors.anchors-in-other-types.legality-1) and takes an
 anchor argument for each: `'a` for an anchor, `'( list )` for a list, as in `Iter<'(list), T>`. A type's anchor
-arguments are either all written or all left out. A list in a type argument whose first entry is an anchor is written
-with a space after the parenthesis, `'( 'a, p)`, because `'('` is a character literal. Type aliases may take anchor
+arguments are either all written or all left out. A list whose first entry is an anchor is written `'('a, p)`: there
+the lexer reads the character literal `'('`, and [the parser splits it](#spec.types.anchors.anchors-in-other-types.legality-3)
+into the list's opener and the anchor's tick, as `>>` is split into `> >` to close two argument lists. Type aliases may take anchor
 parameters: `type Names<'a> := List<&('a) String>;`.
 
 Storing a borrow into a value gives the value's anchor parameter the loan: storing `&x` into a `Holder<'a>` makes it a
@@ -183,6 +184,19 @@ where `'b` is expected; a bound `T: 'a` holds when every anchor of
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.anchors.anchors-in-other-types.legality-3}
+
+In type arguments, the character literal `'('` directly followed by an identifier, with no space between, is read as
+the opener `'(` of an anchor list followed by the anchor `'` and that identifier, so `'('a, p)` and `'( 'a, p)` are the
+same list. A character literal is not a type argument: any other one in type arguments is a parse error. Expressions
+are not affected.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2577" reason="Anchors are not yet parsed; the split comes with them." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2577: Anchors are not yet parsed; the split comes with them._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>
@@ -303,6 +317,6 @@ AnchorEntry      → ANCHOR | AnchorPlace
 AnchorPlace      → ( IDENTIFIER | "self" ) ( "." ( IDENTIFIER | INTEGER ) )*
 ANCHOR           → "'" IDENTIFIER
 GenericParam     → ANCHOR | ...
-TypeArg          → ANCHOR | "'" AnchorList | ...
+TypeArg          → ANCHOR | "'" AnchorList | ...     // "'('" + IDENTIFIER is split here (legality-3)
 WhereConstraint  → ( ANCHOR | Type ) ":" ANCHOR | ...
 ```
