@@ -4,7 +4,7 @@ title: "Borrow Checking"
 date: '2026-07-24'
 coverage:
   "1": { spec: "spec.ownership.borrow-checking.places-and-loans.legality-1", deferred: [{ ref: "rfc-0302", what: "a pattern through a reference binding references to its positions, as `let [a, b] := &var pair;` does" }] }
-  "2": { spec: "spec.ownership.borrow-checking.liveness.legality-1" }
+  "2": { spec: "spec.ownership.borrow-checking.liveness.legality-1", deferred: [{ ref: "rfc-0074", what: "`Rc` and `Arc` handles among the trusted storage types of drop checking" }] }
   "3": { spec: "spec.ownership.borrow-checking.conflicts.legality-1", deferred: [{ ref: "rfc-0290", what: "the exception for a direct operation on a cell against a loan of its content" }] }
   "4": { spec: "spec.ownership.borrow-checking.reborrows.legality-1" }
   "5": { spec: "spec.ownership.borrow-checking.outlives.legality-1", deferred: [{ ref: "rfc-0274", what: "opened anchors as identities in origins, and their escape check" }] }
@@ -147,8 +147,9 @@ in the same way.
 since the `deinit` receives `self` and may read any field. A type without one uses what dropping its fields uses, on
 each path after partial moves; a reference, or any type with no drop glue, uses nothing; a type whose destruction is
 not known (a type parameter, an aspect object, a closure's environment) uses every anchor in its type. The standard
-library's storage types are trusted to drop only their elements: dropping a `Box<T>` (RFC-0289), a `List<T>`'s element
-buffer or an `Rc<T>`/`Arc<T>` handle (RFC-0074), in the global heap, uses what dropping the `T`s uses; storage in
+library's storage types are trusted to drop only their elements: dropping a `Box<T>` (RFC-0289) or a `List<T>`'s element
+buffer, in the global heap, uses what dropping the `T`s uses; `Rc` and `Arc` handles join them with RFC-0074, each
+handle taken to be the one that releases its value; storage in
 another allocator also uses its allocator's anchors (RFC-0289). A `deinit` counts wherever an implementation could
 apply, so a conditional `Deinit` in generic code is assumed, and the rule is decided before instantiation. A container built on them with
 no `deinit` of its own is checked by its fields, and a type that releases a resource keeps its `deinit` on a field whose
