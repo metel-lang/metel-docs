@@ -306,6 +306,15 @@ allocation, never the batch/geometric-growth allocation this table shows every c
 
    See the RFC-level scope note above: this whole composability question is deliberately not
    being pursued as a near-term priority.
+8. **Added 2026-12-23 — the drop fact of `List<T>`'s buffer.** Drop checking trusts std's storage types to use, when
+   dropped, only what dropping their elements uses (`spec.ownership.borrow-checking.liveness.legality-4`, RFC-0122). This
+   RFC declares that fact for `List<T>`'s element buffer in the global heap, which the spec states today
+   (`liveness.legality-4` is limited to the global heap; a buffer in another allocator stays a type whose destruction
+   is not known, RFC-0143 open question 10). A further buffer type std exposes for user containers to build on with no
+   `deinit` of their own (metel-core#276) gets the fact only by a declaration of its own, naming the type and its
+   allocator: a buffer of `i64` over a borrowed arena must not have an empty drop-use set, or a reset could free its
+   storage before its release code runs. The field's declared type (`[T]`) does not decide it: the storage clause
+   applies first (`liveness.legality-2`, clause 1).
 
 ---
 

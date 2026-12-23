@@ -737,6 +737,12 @@ The architectural boundary is proposed as settled **within this replacement**, b
 8. **Reallocation and pinning.** Which optional resize contracts preserve or return the old block on failure, and what generic movability constraints are needed for typed buffer growth?
 9. **Concurrency and GC.** Precisely which block and custodian protocols permit `Send`/`Sync`, and how do collectors establish root/guard stability independently of the raw allocator foundation?
 
+10. **Drop checking (added 2026-12-23).** Drop checking trusts global-heap `Box<T>` and `List<T>`'s buffer to use only
+    what dropping their elements uses (`spec.ownership.borrow-checking.liveness.legality-4`, RFC-0122); storage in any
+    other allocator is a type whose destruction is not known until this RFC states its fact. Proposed: dropping a
+    `Box<T, A>` or a buffer in `A` uses what dropping its `T`s uses plus every anchor in `A`, also where `A` is inferred.
+    User code built directly on `RawStorage` gets no trusted fact and is checked by its type.
+
 These are not an excuse to reopen the architectural split. They are the concrete obligations needed to make that split safe and implementable.
 
 ---

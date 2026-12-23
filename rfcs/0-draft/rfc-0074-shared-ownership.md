@@ -438,6 +438,10 @@ remains an open question (§Unresolved questions).
 
 4. **Static exclusive access for `Arc`.** Contingent on the Rc case being resolved and
    RFC-0064 (structured fork-join parallelism) being accepted. Deferred.
+5. **Drop checking (added 2026-12-23).** Drop checking trusts std's storage types to use, when dropped, only what
+   dropping their elements uses (`spec.ownership.borrow-checking.liveness.legality-4`, RFC-0122). `Rc` and `Arc` join
+   that list with this RFC: each handle is taken to be the one that releases its value, so dropping one uses what
+   dropping its `T` uses. What a `Weak` handle's drop uses, which never drops the `T`, is to be stated here.
 
 ---
 
