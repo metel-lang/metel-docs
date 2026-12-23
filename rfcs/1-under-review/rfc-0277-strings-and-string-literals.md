@@ -177,7 +177,8 @@ is:
 ## 6. What works before stored references
 
 References are second-class at first (the first checker, B1, RFC-0067 section 10; the earlier stage B0 was dropped on
-2026-12-23): parameters and block-scoped locals, never stored, returned or captured. Text adapts as follows.
+2026-12-23): parameters and block-scoped locals, never stored or returned, and captured only through an explicit
+list by a closure that does not leave the block (`[s] || s.len()` with `s: &str` is accepted). Text adapts as follows.
 
 | Stage | Literals | `&str` | Methods that return a part |
 |---|---|---|---|

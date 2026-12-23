@@ -523,6 +523,9 @@ on 2026-12-23 (language owner): with the spec ahead of the implementation it onl
 | Checked | the escape restriction below, and every rule within a body: many readers or one writer, drops as uses, reborrows | everything here and in RFC-0122: outlives at returns, assignments and stores; drops as uses; reborrows |
 | Claims | no general memory-safety claim | general static memory safety |
 
+B2 is the rules integrated in the spec. A feature still in an RFC, such as RFC-0290's lends or RFC-0304's content
+loans, joins both columns when it is integrated, and needs its own implementation besides.
+
 What B1 accepts, B2 accepts (monotone): B1 checks every rule that applies within a body, drops as uses included, and
 B2 adds only rules for what crosses a function boundary (RFC-0122 section 10). A program accepted at B1 has the same
 meaning at B2.
@@ -532,15 +535,18 @@ mentions an anchor may be stored, assigned or returned only where that anchor's 
 anchors are in scope, which the outlives check at that point decides (section 8; RFC-0122 section 5). Storing `&x` into an aggregate gives the aggregate's type the
 anchor (`Holder<'(x)>`); returning it names a parameter's loans in the result's anchor, and a local's loans, which end at
 the return, cannot be named, so `fun make() -> Holder { let x := 42; Holder(r = &x) }` is an error. B1 rejects more,
-since it does not check across a function boundary: a value whose type mentions a loan (not only an opened anchor) is
-not returned, not stored in a field, element or `var` outside its block, and not captured outside an explicit list;
-each rejected form has its own diagnostic (metel-core#1360, #274, #1361).
+since it does not check across a function boundary or into an aggregate: a value whose type mentions a loan (not only
+an opened anchor) is not returned, not stored in a field or element of any aggregate, local ones included
+(`let h := Holder(r = &x)` is rejected inside `x`'s block too), not assigned to a `var` declared outside its block, and
+not captured outside an explicit list; each rejected form has its own diagnostic (metel-core#1360, #274, #1361). So at
+B1 no function returns a reference, and every reborrow is written in the body.
 
 **A reborrow suspends what it borrows from.** `let q := project(p)` gives `q` a type whose anchor names `p`'s loans
 (section 7, rule 3). While `q` is live, the places its anchor names are loaned, each in the mode of its own loan, so a
 write through `p` to them (or any access, for an exclusive loan) conflicts with it; places the anchor does not name stay
-usable (RFC-0122 section 4). At B1 `q` is a block-scoped local and the rule is checked within the block; at B2 it holds
-wherever `q` goes.
+usable (RFC-0122 section 4). At B1 a reborrow is a projection written in the body, `let q := &p.items`, since no
+function returns one; `q` is a block-scoped local and the rule is checked within the block. At B2 `project(p)` may
+return one, and the rule holds wherever `q` goes.
 
 RFC-0242 section 8 lists the library forms that stand in for anchored results until B2 (guards as `with`-bodies,
 auto-dereference as a compiler case); RFC-0290 section 3 the same for cell content.
