@@ -50,9 +50,14 @@ decides:
 1. **A storage type of the standard library:** the destruction row of its elements joined with the **release row** of
    the storage itself, both declared by the RFC that owns the type, as its drop use is (`liveness.legality-4`). The
    release row is what releasing the storage may perform besides the elements' drops: `.{}` for a global-heap `Box<T>`
-   (RFC-0289) and `List<T>`'s buffer (RFC-0124) and for `Rc<T>`; `.{ .Shared }` for `Arc<T>` (RFC-0074), since whether
-   a handle is the last depends on another fiber (RFC-0300 section 2). The drop-use fact alone does not give a release
-   row; a storage type whose RFC declares none is clause 7's.
+   (RFC-0289) and `List<T>`'s buffer (RFC-0124) and for `Rc<T>`. For `Arc<T>` (RFC-0074) it is `.{ .Shared }` when
+   `T`'s destruction can be observed, since whether a handle is the last depends on another fiber, and `.{}` when
+   `drops(T)` is `.{}` and `T`'s drop cannot panic (RFC-0300 section 2), so `fun release(x: Arc<i64>) effects .{} {}`
+   is accepted. The drop-use fact alone does not give a release row. **A storage type whose RFC declares none is not
+   covered by this clause:** the next clause decides, by its `deinit`, whose written row lists what it drops
+   (`..drops(T)`) and what its allocator's release performs. So `Box<Guard<'d>, ArenaRef<'a>>`, which has no fact until
+   RFC-0143 states one, performs `Mutate<'d>` when dropped, and `fun release(x: Box<Guard<'d>, ArenaRef<'a>>) {}`
+   must write it. Clause 7's markers-only default is for erased types only, where a pack checks it.
 2. **A type that may have a `deinit`:** the `deinit`'s row, joined with the destruction rows of the fields still
    initialized when its body ends. A `deinit` states its row as any function of its visibility does (RFC-0245 rules 4
    and 4a); the row of the `Deinit` implementation is part of the type's interface.
