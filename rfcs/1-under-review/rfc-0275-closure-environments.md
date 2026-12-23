@@ -4,7 +4,7 @@ title: "Closure Environments"
 date: '2026-12-04'
 status: under-review
 bucket: core
-updated: '2026-12-21'
+updated: '2026-12-23'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 ---
 
@@ -13,6 +13,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 > therefore packing behind a pointer (`&fun(A): B`, `Box<fun(A): B>`); `twice(inc)` packs nothing and is compiled for
 > `inc`. Section 4's option A gives such a pointer, or `Box`, as the common type of different closures. The by-value
 > forms written in sections 3 and 4 are to be read that way; this RFC does not specify storing a packed closure by value.
+>
+> **Note 2026-12-23.** Section 7a adds local functions (language owner): a local `fun` is an item at every point a
+> closure or a path meets it. It is never a capture item, has no path in source, and has a declaration identity that its
+> own type (section 3) keys on.
 >
 > **Status — under review (2026-12-07).** Committed to the v0.17.0 stage Function types with RFC-0262
 
@@ -194,6 +198,69 @@ What this asks of the design:
    the pack is allowed. It does not choose the closure's own type, or the order in which arguments are checked would.
 5. **The capture list is the field list**, so capture modes stay explicit (RFC-0050) and are part of the type.
 
+## 7a. Local functions
+
+A `fun` declared in a block is an item, not a value with an environment (RFC-0195,
+`spec.functions.local-functions.legality-1`): it sees items and its own parameters, and never the enclosing function's
+locals or type parameters. Three places still treat it differently from a module-level function. This section makes it
+an item at all of them, as Rust treats a nested `fn`.
+
+**1. An item is never a capture item.** The capture list is the environment's field list (section 7, item 5), and an
+item is not a field: it is reached by name resolution, at any level. `spec.functions.closures.legality-7` says this of
+"module-level functions, constants, types, and aspects" (metel-core#2397). It now says it of items, declared at module
+level or in a block:
+
+```metel
+fun inc(x: i64) -> i64 { x + 1 }
+
+fun main() {
+    fun twice(v: i64) -> i64 { v * 2 }
+    let a := [inc] |p: i64| { inc(p) };       // T0026: `inc` is declared at module level and needs no capture
+    let b := [twice] |p: i64| { twice(p) };   // T0026: `twice` is a local function and needs no capture
+    let c := [] |p: i64| { twice(p) };        // accepted: an empty list, and `twice` is not a capture
+    let f := twice;                            // a value of `twice`'s own type (section 3)
+    let d := [f] |p: i64| { f(p) };           // accepted: `f` is a local, captured by copy
+}
+```
+
+The diagnostic for `[twice]` names the local function and gives both fixes: remove the entry, or bind the function with
+`let` to capture it as a value. Before this RFC the interpreter accepted `[twice]` and rejected `[inc]`. Removing the
+entry fixes a program that has one, and its meaning does not change. Listing an item would be a second spelling of
+`let f := twice`, and #2397 already decided against it for module-level functions.
+
+**2. No path reaches into a function body.** A local item is named where it is in scope (hoisted in its block,
+`scoping-and-shadowing.legality-3`), by its bare name or by a path that starts at it. A module path or `self::` never
+reaches it, and neither does the enclosing function's name: `self::twice` and `main::twice` are unresolved names
+(T0003), and a module-level `twice` of the same name stays reachable as `self::twice` inside the block. A path through
+an in-scope local type is unchanged: in a block that declares `enum E { Ready }`, `E::Ready()` constructs the variant
+(`spec.declarations.enums.variant-construction.legality-1`), since the path starts at `E`. This is Rust's rule: items
+in a block are in an anonymous scope that no path from outside names.
+
+**3. A local item has a declaration identity.** What a path gives a module item, the compiler gives a local one without
+a source spelling: the path of the enclosing item, the position of its block within that item, and its name. The
+position tells apart two `fun helper` in sibling blocks, as Rust's definition path does with a disambiguator. The
+identity is what keys on a declaration:
+
+- **Its own type.** A local function used as a value has its own type, the declaration with the substitutions fixed
+  where it is referenced (section 3, Rust's `FnDef(declaration, substitutions)`), and packs into a written function type
+  as a module-level function does. Its own inferred type parameters stay open, as Interactions says for a module-level
+  one: for a local `fun id<T>(x: T) -> T`, `let f := id` may be called at `i64` and at `String`
+  (`spec.functions.first-class-functions.legality-2`). Two local functions with the same signature in different blocks
+  have different own types.
+- **Instances.** A generic local function is instantiated per substitution, keyed by the identity, as a module-level one
+  is (RFC-0241, instance preparation).
+- **Attributes.** `item.@get(..)` on a local function's own type looks up the metadata of its declaration (RFC-0298
+  sections 3 and 4, where RFC-0095's former section 8a moved).
+- **Diagnostics.** A message shows the identity as `main::{block 2}::twice`, a form that is not a path and cannot be
+  written.
+
+A host cannot write a local item's identity, so `@native` stays limited to module-level functions and members of
+module-level `extend` blocks (RFC-0249 section 2).
+
+**What changes when this is integrated.** `spec.functions.closures.legality-7` reads "items, declared at module level
+or in a block" in place of its list of module-level items, and the local-functions section of
+`reference/spec/functions/declarations.md` gains the two rules on paths and identity. Implementation: metel-core#2580.
+
 ---
 
 ## Tests for the design
@@ -204,9 +271,14 @@ What this asks of the design:
 4. The three examples of section 4.
 5. A closure that returns a closure, and a closure that captures a closure.
 6. A linear capture: the closure must be called, also after it is packed.
+7. Section 7a: `[twice]` for a local function is T0026, and `[f]` after `let f := twice` is accepted; `self::twice`
+   for a local `twice` is T0003; two local `helper` functions in sibling blocks used as values have different own
+   types.
 
 ## Interactions
 
+- **RFC-0195** makes a local `fun` an item that does not capture; section 7a carries that rule to capture lists, paths
+  and identity. **RFC-0249** keeps `@native` off local functions for the reason section 7a gives.
 - **RFC-0274** gives packing. This RFC can be written without it, with RFC-0232's coercion to an aspect object.
 - **RFC-0161, RFC-0232.** The callable aspects and the written types.
 - **RFC-0197** (generic closures). One environment type with a generic `Call` implementation.
