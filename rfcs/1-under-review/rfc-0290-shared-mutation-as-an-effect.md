@@ -600,6 +600,13 @@ shared mutation with no trusted library code.
 | **Verona** | mutable regions with one entry | the region is owned and moved as one unit; entered dynamically with static isolation inside, as section 6a's private domains |
 | **Rust `qcell`** (`TCell`, `LCell`) | cells checked against an owner | a run-time owner with static access, the split section 6a makes |
 | **Rust** | `Cell`, `RefCell`, `Mutex` | not tracked; `&T` may change behind `UnsafeCell` (RFC-0281's model) |
+| **Deterministic Parallel Java** (Bocchino, Adve et al., OOPSLA 2009, ECOOP 2011) | fields in declared regions, with read and write effects on methods | region parameters declared disjoint, `<region R1, R2 \| R1 # R2>`; effect parameters for framework callbacks, constrained not to interfere with given effects. The precedent for the deferred `'d # 'e` and for negative entries over an abstract row (`E: !{ Write<'d> }`, section 3) |
+| **Reachability types** (Wei, Bao, Rompf et al., OOPSLA 2021, POPL 2024) | the set of locations a value can reach, in its type | a call requires the argument's reachable set to be disjoint from the function's, unless overlap is declared: the same fact as a lend's exclusion, mostly inferred |
+
+The deferred bounds of section 3 have no precedent in a mainstream language. DPJ separates non-interference with a
+region's writes from non-interference with its reads and writes, as negative entries over `Write<'d>` alone or over both
+interfaces do here, which is why a bound saying that an abstract row mentions a brand nowhere (`'x != ..E`) is not
+carried over (metel-core#2576).
 
 ## Interactions
 
