@@ -136,8 +136,9 @@ declared row. With `effect Tick effects .{ Write<'d> } { .. }` and `E = .{ .tick
 
 A negative entry written without a role (`!Write<'d>`) matches an entry of that interface at those arguments under any
 role. A negative entry is proved for the generic row, not after instantiation: in a body where `E: !{ Write<'e> }` is
-known, passing `E` to a bound `!{ Write<'d> }` holds only when `'d` and `'e` are known distinct (rule 9), although a call
-that instantiates them with two opened brands would satisfy both. Legality-9's contradiction check
+known, passing `E` to a bound `!{ Write<'d> }` holds only when `'d` is `'e`. When they are distinct, nothing is known
+about `Write<'d>` in `E`, although a particular instantiation may lack both; when they may be equal, the two bounds may
+differ, so the bound is not proved either. Legality-9's contradiction check
 (`spec.types.generics.row-bounds.legality-9`) applies to a bound's positive entries expanded: `.{ .tick: Tick<'d>,
 !Write<'d>, .. }` is an error (T0043), since no row has the first entry without what it entails. "At most" stays the reading of an
 `effects` clause on a callable (section 2), not of a bound on a row parameter, whose closed form is exact as for records.
@@ -368,7 +369,8 @@ interface for each brand: `effects .{ Mutate<'a>, Mutate<'b> }` holds two entrie
 `Mutate<'b>` nested in one of `Mutate<'a>` is allowed. This is not the relaxation above: two distinct brands never unify,
 so an operation's brand, carried by its arguments (a `Cell<'b, T>`), selects one handler, and no program has to name the
 outer one. Two brands are distinct when either was opened in scope by value or through `&var` (RFC-0274 section 3, rule
-3); otherwise they may be equal (RFC-0290 section 3), as for any argument of an entry (section 1). A declared bound is
+3), or by an entry of a private domain, whose flag makes its brand distinct from every other brand active while it is
+held (RFC-0290 section 3, so `outer.enter(|o| o.inner.enter(..))` has two distinct brands); otherwise they may be equal (RFC-0290 section 3), as for any argument of an entry (section 1). A declared bound is
 deferred (metel-core#2576); it is planned as `where 'a # 'b`, RFC-0270's disjointness read over anchors as sets (RFC-0067
 section 8). An opened brand is an origin that holds only itself, so for brands disjoint is distinct, and row disjointness
 over entries of a brand-indexed interface comes down to it: `..{ Mutate<'a> } # ..{ Mutate<'b> }` holds when `'a # 'b`.

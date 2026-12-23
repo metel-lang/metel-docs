@@ -85,9 +85,22 @@ reaching content; the error suggests the anchor to write. A stored borrow takes 
 ### 4. A lend is a content loan
 
 `with` and `with_var` instantiate the lent reference's quantified anchor (RFC-0303) with the loan `'(c in 'd)` of the
-matching mode, instead of a fresh opened anchor (RFC-0290 section 3). The closure body is checked as before, with `'s`
-universal, so nothing a closure could do before changes. What changes is what a caller can hold: a value that captured
-the lend's frame holds the loan.
+matching mode, instead of a fresh opened anchor (RFC-0290 section 3), with `'s` universal in the closure body. What
+changes for a caller is what it can hold: a value that captured the lend's frame holds the loan.
+
+**How the closure is checked.** A function type carries a row, not places, so a closure that reaches `with` as a value
+is checked by its row, as in RFC-0290 (`where E: !{ Write<'d> }`). A closure literal written at the call is checked in
+place, as RFC-0122 checks a closure literal still in its creating body: section 2 applies to each operation in it with
+the content loan live, so a direct operation on a cell known not to overlap the lent one is accepted and a call whose
+effective row writes `'d` is not. For a literal, `with`'s row bound is replaced by that check. Motivation 2 is then
+accepted:
+
+```metel
+inv.items.with(|l| { inv.changes.set(inv.changes.get() + 1); l.len() })   // accepted: a literal; `inv.changes` does not
+                                                                          // overlap `inv.items` (section 2, rule 2)
+let f := |l: &List<Item>| { inv.changes.set(1); l.len() };
+inv.items.with(f)                                                         // rejected: checked by its row, which writes 'd
+```
 
 ### 5. Continuations carry lends
 
@@ -102,6 +115,18 @@ with Pause { ctl fun pause(k) { parked.set(Some(k)); } }   // parked's origin ho
 c.set(List::new());                                         // error: writes 'd while `parked` holds the loan
 parked.take().unwrap().resume(());                          // the lend ends when the continuation completes
 ```
+
+**Resuming is a use of the loans the continuation holds,** each in its mode. A reference the handler received that
+reborrows one of them suspends it (RFC-0122 section 4), so resuming while that reference is live conflicts:
+
+```metel
+effect Inspect effects .{} { ctl fun inspect(s: &String); }
+handle { c.with_var(|p| { inspect(&p[0]); p.clear(); }) }
+with Inspect { ctl fun inspect(s, k) { k.resume(()); s.len() } }   // error: `s` reborrows the exclusive lend that
+                                                                    // `k` holds, and is used after `k` resumes
+```
+
+Reading `s` before resuming, and not after, is accepted.
 
 A handler that resumes or abandons inside its clause holds the continuation only there, so its loan ends there. A task
 that suspends inside a lend holds the loan, so spawning it where a task must hold no loans of its caller is rejected,

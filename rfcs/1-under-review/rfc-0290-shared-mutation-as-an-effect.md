@@ -222,14 +222,16 @@ closure's **effective row**: there is no count at run time and no panic, which i
 
 Two requirements hold whatever is performed. **Unwinding comes before release:** a continuation that is abandoned
 unwinds its frames first, running the closure's drops while the lend is active (rule 3), and only then does `with` or
-`with_var` release the lend, or `enter` clear its flag (section 6a, rule 2). **A lend frame is never resumed twice:** a
-continuation whose frames include a `with` or `with_var` call is not `Clone` (RFC-0140 section 2), since resuming it
-twice would run the rest of a `once` closure twice and end one lend twice.
+`with_var` release the lend, or `enter` clear its flag (section 6a, rule 2). **A lend or entry frame is never resumed
+twice:** a continuation whose frames include a `with`, `with_var`, `enter` or `try_enter` call is not `Clone` (RFC-0140
+section 2). Resuming a lend twice would run the rest of a `once` closure twice and end one lend twice. Resuming an entry
+twice would let the first resumption clear the flag while the second still runs under the entry's brand, so a new
+entry could open a second brand over the same cells and lend one of them while the second resumption writes it.
 
 ```metel
-effect Log   { fun log(s: String); }
-effect Fail  { final ctl fun fail(e: Error); }
-effect Ask   { ctl fun ask() -> i64; }
+effect Log   effects .{} { fun log(s: String); }       // each declares its handlers' row (RFC-0245 rule 7a);
+effect Fail  effects .{} { final ctl fun fail(e: Error); }   // without one the entry is unknown and every lend
+effect Ask   effects .{} { ctl fun ask() -> i64; }          // rejects it before rule 4 is reached
 
 c.with_var(|p| { log("push"); p.push(4) })                 // fine: resumes at once; the handler clause is in the row
 c.with_var(|p| { if (p.is_empty()) { fail(Empty); } p.pop() })   // fine: never resumes; unwinding ends the lend
@@ -245,7 +247,7 @@ RFC-0140 section 4 already says for a captured `&var` ("the borrow is outstandin
 decides every case: a write to `'d` conflicts with a live loan of `'d` content, wherever the loan is held.
 
 ```metel
-effect Pause { ctl fun pause(); }
+effect Pause effects .{} { ctl fun pause(); }
 handle { c.with_var(|p| { pause(); p.push(4) }) }
 with Pause { ctl fun pause(k) { parked.set(Some(k)); } }  // parked's origin now holds the lend of c's content
 c.set(List::new());                                        // error: writes 'd while `parked` holds a loan of its content
@@ -666,6 +668,7 @@ shared mutation with no trusted library code.
 ### 11. Order
 
 1. Generative brands (RFC-0076) and effect rows (RFC-0245) are accepted first; this RFC is reviewed beside them.
+   Destruction effects (RFC-0305) are integrated before this RFC is (section 3, Destructors).
 2. Decide section 7 (A or B) before RFC-0281 is accepted or any cell type is implemented.
 3. The Godot integration is checked against section 6 before acceptance (open question 6).
 4. Implementation follows the rewrite: the checker needs rows and brands, and the Core evaluator a native handler.
