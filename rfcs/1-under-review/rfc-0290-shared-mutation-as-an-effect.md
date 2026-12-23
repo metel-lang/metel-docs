@@ -4,10 +4,16 @@ title: "Shared Mutation as an Effect"
 date: '2026-12-14'
 status: under-review
 bucket: core
-updated: '2026-12-22'
+updated: '2026-12-23'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 ---
 
+> **Revised (language owner, 2026-12-23).** A cell's content is accessed only inside a scoped lend, `with` and
+> `with_var` (section 3), whose lent reference cannot leave the call (RFC-0303). Returned borrows of content (`p in 'd`,
+> `borrow`, `borrow_var`, loans recorded at a place), the views of section 6a and the declared distinctness bound
+> `'d # 'e` are deferred to metel-core#2576, an extension that only accepts more. Negative row bounds are RFC-0189's
+> entries, `where E: !{ Write<'d> }`, not a `lacks` keyword (RFC-0245 section 1).
+>
 > **Acceptance moved to v0.19.0 (language owner, 2026-12-21).** v0.18.0's Memory model settlement records the choice of
 > this model (metel-core#2518, option A) and refuses RFC-0281. This RFC and RFC-0300 are accepted with effects in v0.19.0,
 > together with what they need: RFC-0245, RFC-0291 and the handlers of RFC-0140.
@@ -66,7 +72,8 @@ syntax is illustrative. Nothing here is accepted or implemented.
    It also lists what `&T` stops promising once they exist: two reads of one place can differ, a checked refinement can stop
    holding (RFC-0202), an opened existential can change its hidden type (RFC-0274), a comptime value cannot be shared
    (RFC-0132), and a map key can change its hash. To get any of these back it needs a new automatic marker, `Frozen`.
-2. **`RefCell` does not fit B0.** Its `borrow` returns a guard that holds a reference, and B0 never stores a reference. And
+2. **`RefCell` does not fit the first checker.** Its `borrow` returns a guard that holds a reference, and B1 never
+   stores a reference (RFC-0067 section 10). And
    its failure is at run time: a second borrow while the first is open panics.
 3. **Metel already plans effect rows.** RFC-0245 makes a function's effects part of its type, with polymorphism over rows.
    Tracking mutation there costs little extra machinery. The effect row already says "this code reads files"; it can also say
@@ -91,8 +98,8 @@ with d := domain();
 
 - A domain is opened by the library function `domain`, written with RFC-0291's `with`: the rest of the block is the body,
   it may perform `Mutate<'d>`, and the row of the call does not contain it. There is no `domain` block of its own.
-- **`d: Domain<'d>` is the domain's owner.** A loan of a cell's content, `p in 'd` (RFC-0067 section 4), is a
-  loan under the domain, and reading and writing cells of `'d` are uses of it (section 3). `Domain<'d>` holds no data and is never copied.
+- **`d: Domain<'d>` is the domain's owner.** Reading, writing and lending cells of `'d` are uses of it (section 3).
+  `Domain<'d>` holds no data and is never copied.
 - The brand cannot escape. The body's result may not mention `'d`, so no cell of the domain leaves it. This is the
   rigidity and escape rule of RFC-0076, applied to the result type. **No existential hides a domain brand:** `pack
   Cell::new(1)` as `exists<'x> Cell<'x, i64>` is an error wherever it is written, so a cell cannot leave the body through
@@ -121,7 +128,7 @@ effect Write<'d> effects .{} {
 
 - **The handlers do nothing beyond the operation.** `effects .{}` on `Read<'d>` and `Write<'d>` bounds what a handler
   does besides the operation itself (RFC-0245 rule 7a). The store that `replace` makes is the `Write<'d>` entry, which
-  is counted where it is performed; the old value that `set` drops is a drop at the call (section 3, rule 2). The
+  is counted where it is performed; the old value that `set` drops is a drop at the call (section 3, rule 3). The
   handlers are native and sealed: no program installs another handler of `Read<'d>` or `Write<'d>`.
 - **Reading and writing are two effects.** A `get` is a load of a `Copy` value: it runs no code of the program and gives
   out no reference. A `replace` or `set` changes a cell and can drop a value, whose destructor runs code. Section 3 uses
@@ -134,158 +141,152 @@ effect Write<'d> effects .{} {
   `set` is `replace` with the old value dropped after the new one is in place, because the old value's destructor may reach
   the same cell. `take` exists where `T` has a default.
 - **A cell is an ordinary value.** `Cell<'d, T>` can be stored in fields, lists and boxes, and moved. It is not a
-  reference, so B0 does not restrict it, unless its payload's type mentions a loan, which B0 restricts as any value. It is never `Copy` and never `Clone`: copying a cell would give two cells, which
+  reference, so B1's escape restriction does not apply to it, unless its payload's type mentions a loan, which B1
+  restricts as any value. It is never `Copy` and never `Clone`: copying a cell would give two cells, which
   is never what sharing means. Sharing is `&Cell<'d, T>`, or `Rc<Cell<'d, T>>` for shared ownership.
 - **Exclusive access needs no effect.** `&var Cell<'d, T>` gives `&var T` with no operation, since nothing else can
   reach the cell.
 - **Linear values** are exchanged with `replace`, and the result must be consumed. `set` needs `T` to be discardable.
 
-### 3. Borrowing the content
+### 3. Lending the content
 
-Reading a whole `T` needs `T: Copy`. A larger value is borrowed, and the borrow is a reference with a loan of the cell's
-content, `self in 'd` (RFC-0067 section 4):
+Reading a whole `T` needs `T: Copy`. A larger value is **lent** to a closure for one call. A borrow of a cell's content is
+never returned or stored: it exists only inside the lend.
 
 ```metel
 extend<'d, T> Cell<'d, T> {
-    fun borrow(&self) -> &(self in 'd) T effects .{ Read<'d> };
-    fun borrow_var(&self) -> &var(self in 'd) T effects .{ Mutate<'d> };
+    fun with<R, ..E>(&self, f: once fun(&T): R effects .{ ..E }) -> R
+        effects .{ Read<'d>, ..E }  where E: !{ Write<'d> };
+    fun with_var<R, ..E>(&self, f: once fun(&var T): R effects .{ ..E }) -> R
+        effects .{ Mutate<'d>, ..E }  where E: !{ Read<'d>, Write<'d> };
 }
 ```
 
-The loan keeps the cell where it is and its content unchanged. RFC-0067 section 4 makes the effects over a domain
-conflict with it: an operation of `Write<'d>`, or a call whose row has
-it, is an exclusive use; one of `Read<'d>` is a shared use. The loan is recorded at the place of the cell it was taken
-from (below). So the borrow checker, with its non-lexical extents, rejects:
-
-- a write to a cell that may be the borrowed one, and a call that writes `'d`, while a reference from `borrow` is live;
-- a read or a write of a cell that may be the borrowed one, and a call that reads or writes `'d`, while an exclusive reference from
-  `borrow_var` is live.
-
-A `&var(self in 'd) T` is exclusive through the loan under `'d`, which `borrow_var` takes exclusively; the
-loan of `self` is shared. A borrow can be returned, and chained:
+- **The lent reference cannot leave the call.** `f`'s parameter type leaves its anchor out, so it is the function type's
+  own (RFC-0303): `fun(&T): R` is `fun<'s>(&('s) T): R`. Each call of `with` or `with_var` **opens a fresh anchor**
+  for the call (RFC-0067 section 3), lends `&('lend) T` and instantiates `'s` with it. An opened anchor holds no loans,
+  is distinct from every other anchor, and cannot leave the call that opened it. `R` and `E` are fixed outside `f`'s
+  quantifier (RFC-0303 section 4), so they cannot mention it, and a store of the reference into anything outside the
+  closure is an outlives error. The lent reference is never a reference with no origin: one would outlive everything.
+- **`with` and `with_var` are primitive.** They are operations of the native handler, not methods over a public borrow.
+  No anchor of the language covers a cell's content: `&(inv) T` admits loans of `inv` and what it borrows, never of
+  the content of cells inside it, so a value that holds `&inv` blocks no write to `'d` (RFC-0067 section 4).
 
 ```metel
-struct Inventory<'d> { items: Cell<'d, List<Item>> }
+let r := c.with(|p| p);                                        // error: R would be &('s) String for every 's
+let g := c.with(|p| keep([p] || p.len()));                     // error: R would hold 's through the capture
+let b: Box<dyn fun(): u64> := c.with(|p| Box::new([p] || p.len()));   // error: the dyn's anchor would name 'lend
+c.with([&var seen] |p| seen = Some(p));                        // error: `seen` outlives the call (RFC-0303 section 5)
+c.with(Recorder::<'o>::new());                                 // error: an impl for one anchor is not for every 's
+c.with(|p| count_words(p));                                    // fine: passed down for the call
+c.with(|p| show(p));                                           // fine: `show`'s parameter anchor is quantified per perform
+```
 
-extend<'d> Inventory<'d> {
-    fun items(&self) -> &(self.items in 'd) List<Item> effects .{ Read<'d> } { self.items.borrow() }
-}
+```metel
+struct Inventory<'d> { items: Cell<'d, List<Item>>, changes: Cell<'d, i64> }
 
 fun report(inv: &Inventory) effects .{ Mutate<'inv> } {
-    let n := inv.items().iter().filter(|i| i.qty > 0).count();
-    let it := inv.items();
-    inv.items.set(List::new());          // error: a write to 'inv while `it` is live
-    print(it.len());
+    let n := inv.items.with(|l| l.iter().filter(|i| i.qty > 0).count());
+    inv.items.set(List::new());          // fine: no lend is live
+    print(n);
 }
 ```
 
-**Loans at a place.** A write to another cell could disturb a borrowed one in four ways: the other cell is the borrowed
-one by another path; its old content owns the value that holds the borrowed cell; the borrowed cell is inside its
-content; or the destructor of its old content writes the borrowed cell. The second and third are already excluded by
-anchor flow. The content of a cell is reached only through a borrow, whose loan is in the anchor of every reference
-derived from it; and a function that writes `'d` cannot be called while its caller holds a loan under `'d`. So a
-reference to the value that holds a borrowed cell either does not depend on any cell of `'d`, or carries a loan at the
-cell it came through:
+**What a lend excludes.** While the content is lent shared, the closure may read any cell of the domain, the lent one
+included, and may write none. While it is lent exclusively, it may do neither. So the content cannot be changed or
+removed under the lend, and an exclusive lend is not observed. This is checked when the program is compiled, against the
+closure's **effective row**: there is no count at run time and no panic, which is what `RefCell` needs both for.
 
-```metel
-let it := inv.items();
-holder.set(None);        // holder: Cell<'d, Option<Rc<Inventory<'d>>>>
-// if inv is a local Rc, holder's Rc is not the last one; if inv came from holder.borrow(),
-// its anchor has a loan at `holder`, and this write conflicts with it there
-```
-
-Only the first and the fourth need a rule, and only the first needs the place. A loan under `'d` taken by `borrow` or
-`borrow_var` on a cell at a place `p` is recorded at `p`. A place is a root followed by static fields and tuple
-elements, through storage held inline or owned uniquely (a `Box`); an index counts as the whole value, as in RFC-0067.
-A place ends at the first dereference of a shared pointer (`&`, `Rc`, `Arc`, `Gc`): `*p.a` and `*p.b` are two places
-that may be one cell, since two `Rc` fields can point to it.
-
-1. **A direct operation on a cell at a place `q`** (`get`, `set`, `replace`, `borrow`, `borrow_var`) conflicts with a
-   live loan at `p` only when `p` and `q` may be the same cell or overlap. Two places are distinct when they have one
-   root, pass through no dereference of a shared pointer after the root's own, and differ at a field (`self.items` and
-   `self.changes` through `&self`: two fields of one referent are two storages). A
-   place that is a prefix of another overlaps it, so a field view of a cell (section 6b) overlaps the cell. Places with
-   different roots, or reached through a shared pointer, may be the same.
-2. **A drop** conflicts as a call with its destruction summary does (rule 3): a summary that may contain `Write<'d>`
-   conflicts with every live loan under `'d`, one that may contain `Read<'d>` with every exclusive one, and a summary
-   that is not known counts as both (metel-core#1674). This covers every drop, implicit ones included.
-3. **A call** whose effective row has `Write<'d>`, or `Read<'d>` against an exclusive loan, conflicts with every live
-   loan under `'d`, as RFC-0067 section 4 says. A row does not say which cells a function reaches. The **effective row**
-   of a call is its row, joined with the row each operation entry's interface declares for its handlers (RFC-0245 rule
-   7a), transitively, and with the destruction summaries of the values the call consumes, expanded the same way. Every
-   entry stays: `Write<'d>` is a write whatever its handler declares besides. A callee may drop what it was given, as `try_enter` drops its closure, and that closure's captures, when it returns
-   `Busy`. A call to `run()` whose row has only `Tick` conflicts under a borrow if `Tick` declares no handler row; a
-   consumed value whose destruction summary is not known makes the call conflict with every live loan.
-4. **An operation** performed while a loan is live counts as a call with its own entry joined with the row its interface
-   declares for its handlers (RFC-0245 rule 7a). The handler of `tick()` below runs while `s` is live, though the closure's row has only `Tick`:
+1. **A call** made in the closure counts with its effective row: its row, joined with the row each operation entry's
+   interface declares for its handlers (RFC-0245 rule 7a), transitively, and with the destruction summaries of the
+   values the call consumes, expanded the same way; the callee's row includes its own drops (RFC-0305). Every entry stays: `Write<'d>` is a write whatever its handler
+   declares besides. A callee may drop what it was given, as `try_enter` drops its closure, and that closure's captures,
+   when it returns `Busy`.
+2. **An operation** performed in the closure counts as a call with its own entry joined with the row its interface
+   declares for its handlers. The handler of `tick()` below runs while `s` is lent, though the closure's row has only
+   `Tick`:
 
    ```metel
    effect Tick { fun tick(); }                              // no declared handler row
    handle { c.with(|s| { tick(); s.len() }) } with Tick { fun tick() { c.set("new"); resume(()) } }
-   // rejected: Tick declares no handler row, so performing it conflicts with every loan under 'd, and the
-   // closure's row does not satisfy `lacks Write<'d>` (RFC-0245 rule 7a)
+   // rejected: Tick declares no handler row, so the closure's effective row does not lack Write<'d>
    ```
 
-   An interface that declares `effects .{}`, or a row without the domain's effects, may be performed under a loan.
-5. **A returned borrow carries its place** in its anchor: `&(self.items in 'd) List<Item>` tells the caller that the
-   loan is at `inv.items`. The anchor is written. Left out, a method's result takes the receiver's anchor, `self`
-   (RFC-0067 section 7, rule 3), which carries the loans the caller gave through `self` but does not admit one the
-   method takes itself by reaching cell content, so a body that borrows a cell and returns it under an elided anchor is
-   a type error, not a borrow that loses its loan.
+   An interface that declares `effects .{}`, or a row without the domain's effects, may be performed in a lend.
+3. **A drop** in the closure counts as a call with its destruction summary: one that may contain `Write<'d>` is a write,
+   one that may contain `Read<'d>` a read, and a summary that is not known counts as both (metel-core#1674). This
+   covers every drop, implicit ones included.
+4. **No suspension past the handler clause.** An operation performed in the closure, directly or through a call, whose
+   handler is outside the lend must be `fun` or `final ctl` (RFC-0245, control classification). A `ctl` entry in the
+   closure's expanded row is rejected unless the closure handles it itself. A `ctl` handler may store its continuation
+   and return; code after its `handle` then runs while the lend is suspended, in no row the lend checks. This is a
+   limit of this stage, recorded as GAP-OWNERSHIP-005; "Lends across a suspension" below gives the end state.
 
-Returning a borrow is checked at the stage of RFC-0122 that checks returned references beyond B0; until then the forms
-under B0 are the closure forms (`with`, `with_var`, `enter`).
-
-```metel
-for (i in inv.items().iter()) {
-    if (i.qty == 0) { inv.changes.set(inv.changes.get() + 1); }   // accepted: another field, and i64 drops nothing
-}
-for (i in inv.items().iter()) {
-    if (i.qty == 0) { inv.bump(); }                               // rejected: a call that writes 'd (rule 3)
-}
-```
-
-The first loop is what Rust accepts for two plain fields; the second is the error Rust gives for `self.bump()` while
-`self.items` is borrowed through `&mut self`. Only Rust's `RefCell` accepts both, by checking at run time. Code that calls
-a writing function while it holds a borrow reorders the two, uses two domains, or keeps one of them in a private domain
-(section 6a).
-
-The argument rests on four things: every path to a cell's content passes through a borrow whose loan flows into
-anchors; a call conflicts with every loan as far as its effective row says; an operation counts as its handlers'
-declared row, wherever it is performed; and an unknown destructor counts as both a read and a write. A later
-change that reaches content another way, such as unsafe access to a cell, brings the second and third hazards back.
-
-**Lending is a borrow.** `with` and `with_var` lend the content to a closure, and follow from the borrows:
+Two requirements hold whatever is performed. **Unwinding comes before release:** a continuation that is abandoned
+unwinds its frames first, running the closure's drops while the lend is active (rule 3), and only then does `with` or
+`with_var` release the lend, or `enter` clear its flag (section 6a, rule 2). **A lend or entry frame is never resumed
+twice:** a continuation whose frames include a `with`, `with_var`, `enter` or `try_enter` call is not `Clone` (RFC-0140
+section 2). Resuming a lend twice would run the rest of a `once` closure twice and end one lend twice. Resuming an entry
+twice would let the first resumption clear the flag while the second still runs under the entry's brand, so a new
+entry could open a second brand over the same cells and lend one of them while the second resumption writes it.
 
 ```metel
-extend<'d, T> Cell<'d, T> {
-    fun with<R, ..E>(&self, f: fun(&T): R effects .{ ..E }) -> R
-        effects .{ Read<'d>, ..E }  where E lacks Write<'d>
-    { let v := self.borrow(); f(&v) }
-    fun with_var<R, ..E>(&self, f: fun(&var T): R effects .{ ..E }) -> R
-        effects .{ Mutate<'d>, ..E }  where E lacks Read<'d>, E lacks Write<'d>
-    { let v := self.borrow_var(); f(&var v) }
-}
+effect Log   effects .{} { fun log(s: String); }       // each declares its handlers' row (RFC-0245 rule 7a);
+effect Fail  effects .{} { final ctl fun fail(e: Error); }   // without one the entry is unknown and every lend
+effect Ask   effects .{} { ctl fun ask() -> i64; }          // rejects it before rule 4 is reached
+
+c.with_var(|p| { log("push"); p.push(4) })                 // fine: resumes at once; the handler clause is in the row
+c.with_var(|p| { if (p.is_empty()) { fail(Empty); } p.pop() })   // fine: never resumes; unwinding ends the lend
+c.with(|l| ask() + l.len())                                // rejected (rule 4), though a handler that resumes in its
+                                                           // clause would be safe; accepted once lends are loans
 ```
 
-Calling `f` while `v` is live is a use of `'d` as far as `f`'s row says, and `f`'s row is abstract, so the call needs the
-negative bound. The bound is not a rule of its own: it is what RFC-0067 section 4 asks of any call made while a loan under `'d` is
-live. While the content is lent shared, the closure may read any cell of the domain, the lent one included, and may write
-none. While it is lent exclusively, the closure may do neither. So the content cannot be changed or removed under the
-borrow, and an exclusive borrow is not observed. This is checked when the program is compiled: there is no count at run
-time and no panic, which is what `RefCell` needs both for.
+**Lends across a suspension: the end state.** The design this stage leads to, recorded so the rule above can be lifted
+without breaking a program; RFC-0304 owns it. A lend becomes a loan of the cell's content in its domain, the content
+loans that metel-core#2576 defers: `with` instantiates `'s` with the loan `'(c in 'd)` instead of a fresh opened
+anchor, so the closure's body is checked as now and only what a caller can hold changes. A continuation is a value whose origin holds the loans of the frames it captured, as
+RFC-0140 section 4 already says for a captured `&var` ("the borrow is outstanding"). The ordinary conflict rule then
+decides every case: a write to `'d` conflicts with a live loan of `'d` content, wherever the loan is held.
+
+```metel
+effect Pause effects .{} { ctl fun pause(); }
+handle { c.with_var(|p| { pause(); p.push(4) }) }
+with Pause { ctl fun pause(k) { parked.set(Some(k)); } }  // parked's origin now holds the lend of c's content
+c.set(List::new());                                        // error: writes 'd while `parked` holds a loan of its content
+parked.take().unwrap().resume(());                         // the lend ends when the continuation completes
+c.set(List::new());                                        // fine
+```
+
+A handler that resumes or abandons inside its clause holds the continuation only there, so its loan ends there and the
+`ask` example is accepted with no rule of its own. A task that suspends inside a lend holds the loan, so spawning it
+where a task must hold no loans of its caller is rejected, as Rust's `tokio::spawn` rejects a future that holds a
+`&mut` across `.await`. Every program rule 4 accepts is accepted here, so lifting rule 4 breaks nothing. A run-time
+check (a flag set while a lend is suspended) was set aside: it is `RefCell`'s failure mode, kept at most for an opt-in
+cell (open question 18). A continuation that cannot be stored (Effekt's second-class `resume`) was set aside too: it
+is a third class of operation, still excludes generators and tasks, and loans make it unnecessary.
 
 **Why reads are safe during a shared lend.** A read copies a `Copy` value out of a cell: it runs no code of the program
 (the copy is the sealed native load of RFC-0206), so nothing can reach the lent content through a destructor or a
-callback, and it takes no loan of the cell's storage, so nothing keeps a view of another cell past the lend. A copied
-value that is itself a reference keeps the loans it already carried. A reference into the lent content cannot have been stored in another cell,
-because storing it is a write and the lend excludes writes. Writes stay excluded because `set` drops the old value, and
-the destructor of that value may reach the lent content.
+callback, and it takes no loan of the cell's storage. A copied value that is itself a reference keeps the loans it
+already carried. A reference into the lent content cannot have been stored in another cell, because storing it is a write
+and the lend excludes writes. Writes stay excluded because `set` drops the old value, and the destructor of that value
+may reach the lent content.
 
-The exclusion still covers the whole domain for writes: calling the closure is a call, and a call's row does not say
-which cells it reaches (rule 3 of "Loans at a place" above). Code that has to change one cell while it lends another uses two
-domains, or two private domains (section 6a). The `where E lacks ..` form is a negative row bound (RFC-0245 section 1
-allows negative entries in bounds).
+**The exclusion covers the whole domain for writes.** The closure's row does not say which cells it reaches, so a write
+to any cell of `'d` inside a lend of one of them is rejected:
+
+```metel
+inv.items.with(|l| for (i in l) {
+    if (i.qty == 0) { inv.changes.set(inv.changes.get() + 1); }   // error: the closure writes 'd
+});
+let empty := inv.items.with(|l| l.iter().filter(|i| i.qty == 0).count());
+inv.changes.set(inv.changes.get() + empty);                         // fine: computed in the lend, written after it
+```
+
+Code that has to change one cell while it lends another computes first and writes after the lend, uses two domains, or
+keeps one of them in a private domain (section 6a). Borrows of content that are returned and recorded at a place, which
+would accept the first loop, are deferred (metel-core#2576). `where E: !{ .. }` is a row bound with negative entries
+(RFC-0189, RFC-0245 section 1), checked against the row expanded by RFC-0245 rule 7a.
 
 **Brand distinctness.** A negative bound must hold for every brand a caller can supply, and two brand parameters can be
 given the same brand:
@@ -302,27 +303,53 @@ fun h() {
 }
 ```
 
-So `E lacks Write<'d>` holds against an entry `Write<'e>` only when `'d` and `'e` are known to be distinct:
+So `E: !{ Write<'d> }` holds against an entry `Write<'e>` only when `'d` and `'e` are known to be distinct, the rule
+RFC-0245 section 1 gives every argument of an entry:
 
 1. **Opened brands are distinct** (opened by value or through `&var`, RFC-0274 section 3, rule 3) from each other and
-   from every brand parameter in scope: a brand opened by `domain`
-   (section 1), by entering a private domain (section 6a), by a `let` (RFC-0291) or by opening an existential (RFC-0274) is
-   fresh.
-2. **A declared bound** `where 'd != 'e` makes two brand parameters distinct inside the function, and a caller must
-   prove it at each call, by rule 1 or by a bound of its own. A call `g(&c, &c)` with one brand for both fails the bound.
-3. **Otherwise two brands may be equal,** and an entry over one counts against a negative bound over the other.
+   from every brand parameter in scope: a brand opened by `domain` (section 1), by entering a private domain (section
+   6a), by a `let` (RFC-0291) or by opening an existential (RFC-0274) is fresh.
+2. **Otherwise two brands may be equal,** and an entry over one counts against a negative bound over the other.
+
+A private entry is the one opening through `&self`, and a shared opening alone is not counted distinct (RFC-0274 section
+3): two entries could reach one `Private` through aliases, such as two `Rc`s. Its brand is distinct for a specific
+reason, and `enter` must keep it:
+
+- `enter` and `try_enter` set the flag before they open the existential, and open it only if the flag was clear;
+- every alias of a `Private` reaches the one flag: the flag is part of the `Private` value, which aliases share, and
+  `Private<S>` is never `Copy` or `Clone`;
+- the packed domain is opened only by `enter` and `try_enter`, and dropping the state holds the flag (section 6a, rule
+  5a). No other method, by `&self` or `&var self`, exposes it.
+
+So while an entry is active, no other brand of the same backing domain is, and its brand is distinct from every brand
+active at that point. An outer entry and a nested one on two different `Private` values have distinct backing domains,
+and each flag guards its own.
 
 Brands are erased and code generic over a brand is compiled once (RFC-0274 section 1), so distinctness is decided at the
 signature, never at instantiation. Brands left out of parameters (section 6b, rule 1) are fresh parameters, not opened
-brands: they may be equal, and a function that lends one while writing another declares the bound in full.
+brands, so they may be equal. A function that lends one brand while writing another opens one of them itself, or keeps
+it in a private domain. A declared bound `where 'd # 'e`, proved by each caller, is deferred (metel-core#2576); it reuses RFC-0270's
+disjointness over anchors read as sets.
 
 **Destructors.** A lend excludes the writes that a destructor run inside it would perform only if destructor effects are
-in the closure's row. RFC-0245 section 10 leaves the per-type destruction-effect summary to metel-core#1674, and until it
-exists rows cover explicit calls only. Until then no drop may happen while a loan under `'d` is live unless the value's
-destructor is known to perform no `Write<'d>`, and, under an exclusive loan, no `Read<'d>`: in a closure passed to
-`with` or `with_var`, or in code that holds a borrow (rule 2 of "Loans at a place").
+in the rows it checks, the closure's own drops and those of every function it calls. RFC-0305 (Destruction Effects)
+gives each type a destruction row and puts a body's drops in its row, so a call's row covers its callee's local
+destructors: `c.with(|s| { helper(&c); s.len() })` is rejected when a value `helper` drops writes `'d`, since `helper`'s
+row then states it. **RFC-0305 is integrated before this RFC** (language owner, 2026-12-23), so this section relies on
+it and has no interim rule of its own.
 
-There is no guard object, so nothing here stores a reference, and it works under B0.
+**Values that leave by a panic or an abort.** A value that leaves a lend other than by return, as a panic's payload or
+the argument of an operation whose handler does not resume, crosses the lend's boundary as a result does: every anchor in
+it, through generic and erased values too, must outlive the point that receives it (RFC-0122 section 5). The lent
+reference's anchor is the lend's opened anchor, so `c.with(|p| abort_with(p))` is rejected as returning `p` is, and so
+is a callback that captures `p`. Panics cannot be caught today (`runtime.md`, Panics), and a panic's payload is a
+message; RFC-0014's recovery, if adopted, must keep this rule for a typed payload.
+
+There is no guard object, so nothing here stores a reference, and it works at the first checker, B1. Exclusive access
+relies on its conflict check: `&var Cell<'d, T>` gives `&var T` with no operation (section 2) only because no other
+reference to the cell can be live, which B1 checks within a body and B2 everywhere. The earlier claim that this works
+under B0, which checked no conflicts, did not hold for `with_var` and the operation-free accessor; B0 was dropped on
+2026-12-23.
 
 ### 4. What `&T` promises
 
@@ -376,9 +403,9 @@ struct Parser { memo: Private<exists<'d> Memo<'d>> }   // no brand in the type
 
 extend Parser {
     fun parse(&self, id: u32) -> Ast {                 // no effect in the row; each enter opens a fresh 'd
-        if (let Some(ast) := self.memo.enter(|m| m.table.borrow().get(id).cloned())) { return ast; }
+        if (let Some(ast) := self.memo.enter(|m| m.table.with(|t| t.get(id).cloned()))) { return ast; }
         let ast := compute(id);                       // outside any entry: compute may call parse
-        self.memo.enter(|m| m.table.borrow_var().insert(id, ast.clone()));
+        self.memo.enter(|m| m.table.with_var(|t| t.insert(id, ast.clone())));
         ast
     }
 }
@@ -386,7 +413,7 @@ extend Parser {
 effect Private;                                          // a marker (RFC-0245): this computation uses state that outlives it
 
 extend<S> Private<S> {                                   // illustrative
-    fun new(f: once fun<'d>(): S<'d> effects .{ Write<'d> }) -> Private<S>;
+    fun new(f: once fun<'d>(Domain<'d>): S<'d> effects .{ Write<'d> }) -> Private<S>;
     fun enter<R, ..E>(&self, f: once fun<'d>(&S<'d>): R effects .{ Mutate<'d>, ..E }) -> R effects .{ .Private, ..E };
     fun try_enter<R, ..E>(&self, f: once fun<'d>(&S<'d>): R effects .{ Mutate<'d>, ..E })
         -> Result<R, Busy> effects .{ .Private, ..E };
@@ -401,17 +428,18 @@ extend<S> Private<S> {                                   // illustrative
    existential twice gives two brands (RFC-0274 section 3, rule 3), so a nested entry would hold `Mutate<'d2>`, which the
    outer `with`'s exclusion of `Mutate<'d>` does not cover, and could change content that is lent. The flag is cleared
    exactly once when the call ends, whether it returns, unwinds from a panic, or is left by a handler that does not
-   resume it; a program that catches the panic finds the private domain free again.
+   resume it; a program that catches the panic finds the private domain free again. The flag stays set while the entry
+   is suspended in a stored continuation, so another entry meanwhile panics or returns `Busy`, and an abandoned
+   continuation unwinds its frames before the flag is cleared (section 3). A `ctl` operation may therefore be performed
+   inside an entry, though not inside a lend.
 3. **A private domain is an ordinary value.** No brand appears in its type, so it can be stored, returned and kept
    for as long as its owner wants.
 4. **Entering performs `.Private`.** The state of a private domain outlives each entry, so handling `Mutate<'d>` inside
    `enter` does not hide the change from later code: `peek(); bump(); peek()` can give two results while `peek` and
    `bump` have no other effect. `.Private` is a marker (RFC-0245): no handler removes it, and a function with no written
-   row may perform it unseen (rule 4). It is in the row of `enter`, `try_enter` and `view`, not of `new`, whose state is
+   row may perform it unseen (rule 4). It is in the row of `enter` and `try_enter`, not of `new`, whose state is
    fresh. A computation whose row lacks it, as a refinement predicate's or a comptime function's must (section 4), sees
-   no state that outlives it. The promise is about what code sees, not about bookkeeping it leaves behind: dropping a
-   `View` releases its reservation without `.Private`, and only code that performs `.Private` (a later `try_enter`) can
-   observe that, as only code with `.Shared` observes an `Arc`'s count (RFC-0300 section 3). A `Private` field is the same value for as long as it lives; what changes is the result of
+   no state that outlives it. A `Private` field is the same value for as long as it lives; what changes is the result of
    the methods that enter it, and their rows say so.
 5. **Fibers.** The flag is not atomic: `Private<S>` is never `Sync`. It is `Send` when its state is: when `S<'d>`, with
    the brand set aside, is `Send`, including what the callbacks stored in it capture. A private domain that holds one
@@ -420,51 +448,21 @@ extend<S> Private<S> {                                   // illustrative
 5a. **Dropping a private domain's state holds the flag.** While the state of a `Private` is dropped, its flag is set as
    for an entry, so a destructor that reaches the same private domain through an alias gets `Busy` from `try_enter` and
    a panic from `enter`. The state is destroyed under the private brand's native handlers, as inside an entry; what its
-   destructors do beyond them is the drop's destruction summary (section 3, rule 2).
+   destructors do beyond them is the drop's destruction summary (section 3, rule 3).
 
 The run-time check is per entry, not per borrow: `RefCell` counts every borrow, while a private domain checks once and
 the borrows inside are checked when the program is compiled. A program fails only when it re-enters one value's private
 state, which is also the usual way a `RefCell` program fails.
 
-**Views.** A private domain's brand is opened inside `enter` and cannot leave it, so a borrow of its content cannot be
-returned by section 3. A view is the form that can, checked at run time:
-
-```metel
-extend<S> Private<S> {
-    fun view<R>(&self, f: once fun<'d, 'm>(&('m) S<'d>) -> &('m in 'd) R effects .{ Read<'d> })
-        -> View<'(self), R> effects .{ .Private };       // R may not mention 'd
-    fun try_view<R>(&self, f: once fun<'d, 'm>(&('m) S<'d>) -> &('m in 'd) R effects .{ Read<'d> })
-        -> Result<View<'(self), R>, Busy> effects .{ .Private };
-}
-
-extend Parser {
-    fun table(&self) -> View<'(self), Map<u32, Ast>> { self.memo.view(|m| m.table.borrow()) }
-}
-```
-
-6. **A view counts readers.** `view` turns the flag of rule 2 into a count of live views. Another `view` is allowed; an
-   `enter` while a view is live panics, and `try_enter` returns `Busy`. A `view` while an entry is active panics, and
-   `try_view` returns `Busy`. Dropping the `View` releases it. The count is checked for overflow.
-7. **The reader is counted before the selector runs.** `view` reserves its place in the count, then runs `f` with
-   `Read<'d>` handled; the row of `f` is written exactly, so it performs nothing else (RFC-0245 rule 4b adds no tail to a
-   written row). An `enter` that `f` reaches through an alias finds the reservation and fails. The reservation passes to
-   the returned `View`, or is released if `f` unwinds.
-8. **References from a view are anchored to it.** Dereferencing a `View` gives a `&(v) R`: `let r := &*v; drop(v);
-   use(r)` is rejected. The content the selector chose stays valid while the reservation is held, since nothing can enter
-   to write it.
-9. **A forgotten view is safe.** It leaves the private domain busy for good, as a leaked `Ref` leaves a `RefCell`.
-
-This is `RefCell`'s model, at the level of a private domain, which is already the form checked at run time.
+**No views yet.** A private domain's brand is opened inside `enter` and cannot leave it, and a lend's reference cannot
+leave its closure (section 3), so a private domain's content is used inside an entry. A view that returns a borrow of it,
+counted at run time as `RefCell` counts, is deferred with returned content borrows (metel-core#2576).
 
 **Nested private domains.** A `Private` stored in another's state is a separate private domain with its own flag:
 `outer.enter(|o| o.inner.enter(..))` enters both, and anything the inner closure does to cells of the outer domain flows
-through its row and meets the outer loans. A view of the inner domain taken through a view of the outer one borrows
-through it: its anchor includes the outer `View`, so `drop(outer_view); use(inner_view)` is rejected. An inner view taken
-inside `outer.enter` is anchored to the outer brand's state and cannot be returned from the entry (rule 1), whether or
-not its value type names a brand.
+through its row and meets the outer domain's lends.
 
 **Behind a lock.** A `Mutex<Private<S>>` is how one object's private state is shared between fibers (RFC-0300 section 6).
-A view taken through the lock's guard is anchored to the guard, so the lock cannot be released while the view is live.
 A callback that locks the same mutex again through an `Arc` blocks before the private domain's flag is checked, as a
 second lock on a Rust `Mutex` does: re-entering code uses the guard it already holds, or `try_lock`.
 
@@ -512,7 +510,7 @@ Five rules keep brands and rows out of most code. Each reuses a rule the languag
    labels. A row is a set: two entries over brands that may be equal are allowed, and where a caller supplies one brand
    for both they are one entry with one handler. So `fun swap(a: &Counter, b: &Counter) effects .{ Mutate<'a>,
    Mutate<'b> }` serves counters of one domain and of two. Negative bounds stay conservative (section 3): an entry over
-   `'b` counts against `lacks Write<'a>` unless the brands are known to be distinct.
+   `'b` fails `!{ Write<'a> }` unless the brands are known to be distinct.
 5. **A brand left out of `Private`'s argument is packed:** `Private<Memo>` is `Private<exists<'d> Memo<'d>>` (section 6a).
    `Private` takes a type that is missing its brand: a type constructor over one brand given as an argument. RFC-0139's
    `GcHeap<Ring>` and `Stashed<Node>` use the same convention, and these are its only uses.
@@ -574,7 +572,7 @@ fun label(b: &Button) -> String { b.label.clone() }          // performs nothing
   effect its row does not show.
 - A `Button<.{ Mutate<'app> }>` mentions `'app` and cannot leave its domain (section 1).
 - Calling a stored callback while a cell is lent needs the row to lack the domain's writes, and an abstract row is not
-  known to: `s.listeners.with(|ls| ls.each(|l| (l.on_click)()))` needs `where ..l lacks Write<'s>` or a concrete row. It
+  known to: `s.listeners.with(|ls| ls.each(|l| (l.on_click)()))` needs a bound on the listeners' row, `where E: !{ Write<'s> }`, or a concrete row. It
   is the fact that brand distinctness (section 3) asks for, and it cannot be inferred inside a generic signature.
 
 **2. In a parameter: the callback is given its state.** A pattern, with no rule of its own:
@@ -644,7 +642,7 @@ before either model is implemented.
 ### 8. One capability, three spellings
 
 Effekt and its core calculus System C treat an effect handler as a capability that is passed implicitly and is
-second-class: it can be used, never stored or returned. That is B0's rule for references. Seen that way, three drafts
+second-class: it can be used, never stored or returned. That is B1's escape restriction for references. Seen that way, three drafts
 describe one thing:
 
 | View | Spelling | Draft |
@@ -654,7 +652,7 @@ describe one thing:
 | a type | `effects .{ .m: Mutate<'d> }` | RFC-0245; RFC-0140 section 11 ("the row is the type-level projection of the handler context") |
 
 This RFC takes the third as the surface, and lets the implementation take the first: the handler of `domain` can be
-a second-class capability passed down the calls, with no continuation machinery, checked by the B0 rules, and summarized
+a second-class capability passed down the calls, with no continuation machinery, checked by B1's escape restriction, and summarized
 by the row. Whether context parameters and effect handlers become one mechanism is open question 5.
 
 ### 9. Domains as arenas
@@ -676,6 +674,7 @@ shared mutation with no trusted library code.
 ### 11. Order
 
 1. Generative brands (RFC-0076) and effect rows (RFC-0245) are accepted first; this RFC is reviewed beside them.
+   Destruction effects (RFC-0305) are integrated before this RFC is (section 3, Destructors).
 2. Decide section 7 (A or B) before RFC-0281 is accepted or any cell type is implemented.
 3. The Godot integration is checked against section 6 before acceptance (open question 6).
 4. Implementation follows the rewrite: the checker needs rows and brands, and the Core evaluator a native handler.
@@ -689,21 +688,35 @@ shared mutation with no trusted library code.
 | **Haskell `ST`** | `STRef s a` | a rank-2 `runST`; no effect rows, so polymorphism over effects is clumsy |
 | **Koka** | `ref<h,a>` with the effect `st<h>` | `run` discharges the effect; the closest model to this RFC |
 | **Flix** | references tagged with a lexical `region` | the region's effect, inferred with Boolean unification; the closest surface |
-| **Effekt, System C** | state as a second-class capability | capabilities cannot escape; the closest match to B0 (section 8) |
+| **Effekt, System C** | state as a second-class capability | capabilities cannot escape; the closest match to B1's escape restriction (section 8) |
 | **Tofte and Talpin, MLKit** | regions for memory | region inference; section 9's arena side |
 | **OCaml 5** | state through effect handlers | handlers without effect types: the run-time model without the checking |
 | **Verona** | mutable regions with one entry | the region is owned and moved as one unit; entered dynamically with static isolation inside, as section 6a's private domains |
 | **Rust `qcell`** (`TCell`, `LCell`) | cells checked against an owner | a run-time owner with static access, the split section 6a makes |
 | **Rust** | `Cell`, `RefCell`, `Mutex` | not tracked; `&T` may change behind `UnsafeCell` (RFC-0281's model) |
+| **Deterministic Parallel Java** (Bocchino, Adve et al., OOPSLA 2009, ECOOP 2011) | fields in declared regions, with read and write effects on methods | region parameters declared disjoint, `<region R1, R2 \| R1 # R2>`; effect parameters for framework callbacks, constrained not to interfere with given effects. The precedent for the deferred `'d # 'e` and for negative entries over an abstract row (`E: !{ Write<'d> }`, section 3) |
+| **Reachability types** (Wei, Bao, Rompf et al., OOPSLA 2021, POPL 2024) | the set of locations a value can reach, in its type | a call requires the argument's reachable set to be disjoint from the function's, unless overlap is declared: the same fact as a lend's exclusion, mostly inferred |
+
+The deferred bounds of section 3 have no precedent in a mainstream language. DPJ separates non-interference with a
+region's writes from non-interference with its reads and writes, as negative entries over `Write<'d>` alone or over both
+interfaces do here, which is why a bound saying that an abstract row mentions a brand nowhere (`'x != ..E`) is not
+carried over (metel-core#2576).
 
 ## Interactions
 
 - **RFC-0281.** Section 7 decides between them.
-- **RFC-0067.** Domains are opened anchors (its section 3), and loans of a cell's content, `p in 'd`, with the effects
-  over a domain counted against them (its section 4), make borrows of a cell's content returnable (section 3).
+- **RFC-0067.** Domains are opened anchors (its section 3). No anchor covers a cell's content, which only a lend reaches
+  (its section 4, section 3 here); returned content borrows, `p in 'd`, are deferred (metel-core#2576).
+- **RFC-0305.** Destruction effects: a body's row includes its drops, so a lend sees a callee's local destructors;
+  integrated before this RFC (section 3, Destructors).
+- **RFC-0304.** Loans of cell content: the deferred returned borrows, lends as loans, continuations that carry a
+  lend, views and brand disjointness (metel-core#2576).
+- **RFC-0303.** Anchor-generic callable types: the lent reference of `with` and `with_var` is the closure's own, so it
+  cannot leave the call (section 3).
 - **RFC-0291.** `with d := domain();` opens a domain and gives its owner (section 1).
-- **RFC-0076.** Brands and escape; the distinctness bound `'d != 'e` (section 3) is a brand bound and may
-  belong there.
+- **RFC-0076.** Brands and escape; a declared distinctness bound `'d # 'e`, if it comes (metel-core#2576), is a
+  brand bound and may belong there.
+- **RFC-0270.** Its disjointness `A # B` is the planned spelling of declared brand distinctness, `'d # 'e`.
 - **RFC-0245.** Rows, operation entries, negative bounds; rule 4 (inferred rows of private functions), rule 4b (a
   function parameter's left-out row), rule 4c (a type's left-out row argument, section 6c), rule 6 (no erasure, section
   6c) and rule 9 with entries told apart by their brand (section 6b).
@@ -738,7 +751,7 @@ shared mutation with no trusted library code.
 1. Section 7: effect only (A), or untracked cells (B)?
 2. ~~Is `domain 'd { }` a new block, or a `brand 'd { }` block with a handler installed by a library function?~~
    Answered 2026-12-20: neither. `domain` is a library function written with RFC-0291's `with d := domain();`, and `d` is
-   the owner of loans under `'d` (section 1).
+   the owner of the domain, whose cells are read, written and lent under `'d` (section 1).
 3. Does a program-wide domain get a short form, and does `main` open one?
 4. How do mutable statics (RFC-0145) and `Lazy<T>` (RFC-0199) fit: a program-wide domain, or their own effects? Section
    6a proposes private domains for both.
@@ -754,29 +767,33 @@ shared mutation with no trusted library code.
    over a brand? Does `Private` need a `Sync` form with an atomic flag, or is that the concurrency design's?
 10. **Reading and writing.** Is `new` a write, or a third effect a shared lend allows? Is `Read<'d>` worth naming in
    signatures, or only in the bounds of `with`, with `Mutate<'d>` written everywhere else?
-11. **Brand distinctness.** Is `where 'd != 'e` the spelling, and does it belong to RFC-0076 as a brand bound in general?
+11. ~~**Brand distinctness.**~~ Deferred 2026-12-23 (language owner) with returned borrows (metel-core#2576): opened
+   brands are distinct and other brand parameters may be equal (section 3). Planned spelling `'d # 'e` (RFC-0270). Earlier
+   question: is `where 'd != 'e` the spelling, and does it belong to RFC-0076 as a brand bound in general?
    Is a type with two brand parameters given a distinctness bound in its declaration, or only in functions?
 12. **Stored callbacks.** Is a row argument left out of a result's type an error, the empty row, or the row of the one
    parameter that has one (as RFC-0067 elides a result's anchor)? Does form 2 need std support, such as a widget aspect
    over a state type?
-13. **Returned borrows.** Is an exclusive reference whose exclusivity comes from the loan in the domain, beside a shared loan
+13. ~~**Returned borrows.**~~ Deferred 2026-12-23 (language owner), metel-core#2576; content is lent only (section 3).
+   Earlier question: is an exclusive reference whose exclusivity comes from the loan in the domain, beside a shared loan
    of `self`, the right reading of `&var(self in 'd) T`, or does it need an anchor form of its own? Does a function that is not `pub` take
    the place of a returned borrow from its body (`&(self.items, 'd)`), where elision gives the whole of `self`?
 14. **Brands of constructors** (appendix A, finding 1). Is a brand that only a result or a row determines resolved by type,
    as RFC-0289 resolves a contextual allocator: the one domain handled in scope, and an error naming both when there are
    two?
-15. ~~**Constructing a private domain** (finding 2).~~ Adopted 2026-12-20 in section 6a. Is it `Private::new(f: once fun<'d>(): S<'d> effects .{ Write<'d> })`,
-   which opens the brand and packs the result?
+15. ~~**Constructing a private domain** (finding 2).~~ Adopted 2026-12-20 in section 6a:
+   `Private::new(f: once fun<'d>(Domain<'d>): S<'d> effects .{ Write<'d> })`, which opens the brand and packs the result.
+   The `Domain<'d>` parameter was added 2026-12-23, since a quantified brand must appear in a parameter (RFC-0303).
 16. ~~**Repeated row entries** (finding 5). Is a row a set, so that `.{ Mutate<'d>, ..E }` with `Mutate<'d>` in `E` has one
    entry, and RFC-0245 rule 9 limits handlers rather than mentions?~~ Answered 2026-12-20: yes (section 6b, rule 4;
    RFC-0245 rule 9).
-17. **Calls under a borrow** (section 3, rule 3). A call that writes the domain conflicts with every loan, because its row
-   does not say which cells it reaches. Should effects name places (`Write<'d>[self.changes]`), as Rust's view types
+17. **Writes under a lend** (section 3). A lend excludes every write to the domain, because the closure's row does not
+   say which cells it reaches. Should effects name places (`Write<'d>[self.changes]`), as Rust's view types
    would name the fields a method uses? That is a new kind of row entry and footprint checking in every function, and
    Rust has not settled it either; recorded as future work.
 18. **A cell counted at run time.** Should a domain offer an opt-in `Counted<'d, T>`, read and written through
    `Read<'d>` and `Write<'d>` so that `&T` keeps its promise, whose borrows are counted at run time instead of taking a
-   loan under `'d`? It would accept the second loop above and fail as `RefCell` does, for the cells declared that way.
+   loan under `'d`? It would accept `audit_in_lend` (appendix A.3) and fail as `RefCell` does, for the cells declared that way.
 19. **The `.Private` marker.** Is it named `.Private`, after the type, or for what it means (`.State`, `.Persist`)? A memo
    table whose method is pure in its results performs it all the same; does std offer a trusted form that asserts a
    private domain's results do not depend on its state, as an unsafe obligation (RFC-0026)?
@@ -817,7 +834,7 @@ Checked:
   only reads. Each is `pub`, so each states its row (section 6b, rule 2).
 - The rest of `main`'s block is the body of `domain` (section 1), which handles `Mutate<'d>`; `main`'s own row has none of
   it.
-- No borrow is live across a call, so RFC-0067 section 4 is never asked.
+- No lend is live across a call, so section 3 is never asked.
 
 Rust writes the same with `Cell<i64>` and no row. **Finding 1.** In `Button::new("ok")` nothing determines `'d`: it is
 in the result and the row, not in an argument. Section 6's `Ui::<'app>::new()` writes it out. Proposed: a brand that only
@@ -832,17 +849,15 @@ pub struct Parser { source: String, memo: Private<Memo> }
 
 extend Parser {
     pub fun new(source: String) -> Parser {
-        Parser(source = source, memo = Private::new(|| Memo(table = Cell::new(Map::new()))))   // finding 2
+        Parser(source = source, memo = Private::new(|_| Memo(table = Cell::new(Map::new()))))  // finding 2
     }
 
     pub fun parse(&self, id: u32) -> Ast {
-        if (let Some(ast) := self.memo.enter(|m| m.table.borrow().get(id).cloned())) { return ast; }
+        if (let Some(ast) := self.memo.enter(|m| m.table.with(|t| t.get(id).cloned()))) { return ast; }
         let ast := self.compute(id);             // may call parse: outside any entry
-        self.memo.enter(|m| m.table.borrow_var().insert(id, ast.clone()));
+        self.memo.enter(|m| m.table.with_var(|t| t.insert(id, ast.clone())));
         ast
     }
-
-    pub fun cached(&self) -> View<'(self), Map<u32, Ast>> { self.memo.view(|m| m.table.borrow()) }
 }
 ```
 
@@ -850,77 +865,71 @@ Checked:
 
 - `Private<Memo>` is `Private<exists<'d> Memo<'d>>` (section 6b, rule 5). Neither `Parser` nor `parse` mentions a brand or
   a row (section 6a, rules 1 and 3).
-- Each `enter` opens a fresh brand and returns `Option<Ast>` or `()`, which mention none (rule 1). Inside, `borrow` and
-  `borrow_var` are temporaries that end with their statement (section 3).
+- Each `enter` opens a fresh brand and returns `Option<Ast>` or `()`, which mention none (rule 1). Inside, each lend
+  ends with its `with` or `with_var` call (section 3).
 - `compute` runs between the two entries, so a recursive `parse` enters again only after the first entry has returned.
   Rule 2's flag is never set twice.
-- `parse` and `cached` perform `.Private` (section 6a, rule 4). They are `pub` with no written row, so they are
+- `parse` performs `.Private` (section 6a, rule 4). They are `pub` with no written row, so they are
   unrestricted for markers and the marker costs nothing here; a refinement predicate could not call them.
-- `cached` returns a view (rules 6 to 9). Calling `parse` while a view from `cached` is live panics in `enter`.
 
 Rust writes it with `RefCell<HashMap<..>>`, and a recursive parser that holds `borrow_mut()` across `compute` panics the
-same way. **Finding 2.** Section 6a has no constructor. Proposed: `Private::new(f: once fun<'d>(): S<'d> effects .{
-Write<'d> }) -> Private<S>`, which opens the brand, runs `f` with `Write<'d>` handled, and packs the result. **Finding 3.**
+same way. **Finding 2.** Section 6a has no constructor. Adopted: `Private::new(f: once fun<'d>(Domain<'d>): S<'d> effects .{
+Write<'d> }) -> Private<S>`, which opens the brand, runs `f` with `Write<'d>` handled, and packs the result. The
+callback takes the domain's owner, as `domain`'s body does, so its quantified brand appears in a parameter (RFC-0303
+section 1); `fun<'d>(): S<'d>` would choose `'d` from the result only. **Finding 3.**
 Section 6a's own example called `compute` inside the entry, so a recursive parser panicked; it is corrected to this form.
 The closure makes the extent of an entry visible, which is where the mistake shows; the discipline is Rust's (end the
 borrow before the call).
 
-### A.3 An inventory with returned borrows
+### A.3 An inventory lent through callbacks
 
 ```metel
 pub struct Inventory<'d> { items: Cell<'d, List<Item>>, changes: Cell<'d, i64> }
 
 extend<'d> Inventory<'d> {
-    pub fun items(&self) -> &(self.items in 'd) List<Item> effects .{ Read<'d> } { self.items.borrow() }
+    pub fun each_item<..E>(&self, f: fun(&Item) effects .{ ..E }) effects .{ Read<'d>, ..E }
+    where E: !{ Write<'d> } {
+        self.items.with(|l| for (i in l) { f(i); })
+    }
 
     pub fun add(&self, item: Item) effects .{ Mutate<'d> } {
-        self.items.borrow_var().push(item);
+        self.items.with_var(|l| l.push(item));
         self.changes.set(self.changes.get() + 1);
     }
 
     pub fun restock(&self) effects .{ Mutate<'d> } {
-        let low := self.items().iter().filter(|i| i.qty < 5).map(|i| i.id).collect::<List<_>>();
+        let low := self.items.with(|l| l.iter().filter(|i| i.qty < 5).map(|i| i.id).collect::<List<_>>());
         for (id in low) { self.add(Item::order(id)); }
     }
 
     pub fun audit(&self) effects .{ Mutate<'d> } {
-        for (i in self.items().iter()) {
-            if (i.qty == 0) { self.changes.set(self.changes.get() + 1); }   // accepted: another field
-        }
+        let empty := self.items.with(|l| l.iter().filter(|i| i.qty == 0).count());
+        self.changes.set(self.changes.get() + empty);                      // after the lend
     }
 
-    pub fun audit_call(&self) effects .{ Mutate<'d> } {
-        for (i in self.items().iter()) {
-            if (i.qty == 0) { self.add(Item::order(i.id)); }                 // error: a call that writes 'd
-        }
-    }
-
-    pub fun audit_fixed(&self) effects .{ Mutate<'d> } {
-        let empty := self.items().iter().filter(|i| i.qty == 0).map(|i| i.id).collect::<List<_>>();
-        for (id in empty) { self.add(Item::order(id)); }
+    pub fun audit_in_lend(&self) effects .{ Mutate<'d> } {
+        self.items.with(|l| for (i in l) {
+            if (i.qty == 0) { self.changes.set(self.changes.get() + 1); }   // error: the closure writes 'd
+        })
     }
 }
 ```
 
 Checked:
 
-- `add`: the exclusive reference from `borrow_var` ends with its statement, so the write to `changes` that follows has no live loan
-  under `'d` to conflict with.
-- `restock`: the borrow from `items()` ends at `collect`; `add` is then called with no loan live. Without `collect` the
-  loop would call `add`, whose row has `Write<'d>`, while the borrow is live: an error (RFC-0067 section 4).
-- `audit`: the loop holds a loan at `self.items`, and `changes.set` writes the cell at `self.changes`, which has the same
-  root and another field (section 3, "Loans at a place", rule 1); its old value is an `i64`, whose drop writes nothing
-  (rule 2). Accepted. Before places were recorded (2026-12-20) this was an error.
-- `audit_call`: `add`'s row has `Write<'d>`, and a call that writes the domain conflicts with every loan (rule 3): an
-  error. `audit_fixed` collects first, as `restock` does.
+- `each_item` lends the list to `f` for one call per element; `f`'s parameter is anchor-generic (RFC-0303), so it cannot
+  keep an item, and the bound keeps `f` from writing the domain while the list is lent.
+- `add`: the exclusive lend ends with `with_var`, so the write to `changes` that follows is outside any lend.
+- `restock`: the lend ends at `collect`; `add` is then called outside it. A loop over `l` that called `add` inside the
+  closure would put `Write<'d>` in its row: an error.
+- `audit` counts inside the lend and writes after it. `audit_in_lend` writes `changes` inside the lend of `items`: the
+  closure's row has `Write<'d>`, so it is rejected, though the two cells are different fields.
 
-Rust: `restock` without `collect` compiles and panics at run time (`borrow_mut` while borrowed); here it is a compile
-error. `audit` is accepted by both. `audit_call` compiles in Rust and panics at run time, since `add` calls `borrow_mut`
-on `items` while the loop's borrow is live; here it is a compile error. **Finding 4.** The
-granularity of section 3 showed up in ordinary code: a loop over one field that updates a counter in another. Recording
-loans at a place (section 3) accepts `audit`. What remains is a call that writes the domain while a borrow is live
-(`audit_call`), which Rust's borrow checker rejects the same way for `&mut self`; the fix is the usual one (compute, then
-write). Open questions 17 and 18 hold the two ways further.
+Rust: `audit_in_lend` compiles with a `Cell<i64>` counter beside a `RefCell<Vec<Item>>`, and a call to `add` inside the
+loop compiles and panics at run time (`borrow_mut` while borrowed); here both are compile errors. **Finding 4.** The
+granularity of section 3 shows up in ordinary code: a loop over one field that updates a counter in another. The fix is
+to compute in the lend and write after it, as `audit` does. Returned borrows recorded at a place would accept
+`audit_in_lend` and are deferred (metel-core#2576); open questions 17 and 18 hold the other ways further.
 
 ### A.4 A subject with listeners
 
@@ -929,18 +938,18 @@ pub struct Subject<'d, ..E> { listeners: Cell<'d, List<Box<dyn fun(&Event) effec
 
 extend<'d, ..E> Subject<'d, ..E> {
     pub fun subscribe(&self, f: Box<dyn fun(&Event) effects .{ ..E }>) effects .{ Mutate<'d> } {
-        self.listeners.borrow_var().push(f);
+        self.listeners.with_var(|l| l.push(f));
     }
 
     pub fun notify(&self, e: &Event) effects .{ Mutate<'d>, ..E } {       // finding 5
         let ls := self.listeners.take();         // out of the cell: no borrow is live while listeners run
         for (l in ls.iter()) { l(e); }           // a listener may subscribe, or notify again
         let added := self.listeners.replace(ls);
-        self.listeners.borrow_var().extend(added);
+        self.listeners.with_var(|l| l.extend(added));
     }
 
     pub fun notify_lent(&self, e: &Event) effects .{ Mutate<'d>, ..E } {
-        self.listeners.with(|ls| for (l in ls) { l(e); })   // error unless E lacks Write<'d>
+        self.listeners.with(|ls| for (l in ls) { l(e); })   // error unless E: !{ Write<'d> }
     }
 }
 
@@ -959,18 +968,18 @@ Checked:
 
 - The stored callbacks keep their row in the type (section 6c, form 1). In `main`, `E` is `.{ Mutate<'d> }`, from the
   closure's inferred row.
-- `notify` takes the list out, so calling a listener is a call with no loan under `'d` live; a listener that subscribes
+- `notify` takes the list out, so calling a listener is a call with no lend live; a listener that subscribes
   writes `'d`, which is allowed. A nested `notify` sees only the listeners subscribed since the outer one took the list,
   and the outer one keeps them when it puts its list back. If a listener panics, `ls` is dropped while it unwinds and the
   taken listeners are lost; a `notify` that must keep them restores the list in cleanup that runs on unwind.
 - `notify_lent` calls listeners inside a lend, whose closure must lack `Write<'d>` (section 3); `E` is abstract, so it is
-  rejected unless the signature states `where E lacks Write<'d>`, which `main`'s listener does not satisfy.
+  rejected unless the signature states `where E: !{ Write<'d> }`, which `main`'s listener does not satisfy.
 
 Rust: the lent form compiles and panics only when a listener subscribes during `notify`; the take-out form is the usual
 fix in both. **Finding 5.** `notify`'s row is `.{ Mutate<'d>, ..E }`, and in `main` `E` contains `Mutate<'d>`. RFC-0245
 rule 9 allows one entry per interface, and nothing says whether this row is legal. Proposed: rows are sets, so an entry
 that appears in `..E` and beside it is one entry; rule 9 limits handlers, not mentions. **Finding 6.** A stored callback
-that captures a local must own it: under B0 a reference cannot be stored, so `count` is an `Rc`. Once stored references
+that captures a local must own it: under B1 a reference cannot be stored, so `count` is an `Rc`. Once stored references
 are checked, `Subject` would take an anchor (`Subject<'a, 'd, ..E>`, RFC-0067 section 7, rule 4), as Rust writes
 `Box<dyn Fn() + 'a>`. This is the same cost Rust has, and not particular to this RFC.
 
@@ -981,13 +990,14 @@ are checked, `Subject` would take an anchor (`Subject<'a, 'd, ..E>`, RFC-0067 se
 | 1. A brand only the result or row determines | missing rule | open question 14: resolution by type, one handled domain |
 | 2. No constructor for `Private` | missing rule | adopted in section 6a (`Private::new`) |
 | 3. Section 6a's example re-entered on recursion | error in this RFC | corrected in section 6a |
-| 4. A borrow of one field blocks writing another | cost of section 3 | loans at a place (section 3); calls remain, open questions 17 and 18 |
+| 4. A lend of one field blocks writing another | cost of section 3 | compute in the lend, write after it; returned borrows deferred (metel-core#2576), open questions 17 and 18 |
 | 5. A row with an entry both written and in `..E` | missing rule in RFC-0245 | adopted: rows are sets (section 6b, RFC-0245 rule 9) |
 | 6. Stored callbacks own what they capture | same as Rust | none |
 
-None of the four programs needs `unsafe`, a run-time borrow count, or a construct the RFC does not have. Three need a rule
-that is not yet written (findings 1, 2 and 5), and each has a proposed rule that reuses one the language already has. The
-cost against Rust that remains is a call that writes the domain while a borrow is live, and annotations: `<'d>` on three of the four types, `<..E>` on one, and a
+None of the four programs needs `unsafe`, a run-time borrow count, or a construct the RFC does not have. Three needed a
+rule that was not written when they were (findings 1, 2 and 5); 2 and 5 are adopted, and 1 is open question 14, with a
+proposed rule that reuses one the language already has. The
+cost against Rust that remains is a write to the domain inside a lend, and annotations: `<'d>` on three of the four types, `<..E>` on one, and a
 row on each `pub` method.
 
 ## Decision
