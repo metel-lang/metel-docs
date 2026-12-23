@@ -744,6 +744,6 @@ Not blocking: 7, with 5 folded into it, is settled in a later RFC on self-refere
 assigned in the text; integration into the spec is the next step.
 
 **`'('a, p)` (2026-12-23, language owner).** The earlier text required a space, `'( 'a, p)`, because the lexer reads `'('`
-as a character literal. The parser now splits that token in type arguments (section 1, metel-core#2577). A lexer rule
+as a character literal. The parser now splits that token wherever an anchor argument may appear (section 2, metel-core#2577). A lexer rule
 was set aside: `'('` followed by a letter would have changed `c == '('and d`, which is valid today. Respelling the list
 argument (`&(list)`) was set aside because it reads as a reference type.

@@ -2287,8 +2287,9 @@ An attribute that is not `@repeatable` is applied twice to one item
 
 A construct whose syntax is reserved is used: a reserved attribute such as `@repr`
 ([attribute table](spec/attributes/compiler-attributes.md#spec.attributes.the-attribute-table.legality-4)),
-an `@` in an expression, an `attribute` declaration outside the standard library, or a kind of item
-from `std::meta` outside an attribute declaration.
+an `@` in an expression, an `attribute` declaration outside the standard library, a kind of item
+from `std::meta` outside an attribute declaration, or `meta::TypeParam` other than as the whole type of an attribute
+parameter that is not the receiver ([kinds of item](spec/attributes/index.md#spec.attributes.kinds-of-item.legality-1)).
 
 **Fix:** remove the construct; its syntax is reserved.
 
