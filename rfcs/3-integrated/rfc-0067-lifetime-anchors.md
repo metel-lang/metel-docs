@@ -261,9 +261,11 @@ not depend on which.
 RFC-0290's cells live in a domain, `Cell<'d, T>`, read and written by the effects `Read<'d>` and `Write<'d>`. **No anchor
 covers a cell's content.** `&(inv) T` admits loans of `inv` and what it borrows, not of the content of the cells inside
 it, so a value that holds `&inv` (a `Shop<'(inv)>`) blocks no write to `'d`. The content is reached only inside a scoped
-lend, `c.with(|v| ..)` or `c.with_var(|v| ..)` (RFC-0290 section 3): the lent reference's anchor belongs to the closure's
-function type (RFC-0303), so it cannot leave the call, and what the closure may do to the domain meanwhile is checked
-against its effective row, not against a loan.
+lend, `c.with(|v| ..)` or `c.with_var(|v| ..)` (RFC-0290 section 3). The lent reference's anchor belongs to the
+closure's function type (RFC-0303), and each lend instantiates it with a fresh anchor opened for the call (section 3):
+it holds no loans, so it blocks nothing, and it cannot leave the call. It is never an empty origin, which would outlive
+everything. What the closure may do to the domain meanwhile is checked against its effective row, not against a loan.
+RFC-0304 proposes instantiating it with a loan of the content instead.
 
 ```metel
 with d := domain();
@@ -420,7 +422,9 @@ An anchor names a set of loans, which RFC-0122 calls an **origin**: a parameter 
 loans of that place, and an opened anchor is an origin that holds no loans and
 only itself as an identity. An origin is a set of loans and opened anchors: `'g: 'a` holds when `'a` holds `'g`, so a
 value that mentions `'g` outlives `'a` only if `'a` names `'g` (section 3, rule 2). Opened anchors in an origin are
-identities, not loans: they conflict with nothing.
+identities, not loans: they conflict with nothing. When section 3 is integrated, the outlives rule
+(`spec.ownership.borrow-checking.outlives.legality-1`, which today names loans) counts the opened anchors of an origin
+as well as its loans.
 
 - **An anchor is a bound, not a duration.** A `&(x) T` is valid at most while the loans named by `x` are. It stops
   mattering at its last use, as every borrow does under RFC-0122's liveness rule, and it never extends a loan.

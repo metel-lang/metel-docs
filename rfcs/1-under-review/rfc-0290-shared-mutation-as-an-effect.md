@@ -161,11 +161,24 @@ extend<'d, T> Cell<'d, T> {
 ```
 
 - **The lent reference cannot leave the call.** `f`'s parameter type leaves its anchor out, so it is the function type's
-  own (RFC-0303): `fun(&T): R` is `fun<'s>(&('s) T): R`. `R` is chosen by the caller of `with` and cannot mention `'s`,
-  and a store of the reference into anything outside the closure is an outlives error.
+  own (RFC-0303): `fun(&T): R` is `fun<'s>(&('s) T): R`. Each call of `with` or `with_var` **opens a fresh anchor**
+  for the call (RFC-0067 section 3), lends `&('lend) T` and instantiates `'s` with it. An opened anchor holds no loans,
+  is distinct from every other anchor, and cannot leave the call that opened it. `R` and `E` are fixed outside `f`'s
+  quantifier (RFC-0303 section 4), so they cannot mention it, and a store of the reference into anything outside the
+  closure is an outlives error. The lent reference is never a reference with no origin: one would outlive everything.
 - **`with` and `with_var` are primitive.** They are operations of the native handler, not methods over a public borrow.
   No anchor of the language covers a cell's content: `&(inv) T` admits loans of `inv` and what it borrows, never of
   the content of cells inside it, so a value that holds `&inv` blocks no write to `'d` (RFC-0067 section 4).
+
+```metel
+let r := c.with(|p| p);                                        // error: R would be &('s) String for every 's
+let g := c.with(|p| keep([p] || p.len()));                     // error: R would hold 's through the capture
+let b: Box<dyn fun(): u64> := c.with(|p| Box::new([p] || p.len()));   // error: the dyn's anchor would name 'lend
+c.with([&var seen] |p| seen = Some(p));                        // error: `seen` outlives the call (RFC-0303 section 5)
+c.with(Recorder::<'o>::new());                                 // error: an impl for one anchor is not for every 's
+c.with(|p| count_words(p));                                    // fine: passed down for the call
+c.with(|p| show(p));                                           // fine: `show`'s parameter anchor is quantified per perform
+```
 
 ```metel
 struct Inventory<'d> { items: Cell<'d, List<Item>>, changes: Cell<'d, i64> }
@@ -225,8 +238,9 @@ c.with(|l| ask() + l.len())                                // rejected (rule 4),
 ```
 
 **Lends across a suspension: the end state.** The design this stage leads to, recorded so the rule above can be lifted
-without breaking a program. A lend becomes a loan of the cell's content in its domain, the content loans that
-metel-core#2576 defers, and a continuation is a value whose origin holds the loans of the frames it captured, as
+without breaking a program; RFC-0304 owns it. A lend becomes a loan of the cell's content in its domain, the content
+loans that metel-core#2576 defers: `with` instantiates `'s` with the loan `'(c in 'd)` instead of a fresh opened
+anchor, so the closure's body is checked as now and only what a caller can hold changes. A continuation is a value whose origin holds the loans of the frames it captured, as
 RFC-0140 section 4 already says for a captured `&var` ("the borrow is outstanding"). The ordinary conflict rule then
 decides every case: a write to `'d` conflicts with a live loan of `'d` content, wherever the loan is held.
 
@@ -661,6 +675,8 @@ carried over (metel-core#2576).
 - **RFC-0281.** Section 7 decides between them.
 - **RFC-0067.** Domains are opened anchors (its section 3). No anchor covers a cell's content, which only a lend reaches
   (its section 4, section 3 here); returned content borrows, `p in 'd`, are deferred (metel-core#2576).
+- **RFC-0304.** Loans of cell content: the deferred returned borrows, lends as loans, continuations that carry a
+  lend, views and brand disjointness (metel-core#2576).
 - **RFC-0303.** Anchor-generic callable types: the lent reference of `with` and `with_var` is the closure's own, so it
   cannot leave the call (section 3).
 - **RFC-0291.** `with d := domain();` opens a domain and gives its owner (section 1).

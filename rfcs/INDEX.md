@@ -1864,6 +1864,10 @@ generated file as the exact source of truth.
   destruction can be observed; not on `Arc::clone` or exclusive access. A row without it, `.Private` and `Write<#d>`
   sees no change by anyone else, completing RFC-0290 section 4's promise of `&T`. Never discharged; part of option A
   of metel-core#2518 (chosen 2026-12-20).
+- **RFC-0304** *(draft 2026-12-23, core)* — Loans of cell content. Owns what RFC-0290's scoped access defers
+  (metel-core#2576): returned and stored borrows of cell content, `p in 'd`, and their conflicts with effects; lends
+  that are content loans; continuations that carry a lend across a suspension (lifting RFC-0290 section 3, rule 4,
+  GAP-OWNERSHIP-005); views of a private domain; brand disjointness `'d # 'e` after RFC-0270. Only accepts more.
 - **RFC-0303** *(draft 2026-12-22, core)* — Anchor-generic callable types. A function type may declare anchor
   parameters, `fun<'s>(&var('s) T): &var('s) U`, chosen at each call; the general form is an anchor-quantified aspect,
   `for<'s> Call<..>`, in bounds and aspect objects. Left-out anchors in a function type's own parameters are its own,

@@ -6,7 +6,7 @@ scope: "reference/spec/ownership/borrow-checking.md"
 owner: language
 discovered_by: "adversarial review of metel-docs#943 and #945, 2026-12-23 (finding 1); language owner decision the same day"
 disposition: known
-rfc: RFC-0290
+rfc: RFC-0304
 review: null
 ---
 
@@ -39,12 +39,13 @@ entry's flag stays set while it is suspended (RFC-0290 section 6a, rule 2).
 ## Affects
 
 - `RFC-0290`
+- `RFC-0304`
 - `RFC-0245`
 - `RFC-0140`
 
 ## Resolution
 
-Known, with the end state designed; it becomes planned when metel-core#2576 is scheduled. The end state is RFC-0290 section 3, "Lends across a suspension: the end state". A lend becomes a loan of the cell's content in
+Known, with the end state designed; it becomes planned when metel-core#2576 is scheduled. The end state is RFC-0304's, summarized in RFC-0290 section 3, "Lends across a suspension: the end state". A lend becomes a loan of the cell's content in
 its domain (the content loans of metel-core#2576), a continuation's origin holds the loans of the frames it captured
 (RFC-0140 section 4), and the ordinary conflict rule rejects a write to the domain only while such a continuation is
 alive. Every program the stage rule accepts is accepted then, so the rule is removed with no change to accepted
