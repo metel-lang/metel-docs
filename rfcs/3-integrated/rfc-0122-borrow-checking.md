@@ -145,11 +145,15 @@ in the same way.
 **What a drop uses follows the type.** A type with a `deinit` of its own uses every anchor in its type when dropped,
 since the `deinit` receives `self` and may read any field. A type without one uses what dropping its fields uses, on
 each path after partial moves; a reference, or any type with no drop glue, uses nothing; a type whose destruction is
-not known (a type parameter, an aspect object, a closure's environment) uses every anchor in its type. The standard
+not known (a type parameter, an aspect object, a closure's environment once it is passed, returned, stored or
+converted) uses every anchor in its type; a closure still in the body that created it is checked by what it owns. An
+enum is checked over every variant, except one constructed as a known variant on the path and not changed since.
+The storage contract applies first, whatever its fields' declared types. The standard
 library's storage types are trusted to drop only their elements: dropping a `Box<T>` (RFC-0289) or a `List<T>`'s element
 buffer, in the global heap, uses what dropping the `T`s uses; `Rc` and `Arc` handles join them with RFC-0074, each
 handle taken to be the one that releases its value; storage in
-another allocator also uses its allocator's anchors (RFC-0289). A `deinit` counts wherever an implementation could
+another allocator is a type whose destruction is not known until allocator parameters are specified (RFC-0143,
+RFC-0289). A `deinit` counts wherever an implementation could
 apply, so a conditional `Deinit` in generic code is assumed, and the rule is decided before instantiation. A container built on them with
 no `deinit` of its own is checked by its fields, and a type that releases a resource keeps its `deinit` on a field whose
 type does not mention the elements. No body is checked and nothing is inferred, so a change to a destructor's body

@@ -188,9 +188,10 @@ where `'b` is expected; a bound `T: 'a` holds when every anchor of
 
 ##### Legality Rule {#spec.types.anchors.anchors-in-other-types.legality-3}
 
-In type arguments, the character literal `'('` directly followed by an identifier, with no space between, is read as
+Wherever an anchor argument may appear (the arguments of a type and of an aspect in a bound), the character literal
+`'('` directly followed by an identifier, with no space between, is read as
 the opener `'(` of an anchor list followed by the anchor `'` and that identifier, so `'('a, p)` and `'( 'a, p)` are the
-same list. A character literal is not a type argument: any other one in type arguments is a parse error. Expressions
+same list. A character literal is not a type or bound argument: any other one there is a parse error. Expressions
 are not affected.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2577" reason="Anchors are not yet parsed; the split comes with them." -->
@@ -318,5 +319,6 @@ AnchorPlace      → ( IDENTIFIER | "self" ) ( "." ( IDENTIFIER | INTEGER ) )*
 ANCHOR           → "'" IDENTIFIER
 GenericParam     → ANCHOR | ...
 TypeArg          → ANCHOR | "'" AnchorList | ...     // "'('" + IDENTIFIER is split here (legality-3)
+BoundArg         → ANCHOR | "'" AnchorList | ...     // the same split
 WhereConstraint  → ( ANCHOR | Type ) ":" ANCHOR | ...
 ```
