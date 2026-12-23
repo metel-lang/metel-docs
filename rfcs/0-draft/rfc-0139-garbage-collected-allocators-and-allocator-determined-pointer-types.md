@@ -171,8 +171,7 @@ Three facts, each a rule the language has already:
 
 No exposure analysis, no stack scan, and no rule of the collector's own: the check is the borrow checker's and the escape
 rule's. It needs conflict checking (fact 2) and returned references (`m.root()`, selectors through handles), so
-collected heaps are offered at B2 (RFC-0122 section 10). B0 checks no conflicts, so a second `&var` to the heap captured
-into a block could collect under its handles.
+collected heaps are offered at B2 (RFC-0122 section 10).
 
 ```metel
 fun step<'g>(m: &Mutation<Ring, 'g>, ring: &Ring<'g>) effects .{ Mutate<'g> } {

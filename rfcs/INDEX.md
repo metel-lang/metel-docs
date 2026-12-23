@@ -312,7 +312,7 @@ above it are.
   exclusive and a borrow does not outlive its loans. Loans per named field (a dynamic index borrows the container),
   loan-based liveness to the last use with a drop as a use, conflicts by mode with two-phase borrows, reborrows that
   suspend the original, outlives at assignments, calls, stores and returns, writes through a shared layer, closures as
-  environments, `T0020` diagnostics naming two points and one binding, and the stages B0, B1 and B2.
+  environments, `T0020` diagnostics naming two points and one binding, and the rollout B1 then B2 (B0 dropped 2026-12-23).
 
 - **RFC-0116** *(implemented in v0.12.0, was #576)* — Anonymous Record Types — the closed `{ .x: f64 }` type-former,
   `{ .x = 1.0 }` values, `Handle.{ .fd }` projection, structural identity, and where records
@@ -1829,7 +1829,7 @@ generated file as the exact source of truth.
   package may implement an aspect. Extends RFC-0030 and RFC-0060.
 - **RFC-0277** *(under review 2026-12-15 for v0.18.0, metel-core#2113; was draft 2026-12-04, revised 2026-12-14, metel-core#2113)* — Strings and string literals. `String`, `str` used
   as `&str` and `Box<str>`, the type of a literal (any type through a `FromStringLiteral` aspect, `&str` by default), and what
-  a length counts. Follows RFC-0124's slice model and RFC-0172; the revision adds what text can do under B0, the change to
+  a length counts. Follows RFC-0124's slice model and RFC-0172; the revision adds what text can do under the first checker, the change to
   today's programs and prior art.
 - **RFC-0278** *(draft 2026-12-04, exploratory)* — Session types. A conversation between two fibers as a library over linear types
   (RFC-0089, RFC-0003).

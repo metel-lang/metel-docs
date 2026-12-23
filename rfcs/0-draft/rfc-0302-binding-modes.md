@@ -200,9 +200,9 @@ behind a flag, then by default in its own release.
 
 ### 7. Stages
 
-A binding by reference is a block-scoped local reference, which B0 allows (RFC-0067 section 10). At B0 the bindings are
-not checked for conflicts; at B1 the places of section 4 are, within the body; at B2 a binding may be returned or stored
-where its anchor allows.
+A binding by reference is a block-scoped local reference, which the first checker, B1, allows (RFC-0067 section 10).
+At B1 the places of section 4 are checked within the body; at B2 a binding may be returned or stored where its anchor
+allows.
 
 ---
 
