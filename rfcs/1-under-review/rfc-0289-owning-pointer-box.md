@@ -80,7 +80,10 @@ the type:
 | `r: &Box<T>` | yes | no | yes | no |
 | `r: &var Box<T>` | yes | yes | yes | yes |
 
-- **Reading.** Reading `*b` as a value copies it, so it needs `T: Copy`, as reading `*r` does.
+- **Reading.** Through a reference to the box (`r: &Box<T>`, `r: &var Box<T>`), reading `*b` as a value copies it, so it
+  needs `T: Copy`, as reading `*r` does; nothing moves out through a reference
+  (`spec.ownership.references-and-moves.legality-1`). Through an owned path (`let b`, `var b`), reading `*b` of a
+  non-`Copy` type moves it out (section 3).
 - **Writing.** `*b = v` drops the old value and stores `v` in the same allocation.
 - **Selectors auto-dereference.** Field access, field assignment, indexing and method calls reach through a box as they
   reach through a reference (RFC-0110). `b.x` is `(*b).x`.
@@ -134,7 +137,8 @@ let p := *b;              // moves the whole value out; `b` holds no value
 ```
 
 - A partially moved box cannot be used as a whole (moved, passed, returned) until every moved-out place is assigned
-  again, as for a struct.
+  again. A struct residual can be passed at a narrowed type that lists its initialized fields (RFC-0137); a box has no
+  such type, since `Box<T>` names a whole `T`, so a partially moved box is passed only once it is whole again.
 - Dropping a box whose value was moved out frees the allocation and drops nothing, or only what is still initialized
   (section 4).
 - `Box::into_inner(b: Box<T>) -> T` consumes the box, moves the value out and frees the allocation, for use as a function
@@ -154,9 +158,13 @@ dropping the box drops only what is still initialized and then frees the allocat
 
 **The drop fact this RFC declares** (`spec.ownership.borrow-checking.liveness.legality-4`, added 2026-12-23): dropping a
 global-heap `Box<T>` uses what dropping its `T` uses, and no other anchor. After a partial move it is what dropping the
-parts of `T` still initialized uses. The fact is trusted, not checked against a body, and applies whatever `Box`'s fields
+residual of `T` uses, by the dispatch rule for a narrowed residual
+(`spec.ownership.drop-dispatch-against-a-narrowed-residual.dynamics-1`): a `Deinit` of `T` whose required fields are
+still initialized runs on the residual, and its uses count, anchors of the fields its receiver keeps included, before
+those of the fields still initialized. Counting only the remaining fields would miss a guard's destructor that reads
+an `&String` it kept while an unrelated field was moved out. The fact is trusted, not checked against a body, and applies whatever `Box`'s fields
 are declared as (`liveness.legality-2`, clause 1). A box in another allocator, `Box<T, A>` (section 10.1), has no fact
-until RFC-0143 states one (its open question 10); until then it is a type whose destruction is not known.
+until RFC-0143 states one (its open question 10, proposed in metel-docs#946); until then it is a type whose destruction is not known.
 
 ### 5. Aspects
 
