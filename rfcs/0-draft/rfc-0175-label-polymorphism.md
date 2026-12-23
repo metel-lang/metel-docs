@@ -2,7 +2,7 @@
 id: rfc-0175
 title: "Label Polymorphism"
 date: '2026-10-06'
-updated: '2026-11-07'
+updated: '2026-12-22'
 status: draft
 bucket: extended
 ---
@@ -27,7 +27,7 @@ the checker may and may not assume about it. Other RFCs own the pieces around it
 | a row field is a label, `.x` | RFC-0221 |
 | the binder `comptime l: Label`, in the generic list or as a parameter | RFC-0132 §3, §3.6 |
 | iterating a row's fields at compile time | RFC-0174 |
-| draining a non-`Copy` field through `&var` | RFC-0122 section 2h |
+| draining a non-`Copy` field through `&var` | RFC-0122 section 9 |
 
 This is a design draft. It does not add label polymorphism to the language until accepted.
 
@@ -139,7 +139,7 @@ particular:
 - through `&` it reads, and through `&var` it follows the field type's rules.
 
 Moving a field out through `&var` and handing back the rest (`drain_field`) is not settled by this RFC. It
-depends on RFC-0122 section 2h and is expressed here only as `r.[l]` for whatever that RFC allows.
+depends on RFC-0122 section 9 and is expressed here only as `r.[l]` for whatever that RFC allows.
 
 ### 5. Checking a body once
 
@@ -378,7 +378,7 @@ still needs a checked mapping from the type to a field name.
   `.{ .[field.name] = expr }`.
 - **RFC-0189 (Per-label negative bounds):** `!.x` generalises to `!.[l]`. The entailment table is the same.
 - **RFC-0151 (Tuples as numeric-label rows):** numeric labels are `Label` values (§8).
-- **RFC-0122 section 2h:** owns the ownership of draining a field (§4).
+- **RFC-0122 section 9:** owns the ownership of draining a field (§4).
 - **RFC-0222 (Builder aspect):** the first consumer. Its `set` takes `comptime l: Label`.
 - **RFC-0121, RFC-0090 (superseded):** both said "no label kind is required". That stays true: this RFC adds a
   value type and no kind.

@@ -186,6 +186,17 @@ with no real backing files); `expect-fail` for an example whose entire point is 
 it produces. Reach for one of these rather than silently letting an example go unchecked
 some other way.
 
+An example of a feature that is not built yet is skipped as pending, and names the issue
+that builds it, like a `Pending` marker:
+
+```markdown
+<!-- doc-example: skip reason="pending: metel-core#847 borrow checking is not yet implemented" -->
+```
+
+`check_doc_examples.py` fails on a reason that starts with "pending" and names no issue, and
+on one whose issue is closed or has no milestone. When the issue closes, the example runs
+again, or the skip names the issue that tracks it now.
+
 ## Legality Rule / Dynamic Semantics blocks
 
 Two kinds get a stable id — nothing else does, not the spec file, not discursive prose,
@@ -217,7 +228,7 @@ Shorthand and explicit fields may be mixed freely within one literal.
 
 A struct-literal field initializer is `ident`, optionally followed by `= expr`. ...
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9074134dfa55 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0115](../../rfcs/4-implemented/rfc-0115-field-initializer-separator.md)_</span>
@@ -236,7 +247,7 @@ A struct-literal field initializer is `ident`, optionally followed by `= expr`. 
 
 A shorthand field `ident` in a struct literal evaluates identically to `ident = ident`. ...
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=01947227eac1 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0115](../../rfcs/4-implemented/rfc-0115-field-initializer-separator.md)_</span>
@@ -357,10 +368,10 @@ the generated marker pairs above (which `--write-spec-origins` rewrites wholesal
 anything living inside them would never survive a regeneration):
 
 ```markdown
-<!-- rfc.py:last_reviewed 512e55f4512665d9745d6aefdc357e1b23b1f8b4 -->
+<!-- rfc.py:last_reviewed 512e55f4512665d9745d6aefdc357e1b23b1f8b4 text=01947227eac1 -->
 ```
 
-The opposite of the backlinks above: `rfc.py` never writes this, only audits it
+The opposite of the backlinks above: `rfc.py` never writes the SHA, only audits it
 (metel-core#1192, same model as metel-core#1191 for the Architecture Spec). It records
 the metel-core commit as of which a human confirmed the citing fixture(s) still
 demonstrate this rule's prose. `rfc.py check` flags the block once its citing
@@ -368,6 +379,13 @@ fixture's `.toml`/`.mtl` is touched by a later commit — re-read the fixture ag
 rule, then bump the SHA by hand. A field the tool refreshed for you would give no forcing
 function at all, since accepting its diff would take no more attention than a merge
 conflict.
+
+`text=` is the other half: a hash of the rule's prose, without its generated regions and
+tracking markers. `rfc.py check` flags the block when the hash is missing or the prose has
+changed since, because the fixtures were reviewed against the old wording. Re-read the
+fixtures against the new wording, then copy the new hash that `check` prints into the
+marker. For a new marker, `rfc.py index --stamp-review-text` writes the hash; it never
+changes a recorded one, and it never touches the SHA.
 
 ### Exemptions: state the design, not the bug
 
@@ -397,6 +415,15 @@ doesn't yet, the block says arguments must unify — and gets a `blocked` exempt
 the real gap. It does *not* get rewritten to say "arguments aren't currently unified."
 Weakening a claim to match a known bug is the same failure fabricating a fixture would
 be — just committed against prose instead of tests.
+
+A rule whose RFC is integrated but not yet built takes a `blocked` exemption citing the
+implementation issue, with the page's `Pending` marker citing the same issue. The coverage
+report counts the rule as *pending*, so its RFC needs no entry in `COVERAGE-BASELINE.json`.
+Write a `pending:` fixture as well where the program can already be written.
+
+A production that the page states in a `text` block and that the generated `grammar.md`
+does not have yet needs a `Pending` marker on the page, citing the parser work
+(`spec_lint.py`'s `grammar-unpending` rule).
 
 ## Error codes (error-codes.md)
 

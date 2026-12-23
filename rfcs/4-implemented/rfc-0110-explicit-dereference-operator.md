@@ -3,7 +3,7 @@ id: rfc-0110
 title: "Explicit Dereference Operator"
 date: '2026-07-20'
 status: implemented
-updated: '2026-07-21'
+updated: '2026-12-22'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/559'
 impl_status: implemented
 coverage:
@@ -550,8 +550,8 @@ of reference type where §5 needs a *place*.
   unaffected.
 - RFC-0044 (Explicit Receiver Semantics, implemented) — §9 addressability; `*p` is a
   straightforward new addressable place under the existing rule (§6 above).
-- RFC-0067 (Lifetime Anchors, under review) — §1's allocator-pointer borrow-deref (`&a
-  expr`) is the analogous but distinct mechanism for `@a T`; unaffected (§8).
+- RFC-0067 (Lifetime Anchors, integrated) — historical: its earlier allocator-pointer borrow-deref (`&a expr` for
+  `@a T`) was dropped (RFC-0067 section 12); owning pointers are now RFC-0289's `Box<T, A>`.
 - RFC-0071 (Ownership and Move Semantics, accepted, 0% implemented) — the eventual
   home for exclusivity *enforcement*; this RFC only extends/restores notation, same
   posture RFC-0067a itself took.

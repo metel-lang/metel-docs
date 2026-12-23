@@ -3,7 +3,7 @@ id: rfc-0108
 title: "Reference-Transparent Match Scrutinees"
 date: '2026-07-17'
 status: implemented
-updated: '2026-07-21'
+updated: '2026-12-22'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/559'
 impl_status: implemented
 coverage:
@@ -155,6 +155,10 @@ already just matches a plain `Value` against a `Pattern`; it never sees a refere
 wrapped value once this runs.
 
 ### 1.4 Bindings copy the (peeled) value — no new binding-mode machinery
+
+> **2026-12-22:** RFC-0302 (Binding Modes, a draft) proposes to replace this section: a pattern matched through a
+> reference would bind by reference in the reference's mode, and copying would be written by matching `*p`. Until it is
+> accepted, this section stands.
 
 A pattern like `Colour::Red` introduces no bindings, so §1.1-1.3 alone fully cover
 this RFC's motivating example. For a fieldful variant matched through a reference

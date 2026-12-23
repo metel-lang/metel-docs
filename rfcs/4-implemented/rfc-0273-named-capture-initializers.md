@@ -10,7 +10,7 @@ coverage:
   "3": { spec: "spec.functions.closures.legality-33" }
   "4": { kind: untestable, reason: "How RFC-0258 uses this one: the lowering of a chain is anchored in spec.expressions.composition, whose rules are this RFC's customer, not its content." }
   "5": { kind: untestable, reason: "Compatibility discussion: what changes for programs, not a rule of its own." }
-updated: '2026-12-14'
+updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2405'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2406'
 impl_status: implemented
@@ -222,7 +222,7 @@ Two things change the meaning of an accepted program, and both are corrections:
   A named capture that owns a linear result is subject to that rule just like a bare owned capture.
 - RFC-0245 owns effect tracking.
   Effects of computing a capture belong to closure creation.
-- RFC-0122 (under review) owns how long a captured reference may live and the enforcement of a retained borrow.
+- RFC-0122 (integrated) owns how long a captured reference may live and the enforcement of a retained borrow.
 - RFC-0089 and RFC-0194: the abort rule of section 2 needs `Discard` of every value an abort drops.
 - RFC-0197: an initializer's type is monomorphic in the closure; a still-polymorphic
   environment field is not allowed, so a generic operand is named, not captured (section 4).

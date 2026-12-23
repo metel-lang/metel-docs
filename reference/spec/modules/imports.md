@@ -58,7 +58,7 @@ Import forms:
 A module may use its own declarations and public declarations brought into scope by an
 import. Loading another module alone does not make that module's names available.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=21342d4d3776 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
@@ -77,7 +77,7 @@ import. Loading another module alone does not make that module's names available
 An aliased import binds only its alias locally. The alias may be used wherever the
 imported declaration's kind permits, including as a value, type, or constructor.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=2dcb1081d47d -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
@@ -104,7 +104,7 @@ imported declaration's kind permits, including as a value, type, or constructor.
 A qualified use resolves through an imported binding; an unresolved qualified path is a
 name-resolution error and is not retried as an arbitrary bare name.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=5b6d761cfb92 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
@@ -120,7 +120,7 @@ name-resolution error and is not retried as an arbitrary bare name.
 An import loads its referenced module and introduces the selected public names or module
 handle into the importing module's scope.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=e95570ac4927 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md)_</span>
@@ -141,7 +141,7 @@ whether `m` declares it or re-exports it; `export m::name` re-exports it the sam
 and an alias renames it. A module handle (`import m`) binds in a separate namespace from
 both.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5ea49f8bee5f -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -189,7 +189,7 @@ that glob-re-exports both exports `b::F`.
 A re-export may expose only a declaration that is public in its source module. Re-exporting
 a private source declaration is a `T0009` visibility error.
 
-<!-- rfc.py:last_reviewed cfff5473333ed9035b5f8fc9ecf285c8fc394a1d -->
+<!-- rfc.py:last_reviewed cfff5473333ed9035b5f8fc9ecf285c8fc394a1d text=8da79f1b30b5 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
@@ -205,7 +205,7 @@ a private source declaration is a `T0009` visibility error.
 A re-export makes a public source declaration available through the current module's
 public API, including under an alias; importers may use it as a declaration of the facade.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=9599e3ba6be0 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md)_</span>
@@ -288,7 +288,7 @@ Conflict rules:
 Two explicit imports that bind the same local name are rejected with `T0011` at import
 time.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=13763ad09c54 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -300,7 +300,7 @@ time.
 A collision between two user glob imports is rejected with `T0011` only when code refers
 to the ambiguous name.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=aca4eba2bce9 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -311,7 +311,7 @@ to the ambiguous name.
 
 An explicit import takes precedence over a glob-imported binding of the same name.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=53c7b0638a49 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -324,7 +324,7 @@ Import conflicts follow their binding kind: duplicate explicit imports fail imme
 ambiguous user-glob names fail when referenced, and an explicit import disambiguates a
 glob-provided name.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=2630e6926fbf -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md), [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
@@ -352,7 +352,7 @@ not a legal pairing. Two imports that both provide a *type* `Foo`, or both a *va
 `Foo`, remain the same-namespace conflict of
 [legality-4](#spec.modules.import-conflicts.legality-4).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=64940b1c7d32 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -397,7 +397,7 @@ value, or two types, or two values, under the same name in the same scope is a
 redeclaration error. Two functions of one name are two values of one name. The collision is
 scoped per module, not program-wide.
 
-<!-- rfc.py:last_reviewed 8c1ea1466ae0621184adba0d01ce4dfde1ae1604 -->
+<!-- rfc.py:last_reviewed 8c1ea1466ae0621184adba0d01ce4dfde1ae1604 text=36452f323ec3 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0100](../../../rfcs/4-implemented/rfc-0100-constructor-call-construction.md)_</span>
@@ -418,7 +418,7 @@ declaration or import of that name in either namespace category, following the s
 explicit-versus-glob precedence and glob ambiguity rules as same-namespace import
 conflicts ([Import Conflicts](#import-conflicts)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=0badf60962c2 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

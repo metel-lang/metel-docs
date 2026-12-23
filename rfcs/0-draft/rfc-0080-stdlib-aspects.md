@@ -26,6 +26,10 @@ bucket: extended
 > there while the derive mechanism (RFC-0093) was unsettled. That derive moved with `Clone`,
 > so what is left here no longer depends on it. It still depends on RFC-0060 (coherence).
 
+> **Narrowed 2026-12-21: `Deref` and `DerefMut` moved to RFC-0242** (its section 1, `Deref` and `DerefVar`, with origins
+> from RFC-0067; Memory model settlement, metel-core#2117). Section 2 below is kept for its history and no longer
+> specifies anything. What remains here is `Send` and `Sync`.
+
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
 ## Summary

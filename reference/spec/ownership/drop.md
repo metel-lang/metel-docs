@@ -34,7 +34,7 @@ fields; at run time its host destructor, if it has one, ends its representation 
 An `extend Type: Deinit` declaration gives its type `Deinit` status even when its `deinit` body is
 empty; that status participates in ownership restrictions.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=c5b74f162de2 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0284](../../../rfcs/4-implemented/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md)_</span>
@@ -75,7 +75,7 @@ A type path such as `Deinit::deinit` or `File::deinit` names no associated funct
 ([associated functions](../functions/declarations.md#spec.functions.associated-functions.legality-1)). A method named
 `deinit` that is not the method of `Deinit` is an ordinary method.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=c9e339e724ac -->
 
 ## `Copy` and `Deinit` are mutually exclusive
 
@@ -104,7 +104,7 @@ point at which a destructor should run.
 No concrete type instantiation may implement both `Copy` and `Deinit`; overlapping conditional
 implementations are rejected only when an instantiation would receive both aspects.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=8779c362aa42 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>

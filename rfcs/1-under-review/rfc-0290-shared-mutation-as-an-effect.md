@@ -4,10 +4,14 @@ title: "Shared Mutation as an Effect"
 date: '2026-12-14'
 status: under-review
 bucket: core
-updated: '2026-12-21'
+updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 ---
 
+> **Acceptance moved to v0.19.0 (language owner, 2026-12-21).** v0.18.0's Memory model settlement records the choice of
+> this model (metel-core#2518, option A) and refuses RFC-0281. This RFC and RFC-0300 are accepted with effects in v0.19.0,
+> together with what they need: RFC-0245, RFC-0291 and the handlers of RFC-0140.
+>
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 6a
 > (private domains) added 2026-12-19; brands respelled `#d` (RFC-0291). The same day: reading split from writing
 > (sections 2 and 3), and the shorter forms of section 6b; brand distinctness for negative bounds (section 3); stored callbacks (section 6c). On 2026-12-20: worked examples (appendix A); loans under the brand
@@ -130,7 +134,7 @@ effect Write<'d> effects .{} {
   `set` is `replace` with the old value dropped after the new one is in place, because the old value's destructor may reach
   the same cell. `take` exists where `T` has a default.
 - **A cell is an ordinary value.** `Cell<'d, T>` can be stored in fields, lists and boxes, and moved. It is not a
-  reference, so B0 does not restrict it. It is never `Copy` and never `Clone`: copying a cell would give two cells, which
+  reference, so B0 does not restrict it, unless its payload's type mentions a loan, which B0 restricts as any value. It is never `Copy` and never `Clone`: copying a cell would give two cells, which
   is never what sharing means. Sharing is `&Cell<'d, T>`, or `Rc<Cell<'d, T>>` for shared ownership.
 - **Exclusive access needs no effect.** `&var Cell<'d, T>` gives `&var T` with no operation, since nothing else can
   reach the cell.
@@ -198,7 +202,8 @@ that may be one cell, since two `Rc` fields can point to it.
 
 1. **A direct operation on a cell at a place `q`** (`get`, `set`, `replace`, `borrow`, `borrow_var`) conflicts with a
    live loan at `p` only when `p` and `q` may be the same cell or overlap. Two places are distinct when they have one
-   root, pass through no dereference of a shared pointer, and differ at a field (`self.items` and `self.changes`). A
+   root, pass through no dereference of a shared pointer after the root's own, and differ at a field (`self.items` and
+   `self.changes` through `&self`: two fields of one referent are two storages). A
    place that is a prefix of another overlaps it, so a field view of a cell (section 6b) overlaps the cell. Places with
    different roots, or reached through a shared pointer, may be the same.
 2. **A drop** conflicts as a call with its destruction summary does (rule 3): a summary that may contain `Write<'d>`
@@ -513,7 +518,7 @@ Five rules keep brands and rows out of most code. Each reuses a rule the languag
    `GcHeap<Ring>` and `Stashed<Node>` use the same convention, and these are its only uses.
 
 A cell of a struct is also reached field by field without a closure: `&Cell<'d, Point>` projects to `&Cell<'d, i64>` for
-the field `x`, so `b.pos.x.get()` reads one coordinate. This is RFC-0242's `Project` (section 1a) for cells. It is offered
+the field `x`, so `b.pos.x.get()` reads one coordinate. This is this RFC's own operation, not RFC-0242's projection, since it gives no access to the content. It is offered
 for structs and not for enums, whose variant can change under the view.
 
 The examples of this RFC, written short:
@@ -590,8 +595,9 @@ one place) are a variant.
 **3. In the captured value: the callback enters a private domain.** Also a pattern:
 
 ```metel
-let counter := Rc::new(Private::<Counter>::new(..));
+let counter := Private::<Counter>::new(..);
 let b := Button(on_click = Box::new(move || counter.enter(|c| c.n.set(c.n.get() + 1))));   // row: .{ .Private }
+// Shared with an Rc, the closure captures the Rc's brand, and the field's function type must name it (RFC-0076).
 ```
 
 `enter` handles `Mutate<'d>` inside (section 6a), so the closure's row holds only the marker `.Private`. A field whose
@@ -701,7 +707,7 @@ shared mutation with no trusted library code.
 - **RFC-0245.** Rows, operation entries, negative bounds; rule 4 (inferred rows of private functions), rule 4b (a
   function parameter's left-out row), rule 4c (a type's left-out row argument, section 6c), rule 6 (no erasure, section
   6c) and rule 9 with entries told apart by their brand (section 6b).
-- **RFC-0242.** `Project` gives field views of cells (section 6b).
+- **RFC-0242.** Library references; a cell's field view is this RFC's own operation (section 6b), not RFC-0242's projection.
 - **RFC-0140.** Handlers; `domain` is one whose operations never capture a continuation.
 - **RFC-0113.** Context parameters (section 8).
 - **RFC-0074.** `Rc<Cell<'d, T>>` for shared ownership of a cell.

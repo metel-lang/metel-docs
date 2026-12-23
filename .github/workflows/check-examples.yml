@@ -103,6 +103,9 @@ jobs:
           python-version: "3.x"
 
       - name: check doc examples
+        env:
+          # Read-only lookups of the issues pending skips name (open, milestoned).
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 check_doc_examples.py --binary ./metel \
             getting-started \

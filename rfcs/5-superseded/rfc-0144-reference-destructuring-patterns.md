@@ -2,10 +2,11 @@
 id: rfc-0144
 title: "Reference-Destructuring Patterns"
 date: '2026-08-27'
-status: draft
+status: superseded
 tracking: 'https://github.com/metel-lang/metel-core/issues/843'
 bucket: extended
-updated: '2026-12-04'
+updated: '2026-12-22'
+superseded_by: rfc-0302
 ---
 
 > **Split from RFC-0109 (Self-View Narrowing and Reference-Destructuring Patterns),
@@ -41,6 +42,8 @@ updated: '2026-12-04'
 > **Status — under review (2026-08-27).** Committed to v0.18.1 (issue #843, milestoned 2026-08-27), same milestone as sibling RFC-0109 (metel-core#842).
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Status — superseded (2026-12-22).** Binding modes give one rule for every pattern: a pattern matched through a reference binds by reference, so the struct split is let Handle { a, b, .. } := h, and arrays and slices are covered (language owner, 2026-12-22)
 
 ## Summary
 

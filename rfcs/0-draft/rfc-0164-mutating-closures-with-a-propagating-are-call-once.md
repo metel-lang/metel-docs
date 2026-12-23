@@ -3,7 +3,7 @@ id: rfc-0164
 title: "Mutating Closures with a Propagating ? Are Call-Once"
 date: '2026-09-02'
 status: draft
-updated: '2026-12-04'
+updated: '2026-12-22'
 tracking: metel-core#2123
 bucket: addition
 ---
@@ -188,7 +188,7 @@ narrow case. Not revisited here.
   existing CFG analysis.
 - **RFC-0152 (Function-Type Multiplicity Widening, `4-implemented`)** — unaffected; `once
   var` widens like any other `once` value.
-- **RFC-0122 (Borrow Checking, `under review`)** — orthogonal. RFC-0122 makes the
+- **RFC-0122 (Borrow Checking, `integrated`)** — orthogonal. RFC-0122 makes the
   `mutating`-call exclusive-borrow rule static; this RFC is about *multiplicity*, not
   borrow shape. No dependency either way.
 - **RFC-0140 (Algebraic Effects, `draft`)** — if `?` is later expressed through

@@ -11,7 +11,7 @@ row says so, do not change what a program means.
 
 > **Pending** metel-core#2566 attributes are not yet implemented; the current interpreter parses `@` only in `native(@..)`.
 
-<!-- doc-example: skip reason="pending: attributes are not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#2566 attributes are not yet implemented" -->
 ```metel
 /// Returns the origin.
 @deprecated("use `Point::origin()`")
@@ -61,7 +61,7 @@ An attribute application is `@` followed by a path, an optional turbofish and an
 
 ##### Legality Rule {#spec.attributes.the-attribute-form.legality-2}
 
-Each parameter of the attribute that no argument supplies takes its default; a parameter without a default that no argument supplies is rejected with `T0004`. An argument list in an attribute may not contain `..`, which is rejected with `T0062`. Each argument is checked against its parameter's type.
+Each parameter of the attribute that no argument supplies takes its default; a parameter without a default that no argument supplies is rejected with `T0004`. An argument list in an attribute may not contain `..`, which is rejected with `T0062`. Each argument is checked against its parameter's type, and one for a `meta::TypeParam` parameter by [attribute arguments](#spec.attributes.attribute-arguments.legality-3).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
@@ -112,14 +112,16 @@ has a kind of its own: an attribute that needs a concrete function does not acce
 
 [The kinds and their aspects may be written only where attributes are declared](#spec.attributes.kinds-of-item.legality-1):
 in an attribute declaration's receiver, in the bounds of the type parameter that supplies it, and in
-the `extend` lines that define a group. Anywhere else they are rejected with `T0061`.
+the `extend` lines that define a group. `std::meta` also declares `TypeParam`, the type of a parameter that
+[names a type parameter](#spec.attributes.attribute-arguments.legality-3), written only as the whole type of a
+parameter other than the receiver, with no default. Anywhere else they are rejected with `T0061`.
 
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.attributes.kinds-of-item.legality-1}
 
-A kind of item from `std::meta`, or one of its aspects, may be written only as the receiver type of an attribute declaration, in the bounds of the type parameter that supplies the receiver, and in an `extend` that makes a kind implement an aspect. Any other use is rejected with `T0061`.
+A kind of item from `std::meta`, or one of its aspects, may be written only as the receiver type of an attribute declaration, in the bounds of the type parameter that supplies the receiver, and in an `extend` that makes a kind implement an aspect; `meta::TypeParam` only as the whole type of an attribute declaration's parameter other than its receiver. Any other use is rejected with `T0061`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
@@ -277,12 +279,16 @@ Every rule attached to a compiler attribute applies to each application whose pa
 
 ## Attribute Arguments
 
-[An attribute's arguments and its parameters' defaults are constant
+[An attribute's arguments, other than those for a `meta::TypeParam` parameter, and its parameters' defaults are constant
 expressions](#spec.attributes.attribute-arguments.legality-1), evaluated as a
 [constant](../declarations/variables/constants.md) is. An attribute applies once per declaration, so
 [its arguments may not mention a generic parameter in scope at the
 item](#spec.attributes.attribute-arguments.legality-2): the item's own, an enclosing declaration's, or a generic
 `Self`. Such an argument is rejected with `T0062`, naming the binder.
+
+[A parameter of type `meta::TypeParam` names a type parameter instead](#spec.attributes.attribute-arguments.legality-3):
+its argument is the name of a type parameter of the item or of an enclosing declaration, resolved in the item's
+generic scope and never evaluated, as `T` in `@a(T)` for `attribute a(self: meta::Fun, p: meta::TypeParam)`. Any other argument for it is rejected with `T0062`.
 
 An argument is computed only when a check reads it, whatever the attribute's position among the
 item's attributes, so `@doc(TEXT) pub let TEXT: String := "text";` reads `TEXT` and forms no cycle
@@ -293,7 +299,7 @@ item's attributes, so `@doc(TEXT) pub let TEXT: String := "text";` reads `TEXT` 
 
 ##### Legality Rule {#spec.attributes.attribute-arguments.legality-1}
 
-Each argument of an attribute application, and each default its declaration gives, is a constant expression, evaluated by the rules for module-level constants and typed against its parameter.
+Each argument of an attribute application, other than one for a `meta::TypeParam` parameter, and each default its declaration gives, is a constant expression, evaluated by the rules for module-level constants and typed against its parameter.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
@@ -307,7 +313,17 @@ Each argument of an attribute application, and each default its declaration give
 
 ##### Legality Rule {#spec.attributes.attribute-arguments.legality-2}
 
-An attribute argument that mentions a generic parameter of the annotated item, of an enclosing declaration, or a generic `Self` is rejected with `T0062`.
+An attribute argument, other than one for a `meta::TypeParam` parameter, that mentions a generic parameter of the annotated item, of an enclosing declaration, or a generic `Self` is rejected with `T0062`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2566: Attributes are not yet implemented in the current interpreter._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.attributes.attribute-arguments.legality-3}
+
+An argument for a parameter of type `meta::TypeParam` is the name of a type parameter of the annotated item or of an enclosing declaration, and denotes that binder; it is not evaluated. Such a parameter is not the receiver and has no default. Any other argument for such a parameter is rejected with `T0062`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
@@ -324,7 +340,7 @@ K, params);`](#spec.attributes.attribute-declarations.legality-1) declares an at
 of item, or a type parameter bounded by kinds' aspects and inferred from the item. A group of kinds
 is an aspect that the kinds implement:
 
-<!-- doc-example: skip reason="pending: attributes are not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#2566 attributes are not yet implemented" -->
 ```metel
 pub attribute inline(self: meta::Fun);
 pub attribute deprecated<I: meta::Named>(self: I, note: String, since: Option<String> := None);

@@ -86,7 +86,7 @@ fun main() -> i64 {
 `None` is the empty variant of `Option<T>` and is valid only where the expected type
 determines `T`; `Option::None` is valid wherever the qualified variant is named.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=bc3bbc0307a9 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0020](../../../rfcs/4-implemented/rfc-0020-language-rebranding.md), [rfc-0111](../../../rfcs/4-implemented/rfc-0111-unqualified-enum-variants-in-expression-position.md)_</span>
@@ -112,7 +112,7 @@ or pattern name, and in an import. A module that declares its own `Perhaps` is u
 `Option` may be shadowed like `Result` and `List`
 ([scoping-and-shadowing legality-9](../declarations/variables/scoping-and-shadowing.md#spec.declarations.variables.scoping-and-shadowing.legality-9)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=734c26cf1794 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0184](../../../rfcs/4-implemented/rfc-0184-rename-perhaps-to-option.md)_</span>

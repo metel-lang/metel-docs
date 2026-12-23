@@ -3,7 +3,7 @@ id: rfc-0140
 title: "Algebraic Effects"
 date: '2026-08-25'
 status: draft
-updated: '2026-12-09'
+updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/834'
 bucket: core
 ---
@@ -426,7 +426,7 @@ Revisit them against the allocator design before accepting this RFC.
 - **RFC-0064 (Fork-Join Parallelism, `6-refused`)** — superseded by the `spawn`/`Chan<T>`
   model above; §8 (originally scoped against `||`) has been rescoped accordingly and cites
   nothing from RFC-0064.
-- **RFC-0122 (Borrow Checking, `under review`)** — supplies the borrow-checker machinery
+- **RFC-0122 (Borrow Checking, `integrated`)** — supplies the borrow-checker machinery
   §4's `&r var T` non-escaping guarantee depends on being actually enforced.
 
 ---
@@ -517,7 +517,7 @@ review might reasonably decide don't block acceptance.*
 - RFC-0063 (Allocator Handles, `6-refused`), RFC-0065 (Allocator Ergonomics,
   `6-refused`) — allocator-tag sendability
 - RFC-0066 (Allocated-Value Extraction, `6-refused`) — move-out form reused in §7
-- RFC-0067 (Lifetime Anchors, `under review`) — the `&r var T` guarantee §4 depends on
+- RFC-0067 (Lifetime Anchors, `integrated`) — the `&r var T` guarantee §4 depends on
 - RFC-0068 (Struct-Owned Allocators, `6-refused`) — §6's handler-state mechanism
 - RFC-0072 (Negative Bounds, `4-implemented`) — `T: !Drop`
 - RFC-0010 (String Interpolation, `4-implemented`) — §12's undeclared-effect-site finding
@@ -527,7 +527,7 @@ review might reasonably decide don't block acceptance.*
 - RFC-0003 (Concurrency Model, `draft`) — §8's `spawn`/`Chan<T>` boundary
 - RFC-0064 (Fork-Join Parallelism, `6-refused`) — superseded by the model RFC-0003 and
   `structured-concurrency.md` now specify; §8 no longer depends on it
-- RFC-0122 (Borrow Checking, `under review`) — enforces the `&r var T` non-escaping
+- RFC-0122 (Borrow Checking, `integrated`) — enforces the `&r var T` non-escaping
   guarantee §4 relies on
 - `rfcs/PROCESS.md` — the `2-accepted` pre-registered-blocker rule this RFC's header
   applies

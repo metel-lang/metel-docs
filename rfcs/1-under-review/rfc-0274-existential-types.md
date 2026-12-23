@@ -4,7 +4,7 @@ title: "Existential Types"
 date: '2026-12-04'
 status: under-review
 bucket: core
-updated: '2026-12-21'
+updated: '2026-12-22'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 ---
 
@@ -61,7 +61,9 @@ rule 4: it was opened in the packing body, and no other value that mentions it i
 ## 2. Packing
 
 Packing chooses the hidden type, checks every bound for it and stores the evidence: the implementations that were
-selected at that place. A later opening uses these implementations and selects nothing again.
+selected at that place. A later opening uses these implementations and selects nothing again. Every anchor the hidden type
+mentions and the existential's type does not is hidden by the pack, and RFC-0067 section 3, rule 4 governs it, whatever
+the existential's spelling (`exists<F: ..> F`, `Dyn<A>`, a function type).
 
 ```metel
 let shape: exists<T: Shape> T := pack circle;
@@ -133,8 +135,8 @@ conversion removes them (section 6).
 ## 6. Conversions
 
 An existential converts to one with fewer facts: it drops an aspect bound, or replaces a bound by a super-aspect. An
-outlives bound is not dropped, because it carries the hidden value's loans; it may only be replaced by one that admits
-more loans. The hidden
+outlives bound is not dropped, because it carries the hidden value's origin; it may only be replaced by one whose origin
+contains it, loans and opened anchors both (RFC-0067 section 8), also for an existential inside `Box` or `List`. The hidden
 value does not change. Owned values and shared references convert. An exclusive reference to the slot does not, because
 the holder could store a value without the dropped fact. Evidence is never added.
 

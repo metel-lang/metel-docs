@@ -40,7 +40,7 @@ there is no one concrete type to register an impl against. Aspect object types a
 identified by the aspect declaration and its type arguments. An import alias
 does not change that identity.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=29f0555de2f2 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
@@ -110,7 +110,7 @@ appears in no other position of its signature. A method with no receiver is not 
 
 > **Gap** GAP-DECLARATIONS-008
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=c3b324c92434 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
@@ -140,7 +140,7 @@ requires the full interface of the bound aspect. An erased object satisfies it
 only if it supplies every method required by that bound, including inherited
 methods.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=027b755a1266 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
@@ -165,7 +165,7 @@ methods.
 A method whose signature references one of the aspect's own associated types
 is not object-safe.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=4a191c3bc256 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -244,7 +244,7 @@ independently. A heterogeneous literal used directly as an argument or
 field, with no annotated binding in between, isn't covered — bind it to a
 `let`/`var` first.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=cadce9f57827 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md)_</span>
@@ -366,7 +366,7 @@ required super-aspects. Calls through an exclusive erased borrow mutate the
 original referent. Mutating a value in an erased field or array element
 updates the payload while preserving the erased interface.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=78bd0cd43384 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md)_</span>
@@ -411,7 +411,7 @@ implementation receives the payload by value and owns it, and the object is not 
 [any such move](../../types/references.md#reading-a-value-out-of-a-reference) is. On a `Copy` object the call
 copies it, as a by-value call on any `Copy` value does.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=1201b8d1baa6 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0285](../../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>

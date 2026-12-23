@@ -4,7 +4,7 @@ title: "Callable Object Contract (dyn Callable)"
 date: '2026-09-01'
 status: integrated
 tracking: 'https://github.com/metel-lang/metel-core/issues/923'
-updated: '2026-12-03'
+updated: '2026-12-22'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2442'
 impl_status: in-progress
 coverage:
@@ -72,7 +72,7 @@ for a named function whose parameters can be passed by keyword: parameter names 
 signature, and a call through a callable value is positional (RFC-0223, `T0041`).
 
 `Call` means callable through shared access. What a `&self` method may write is decided by the reference rules, not by
-this RFC (RFC-0122 section 2g).
+this RFC (RFC-0122 section 6).
 
 ### 2. User types and wrappers
 

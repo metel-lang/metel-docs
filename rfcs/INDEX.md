@@ -308,45 +308,11 @@ above it are.
   instance induction, and Haskell `row-types`' `Forall r c`; both derive it rather than
   making it primitive, which is open question 2.
 
-- **RFC-0122** *(under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review — accepted and reverted 2026-08-01; opened 2026-07-24)* — Borrow Checking — **headline rule: shared XOR
-  exclusive** (any number of `&T` to a place, or exactly one `&var T`, never both), plus the
-  outlives rule. Neither is stated anywhere in the corpus today, and `&var T` is called
-  "exclusive" by the spec and RFC-0067a with nothing defining or enforcing it. **Depends only
-  on RFC-0067a (`4-implemented`); RFC-0067's anchors are a dependent, not a dependency** —
-  they name a validity scope for the cross-function cases elision cannot infer, and denote
-  nothing without these rules. **Adds no syntax**; `&T`/`&var T` (RFC-0067a) and `&r T` (RFC-0067)
-  exist, and this supplies the rules they are currently checked by, which is nothing.
-  Opened against Trigger 19 — **and correcting it**: that trigger records "the borrow
-  checker has no RFC at all," true of a title search but understating RFC-0067, which is
-  `2-accepted`, specifies anchors, and superseded RFC-0052. The missing piece is the
-  checking rules, not the notation. Scheduled as **design-only** for v0.12.0, running
-  alongside RFC-0071's implementation rather than gating it. **Accepted 2026-08-01** with
-  all five design questions resolved: per-field granularity, two analyses over one shared
-  place abstraction (07-24), and **lexical borrows first** — chosen for asymmetric
-  reversibility, since lexical→NLL accepts strictly more and needs no migration while the
-  reverse breaks valid programs — plus observability and a specified `T0020` diagnostic
-  format (08-01). **Its only structural blocker is discharged:** RFC-0071 §9b's standalone
-  place abstraction shipped in #579 (`src/place.rs`, crate root, analysis-neutral), so
-  this is now a second analysis over an existing representation rather than a rebuild.
-  §3 requires it ship opt-in behind `--borrow-check` and **not** default-on in the same
-  release as #267, to keep two corpus migrations out of one blast radius.
-  **Reverted to `1-under-review` the same day.** Six gaps found immediately after
-  acceptance, three blocking: the outlives rule — half the RFC's own stated scope — is
-  named in its Summary and specified nowhere (`return &local;` is accepted today);
-  reference-typed struct fields (`struct Holder { r: &P }`, constructible and able to
-  outlive their referent today) defeat the "anchors are a dependent, not a dependency"
-  claim; and §2.2's lexical rule as written rejects sequential `&var` method calls.
-  Closures, reborrowing, and RFC-0126's `Copy` `T[]` view are unaddressed. Recorded as
-  §2b. **Third `2-accepted`→`1-under-review` reversion in the corpus (Trigger 14 fired).**
-  **Liveness model changed lexical → NLL the same day (§2.2)**, after the operator asked
-  about Polonius: Polonius is Datalog over program points and presupposes a CFG Metel has
-  no form of, whereas NLL needs none — structured control flow makes the AST a reducible
-  CFG (`move_check` is the precedent). NLL also dissolves the lexical blocker outright.
-  §2c records Polonius as a named future option gated on Metel acquiring a CFG/MIR.
-  **Current scheduling, 2026-08-27:** dedicated tracker metel-core#847 owns review and
-  opt-in implementation in v0.19.0. The temporary stored-reference restriction remains
-  metel-core#274; RFC-0067 and its removal are downstream in v0.19.1 under
-  metel-core#848.
+- **RFC-0122** *(integrated 2026-12-22, implementation metel-core#847; accepted 2026-12-22 for v0.18.0, metel-core#2557; rewritten 2026-12-21; was under review 2026-12-15; was draft again 2026-12-04, was under review — accepted and reverted 2026-08-01; opened 2026-07-24)* — Borrow checking over RFC-0067's anchors: shared XOR
+  exclusive and a borrow does not outlive its loans. Loans per named field (a dynamic index borrows the container),
+  loan-based liveness to the last use with a drop as a use, conflicts by mode with two-phase borrows, reborrows that
+  suspend the original, outlives at assignments, calls, stores and returns, writes through a shared layer, closures as
+  environments, `T0020` diagnostics naming two points and one binding, and the stages B0, B1 and B2.
 
 - **RFC-0116** *(implemented in v0.12.0, was #576)* — Anonymous Record Types — the closed `{ .x: f64 }` type-former,
   `{ .x = 1.0 }` values, `Handle.{ .fd }` projection, structural identity, and where records
@@ -524,7 +490,7 @@ part of the same records/views substrate review):
   moved to RFC-0144, and the by-value struct-pattern prerequisite this RFC originally
   defined turned out to be moot — `Pattern::Struct`/`Pattern::Record` were already
   implemented by RFC-0032/RFC-0034/RFC-0107. Amends RFC-0044.
-- **RFC-0144** *(draft again 2026-12-04, was under review 2026-08-27, opened 2026-08-27, split from RFC-0109)* — Reference-
+- **RFC-0144** *(superseded 2026-12-22 by RFC-0302's binding modes; was draft again 2026-12-04, was under review 2026-08-27, opened 2026-08-27, split from RFC-0109)* — Reference-
   Destructuring Patterns — the ad hoc, one-off counterpart to RFC-0109's named views:
   `&var { golden_tickets, bars } = h;` (mutable, `h` already `&var`-typed) and
   `{ x, y } = &point;` (shared, reference taken on the right-hand side of a plain
@@ -779,7 +745,7 @@ number, a backwards RFC-0067a split direction).
   RFC that triggered the whole cluster-wide split. Renamed from "Region Pointer
   Extraction" 2026-07-10 to match how every other RFC already referred to it. RFC-0185
   amended extraction to use `*ptr` on 2026-10-26. Re-accepted on 2026-10-30.
-- **RFC-0067** *(under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review — reverted from accepted 2026-08-02)* — Lifetime Anchors — the narrowed remainder after RFC-0067a
+- **RFC-0067** *(integrated 2026-12-22, implementation metel-core#848; accepted 2026-12-22 for v0.18.0, metel-core#2557; was under review 2026-12-15; was draft again 2026-12-04, was under review — reverted from accepted 2026-08-02)* — Lifetime Anchors — the narrowed remainder after RFC-0067a
   was split out and accepted separately. Renamed 2026-07-10 from "Lifetime Anchors and
   Allocator-Pointer References" (`rfc-0067-lifetime-anchors.md`) — the dropped half of
   the title duplicated RFC-0063/RFC-0066's own naming.
@@ -798,7 +764,7 @@ number, a backwards RFC-0067a split direction).
   binding holds no loans; a borrow of a cell's content is `&(self.items in 'd) T`; aspect methods anchor in their row's
   domains, `&(self in ..E) T`. RFC-0290, RFC-0076, RFC-0242, RFC-0289, RFC-0291, RFC-0274, RFC-0245 and RFC-0300
   respelled; RFC-0139 redesigned.
-- **RFC-0159** *(under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review, opened 2026-09-01; #920)* — Abstract Regions and a
+- **RFC-0159** *(superseded 2026-12-21 by RFC-0067's merged anchors; was under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review, opened 2026-09-01; #920)* — Abstract Regions and a
   Dedicated Identity Channel — the tracked form of the internal exploration
   `abstract-regions-and-identity-channel.md`. **Direction-setting, not syntax.** Proposes:
   (1) replace RFC-0067's binding-specific lifetime anchors with **abstract lifetime
@@ -836,8 +802,10 @@ number, a backwards RFC-0067a split direction).
   introduction mechanism unresolved).
 - **RFC-0075** *(refused 2026-12-04)* — Region Inference — deliberately deferred until
   real annotation-burden data exists.
-- **RFC-0076** *(draft again 2026-12-04, was under review, scheduled 2026-08-27)* — Brand Types — phantom identity parameters; RFC-0074 and
-  RFC-0090's tier-3 `(row, brand)` idea both depend on this.
+- **RFC-0076** *(draft again 2026-12-04, was under review, scheduled 2026-08-27; narrowed 2026-12-21)* — Generative brands and their
+  applications. What a brand is moved to RFC-0067 section 3 and RFC-0291; this RFC keeps the primitive brand block and the
+  applications: `Rc`/`Arc` alias identity, branded arenas, capability and token-gated access (`RcToken`, `HandlerToken`,
+  `JoinToken`), typestate, handler identity. RFC-0074 and RFC-0090's tier-3 `(row, brand)` idea depend on this.
 
 ## Aspect system core (accepted — the stable foundation)
 
@@ -1820,7 +1788,7 @@ generated file as the exact source of truth.
 - **RFC-0239** *(implemented, #2072; tracker metel-core#2071, v0.16.0)* — Arguments on the `copy` class keyword. `copy(T) struct Foo<T>` is `derives Clone(T), Copy(T)`: the class keyword takes the flow of the declaration it stands for, so a `pub` generic copyable type keeps the one-word form. `copy struct` with no list is unchanged; an explicit entry beside it replaces the keyword's, and a list plus an explicit entry is an error. Depends on RFC-0227 and RFC-0234 (implemented).
 - **RFC-0240** *(accepted, #2134)* — Surface function type syntax. Writes `fun(T): R`, preserving grouping and prefix qualifiers. Declarations and closure result annotations keep their arrow. RFC-0232 owns the callable semantics and generic alias.
 - **RFC-0241** *(under-review 2026-11-19 — metel-core#2095, theme Core representation; drafted 2026-11-17)* — Metel-Core: a formal semantic foundation for Metel. Direction-setting, not syntax. Proposes a minimal explicitly typed core language and abstract machine defining ownership, borrowing and memory-access semantics independently of the surface syntax and the compiler, formalized incrementally in Lean 4 (declarative judgments, executable checkers, preservation/progress/memory safety). Four staged scopes (ownership, borrowing, origins, brands and access witnesses), the arena case study, differential testing against the compiler, Metel-Core as the compiler's typed representation layer (section 7: layers L0-L5, design rules, staging, generics options left open; checks as a filter so compiled code need not wait on the borrow checker; refinement as a later Core extension, section 7.9, read with RFC-0202). Adjacent to RFC-0122, RFC-0159, RFC-0076, RFC-0143.
-- **RFC-0242** *(under review 2026-12-15 for v0.18.0, metel-core#2556; was draft 2026-11-17, replaced 2026-11-18, rewritten 2026-12-15)* — Library-defined references: dereference, guards and anchors. Written for the target model with origins, not B0. `Deref` returns `&T` with `self`'s origin and drives auto-dereference and indexing; guards are values holding a reference and releasing in their destructor, linear where a leak would break the library's invariant. Anchors replace `@s`, `depends valid` and `revokes`: a dependent (arena box) holds a shared loan of its anchor, so freeing or resetting, which take it exclusively, conflict under the ordinary borrow rules. Where identity matters (GC arenas, branded cells), the anchor's brand is an invariant origin (RFC-0159). `&T` and `&var T` stay the only reference types (#2117 option A proposed). Lending functions are kept as an alternative and as the B0 stopgap; access witnesses deferred (#2116).
+- **RFC-0242** *(integrated 2026-12-22, implementation metel-core#2571; accepted 2026-12-22 for v0.18.0, metel-core#2556; was under review 2026-12-15; was draft 2026-11-17, replaced 2026-11-18, rewritten 2026-12-15)* — Library-defined references: dereference, guards and anchors. Written for the target model with origins, not B0. `Deref` returns `&T` with `self`'s origin and drives auto-dereference and indexing; guards are values holding a reference and releasing in their destructor, linear where a leak would break the library's invariant. Anchors replace `@s`, `depends valid` and `revokes`: a dependent (arena box) holds a shared loan of its anchor, so freeing or resetting, which take it exclusively, conflict under the ordinary borrow rules. Where identity matters (GC arenas, branded cells), the anchor's brand is an invariant origin (RFC-0159). `&T` and `&var T` stay the only reference types (#2117 option A proposed). Lending functions are kept as an alternative and as the B0 stopgap; access witnesses deferred (#2116).
 - **RFC-0254** *(integrated 2026-11-30; metel-core#2195)* — Universal row extraction and retiring record parameters. Gives every type an extractable row and replaces the record generic parameter kind.
 - **RFC-0253** *(integrated 2026-11-30; metel-core#2194)* — Generic targets in residual type projections. Proposes instantiated nominal projection bases and generic transparent aliases, retaining brands and visibility.
 - **RFC-0257** *(superseded 2026-12-04 by RFC-0255)* — Whole-row construction arguments. Split from RFC-0100 section 6: the constructor's own exact-label, sole-argument whole-row binding rule, now consuming RFC-0255's shared `..value`/`..{ entries }` section grammar instead of a narrower, construction-specific version. Blocked on RFC-0255 (and, by extension, RFC-0256 as a sibling consumer) reaching at least `2-accepted`.
@@ -1867,7 +1835,7 @@ generated file as the exact source of truth.
 - **RFC-0279** *(draft 2026-12-04, exploratory)* — Proofs about run-time values. Erased proofs about values that are named by
   brands (RFC-0076), beside the refinements of RFC-0202.
 - **RFC-0280** *(draft 2026-12-04, exploratory)* — Calling Rust through generated bindings. A tool over RFC-0027 and RFC-0026.
-- **RFC-0281** *(under review 2026-12-15 for v0.18.0, metel-core#2518; was draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises. RFC-0290 is
+- **RFC-0281** *(refused 2026-12-21: metel-core#2518 chose RFC-0290 and RFC-0300; was under review 2026-12-15 for v0.18.0, metel-core#2518; was draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises. RFC-0290 is
   its alternative.
 - **RFC-0289** *(under review 2026-12-15 for v0.18.0, metel-core#2516; was draft 2026-12-14, core)* — Owning pointer: `Box<T>`. One owned value in its own heap allocation: places through Section 10.1 (2026-12-15) sets the allocator direction: `Box<T>` is the elided form of `Box<T, A>`; `A` carries any brand and origin, only the free capability is stored, elided `A` in a parameter means any allocator, the constructing allocator is resolved from scope, and allocation failure is handled where the allocator is installed.
   it, drop, unsized contents, recursive types and the primitive `own T` of Metel-Core. Replaces the single-owner use of the
@@ -1895,6 +1863,11 @@ generated file as the exact source of truth.
   destruction can be observed; not on `Arc::clone` or exclusive access. A row without it, `.Private` and `Write<#d>`
   sees no change by anyone else, completing RFC-0290 section 4's promise of `&T`. Never discharged; part of option A
   of metel-core#2518 (chosen 2026-12-20).
+- **RFC-0302** *(draft 2026-12-22, core)* — Binding modes. A pattern matched through `&T` or `&var T` binds every
+  position by reference in that mode, in every pattern kind, in `match` and in `let`, which takes any irrefutable
+  pattern; copying is written by matching `*p`, with no `ref` bindings. Array patterns gain an unnamed or middle `..`,
+  slice patterns are refutable and bind `..rest` as a slice reference, and pattern positions are borrow places
+  (front, from the end, sub-slice) for RFC-0122. Replaces RFC-0144 and RFC-0108 section 1.4; staged migration.
 - **RFC-0301** *(draft 2026-12-21, core)* — Owning references. A third reference mode `&own(a) T` (`RefOwn<'a, T>`,
   lang key `ref_own`) that owns the value and borrows its storage: ownership passes when it is made, the place is
   moved out, the storage stays lent until it ends. Hands over unsized values without allocating (`&own dyn Job`);

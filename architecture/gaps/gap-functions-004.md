@@ -6,7 +6,7 @@ scope: "reference/spec/functions/error-propagation.md#spec.functions.the-operato
 owner: language
 discovered_by: "RFC-0182 review (metel-core#1593); alternative 2 and Open Question 1"
 disposition: known
-rfc: RFC-0182
+rfc: RFC-0190
 review: null
 ---
 
@@ -38,5 +38,6 @@ payload, so the `Option` row has no conversion step.
 
 ## Resolution
 
-Not scheduled. The open design question is metel-core#1637, which has no milestone. If it is taken up, RFC-0182's
-closed rule becomes the first two impls of the aspect rather than being replaced.
+Not scheduled. RFC-0190 (draft) proposes the `Try` aspect; its open design question is metel-core#1637, which has
+no milestone. If it is accepted, RFC-0182's closed rule becomes the first two impls of the aspect rather than being
+replaced.

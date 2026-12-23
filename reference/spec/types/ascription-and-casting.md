@@ -39,7 +39,7 @@ fun main() -> i64 {
 reads a value out of a reference; it may apply the unsizing coercions that an expected type
 already drives (`dyn` erasure, `[T; N]` to `[T]`, singleton types).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=07de309e4788 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/4-implemented/rfc-0021-type-ascription.md), [rfc-0023](../../../rfcs/4-implemented/rfc-0023-ascription-vs-turbofish.md)_</span>
@@ -59,7 +59,7 @@ already drives (`dyn` erasure, `[T; N]` to `[T]`, singleton types).
 An ascription is valid only when the expression's type unifies with the ascribed type;
 otherwise it is a type error.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=43ecd5811db9 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/4-implemented/rfc-0021-type-ascription.md)_</span>
@@ -75,7 +75,7 @@ otherwise it is a type error.
 An expression may contain at most one type ascription; a second `:` in the same ascription
 position is a parse error.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=2d764193fb8d -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/4-implemented/rfc-0021-type-ascription.md)_</span>
@@ -173,7 +173,7 @@ Because `as` desugars to `From`, user-defined types become castable by implement
 `S` is `expr`'s type) and produces a value of type `T`. Not restricted to numeric types —
 any type with an applicable `From<S>` implementation is a valid cast target.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=62349f4a0161 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/4-implemented/rfc-0021-type-ascription.md)_</span>

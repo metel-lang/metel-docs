@@ -6,8 +6,7 @@ scope: "reference/spec/expressions/patterns/struct-and-record-patterns.md#struct
 owner: language
 discovered_by: "RFC-0178 review: borrowed rest patterns need the `&var` splitting rules of RFC-0122"
 disposition: known
-rfc: RFC-0178, RFC-0122
-relates: "GAP-OWNERSHIP-001 (a borrowed remainder needs a borrow checker; this gap is the missing spelling); GAP-TYPES-009 (rest bindings on a record behind a reference, not a tuple split in a generic body)"
+relates: "GAP-OWNERSHIP-001 (resolved: the borrow checking a borrowed remainder needs is now specified; this gap is the missing spelling); GAP-TYPES-009 (rest bindings on a record behind a reference, not a tuple split in a generic body)"
 review: null
 ---
 
@@ -32,5 +31,7 @@ read the named fields through the reference instead.
 
 ## Resolution
 
-Not scheduled. Revisit once RFC-0122 (borrow checking) is implemented; RFC-0175's
-`drain_field` sketch has the same shape.
+Not scheduled, and no RFC proposes the spelling. The splitting rules it needs are specified
+(RFC-0122, integrated). RFC-0302 (draft binding modes) keeps a named record rest owned, so a
+borrowed scrutinee with a named record rest stays an error there too. RFC-0175's `drain_field`
+sketch has the same shape.

@@ -51,4 +51,4 @@ binding that is itself an *enclosing* closure's capture, [the enclosing closure 
 it, an inner `[s]` cannot move out of an enclosing `[&s]` borrow, and an inner `[s]` that
 moves an enclosing-held binding makes the enclosing closure
 `once`](capture-semantics.md#spec.functions.closures.legality-22); an inner `&` / `&var` of an enclosing
-*by-value* capture is [an interim rejection](capture-semantics.md#spec.functions.closures.legality-11).
+*by-value* capture [reborrows it](capture-semantics.md#spec.functions.closures.legality-11).

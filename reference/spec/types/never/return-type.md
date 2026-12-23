@@ -25,7 +25,7 @@ fun abort(msg: String) -> ! {
 
 `!` is uninhabited: no terminating expression can construct a value of that type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=52b15134e9c8 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -41,7 +41,7 @@ fun abort(msg: String) -> ! {
 `!` is a subtype of every type, and an expression of type `!` implicitly coerces to any
 expected type.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=3532f2011c33 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -57,7 +57,7 @@ expected type.
 Code made unreachable by a diverging expression remains typechecked in its surrounding
 type context.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=87c12aca87c7 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -74,7 +74,7 @@ type context.
 diverge and have type `!`; an enclosing expression cannot produce a value after such a
 subexpression diverges.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=c4b812937020 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -101,7 +101,7 @@ subexpression diverges.
 
 Match exhaustiveness excludes impossible scrutinee values and uninhabited variants.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=82c61938f9c6 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -119,7 +119,7 @@ Match exhaustiveness excludes impossible scrutinee values and uninhabited varian
 
 A match whose scrutinee has type `!` is exhaustive with no arms.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=01d5c1c0bb66 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -135,7 +135,7 @@ A match whose scrutinee has type `!` is exhaustive with no arms.
 An enum variant containing a `!` payload is uninhabited; its match arm may be omitted or,
 if written, is unreachable but not rejected.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=136cd50ccad8 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -155,7 +155,7 @@ if written, is unreachable but not rejected.
 An enum with exactly one inhabited, single-field variant implicitly coerces to that
 field's type; zero-field or multi-field inhabited variants do not receive this coercion.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=98bfacf980d1 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -170,7 +170,7 @@ field's type; zero-field or multi-field inhabited variants do not receive this c
 
 When every arm of a match diverges, the match expression has type `!`.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=436ee4809368 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -195,7 +195,7 @@ When every arm of a match diverges, the match expression has type `!`.
 `Result<T, !>` has an uninhabited `Err` variant and therefore only an `Ok` value can be
 constructed.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=140ebb11f8dc -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -211,7 +211,7 @@ constructed.
 `Result<T, !>` satisfies the inhabited-singleton coercion rule and a match omitting `Err`
 is exhaustive.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=05b44b749a1a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -230,7 +230,7 @@ is exhaustive.
 `Option<!>` has only its zero-field `None` variant inhabited; it does not coerce to a
 field type.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=4eb413ede23a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
@@ -255,7 +255,7 @@ field type.
 A function declared `-> !` is legal only when every reachable control-flow path diverges;
 a reachable ordinary return is a type error.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=b36a0e247eaa -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>

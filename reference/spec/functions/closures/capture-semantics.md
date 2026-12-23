@@ -54,7 +54,7 @@ function type) or, failing that, from the body, exactly as an omitted return typ
 closure whose parameter stays fully generic is polymorphic (`let id := |x| { x }`). A parameter
 that nothing determines is [T0002](../../../error-codes.md#t0002--annotation-required).
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=36e680c2a4ab -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
@@ -91,7 +91,7 @@ A closure literal is introduced by its `|…|` parameter list; the `->` is writt
 a return type is. A
 bare block `{ … }` with no preceding `|…|` is a block expression, not a closure.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=756b432c89be -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
@@ -109,7 +109,7 @@ bare block `{ … }` with no preceding `|…|` is a block expression, not a clos
 
 A zero-argument closure is written `|| { body }`. A bare block `{ … }` is not an anonymous function.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=25116f61c6e5 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md)_</span>
@@ -124,7 +124,7 @@ A zero-argument closure is written `|| { body }`. A bare block `{ … }` is not 
 
 The former anonymous `fun(parameters) -> return_type { body }` spelling is rejected.
 
-<!-- rfc.py:last_reviewed cfff5473333ed9035b5f8fc9ecf285c8fc394a1d -->
+<!-- rfc.py:last_reviewed cfff5473333ed9035b5f8fc9ecf285c8fc394a1d text=c12ffe14be2a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md)_</span>
@@ -142,7 +142,7 @@ then `var`, then the parameter list. `var once`, a qualifier before the capture 
 a capture list placed after a qualifier are parse errors — even though the corresponding
 function *type* spelling is order-insensitive ([legality-24](#spec.functions.closures.legality-24)).
 
-<!-- rfc.py:last_reviewed 512e55f4512665d9745d6aefdc357e1b23b1f8b4 -->
+<!-- rfc.py:last_reviewed 512e55f4512665d9745d6aefdc357e1b23b1f8b4 text=4e589c583f59 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -156,7 +156,7 @@ As a function *type* spelling the `once` and `var` qualifiers are order-insensit
 fixed order of [legality-23](#spec.functions.closures.legality-23) is a grammar rule for
 closure *literals* only.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=08dd71c95067 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md), [rfc-0154](../../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
@@ -185,7 +185,7 @@ binding may not appear more than once in the list, under any combination of spec
 order is [legality-23](#spec.functions.closures.legality-23); the function-type spelling's
 order rules are [legality-24](#spec.functions.closures.legality-24).
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=c3801d3122cd -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
@@ -211,7 +211,7 @@ binding, or captures any binding by `&` or `&var`. Referencing a free non-`Copy`
 with no capture list is a compile error. A closure whose only free variables are `Copy`
 bindings used by value, or which has no free variables, may omit the list.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=b6fa1258a4a1 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
@@ -240,7 +240,7 @@ constants, types, and aspects are resolved by ordinary name resolution and are n
 capture items: naming one in a capture list is `T0026` at that item, and a name that
 resolves to nothing is `T0003`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d2428e2a47d8 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -272,7 +272,7 @@ A `[&var ident]` capture requires `ident` to be a `var` binding; capturing a non
 binding by `&var` is a compile error. A closure literal cannot reference its own `let`
 binding — the name is not in scope inside its own initializer.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=09a60845a8e0 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
@@ -295,7 +295,7 @@ closure `once` for *every* instantiation of the enclosing generic, `T = i64` inc
 definition wanting the copyable behaviour adds `T: Copy`, after which `[t]` is a copy and
 consumes nothing.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=19276023b67b -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -304,23 +304,26 @@ consumes nothing.
 
 ##### Legality Rule {#spec.functions.closures.legality-11}
 
-An inner closure may not capture, by `&` or `&var`, a binding that is a by-value capture
-of an enclosing closure. It may capture such a binding by value (`[s]`, which moves it out
-of the enclosing closure's environment). This restriction is lifted when the borrow
-checker lands.
+> **Pending** metel-core#847 the current interpreter rejects every such borrow with `T0030`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+An inner closure that captures, by `&` or `&var`, a binding that is a by-value capture of an
+enclosing closure reborrows that field of the enclosing environment, and is checked as any
+[reborrow](../../ownership/borrow-checking.md#spec.ownership.borrow-checking.closures.legality-1).
+It may also capture such a binding by value (`[s]`, which moves it out of the enclosing
+closure's environment). A local of the enclosing closure's body that shadows such a binding is
+a different binding, and borrowing it borrows that local.
+
+<!-- rfc.py:last_reviewed ac050642857a2796c1566f159adaad29f9abcf03 text=81b7c5d8adfc -->
 
 <!-- rfc.py:fixtures:start -->
-<details class="rigor-fixtures-toggle">
-<summary>Tested by (6)</summary>
-<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDMwIiwiY29sIjpudWxsLCJjb250YWlucyI6ImNhbm5vdCBib3Jyb3cgYHhgIGludG8gYW4gZW5jbG9zaW5nIGNsb3N1cmUncyBlbnZpcm9ubWVudCIsImxpbmUiOm51bGwsInN0YXR1cyI6InR5cGVjaGVja19lcnJvciJ9LCJmaWxlcyI6W3sibmFtZSI6ImJvcnJvd19vdXRlcl9jbG9uZV9jYXB0dXJlX2lzX3QwMDMwLm10bCIsInNvdXJjZSI6ImZ1biBtYWluKCkge1xuICAgIGxldCB4IDo9IFwib3V0ZXJcIi50b19zdHJpbmcoKTtcbiAgICBsZXQgZiA6PSBbeCA9IHguY2xvbmUoKV0gfHwgLT4gaTY0IHtcbiAgICAgICAgbGV0IGcgOj0gWyZ4XSB8fCAtPiBpNjQgeyAxIH07XG4gICAgICAgIGcoKVxuICAgIH07XG4gICAgYXNzZXJ0KGYoKSA9PSAxKTtcbn1cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvdHlwZWNoZWNraW5nL2Nsb3N1cmVzL2JvcnJvd19vdXRlcl9jbG9uZV9jYXB0dXJlX2lzX3QwMDMwLm10bCIsIm5hbWUiOiJib3Jyb3dfb3V0ZXJfY2xvbmVfY2FwdHVyZV9pc190MDAzMC5tdGwifQ=="></details>
-<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDMwIiwiY29sIjpudWxsLCJjb250YWlucyI6ImNhbm5vdCBib3Jyb3cgYHhgIGludG8gYW4gZW5jbG9zaW5nIGNsb3N1cmUncyBlbnZpcm9ubWVudCIsImxpbmUiOm51bGwsInN0YXR1cyI6InR5cGVjaGVja19lcnJvciJ9LCJmaWxlcyI6W3sibmFtZSI6ImJvcnJvd19vdXRlcl9nbG9iYWxfY2FwdHVyZV9pc190MDAzMC5tdGwiLCJzb3VyY2UiOiJmdW4gbWFpbigpIHtcbiAgICBsZXQgeCA6PSAxO1xuICAgIGxldCBmIDo9IFt4XSB8fCAtPiBpNjQge1xuICAgICAgICBsZXQgZyA6PSBbJnhdIHx8IC0+IGk2NCB7IHggfTtcbiAgICAgICAgZygpXG4gICAgfTtcbiAgICBhc3NlcnQoZigpID09IDEpO1xufVxuIn1dLCJocmVmIjoiaHR0cHM6Ly9naXRodWIuY29tL21ldGVsLWxhbmcvbWV0ZWwtY29yZS9ibG9iL3YwLjE3LjAvbWV0ZWwtaW50ZXJwcmV0ZXIvdGVzdHMvaW50ZWdyYXRpb24vc291cmNlcy90eXBlY2hlY2tpbmcvY2xvc3VyZXMvYm9ycm93X291dGVyX2dsb2JhbF9jYXB0dXJlX2lzX3QwMDMwLm10bCIsIm5hbWUiOiJib3Jyb3dfb3V0ZXJfZ2xvYmFsX2NhcHR1cmVfaXNfdDAwMzAubXRsIn0="></details>
-<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDMwIiwiY29sIjpudWxsLCJjb250YWlucyI6ImNhbm5vdCBib3Jyb3cgYHhgIGludG8gYW4gZW5jbG9zaW5nIGNsb3N1cmUncyBlbnZpcm9ubWVudCIsImxpbmUiOm51bGwsInN0YXR1cyI6InR5cGVjaGVja19lcnJvciJ9LCJmaWxlcyI6W3sibmFtZSI6ImJvcnJvd19vdXRlcl9vd25lZF9jYXB0dXJlX2lzX3QwMDMwLm10bCIsInNvdXJjZSI6ImZ1biBtYWluKCkge1xuICAgIGxldCB4IDo9IDE7XG4gICAgbGV0IGYgOj0gW3hdIHx8IC0+IGk2NCB7XG4gICAgICAgIGxldCBnIDo9IFsmeF0gfHwgLT4gaTY0IHsgeCB9O1xuICAgICAgICBnKClcbiAgICB9O1xuICAgIGFzc2VydChmKCkgPT0gMSk7XG59XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL3R5cGVjaGVja2luZy9jbG9zdXJlcy9ib3Jyb3dfb3V0ZXJfb3duZWRfY2FwdHVyZV9pc190MDAzMC5tdGwiLCJuYW1lIjoiYm9ycm93X291dGVyX293bmVkX2NhcHR1cmVfaXNfdDAwMzAubXRsIn0="></details>
+<details class="rigor-fixtures-toggle" open>
+<summary>Tested by (3)</summary>
+<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6ImFuX2lubmVyX2Nsb3N1cmVfbW92ZXNfYW5fb3V0ZXJfYnlfdmFsdWVfY2FwdHVyZS5tdGwiLCJzb3VyY2UiOiIvLyBBbiBpbm5lciBjbG9zdXJlIG1heSBjYXB0dXJlIGEgYnktdmFsdWUgY2FwdHVyZSBvZiB0aGUgZW5jbG9zaW5nIGNsb3N1cmUgYnkgdmFsdWUsIG1vdmluZyBpdFxuLy8gb3V0IG9mIHRoZSBlbmNsb3NpbmcgZW52aXJvbm1lbnQ7IHRoZSBlbmNsb3NpbmcgY2xvc3VyZSBpcyB0aGVuIGBvbmNlYC5cbmZ1biBtYWluKCkge1xuICAgIGxldCBzIDo9IFwiZGF0YVwiO1xuICAgIGxldCBvdXRlciA6PSBbc10gb25jZSB8fCAtPiBTdHJpbmcge1xuICAgICAgICBsZXQgaW5uZXIgOj0gW3NdIG9uY2UgfHwgLT4gU3RyaW5nIHsgcyB9O1xuICAgICAgICBpbm5lcigpXG4gICAgfTtcbiAgICBhc3NlcnQob3V0ZXIoKSA9PSBcImRhdGFcIik7XG59XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL2V2YWx1YXRvci9jbG9zdXJlcy9hbl9pbm5lcl9jbG9zdXJlX21vdmVzX2FuX291dGVyX2J5X3ZhbHVlX2NhcHR1cmUubXRsIiwibmFtZSI6ImFuX2lubmVyX2Nsb3N1cmVfbW92ZXNfYW5fb3V0ZXJfYnlfdmFsdWVfY2FwdHVyZS5tdGwifQ=="></details>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InNoYWRvd2VkX2dsb2JhbF9vd25lZF9jYXB0dXJlX2JvcnJvdy5tdGwiLCJzb3VyY2UiOiJmdW4gbWFpbigpIHtcbiAgICBsZXQgeCA6PSAxO1xuICAgIGxldCBmIDo9IFt4XSB8fCAtPiBpNjQge1xuICAgICAgICBsZXQgeCA6PSAyO1xuICAgICAgICBsZXQgZyA6PSBbJnhdIHx8IC0+IGk2NCB7IHggfTtcbiAgICAgICAgZygpXG4gICAgfTtcbiAgICBhc3NlcnQoZigpID09IDIpO1xufVxuIn1dLCJocmVmIjoiaHR0cHM6Ly9naXRodWIuY29tL21ldGVsLWxhbmcvbWV0ZWwtY29yZS9ibG9iL3YwLjE3LjAvbWV0ZWwtaW50ZXJwcmV0ZXIvdGVzdHMvaW50ZWdyYXRpb24vc291cmNlcy90eXBlY2hlY2tpbmcvY2xvc3VyZXMvc2hhZG93ZWRfZ2xvYmFsX293bmVkX2NhcHR1cmVfYm9ycm93Lm10bCIsIm5hbWUiOiJzaGFkb3dlZF9nbG9iYWxfb3duZWRfY2FwdHVyZV9ib3Jyb3cubXRsIn0="></details>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InNoYWRvd2VkX291dGVyX293bmVkX2NhcHR1cmVfYm9ycm93Lm10bCIsInNvdXJjZSI6ImZ1biBtYWluKCkge1xuICAgIGxldCB4IDo9IDE7XG4gICAgbGV0IGYgOj0gW3hdIHx8IC0+IGk2NCB7XG4gICAgICAgIGxldCB4IDo9IDI7XG4gICAgICAgIGxldCBnIDo9IFsmeF0gfHwgLT4gaTY0IHsgeCB9O1xuICAgICAgICBnKClcbiAgICB9O1xuICAgIGFzc2VydChmKCkgPT0gMik7XG59XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL2V2YWx1YXRvci9jbG9zdXJlcy9zaGFkb3dlZF9vdXRlcl9vd25lZF9jYXB0dXJlX2JvcnJvdy5tdGwiLCJuYW1lIjoic2hhZG93ZWRfb3V0ZXJfb3duZWRfY2FwdHVyZV9ib3Jyb3cubXRsIn0="></details>
-<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6ImJvcnJvdyIsImxpbmUiOm51bGwsInN0YXR1cyI6InR5cGVjaGVja19lcnJvciJ9LCJmaWxlcyI6W3sibmFtZSI6InYwXzEzXzBfbmVnX25lc3RlZF9ib3Jyb3dfaW50b19lbmNsb3NpbmdfZW52Lm10bCIsInNvdXJjZSI6Ii8vIHYwLjEzLjAgY2xvc3VyZSBjbHVzdGVyIChSRkMgMDA1MCBsZWdhbGl0eS0xMSk6IGFuIGlubmVyIGNsb3N1cmUgbWF5IG5vdFxuLy8gY2FwdHVyZSwgYnkgYCZgIG9yIGAmdmFyYCwgYSBiaW5kaW5nIHRoYXQgaXMgYSBieS12YWx1ZSBjYXB0dXJlIG9mIGFuXG4vLyBlbmNsb3NpbmcgY2xvc3VyZS4gSW50ZXJpbSByZWplY3Rpb24gLS0gbGlmdGVkIHdoZW4gdGhlIGJvcnJvdyBjaGVja2VyXG4vLyAoUkZDIDAxMjIpIGxhbmRzLlxuLy9cbmZ1biBtYWluKCkge1xuICAgIGxldCBzIDo9IFwiZGF0YVwiO1xuICAgIGxldCBvdXRlciA6PSBbc10gfHwge1xuICAgICAgICBsZXQgaW5uZXIgOj0gWyZzXSB8fCB7IHMgPT0gXCJkYXRhXCIgfTsgLy8gYCZgIGludG8gdGhlIGVuY2xvc2luZyBjbG9zdXJlJ3MgZW52XG4gICAgICAgIGlubmVyKClcbiAgICB9O1xuICAgIG91dGVyKCk7XG59XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL2V2YWx1YXRvci9jbG9zdXJlcy92MF8xM18wX25lZ19uZXN0ZWRfYm9ycm93X2ludG9fZW5jbG9zaW5nX2Vudi5tdGwiLCJuYW1lIjoidjBfMTNfMF9uZWdfbmVzdGVkX2JvcnJvd19pbnRvX2VuY2xvc2luZ19lbnYubXRsIn0="></details>
 </details>
+<p class="rigor-backlink"><em>Not run yet</em></p>
+<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6ImFuX2lubmVyX2Nsb3N1cmVfcmVib3Jyb3dzX2FuX291dGVyX2J5X3ZhbHVlX2NhcHR1cmUubXRsIiwic291cmNlIjoiLy8gQW4gaW5uZXIgY2xvc3VyZSB0aGF0IGJvcnJvd3MgYSBieS12YWx1ZSBjYXB0dXJlIG9mIHRoZSBlbmNsb3NpbmcgY2xvc3VyZSByZWJvcnJvd3MgdGhhdFxuLy8gZmllbGQgb2YgdGhlIGVuY2xvc2luZyBlbnZpcm9ubWVudC4gVGhlIGN1cnJlbnQgaW50ZXJwcmV0ZXIgc3RpbGwgcmVqZWN0cyBpdCB3aXRoIFQwMDMwLlxuZnVuIG1haW4oKSB7XG4gICAgbGV0IHMgOj0gXCJkYXRhXCI7XG4gICAgbGV0IG91dGVyIDo9IFtzXSB8fCAtPiBib29sZWFuIHtcbiAgICAgICAgbGV0IGlubmVyIDo9IFsmc10gfHwgLT4gYm9vbGVhbiB7IHMgPT0gXCJkYXRhXCIgfTtcbiAgICAgICAgaW5uZXIoKVxuICAgIH07XG4gICAgYXNzZXJ0KG91dGVyKCkpO1xufVxuIn1dLCJocmVmIjoiaHR0cHM6Ly9naXRodWIuY29tL21ldGVsLWxhbmcvbWV0ZWwtY29yZS9ibG9iL3YwLjE3LjAvbWV0ZWwtaW50ZXJwcmV0ZXIvdGVzdHMvaW50ZWdyYXRpb24vc291cmNlcy9ldmFsdWF0b3IvY2xvc3VyZXMvYW5faW5uZXJfY2xvc3VyZV9yZWJvcnJvd3NfYW5fb3V0ZXJfYnlfdmFsdWVfY2FwdHVyZS5tdGwiLCJuYW1lIjoiYW5faW5uZXJfY2xvc3VyZV9yZWJvcnJvd3NfYW5fb3V0ZXJfYnlfdmFsdWVfY2FwdHVyZS5tdGwifQ=="></details>
 <!-- rfc.py:fixtures:end -->
 
 ##### Legality Rule {#spec.functions.closures.legality-22}
@@ -331,11 +334,12 @@ requires the enclosing closure to hold `s` by value (naming an enclosing `[&s]` 
 `[&var s]` capture is a `move out of borrowed content` error); and an inner `[s]` that
 moves an enclosing-held `s` makes the *enclosing* closure
 `once` ([legality-8](#spec.functions.closures.legality-8)), even if the inner closure is
-never called. An inner `[&s]` / `[&var s]` does not change the enclosing closure's
-multiplicity, but is subject to
-[legality-11](#spec.functions.closures.legality-11)'s interim borrow restriction.
+never called. An inner `[&s]` / `[&var s]` does not make the enclosing closure `once`; it is
+a reborrow by [legality-11](#spec.functions.closures.legality-11), and an inner `[&var s]` is
+an exclusive reborrow of the enclosing capture, a write that makes the enclosing closure at
+least `var` ([legality-25](#spec.functions.closures.legality-25)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=27cb15f8d647 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
@@ -358,7 +362,7 @@ the closure is not silently reclassified `mutating`. The fix is to capture `[&va
 which requires `x` to be a `var` binding ([legality-13](#spec.functions.closures.legality-13))
 and makes the closure `mutating` ([legality-25](#spec.functions.closures.legality-25)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=01e5c9087ea6 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -409,7 +413,7 @@ once in a list under any combination of forms. `x.clone()` is no capture item: t
 initializer, `[x = x.clone()]`, where it is an ordinary method call.
 
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=635cec65dfd6 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/4-implemented/rfc-0273-named-capture-initializers.md)_</span>
@@ -449,7 +453,7 @@ its captures and its capability, whether or not the closure it builds is called.
 only by an initializer is not a capture of the closure being built.
 
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=fe20d6c3fda5 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/4-implemented/rfc-0273-named-capture-initializers.md)_</span>
@@ -473,15 +477,17 @@ only by an initializer is not a capture of the closure being built.
 
 ##### Legality Rule {#spec.functions.closures.legality-35}
 
+> **Pending** metel-core#847 the current interpreter rejects each of these with `T0030`.
+
 A reference result is a captured reference value, as `[r]` of a local that holds one is. A
-reference into the environment of an enclosing closure is rejected as `[&x]` is
-([legality-11](#spec.functions.closures.legality-11)), however it is written: as the borrow
+reference into the environment of an enclosing closure is a reborrow of that environment and is
+checked as `[&x]` is ([legality-11](#spec.functions.closures.legality-11)), however it is written: as the borrow
 itself (`[r = &x]`, `[r = &p.n]`), as a local that holds one (`let r := &x; [r]`), as a call that
 takes one and returns a value that holds a reference, or as a value that holds one inside: a record,
 tuple, struct, array or enum variant with such a reference in it (`let p := .{ .0 = &x }; [p]`), or a
 part of one (`[q = p.0]`).
 
-<!-- rfc.py:last_reviewed 6b5f10fe39ed9a23e12e501431ef5339e7699a71 -->
+<!-- rfc.py:last_reviewed 6b5f10fe39ed9a23e12e501431ef5339e7699a71 text=db73de5bbdaa -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -505,7 +511,7 @@ or loop, and no closure is created. The values already held by earlier items of 
 dropped in the reverse of the order taken, and an initializer that can exit is an error when an
 earlier item holds a value that is not `Discard`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=1bc2e37ad0d4 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -519,7 +525,7 @@ the order written, each of any form, each updating the enclosing flow before the
 begins. An initializer is evaluated once, then, and never by a call of the closure. A bare
 `[n]` copies or moves `n` at its own position in the order.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=d3e5e10a9f99 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -556,7 +562,7 @@ error naming the offending capture and the fix only where the slot the literal f
 A written `once` is a floor: the literal's capability is at least `once`, and `once var` is `once`.
 
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=3ecbc37a4e53 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md)_</span>
@@ -616,7 +622,7 @@ instead). A write through a capture held by `[&x]`, including an exclusive rebor
 error at every capability. A `var` callable captured `[&x]` cannot be called.
 
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=99221513f530 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
@@ -672,7 +678,7 @@ closure fills a `var` or a `once` slot, a `var` closure fills a `once` slot, and
 `once var` is `once`. `Copy` is independent of the capability ([legality-20](#spec.functions.closures.legality-20)).
 
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=7ae9b9864bb8 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0262](../../../../rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)_</span>
@@ -704,7 +710,7 @@ capability found for it, innermost literal first. A captured exclusive reference
 reference, and the permission rule of [legality-25](#spec.functions.closures.legality-25) applies to it.
 
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=60f3af81ae22 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -737,7 +743,7 @@ reborrow: it is not a move, and it is a write use of what the capture refers to.
 
 > **Pending** metel-core#2389 the checker still reads the uses of a capture syntactically, beside the move check's analysis of the typed tree. The move check is on by default and decides `T0027` and `T0028`; under `--no-move-check` the checker reports what its own scan found.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=2023a70b7d20 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -765,7 +771,7 @@ for its value, the strongest of its arms in whatever order they appear, and it i
 that the conditional flows into is an upper bound for every arm. The solved capability and ownership facts are the ones
 construction and the move check use, and not those of the first arm.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=c75eed6a4cc4 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -788,7 +794,7 @@ slot requiring `m'`, `u'`, `c'` when `m` is at least as permissive as `m'` (*man
 permissive as `c'` (`Copy` ≥ non-`Copy`). The reverse — a less permissive value into a
 more permissive slot — is rejected.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=b0e1de249411 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md), [rfc-0152](../../../../rfcs/4-implemented/rfc-0152-function-type-multiplicity-widening.md)_</span>
@@ -824,7 +830,7 @@ initializer, and a return. Below the first level of function-type nesting a call
 by variance ([callable-types legality-8](../callable-types.md#spec.functions.callable-types.legality-8)):
 a returned callable in the direction of the outer conversion, a parameter in the reverse one.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=246510b7cb92 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0152](../../../../rfcs/4-implemented/rfc-0152-function-type-multiplicity-widening.md)_</span>
@@ -845,7 +851,7 @@ least-permissive arm type under legality-9's order, and each arm is widened to i
 diverging (`!`-typed) arm does not contribute. A join that would require *narrowing* an
 arm is the ordinary type mismatch.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=51740b5a35e7 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0152](../../../../rfcs/4-implemented/rfc-0152-function-type-multiplicity-widening.md)_</span>
@@ -882,7 +888,7 @@ a selection that cannot wait is an error that asks for a written type.
 
 > **Pending** metel-core#2389 a capability above the bound of a written callable type is reported as a type mismatch at the literal, not at the evidence. The join through a bare generic parameter is order-independent for the arguments of a function call only; in an array literal, the fields of a generic struct, a method call and a nested call the first function value fixes the capability, so a `once` one after a reusable one is a type mismatch (metel-core#2508).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=db8a78b851fe -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -913,7 +919,7 @@ slot it flows into, which is one comparison on the chain ([legality-18](#spec.fu
 failing stage is reported; later stages are suppressed.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ab7ffc93e123 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
@@ -939,7 +945,7 @@ declared, not inferred: a `let` that binds a reference to an already-generic fun
 with a written open-record parameter, whose `..` is quantified (its other parameter types are not).
 Inside a generic function the same holds: the uses of a `let`-bound closure fix its parameter types.
 
-<!-- rfc.py:last_reviewed 203b78831b751987789f7620cd188e542b160573 -->
+<!-- rfc.py:last_reviewed 203b78831b751987789f7620cd188e542b160573 text=b3b688a70afc -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0196](../../../../rfcs/4-implemented/rfc-0196-remove-inferred-let-polymorphism.md)_</span>
@@ -983,7 +989,7 @@ A stand-alone closure has no generics list, so a row variable written in its par
 annotation must be one an enclosing generic function declares; naming any other is an undefined row
 variable (`T0003`). Inside a generic function the closure uses that function's row variable.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=dd8404c69f79 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -1016,7 +1022,7 @@ and no other aspect with operations: `==`, `<` and other such operations on a cl
 `Copy` closure ([legality-20](#spec.functions.closures.legality-20)) is also `Clone`, the clone being the copy.
 Structural equality of two function *types* is a type relation and does not make their values comparable.
 
-<!-- rfc.py:last_reviewed 7cfe60e3 -->
+<!-- rfc.py:last_reviewed 7cfe60e3 text=e777609351cc -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -1030,7 +1036,7 @@ the reference rules for `&T` / `&var T` captures. The capability is not an input
 not `Sync`, because a call needs `&var self`, which a shared reference cannot supply.
 
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=31a58eafb0e0 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Not run yet</em></p>
@@ -1046,7 +1052,7 @@ that is `once` is called on a copy, so it fills a reusable slot; one that is `va
 declared `linear`, is never `Copy`.
 
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=a6fd11929a76 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md)_</span>
@@ -1069,7 +1075,7 @@ declared `linear`, is never `Copy`.
 Copying a closure value whose captures are all `Copy` copies its environment. The copies
 have independent environment state: a `mutating` call on one does not affect the other.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=330519843e6b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
@@ -1111,7 +1117,7 @@ according to its specifier: `[x]` moves a non-`Copy` value / copies a `Copy` val
 `[name = expression]` stores the result of the
 expression ([dynamics-15](#spec.functions.closures.dynamics-15)), `[&x]` / `[&var x]` store a reference.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=be96afc2f1c4 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/4-implemented/rfc-0006-closure-capture-semantics.md)_</span>
@@ -1133,7 +1139,7 @@ A `reading` closure does not modify its environment; a `mutating` closure modifi
 place. In neither case does a write inside the closure body affect an *outer* binding that
 was captured by value — the closure operates on its own environment copy.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=a44acf34d28b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/4-implemented/rfc-0006-closure-capture-semantics.md)_</span>
@@ -1153,7 +1159,7 @@ Closures that capture the same binding by `[&x]` / `[&var x]`, or that capture t
 reference value, observe the same referent; a write through an exclusive reference by one
 closure is visible through the others.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=bbe16744f7d7 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/4-implemented/rfc-0006-closure-capture-semantics.md)_</span>
@@ -1175,7 +1181,7 @@ that value alive; the environment travels with the closure value. A closure hold
 captured *reference* cannot outlive the referent (checked by the borrow checker when it
 lands; unenforced before then).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ac049b2ad4b0 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/4-implemented/rfc-0006-closure-capture-semantics.md)_</span>
@@ -1193,7 +1199,7 @@ Capturing a non-`Copy` binding by value (`[x]`) moves it, consuming the outer bi
 regardless of `Copy`-ness. The captured environment is constructed once, at closure
 creation, and is not re-cloned per call.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=74d58b013411 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0157](../../../../rfcs/4-implemented/rfc-0157-copy-and-clone-model-re-analysis.md)_</span>
@@ -1238,7 +1244,7 @@ A `mutating` closure's assignments to its by-value captures are retained in its
 environment and are visible to subsequent calls of the same closure value — the closure
 holds private mutable state.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=bd4104ef8dba -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
@@ -1277,7 +1283,7 @@ A `once` call consumes the callee, so it requires the function value itself. A c
 `&` or `&var`, including a call of a function that a closure captures by reference, is a
 compile error.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=f204e1fa0c39 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
@@ -1306,14 +1312,14 @@ compile error.
 
 ##### Dynamic Semantics {#spec.functions.closures.dynamics-9}
 
-> **Gap** GAP-OWNERSHIP-001
+> **Pending** metel-core#847 the borrow checker that rejects a reentrant call statically is not built; the current interpreter checks it at run time, as stated here.
 
 For the dynamic extent of a `mutating` call the callee place is exclusively borrowed. A
 second `mutating` call on the same closure value reached from inside the first — directly
 or through a structure the body can reach — is rejected: before the borrow checker lands,
 as a runtime error; after, as a static borrow conflict.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9487e30421ec -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
@@ -1330,7 +1336,7 @@ A `once` call consumes the callee at the call expression, before the body runs. 
 use of that closure value is a moved-value error, whether the body returned normally or
 exited early.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=faa2bbf4980a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md)_</span>
@@ -1353,7 +1359,7 @@ path and consults no in-call flag, because call lowering branches on the closure
 own mutation axis, not on the slot type. A `many` value in a `once` slot is likewise not
 consumed by the call.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9dda3df71029 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -1375,7 +1381,7 @@ that state. A `once` / `once var` closure was already consumed at the call expre
 ([dynamics-10](#spec.functions.closures.dynamics-10)) regardless of how the body exited;
 its still-owned fields are dropped when the value goes out of scope.
 
-<!-- rfc.py:last_reviewed c2ade817c8bc3f617bbec842a0e63beab2a83094 -->
+<!-- rfc.py:last_reviewed c2ade817c8bc3f617bbec842a0e63beab2a83094 text=13fe83a1cd6c -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0182](../../../../rfcs/4-implemented/rfc-0182-question-mark-on-option.md)_</span>
@@ -1395,7 +1401,7 @@ that field or result is a `var` value that callers must invoke under exclusive a
 never mutates. The coercion is one-way — there is no automatic re-narrowing back to
 `reading`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=0c8968145078 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

@@ -13,7 +13,7 @@ function, a method in an `extend` block, or a type declared without a
 body](#spec.functions.native-declarations.legality-1). From the caller's side a native function is an ordinary function, imported,
 checked and called like any other.
 
-<!-- doc-example: skip reason="pending: @native is not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#2553 @native is not yet implemented" -->
 ```metel
 @native pub fun println<T: Display>(x: T);
 extend String { @native pub fun len(&self) -> i64; }
@@ -206,7 +206,7 @@ type](#spec.functions.opaque-host-types.legality-1): its values exist, its repre
 reaches them only through the standard library's functions and impls. The primitive types are opaque
 types ([Primitive Types](../types/primitives.md)).
 
-<!-- doc-example: skip reason="pending: opaque host types are not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#2553 opaque host types are not yet implemented" -->
 ```metel
 @lang::u8 @native
 pub copy type u8;

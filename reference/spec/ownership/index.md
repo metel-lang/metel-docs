@@ -41,7 +41,7 @@ Primitive types and any type implementing `Copy` are exempt — they are duplica
 Using a non-`Copy` value in assignment, argument, or return position moves it; a later use
 of the source binding is rejected.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ffc9b794071f -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>
@@ -98,10 +98,8 @@ referent is untouched.
 ## What ownership does not cover
 
 Ownership answers *how many owners a value has*, and `Copy` answers *whether a value may be
-duplicated*. Neither answers *what is borrowed at a given point*, which is a borrow checker's job; see the
-References section of the Type System page.
-
-> **Gap** GAP-OWNERSHIP-001
+duplicated*. Neither answers *what is borrowed at a given point*, which is the
+[borrow checker's](borrow-checking.md) job, over the [anchors](../types/anchors.md) of reference types.
 
 ## Known gaps
 
