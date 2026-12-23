@@ -33,7 +33,7 @@ struct Node<'g> {
 struct Ring<'g> { head: Cell<'g, Option<Gc<'g, Node<'g>>>> }
 
 fun main() effects .{ .Private } {
-    var heap := GcHeap::<Ring>::new(fun<'g>() -> Ring<'g> effects .{ Mutate<'g> } { Ring(head = Cell::new(None)) });
+    var heap := GcHeap::<Ring>::new(fun<'g>(_: Domain<'g>) -> Ring<'g> effects .{ Mutate<'g> } { Ring(head = Cell::new(None)) });
     {
         with m := heap.mutate();                        // opens 'g for the rest of the block
         make_ring(&m, m.root(), 1000);
@@ -111,7 +111,7 @@ leave that block, and collection happens outside every block.
 
 ```metel
 extend<R> GcHeap<R> {                                   // R: the root type, with its one anchor left out
-    fun new(init: once fun<'g>() -> R<'g> effects .{ Mutate<'g> }) -> GcHeap<R> where for<'g> R<'g>: Trace<'g> + 'g;
+    fun new(init: once fun<'g>(Domain<'g>) -> R<'g> effects .{ Mutate<'g> }) -> GcHeap<R> where for<'g> R<'g>: Trace<'g> + 'g;
     fun mutate<T, ..E>(&var self, body: once fun<'g>(Mutation<R, 'g>) -> T effects .{ Mutate<'g>, ..E })
         -> T effects .{ .Private, ..E };
     fun collect(&var self) effects .{};
@@ -132,8 +132,9 @@ extend<R, 'g> Mutation<R, 'g> {
   leaves it; nor can a pack hide `'g`, which was not opened in the packing body (RFC-0067 section 3, rule 4). `mutate`
   takes `&var self` for the whole call, so a second block over the same heap and `collect` inside a block are borrow
   conflicts: one block per heap at a time, and every write in it is checked against the one `'g`.
-- **`new` opens the anchor itself.** It mints a fresh `'g`, calls `init` at it, and packs the root with the anchor
-  hidden; this is the fresh case of RFC-0067 section 3, rule 4. The root's bounds hold for every anchor (`for<'g>`),
+- **`new` opens the anchor itself.** It mints a fresh `'g`, calls `init` at it with the domain's owner (RFC-0290
+  section 1), and packs the root with the anchor hidden. `init` takes the owner so that its quantified anchor appears in
+  a parameter (RFC-0303 section 1); this is the fresh case of RFC-0067 section 3, rule 4. The root's bounds hold for every anchor (`for<'g>`),
   proved by the caller of `new` for the root family, so `new` has them at the anchor it mints.
 - **`Mutation<R, 'g>` carries the root type,** so `m.root()` is a `R<'g>` with no further annotation.
 - **Entering a block performs `.Private`.** The root's state persists between blocks, so a function that runs blocks can

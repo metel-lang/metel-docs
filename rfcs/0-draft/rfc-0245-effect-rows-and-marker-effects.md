@@ -124,7 +124,22 @@ fun with<R, ..E>(&self, f: once fun(&T): R effects .{ ..E }) -> R effects .{ Rea
 
 A negative entry holds only when no entry of the row can be made equal to it by instantiation, as a field `.x: T` with `T`
 a type parameter does not satisfy `!.x: u8`: an entry `Write<'e>` over a brand parameter `'e` does not satisfy
-`!Write<'d>` (rule 9). The bound is checked against the row expanded by rule 7a. "At most" stays the reading of an
+`!Write<'d>` (rule 9).
+
+**Which row a bound reads.** A row's entries say two things: what may be performed through it (its **declared** row)
+and what may run when that happens (its **expanded** row, rule 7a). A negative entry is about what runs, so it reads the
+expanded row; a positive entry and a closed bound are about what can be performed and dispatched, so they read the
+declared row. With `effect Tick effects .{ Write<'d> } { .. }` and `E = .{ .tick: Tick<'d> }`:
+
+- `E: !{ Write<'d> }` fails: a handler of `Tick<'d>` may write `'d`.
+- `E: .{ .tick: Tick<'d> }` holds, and `E: .{ Write<'d>, .. }` fails: there is no `Write<'d>` entry to perform through.
+
+A negative entry written without a role (`!Write<'d>`) matches an entry of that interface at those arguments under any
+role. A negative entry is proved for the generic row, not after instantiation: in a body where `E: !{ Write<'e> }` is
+known, passing `E` to a bound `!{ Write<'d> }` holds only when `'d` and `'e` are known distinct (rule 9), although a call
+that instantiates them with two opened brands would satisfy both. Legality-9's contradiction check
+(`spec.types.generics.row-bounds.legality-9`) applies to a bound's positive entries expanded: `.{ .tick: Tick<'d>,
+!Write<'d>, .. }` is an error (T0043), since no row has the first entry without what it entails. "At most" stays the reading of an
 `effects` clause on a callable (section 2), not of a bound on a row parameter, whose closed form is exact as for records.
 
 **Labels are structural.** RFC-0221 makes a row label a name, written `.name` and never bare, so `.FileRead` is the same label
@@ -303,9 +318,15 @@ declared row, for every check that asks what runs at a point rather than which l
 excludes (RFC-0290 section 3). **An entry entails its interface's declared row**, as an aspect bound entails its parent
 aspects: the **expanded row** (the effective row) of a row is the row with the entries of each operation entry's declared
 row added, transitively. Each entry stays in it: a `Write<'d>` entry is a write whatever its handler is declared to do
-besides. An interface that declares no row entails an unknown entry, which satisfies no negative entry. A row bound on a
-row parameter is checked against the expanded row by the rule of section 1, so a negative entry needs no rule of its own
-(RFC-0290 section 3). Without this a handler installed outside a lend
+besides. An interface that declares no row entails an unknown entry, which satisfies no negative entry. The negative
+entries of a row bound are checked against the expanded row, and its positive entries against the declared row (section
+1, "Which row a bound reads"), so a negative entry needs no rule of its own (RFC-0290 section 3).
+
+**Expansion is finite.** The declared rows of operation interfaces form a graph over interfaces. An interface whose
+declared row reaches itself with different arguments, such as `effect Step<T> effects .{ Step<List<T>> } { .. }`, would
+add a new entry at every step; it is rejected at its declaration, with the cycle named. A cycle that returns with the
+same arguments adds nothing, since a row is a set (rule 9). The expanded row is therefore finite and is computed before
+a negative entry is proved. Without this a handler installed outside a lend
 could write the lent content while the closure's row showed only the operation (RFC-0290 section 3).
 
 **Control classification.** An operation declares how it may be resumed. This is the `fun` / `ctl` / `final ctl` split of Koka,

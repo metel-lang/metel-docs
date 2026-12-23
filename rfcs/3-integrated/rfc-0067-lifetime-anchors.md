@@ -336,17 +336,22 @@ borrow of a cell's content cannot be returned (section 4), so an aspect over sta
 
 ```metel
 aspect Container<T, ..E> {
-    fun with_first<R>(&self, f: once fun(&T): R) -> R effects .{ ..E };
+    fun with_first<R>(&self, f: once fun(&T): R effects .{}) -> R effects .{ ..E };
 }
 
 extend<'d> Inventory<'d>: Container<Item, .{ Read<'d> }> {
-    fun with_first<R>(&self, f: once fun(&Item): R) -> R effects .{ Read<'d> } { self.items.with(|l| f(&l[0])) }
+    fun with_first<R>(&self, f: once fun(&Item): R effects .{}) -> R effects .{ Read<'d> } { self.items.with(|l| f(&l[0])) }
 }
 extend<T> List<T>: Container<T, .{}> {
-    fun with_first<R>(&self, f: once fun(&T): R) -> R { f(&self[0]) }
+    fun with_first<R>(&self, f: once fun(&T): R effects .{}) -> R { f(&self[0]) }
 }
 ```
 
+- **The callback's row is written.** Left unwritten, it would be a fresh row parameter of the method, which the method
+  performs (RFC-0245 rule 4b), so the aspect would accept a callback that calls `inv.add(..)`, and `Inventory`'s lend
+  would reject its `Write<'d>` (RFC-0290 section 3). `effects .{}` states what every implementation can accept. An
+  aspect whose callbacks may have effects names a bound the implementations can meet, which for a lend means naming the
+  domain in the aspect.
 - **An implementation may borrow less, and callers see the aspect's anchor.** An implementation may write an anchor no
   wider than its aspect's; the narrower borrow is sound wherever the wider is expected. Every caller, the concrete
   type's included, sees the aspect's anchor, so an implementation can change its body without changing what callers may
