@@ -228,11 +228,13 @@ The diagnostic for `[twice]` names the local function and gives both fixes: remo
 entry fixes a program that has one, and its meaning does not change. Listing an item would be a second spelling of
 `let f := twice`, and #2397 already decided against it for module-level functions.
 
-**2. A local item has no path in source.** It is named by its bare name where it is in scope (hoisted in its block,
-`scoping-and-shadowing.legality-3`) and nowhere else. A module path and `self::` name module items; neither reaches into
-a function body, so `self::twice` and `main::twice` are unresolved names (T0003), and a module-level `twice` of the same
-name stays reachable as `self::twice` inside the block. This is Rust's rule: items in a block are in an anonymous scope
-that no path names. It applies to every local item, types and `extend` blocks included.
+**2. No path reaches into a function body.** A local item is named where it is in scope (hoisted in its block,
+`scoping-and-shadowing.legality-3`), by its bare name or by a path that starts at it. A module path or `self::` never
+reaches it, and neither does the enclosing function's name: `self::twice` and `main::twice` are unresolved names
+(T0003), and a module-level `twice` of the same name stays reachable as `self::twice` inside the block. A path through
+an in-scope local type is unchanged: in a block that declares `enum E { Ready }`, `E::Ready()` constructs the variant
+(`spec.declarations.enums.variant-construction.legality-1`), since the path starts at `E`. This is Rust's rule: items
+in a block are in an anonymous scope that no path from outside names.
 
 **3. A local item has a declaration identity.** What a path gives a module item, the compiler gives a local one without
 a source spelling: the path of the enclosing item, the position of its block within that item, and its name. The
@@ -241,12 +243,14 @@ identity is what keys on a declaration:
 
 - **Its own type.** A local function used as a value has its own type, the declaration with the substitutions fixed
   where it is referenced (section 3, Rust's `FnDef(declaration, substitutions)`), and packs into a written function type
-  as a module-level function does. Two local functions with the same signature in different blocks have different own
-  types.
+  as a module-level function does. Its own inferred type parameters stay open, as Interactions says for a module-level
+  one: for a local `fun id<T>(x: T) -> T`, `let f := id` may be called at `i64` and at `String`
+  (`spec.functions.first-class-functions.legality-2`). Two local functions with the same signature in different blocks
+  have different own types.
 - **Instances.** A generic local function is instantiated per substitution, keyed by the identity, as a module-level one
   is (RFC-0241, instance preparation).
-- **Attributes.** `item.@get(..)` on a local function's own type looks up the attributes of its declaration (RFC-0095
-  section 8a).
+- **Attributes.** `item.@get(..)` on a local function's own type looks up the metadata of its declaration (RFC-0298
+  sections 3 and 4, where RFC-0095's former section 8a moved).
 - **Diagnostics.** A message shows the identity as `main::{block 2}::twice`, a form that is not a path and cannot be
   written.
 
