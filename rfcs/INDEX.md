@@ -1866,6 +1866,10 @@ generated file as the exact source of truth.
   destruction can be observed; not on `Arc::clone` or exclusive access. A row without it, `.Private` and `Write<#d>`
   sees no change by anyone else, completing RFC-0290 section 4's promise of `&T`. Never discharged; part of option A
   of metel-core#2518 (chosen 2026-12-20).
+- **RFC-0305** *(draft 2026-12-23, core)* — Destruction effects. Every type has a destruction row, decided by type in
+  the clauses of the drop check; a body's row includes its drops; a type parameter's destruction row is a row parameter
+  joined like RFC-0245 rule 4b's, limited by `T: drops .{ .. }`. Needs RFC-0245's rows; integrated before RFC-0290,
+  RFC-0300 and RFC-0139, which rely on it (metel-core#1674).
 - **RFC-0304** *(draft 2026-12-23, core)* — Loans of cell content. Owns what RFC-0290's scoped access defers
   (metel-core#2576): returned and stored borrows of cell content, `p in 'd`, and their conflicts with effects; lends
   that are content loans; continuations that carry a lend across a suspension (lifting RFC-0290 section 3, rule 4,
