@@ -6,6 +6,8 @@ sidebar_position: 12
 
 > **Pending** metel-core#847 the current interpreter does not check borrows; the checker is built in the new pipeline.
 
+> **Gap** GAP-OWNERSHIP-005
+
 A place may have any number of shared borrows or one exclusive borrow, never both. The borrow checker enforces this
 over places and loans. A reference's [anchor](../types/anchors.md) names the loans it may hold, and the checker
 decides, at each point of a body, which of them are still live and whether an access conflicts with one.

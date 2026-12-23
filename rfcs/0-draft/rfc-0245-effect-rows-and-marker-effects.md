@@ -14,7 +14,9 @@ Everything below the headings marked *provisional* is a proposal for review, not
 > apart by a brand in rule 9, for brands known to be distinct; rule 4c (a type's left-out row argument). From RFC-0290's
 > adversarial review (2026-12-20): rule 7a (a declared row for an interface's handlers), rows as sets in rule 9, and a
 > row asserted under `unsafe` (section 5). On 2026-12-21: brands respelled `'d` (RFC-0067's opened anchors), and the
-> distinctness bound `'x != ..E` against a row (rule 9).
+> distinctness bound `'x != ..E` against a row (rule 9). On 2026-12-23 (language owner): `lacks` replaced by RFC-0189's
+> negative entries over the expanded row (section 1, rule 7a); declared brand distinctness deferred, planned as `'a # 'b`
+> after RFC-0270 (rule 9, metel-core#2576).
 
 ## Summary
 
@@ -108,6 +110,38 @@ A row bound has a label-only entry too, with the reading its position allows: `.
 In a type there is no "any type", so the trivial type `()` is the reading. Neither is effect-specific. A negative entry (`!.x`) is a
 row-**bound** form and has no place inside a row type, so an effect row lists only what a body may do; the no-panic guarantee is
 therefore not written as a negative entry in the row (section 8).
+
+**Bounds on a row parameter are record row bounds.** A row parameter `..E` takes the bounds of
+`spec.types.generics.row-bounds`, with the same entries and the same readings: an entry means present, `!` means absent, a
+bound with a negative entry ends in `..`, and `!{ .. }` is shorthand for negative entries in an open bound. The effect forms
+of an entry are the entries above: `!.FileRead` (no such marker), `!.console` or `!.console: Console` (no such role), and,
+for an interface with no role label, `!Write<'d>` (no entry of that interface at that argument). There is no `lacks`
+keyword:
+
+```metel
+fun with<R, ..E>(&self, f: once fun(&T): R effects .{ ..E }) -> R effects .{ Read<'d>, ..E }  where E: !{ Write<'d> };
+```
+
+A negative entry holds only when no entry of the row can be made equal to it by instantiation, as a field `.x: T` with `T`
+a type parameter does not satisfy `!.x: u8`: an entry `Write<'e>` over a brand parameter `'e` does not satisfy
+`!Write<'d>` (rule 9).
+
+**Which row a bound reads.** A row's entries say two things: what may be performed through it (its **declared** row)
+and what may run when that happens (its **expanded** row, rule 7a). A negative entry is about what runs, so it reads the
+expanded row; a positive entry and a closed bound are about what can be performed and dispatched, so they read the
+declared row. With `effect Tick effects .{ Write<'d> } { .. }` and `E = .{ .tick: Tick<'d> }`:
+
+- `E: !{ Write<'d> }` fails: a handler of `Tick<'d>` may write `'d`.
+- `E: .{ .tick: Tick<'d> }` holds, and `E: .{ Write<'d>, .. }` fails: there is no `Write<'d>` entry to perform through.
+
+A negative entry written without a role (`!Write<'d>`) matches an entry of that interface at those arguments under any
+role. A negative entry is proved for the generic row, not after instantiation: in a body where `E: !{ Write<'e> }` is
+known, passing `E` to a bound `!{ Write<'d> }` holds only when `'d` is `'e`. When they are distinct, nothing is known
+about `Write<'d>` in `E`, although a particular instantiation may lack both; when they may be equal, the two bounds may
+differ, so the bound is not proved either. Legality-9's contradiction check
+(`spec.types.generics.row-bounds.legality-9`) applies to a bound's positive entries expanded: `.{ .tick: Tick<'d>,
+!Write<'d>, .. }` is an error (T0043), since no row has the first entry without what it entails. "At most" stays the reading of an
+`effects` clause on a callable (section 2), not of a bound on a row parameter, whose closed form is exact as for records.
 
 **Labels are structural.** RFC-0221 makes a row label a name, written `.name` and never bare, so `.FileRead` is the same label
 wherever it is written. The `effect FileRead;` declaration puts the label into the **vocabulary**, and a label in an `effects` row
@@ -281,15 +315,19 @@ effect Tick effects .{} { fun tick(); }          // a handler of Tick performs n
 
 A handler of the interface must fit the declared row, checked at the `handle`. Rule 7 is unchanged: the handler's row
 also appears at the `handle`. Performing an operation counts, at the point where it is performed, as a call with the
-declared row, for every check that asks what runs at a point rather than which labels a row holds: the loans live there
-(RFC-0067, "Loans under a brand", rule 6) and negative bounds, where `E lacks X` holds against an operation entry only if
-its interface's declared row lacks `X`. An interface that declares no row has an unknown one: performing it conflicts
-with every live loan under a brand, and it satisfies no negative bound. The declared row bounds what a handler does
-beyond the operation itself; the operation's own entry (a `Write<'d>` store) is counted as itself. The same counting
-applies to every call, not only to the point of performing: the **effective row** of a call is its row joined with the
-declared row of each operation entry's interface, transitively. Each entry stays in it: a `Write<'d>` entry is a write
-whatever its handler is declared to do besides. The effective row is what loans and negative bounds are checked against
-(RFC-0290 section 3). Without this a handler installed outside a lend
+declared row, for every check that asks what runs at a point rather than which labels a row holds, such as what a lend
+excludes (RFC-0290 section 3). **An entry entails its interface's declared row**, as an aspect bound entails its parent
+aspects: the **expanded row** (the effective row) of a row is the row with the entries of each operation entry's declared
+row added, transitively. Each entry stays in it: a `Write<'d>` entry is a write whatever its handler is declared to do
+besides. An interface that declares no row entails an unknown entry, which satisfies no negative entry. The negative
+entries of a row bound are checked against the expanded row, and its positive entries against the declared row (section
+1, "Which row a bound reads"), so a negative entry needs no rule of its own (RFC-0290 section 3).
+
+**Expansion is finite.** The declared rows of operation interfaces form a graph over interfaces. An interface whose
+declared row reaches itself with different arguments, such as `effect Step<T> effects .{ Step<List<T>> } { .. }`, would
+add a new entry at every step; it is rejected at its declaration, with the cycle named. A cycle that returns with the
+same arguments adds nothing, since a row is a set (rule 9). The expanded row is therefore finite and is computed before
+a negative entry is proved. Without this a handler installed outside a lend
 could write the lent content while the closure's row showed only the operation (RFC-0290 section 3).
 
 **Control classification.** An operation declares how it may be resumed. This is the `fun` / `ctl` / `final ctl` split of Koka,
@@ -302,7 +340,9 @@ adopted here as the classification the row tracks (RFC-0140 open question 4):
 | `final ctl` | never resume | a call that does not return |
 
 An operation is `fun` unless declared otherwise, because it is the case that needs no continuation capture (state reads,
-configuration, logging); the class is part of the declaration, so a handler cannot strengthen it.
+configuration, logging); the class is part of the declaration, so a handler cannot strengthen it. A lend of cell content
+admits only `fun` and `final ctl` operations handled outside it, since a `ctl` handler may store the continuation past
+its clause (RFC-0290 section 3, rule 4; GAP-OWNERSHIP-005).
 
 **Rule 8 (control survives handling).** A body is **control-transparent** when every operation it performs, including operations
 it handles itself, is `fun`. Handling a `ctl` or `final ctl` operation inside a block removes its label from the row but does
@@ -329,16 +369,17 @@ interface for each brand: `effects .{ Mutate<'a>, Mutate<'b> }` holds two entrie
 `Mutate<'b>` nested in one of `Mutate<'a>` is allowed. This is not the relaxation above: two distinct brands never unify,
 so an operation's brand, carried by its arguments (a `Cell<'b, T>`), selects one handler, and no program has to name the
 outer one. Two brands are distinct when either was opened in scope by value or through `&var` (RFC-0274 section 3, rule
-3) or a bound `where 'a != 'b` says so (RFC-0290 section 3). A bound `where 'x != ..E` says that `'x` is distinct from
-every brand named by an entry of the row `E`'s effective row (rule 7a), its entries and the rows their interfaces declare
-for their handlers, which an aspect method that returns a borrow in its row's domains needs (RFC-0067 section 6). An
-entry whose interface declares no handler row makes the bound unprovable.
+3), or by an entry of a private domain, whose flag makes its brand distinct from every other brand active while it is
+held (RFC-0290 section 3, so `outer.enter(|o| o.inner.enter(..))` has two distinct brands); otherwise they may be equal (RFC-0290 section 3), as for any argument of an entry (section 1). A declared bound is
+deferred (metel-core#2576); it is planned as `where 'a # 'b`, RFC-0270's disjointness read over anchors as sets (RFC-0067
+section 8). An opened brand is an origin that holds only itself, so for brands disjoint is distinct, and row disjointness
+over entries of a brand-indexed interface comes down to it: `..{ Mutate<'a> } # ..{ Mutate<'b> }` holds when `'a # 'b`.
 
 **A row is a set.** The same entry written twice, or written beside a tail `..E` that also holds it, is one entry. Two
 entries over brand parameters that may be instantiated with one brand are allowed; where a caller supplies one brand for
 both they are one entry with one handler, so `fun swap(a: &Counter, b: &Counter) effects .{ Mutate<'a>, Mutate<'b> }`
 serves one domain and two. Rule 9 limits handlers in scope, not mentions in a row. Negative bounds stay conservative: an
-entry over a brand that may be equal to `'a` counts against `E lacks Write<'a>`. Brands are erased, so this is decided
+entry over a brand that may be equal to `'a` fails `E: !{ Write<'a> }`. Brands are erased, so this is decided
 at the signature, not at instantiation. Installing a handler of an interface indexed by a brand requires the brand to be
 known distinct from the brand of every handler of that interface in scope and of every entry the handled body requires
 from outside: otherwise a caller supplying one brand for both would leave two handlers for one entry.
