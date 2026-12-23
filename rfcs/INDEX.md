@@ -1838,10 +1838,12 @@ generated file as the exact source of truth.
 - **RFC-0280** *(draft 2026-12-04, exploratory)* — Calling Rust through generated bindings. A tool over RFC-0027 and RFC-0026.
 - **RFC-0281** *(refused 2026-12-21: metel-core#2518 chose RFC-0290 and RFC-0300; was under review 2026-12-15 for v0.18.0, metel-core#2518; was draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises. RFC-0290 is
   its alternative.
-- **RFC-0289** *(under review 2026-12-15 for v0.18.0, metel-core#2516; was draft 2026-12-14, core)* — Owning pointer: `Box<T>`. One owned value in its own heap allocation: places through Section 10.1 (2026-12-15) sets the allocator direction: `Box<T>` is the elided form of `Box<T, A>`; `A` carries any brand and origin, only the free capability is stored, elided `A` in a parameter means any allocator, the constructing allocator is resolved from scope, and allocation failure is handled where the allocator is installed.
-  it, drop, unsized contents, recursive types and the primitive `own T` of Metel-Core. Replaces the single-owner use of the
-  refused `@a T` (RFC-0063, metel-core#2116) in RFC-0067, 0076, 0113, 0122, 0124, 0139 and 0172. RFC-0287 and RFC-0288 were
-  taken by docs PRs #885 and #886.
+- **RFC-0289** *(under review 2026-12-15 for v0.18.0, metel-core#2516; was draft 2026-12-14, core)* — Owning pointer: `Box<T>`.
+  One owned value in its own heap allocation. Places through it come from the marker aspect `OwnsTarget` (revised
+  2026-12-23): `*b` is a place of `b` like a field, so borrows of its parts are disjoint and moving out is a partial
+  move. Drop, recursive types (`T0064`) and the primitive `own T` of Metel-Core; sized `T` in this stage, unsized
+  contents with RFC-0172 and RFC-0274. Section 10.1 sets the allocator direction: `Box<T>` is the elided form of
+  `Box<T, A>`. Replaces the single-owner use of the refused `@a T` (RFC-0063, metel-core#2116).
 - **RFC-0290** *(under review 2026-12-15 for v0.18.0, metel-core#2518; was draft 2026-12-14, core)* — Shared mutation as an effect. Cells `Cell<'d, T>` in a branded mutation domain,
   read and written through a `Mutate<'d>` effect that a `domain 'd { }` block handles. Restores what `&T` promises outside
   the effect and checks content borrows at compile time. An alternative to RFC-0281, not an addition (its section 7). Needs

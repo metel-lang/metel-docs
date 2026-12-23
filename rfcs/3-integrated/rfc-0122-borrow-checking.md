@@ -4,7 +4,7 @@ title: "Borrow Checking"
 date: '2026-07-24'
 coverage:
   "1": { spec: "spec.ownership.borrow-checking.places-and-loans.legality-1", deferred: [{ ref: "rfc-0302", what: "a pattern through a reference binding references to its positions, as `let [a, b] := &var pair;` does" }] }
-  "2": { spec: "spec.ownership.borrow-checking.liveness.legality-1", deferred: [{ ref: "rfc-0074", what: "`Rc` and `Arc` handles among the trusted storage types of drop checking" }] }
+  "2": { spec: "spec.ownership.borrow-checking.liveness.legality-1", deferred: [{ ref: "rfc-0074", what: "`Rc` and `Arc` handles among the trusted storage types of drop checking" }, { ref: "rfc-0289", what: "`Box<T>` declaring its trusted drop fact" }, { ref: "rfc-0124", what: "`List<T>`'s global-heap element buffer declaring its trusted drop fact; each further buffer type std exposes declares its own" }, { ref: "rfc-0143", what: "the drop fact of storage in an allocator other than the global heap" }] }
   "3": { spec: "spec.ownership.borrow-checking.conflicts.legality-1" }
   "4": { spec: "spec.ownership.borrow-checking.reborrows.legality-1" }
   "5": { spec: "spec.ownership.borrow-checking.outlives.legality-1", deferred: [{ ref: "rfc-0274", what: "opened anchors as identities in origins, and their escape check" }] }
@@ -159,7 +159,9 @@ apply, so a conditional `Deinit` in generic code is assumed, and the rule is dec
 no `deinit` of its own is checked by its fields, and a type that releases a resource keeps its `deinit` on a field whose
 type does not mention the elements. No body is checked and nothing is inferred, so a change to a destructor's body
 never changes what its callers may do. The storage contract stage and raw storage (RFC-0143) decide which storage
-types std exposes; each declares its fact.
+types std exposes; each declares its fact: `Box<T>` in RFC-0289 (proposed in metel-docs#944), `List<T>`'s global-heap
+buffer in RFC-0124, `Rc` and `Arc` in
+RFC-0074, and storage in other allocators in RFC-0143.
 
 A later RFC may let a `deinit` promise, as unsafe code (RFC-0026), that it only drops a type parameter's values, as
 Rust's `#[may_dangle]` does. That narrows the rule for its own type, accepts more and rejects nothing, and the storage
