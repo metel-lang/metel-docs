@@ -72,7 +72,7 @@ fun main() {
 }
 ```
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=1dcea67ba01b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/4-implemented/rfc-0121-open-rows.md), [rfc-0180](../../../../rfcs/4-implemented/rfc-0180-literal-rows-in-row-arguments.md), [rfc-0186](../../../../rfcs/4-implemented/rfc-0186-rows-as-an-operator-on-record-parameters.md)_</span>
@@ -221,7 +221,7 @@ A row literal's tail `R` (or anonymous `..`) extends that row with whatever fiel
 a remainder `Rest`, and simultaneously bounds `R` to carry at least that field (equivalent to
 `R: .{ .label: Type, .. }`).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7237c1884a08 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/4-implemented/rfc-0121-open-rows.md)_</span>
@@ -258,7 +258,7 @@ source; when the record is not known `Discard`, every replaced field must be `Di
 not replaced is provably `Copy`; otherwise it is rejected with `T0033`. Initializers evaluate left-to-right, while the resulting record layout is
 determined by its row/type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=914105400fa2 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0178](../../../../rfcs/4-implemented/rfc-0178-row-remainder-construction.md), [rfc-0191](../../../../rfcs/4-implemented/rfc-0191-one-field-record-update.md)_</span>
@@ -407,7 +407,7 @@ A parameter taken through a reference (`&.{ .x: Type, R }`, `&var`) never moves 
 and forgets nothing. An anonymous-record parameter accepts no nominal argument; the caller
 converts one with an owned spread ([legality-7](#spec.types.generics.open-rows.legality-7)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e50b68ae28c5 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/4-implemented/rfc-0121-open-rows.md), [rfc-0179](../../../../rfcs/4-implemented/rfc-0179-by-value-open-row-parameters-take-the-whole-record.md)_</span>
@@ -516,7 +516,7 @@ fun main() {
 }
 ```
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=599ad22c71c5 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0181](../../../../rfcs/4-implemented/rfc-0181-open-rows-in-every-type-position.md)_</span>
@@ -558,7 +558,7 @@ is dropped from an owned one. A residual whose open tail is opaque
 first. An abstract type parameter is never spread by value
 ([Row bounds](row-bounds.md#spec.types.generics.row-bounds.legality-11)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=c860c73042e6 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
@@ -587,7 +587,7 @@ an error). An owned spread that would leave a field behind, a private field outs
 module, is rejected with `T0009`. An owned source must have no `Deinit` impl (`T0012`): its destructor
 needs the whole value.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=4c1203c0e773 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -615,7 +615,7 @@ only inferred, and passed on only in another residual anchored on the same type.
 its private part elided. A `pub` signature may mention it only inside an anchored residual of the
 same type ([Modules](../../modules/visibility.md#spec.modules.visibility.legality-8)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a2a09f9d344f -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

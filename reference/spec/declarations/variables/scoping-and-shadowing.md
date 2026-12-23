@@ -109,7 +109,7 @@ Top-level `extend` blocks follow the same declaration-order rule as the types th
 Each block introduces a lexical scope. A declaration in an inner scope may shadow an outer
 declaration, and the outer declaration is not visible outside its own scope.
 
-<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 -->
+<!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 text=08c7ad3f2107 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -140,7 +140,7 @@ throughout its module ([Constants](constants.md#spec.declarations.variables.cons
 A bare variant written before a module-level `let` of the same name names the constant, so such
 a variant is written qualified (`Mode::Red`).
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=27fc14050516 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -153,7 +153,7 @@ Function declarations are visible throughout their containing block regardless o
 order, including to other functions in that block; this hoisting does not extend out of an
 inner block.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=5f8571028cd3 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -169,7 +169,7 @@ Top-level struct and enum declarations are visible throughout the program regard
 source order. A type declared inside a block is visible only from its declaration to the end
 of that block.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=54f4366b535d -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -196,7 +196,7 @@ name are two values of one name, whatever their parameters: free functions are n
 Two functions of one name in one block are rejected the same way. `let _ := ...` binds no
 name, so it may be repeated.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=ff0c68fe621e -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -225,7 +225,7 @@ is a duplicate declaration, [legality-5](#spec.declarations.variables.scoping-an
 A type position always resolves in the type namespace: a type annotation, an `extend` or
 aspect target, the head of a struct, record or enum literal, and the head of a pattern.
 
-<!-- rfc.py:last_reviewed 835a4303a97094cc5995363f542d90fd5ffe9fa8 -->
+<!-- rfc.py:last_reviewed 835a4303a97094cc5995363f542d90fd5ffe9fa8 text=46e6da364711 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -239,7 +239,7 @@ a value there, a zero-field struct's included: a struct is built by call (`Empty
 binding of the same name shadows a module-level value: the name then refers to the local for
 the rest of its scope, and a call through it calls the local.
 
-<!-- rfc.py:last_reviewed 835a4303a97094cc5995363f542d90fd5ffe9fa8 -->
+<!-- rfc.py:last_reviewed 835a4303a97094cc5995363f542d90fd5ffe9fa8 text=428dee960a83 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -261,7 +261,7 @@ alias or block-local struct or enum with one of them is rejected with [`T0038`](
 A function or `let` may use the name, and the rule does not cover the standard library's other
 types (`List`, `Option`, `Result`, ...).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=942781fd123f -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -283,7 +283,7 @@ value that std produced keeps the type std declared: a `match` on it names the v
 type, and a method called on it is found on that type, whichever type the name now means in the
 caller.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=9d12179f7802 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>

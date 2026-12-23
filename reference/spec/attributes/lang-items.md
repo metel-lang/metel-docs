@@ -11,7 +11,7 @@ name or module.
 
 > **Pending** metel-core#2553 the current interpreter finds these items by name.
 
-<!-- doc-example: skip reason="pending: lang keys are not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#2553 lang keys are not yet implemented" -->
 ```metel
 @lang::copy
 pub declared derivable aspect Copy requires derived Clone, !Deinit { }

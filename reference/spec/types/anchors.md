@@ -143,7 +143,7 @@ Storing a borrow into a value gives the value's anchor parameter the loan: stori
 means that `X` stays valid wherever `'a` is. `where 'long: 'short` lets a `&('long) T` be used as a `&('short) T`;
 `where T: 'a` lets a `T` be stored where only `'a`'s loans are allowed.
 
-<!-- doc-example: skip reason="pending: anchors are not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#848 anchors are not yet implemented" -->
 ```metel
 struct Holder<'a> { r: &('a) i64 }
 
@@ -224,7 +224,7 @@ type keeps the union of rule 4. A result that must keep another exclusive argume
 names the union, `&var(self, token) T`, and [the compiler warns](#spec.types.anchors.elision.legality-2) when a
 function with a receiver takes another exclusive reference and returns an exclusive one with its anchor left out.
 
-<!-- doc-example: skip reason="pending: anchors are not yet implemented" -->
+<!-- doc-example: skip reason="pending: metel-core#848 anchors are not yet implemented" -->
 ```metel
 fun first<T>(items: &List<T>) -> &T { &items[0] }                 // rule 3: from `items`
 fun either(x: &String, y: &String) -> &String { x }               // error: from `x` or `y`?

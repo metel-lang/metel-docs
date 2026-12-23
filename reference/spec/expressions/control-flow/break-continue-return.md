@@ -70,7 +70,7 @@ fun main() -> i64 {
 `break` transfers control out of the innermost enclosing loop. In a value-producing
 `loop`, `break expr` supplies that loop's result and bare `break` supplies `()`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=8a3d16d7d257 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -87,7 +87,7 @@ fun main() -> i64 {
 `continue` abandons the current iteration of the innermost enclosing loop and begins its
 next iteration.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=a84d7557e23a -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -102,7 +102,7 @@ next iteration.
 `return expr` transfers control out of the enclosing function with `expr` as its result;
 bare `return` returns `()`.
 
-<!-- rfc.py:last_reviewed 3b5f8e02ba5c01e56fe960064a697f6247f0ced7 -->
+<!-- rfc.py:last_reviewed 3b5f8e02ba5c01e56fe960064a697f6247f0ced7 text=e7fb3f814ce4 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

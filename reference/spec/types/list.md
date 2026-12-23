@@ -48,7 +48,7 @@ lifetime, not only the call itself.
 `List::new()` creates an empty list, and `List::from(source)` creates a list containing
 the elements of `source`.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=554937cb7f99 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>
@@ -64,7 +64,7 @@ the elements of `source`.
 `push` appends an element; `pop` removes and returns the last element, or `None` for an
 empty list.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=220b4316b485 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>
@@ -80,7 +80,7 @@ empty list.
 `len` reports the list's current number of elements, including changes made by `push`
 and `pop`.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=7c8783e4b5e3 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>
@@ -95,7 +95,7 @@ and `pop`.
 
 `get(i)` returns `Some` for an in-bounds element and `None` when `i` is out of bounds.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=ffef4694bc4f -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>
@@ -111,7 +111,7 @@ and `pop`.
 A `List<T>` is distinct from `[T]`; obtaining its array view requires an explicit
 `.as_slice()` call.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=8cfded080243 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>

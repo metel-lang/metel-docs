@@ -20,7 +20,7 @@ A panic prints its message, terminates the process with a non-zero status, and c
 caught. Calling `panic`, a failing `assert`, `.yolo()` on an absent or error variant,
 out-of-bounds array access, and integer division by zero trigger a panic.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=6c6436ed4b7a -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -64,7 +64,7 @@ the `+` operator.
 
 `print` and `println` accept only values whose type implements `Display`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=22caf5c9c5f0 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -76,7 +76,7 @@ the `+` operator.
 `print` writes a `Display` value's `to_string` result to stdout without a newline; `println`
 writes the same result followed by a newline.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=40fa147bdff6 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -87,7 +87,7 @@ writes the same result followed by a newline.
 
 `assert(false)` panics with `"assertion failed"`; `assert_msg(false, msg)` panics with `msg`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=8d3980bd5902 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -101,7 +101,7 @@ writes the same result followed by a newline.
 
 `dbg(v)` writes its debug rendering to stderr and evaluates to `v` unchanged.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=48130c678c0d -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -112,7 +112,7 @@ writes the same result followed by a newline.
 
 `clock()` returns the current Unix timestamp in milliseconds.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=6a9f3a9ed373 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -143,7 +143,7 @@ aspect Display {
 `i64`, `f64`, `boolean`, `String`, and `Char` have built-in `Display` implementations whose
 `to_string` methods return their canonical string representations.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 -->
+<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=408e9fedd219 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -174,7 +174,7 @@ Arrays, lists, and ranges implement `Iterable<T>`; a user-defined type is usable
 `for-in` only when it implements that aspect. A list's iterator cursor belongs to the
 loop's copied value, so nested loops over one list do not share iteration position.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=162797568403 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -207,7 +207,7 @@ aspect From<S> {
 `i64` implements `From<f64>` and `f64` implements `From<i64>`; user-defined `From<S>`
 implementations make their target type available for `as` casts and `?` error coercion.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3eb74af36e17 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -260,7 +260,7 @@ String utility methods operate on Unicode scalar values; index-based operations 
 clamping a slice boundary and returning `None` for an absent character or search result
 rather than panicking.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=b87c8bf3e6b0 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
@@ -289,7 +289,7 @@ rather than panicking.
 
 Calling `.len()` on either `[T]` or `[T; N]` returns its number of elements.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=002e7e9d76a0 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -315,7 +315,7 @@ Calling `.len()` on either `[T]` or `[T; N]` returns its number of elements.
 character or raises `R0016` when `n` is not a valid Unicode scalar value. A character's
 `to_string()` result is its one-character string.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=d10b80e6ce78 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -369,7 +369,7 @@ The listed `Option<T>` and `Result<T, E>` combinators operate on their correspon
 variants: transforms preserve the non-selected variant, and predicates report which variant
 is present.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d9d0aad95273 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
@@ -414,7 +414,7 @@ replacing an element in a `List<T>`.
 `List<T>` collection and iteration methods are methods of `List<T>` in `std::core`, not
 free functions in separate collection or iteration modules.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a878c8692594 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
@@ -433,7 +433,7 @@ free functions in separate collection or iteration modules.
 `List::from(source)` copies the elements of `source`, so mutating the resulting list
 does not mutate that source.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=47e328690b7e -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0054](../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>
@@ -464,7 +464,7 @@ implements `Display`.
 Host-backed fallible APIs use `OsError`, rather than `String`, as their error type; `OsError`
 is available from `std::core` and implements `Display`.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=f8814ad3cd43 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
@@ -500,7 +500,7 @@ host-backed.
 `std::env` exposes read-only process-environment inspection through `get` and `vars`; it is
 an explicitly imported host-backed module, not part of the automatic prelude.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=37c180e3e50a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
@@ -538,7 +538,7 @@ an explicitly imported host-backed module, not part of the automatic prelude.
 `std::fs` is an explicitly imported host-backed module whose text-oriented file operations
 have the signatures listed above and report fallible outcomes as `Result<_, OsError>`.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=e591abf4d429 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
@@ -574,7 +574,7 @@ an error; only a failure to launch the command is an `Err`. The result type is
 program returns `Ok(ProcessOutput)` even for a non-zero exit status; only failure to launch
 returns `Err(OsError)`.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=80c0a9f29509 -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

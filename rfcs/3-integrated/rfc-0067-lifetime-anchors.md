@@ -3,14 +3,14 @@ id: rfc-0067
 title: "Lifetime Anchors"
 date: '2026-06-28'
 coverage:
-  "1": { spec: "spec.types.anchors.reference-types.legality-1" }
+  "1": { spec: "spec.types.anchors.reference-types.legality-1", deferred: [{ ref: "rfc-0124", what: "`&[T]` as a slice reference" }, { ref: "rfc-0277", what: "`&str`" }] }
   "2": { spec: "spec.types.anchors.anchor-lists.legality-1" }
   "3": { kind: blocked, reason: "Opened anchors are unpacked from brand existentials, which enter the specification with RFC-0274.", ref: "rfc-0274" }
   "4": { kind: blocked, reason: "Loans of cell content need the cells and domains of RFC-0290.", ref: "rfc-0290" }
-  "5": { spec: "spec.types.anchors.anchors-in-other-types.legality-1" }
+  "5": { spec: "spec.types.anchors.anchors-in-other-types.legality-1", deferred: [{ ref: "rfc-0274", what: "the long form of an existential anchor as an outlives bound" }, { ref: "rfc-0290", what: "`!=` bounds and `in` loans in type arguments" }] }
   "6": { kind: blocked, reason: "Anchors over the effect row of an aspect name cell domains, which enter with RFC-0290.", ref: "rfc-0290" }
-  "7": { spec: "spec.types.anchors.elision.legality-1" }
-  "8": { spec: "spec.types.anchors.what-an-anchor-means.legality-1" }
+  "7": { spec: "spec.types.anchors.elision.legality-1", deferred: [{ ref: "rfc-0290", what: "elision never admitting a loan of cell content the function takes itself" }] }
+  "8": { spec: "spec.types.anchors.what-an-anchor-means.legality-1", deferred: [{ ref: "rfc-0274", what: "opened anchors as identities in origins" }] }
   "9": { kind: untestable, reason: "Worked examples of sections 2 to 8; no rule of their own." }
   "10": { kind: untestable, reason: "States what each stage allows; the rollout, not a rule." }
   "11": { kind: untestable, reason: "States the Metel-Core elaboration, which the language specification does not describe." }

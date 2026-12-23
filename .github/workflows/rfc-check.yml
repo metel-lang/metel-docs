@@ -45,6 +45,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The coverage baseline is compared with the pull request's base.
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -56,6 +59,7 @@ jobs:
       - name: rfc.py check
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RFC_BASELINE_BASE: ${{ github.event.pull_request.base.sha }}
         run: python3 rfcs/tools/rfc.py check
 
       # Generated backlinks and registry must match what the tool would write.

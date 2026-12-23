@@ -42,7 +42,7 @@ and a user aspect's entry is always an ordinary obligation.
 
 An aspect lists its direct super-aspects after `requires`, each a visible aspect. The relation is transitive: if `A requires B` and `B requires C`, a proof of `T: A` proves `T: C`. A cycle, direct or indirect, is an error.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=6ef09f354a02 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/4-implemented/rfc-0213-super-aspects.md), [rfc-0235](../../../../rfcs/4-implemented/rfc-0235-super-aspects-written-with-requires.md)_</span>
@@ -67,7 +67,7 @@ An aspect lists its direct super-aspects after `requires`, each a visible aspect
 
 Through a bound `T: A`, the methods of every direct and transitive super-aspect of `A` are callable on `T`, and the abstract analysis of a generic body treats `T: A` as proving each of them.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=87bc1b453cb6 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -84,7 +84,7 @@ Through a bound `T: A`, the methods of every direct and transitive super-aspect 
 
 An explicit `extend T: A` requires a coherent impl of every direct and transitive super-aspect for `T`, written or derived. A missing one is an error naming it. The compiler does not manufacture it from the impl of `A`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=c964cb644aac -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/4-implemented/rfc-0213-super-aspects.md)_</span>
@@ -108,7 +108,7 @@ An explicit `extend T: A` requires a coherent impl of every direct and transitiv
 
 If an aspect lists a negative entry `!C`, no type may be granted both that aspect and `C`. A grant of the second is a coherence error at that grant, naming both aspects. The exclusion is symmetric and need be declared on one side only. It is checked at the grant only: it does not make two conditional impls disjoint, and `T: !A` does not imply `T: !B` for a super-aspect `B` of `A`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=017d81065c2a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/4-implemented/rfc-0213-super-aspects.md), [rfc-0235](../../../../rfcs/4-implemented/rfc-0235-super-aspects-written-with-requires.md)_</span>
@@ -127,7 +127,7 @@ If an aspect lists a negative entry `!C`, no type may be granted both that aspec
 
 The `derived` mark on a super-aspect entry is accepted only on an aspect declared in the standard library. On any other aspect it is an error, and the entry is an ordinary obligation.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=8312aa40aaed -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/4-implemented/rfc-0213-super-aspects.md)_</span>
@@ -142,7 +142,7 @@ The `derived` mark on a super-aspect entry is accepted only on an aspect declare
 
 `requires` and `derived` are reserved words. `aspect A: B` is an error that names `requires`, and the mark `deriving` is an error that names `derived`: the colon after a declared name says that the declaration is an instance of the named aspect, and has no meaning on an aspect declaration until an aspect may be an instance of another.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=573aa4b230c3 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0235](../../../../rfcs/4-implemented/rfc-0235-super-aspects-written-with-requires.md)_</span>
@@ -166,7 +166,7 @@ An entry gives an aspect as many arguments as it declares, with a record or a ro
 binder for a type parameter; an exclusion takes none (`T0044`). A type parameter whose bounds prove one aspect at two
 argument lists cannot call its methods (`T0013`). An aspect whose entry mentions `Self` is not object-safe (`T0025`).
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=56ae948b7629 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

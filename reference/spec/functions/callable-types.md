@@ -44,7 +44,7 @@ The [parameters are one record](#spec.functions.callable-types.legality-2), so [
 `var`, and `CallOnce` for `once` and `once var`. `copy` adds `+ Copy`. `Call` requires `CallMut` at the same
 arguments, and `CallMut` requires `CallOnce`. A misused qualifier is a diagnostic about a missing aspect.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=0cb48e9a5e51 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>
@@ -73,7 +73,7 @@ The parameter list of a callable type is a record with integer labels, whether o
 passed by keyword. A call through a callable value is positional. The call `f(a, b)` passes the row
 `.{ .0 = a, .1 = b }`. The return type is the second argument of the callable aspect.
 
-<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 -->
+<!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=f78698c3b557 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -99,7 +99,7 @@ implement the object's aspect; behind `&var` its aspect is exactly the object's.
 from its one implementation of the aspect. A callable object over a row parameter is an aspect object and never
 `Copy`, so it cannot add `+ Copy`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=4e6387c337f2 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -124,7 +124,7 @@ against them: `once` gives `CallOnce`, otherwise `var` gives `CallMut`, otherwis
 signature. Each written type implements its aspect and the ones that aspect requires. `Copy` follows the rules for
 function values.
 
-<!-- rfc.py:last_reviewed 6942baddc64d6a1b3e52dc6329d39002e9b422bc -->
+<!-- rfc.py:last_reviewed 6942baddc64d6a1b3e52dc6329d39002e9b422bc text=3bba3f0972ea -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>
@@ -145,7 +145,7 @@ function values.
 A value of a user type that implements a callable aspect is stored in a slot of a written function type by the
 ordinary `dyn` coercion. A generic parameter `F: CallMut<Args, Ret>` keeps the argument's type.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=30568ec0e681 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
@@ -171,7 +171,7 @@ discard it, so `linear fun(): ()` does not widen to `once fun(): ()`. A callable
 argument widens only where the generic type holds that parameter by value; where the type also uses it as a
 function parameter, the argument does not widen.
 
-<!-- rfc.py:last_reviewed 1516c9dbd3e5c1d0e4d7ec8ec002df6e8b6ba388 -->
+<!-- rfc.py:last_reviewed 1516c9dbd3e5c1d0e4d7ec8ec002df6e8b6ba388 text=c7cfc150dfd2 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>
@@ -195,7 +195,7 @@ coerces to it. The object satisfies `Copy` and `Clone`, and copying or cloning i
 owned mutable captures hold independent state, and copies of shared references still refer to the same external
 values. A bare written function type is `Call` and promises no `Copy`.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=19c624a74db4 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -218,7 +218,7 @@ held by value. A conversion is accepted only when it needs no change of represen
 called through an adapter. Widening changes no representation: a callable object carries the methods of the weaker
 aspects too, and a call selects the method by the callee's type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=60ee76117518 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -241,7 +241,7 @@ The by-value receiver of `call_once` does not prevent object safety, by
 [the receiver rule of aspect objects](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-2).
 `call_once` is [reachable only on an owned object, and a call through it consumes the object](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-7).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=736f4498aa65 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>
@@ -259,7 +259,7 @@ behind `&`. An `&var` of a callable object refers to a slot of that type, and as
 callable. This is an exception to
 [the rules for an exclusive erased borrow](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-6).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=40e6510d32d0 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -294,7 +294,7 @@ aspect CallMut<..Args, Ret> requires CallOnce<Args, Ret> { fun call_mut(&var sel
 aspect Call<..Args, Ret> requires CallMut<Args, Ret> { fun call(&self, args: .{ Args }) -> Ret; }
 ```
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=934d31055c59 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
@@ -314,7 +314,7 @@ aspect Call<..Args, Ret> requires CallMut<Args, Ret> { fun call(&self, args: .{ 
 A user type becomes callable by implementing these aspects, writing an implementation of each level it supports. The
 compiler writes none of them for a user type. A type may implement an aspect at more than one signature.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=be223a1240ab -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
@@ -341,7 +341,7 @@ The arguments are evaluated left to right and each is checked against its positi
 An `&var` argument is reborrowed there, as for a parameter of that type. If the implementations or bounds known for `e`
 have more than one signature, the call is ambiguous (`T0013`).
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=50b53d37d9e0 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
@@ -383,7 +383,7 @@ by the aspect's method.
 > **Pending** metel-core#2331 a blanket implementation conditional on a callable aspect does not apply to a function
 > value.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=5edd1ca5d0f7 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md)_</span>

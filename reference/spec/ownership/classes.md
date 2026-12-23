@@ -63,7 +63,7 @@ type may have a written `Clone`, and a derived `Clone` requires every field to s
 
 `Discard` is computed by the compiler. For a concrete type it holds exactly when the type is not linear, and `T: Copy` entails `T: Discard`. Writing or negating a `Discard` impl is an error.
 
-<!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 -->
+<!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 text=56024c58893c -->
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#1831" reason="Discard and Linear are not yet implemented" -->
 
@@ -75,7 +75,7 @@ type may have a written `Clone`, and a derived `Clone` requires every field to s
 
 In a generic body, a value whose type is a bare type parameter may not be dropped or copied unless a bound of the function entails `Discard` or `Copy` for it.
 
-<!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 -->
+<!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 text=9653d2d77985 -->
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#1831" reason="Every type is Discard until linear is implemented" -->
 
@@ -87,7 +87,7 @@ In a generic body, a value whose type is a bare type parameter may not be droppe
 
 An implicit or explicit drop of a value whose `Discard` depends on a type parameter requires a bound of the function that entails `Discard`, and so does a call to a function whose own bound requires it. A missing bound is an error at that site whose diagnostic suggests it. For a method of a generic impl the bound attaches to the method.
 
-<!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 -->
+<!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 text=0c6f5f43ee57 -->
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#1827" reason="Drop sites are not yet recorded and every type is Discard" -->
 
@@ -99,7 +99,7 @@ An implicit or explicit drop of a value whose `Discard` depends on a type parame
 
 A linear type may have a written `Clone`. A derived `Clone` requires every field to satisfy `Clone`, including linear fields.
 
-<!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 -->
+<!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 text=32f822117dca -->
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#1831" reason="Linear types are reserved" -->
 
@@ -111,7 +111,7 @@ A linear type may have a written `Clone`. A derived `Clone` requires every field
 
 A partial move out of a nominal aggregate is legal only when the aggregate is known `Discard` in the current context. Otherwise it is consumed only by total destructuring or by passing it to a function that consumes it. A field of such a value cannot be moved out on its own, a destructuring pattern consumes its scrutinee, so a field skipped with `..` or `_` must be `Discard`, and assigning to a linear field is an error. Reading a `Copy` field and borrowing a field are allowed. A type with a `Deinit` impl is dismantled only by a marked dismantling method (an inherent method in its defining module whose receiver is an owned `self` carrying the dismantling marker), by total destructuring that suppresses only the outer destructor, or inside its own `deinit`, whose receiver may be taken apart, and is otherwise never destructured, partially moved or used in a record spread, even in its own module. An anonymous record or tuple that holds a linear value is not nominal, and narrows when a field moves out.
 
-<!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 -->
+<!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 text=86ca1e250604 -->
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#1831" reason="Linear types are reserved" -->
 
@@ -123,7 +123,7 @@ A partial move out of a nominal aggregate is legal only when the aggregate is kn
 
 A generic type's class is computed per instantiation from its owned fields. `linear` on a generic type is unconditional, and a field whose type mentions no type parameter and is linear forces `linear` on the declaration. A type parameter written `T: Discard` forbids linear arguments, and naming such a type requires the bound. A `Deinit` impl must prove its target `Discard` under the impl's bounds: an unconditional `Deinit` impl on a possibly-linear target is an error, and a conditional impl adds no bound to the type.
 
-<!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 -->
+<!-- rfc.py:last_reviewed 5a5736ded3411d96420faf80578d72a85cfda2e3 text=b74fbb622901 -->
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#1831" reason="Linear types are reserved" -->
 

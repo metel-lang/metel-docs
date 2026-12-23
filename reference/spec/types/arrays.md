@@ -41,14 +41,12 @@ The three-way split between `[T]`, `[T; N]`, and `List<T>` below reflects the cu
 <details>
 <summary>Formal rules</summary>
 
-<!-- rfc.py:last_reviewed 2c060d4bb5272fab0f12cdb3fd27dbef01b91304 -->
-
 ##### Legality Rule {#spec.types.arrays.legality-1}
 
 `[T]` is an unconditionally-`Copy`, non-owning borrowed view. It has no `Deinit`; using a
 view does not move the underlying elements out of the view.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d1c43ad595e8 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md), [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md), [rfc-0171](../../../rfcs/4-implemented/rfc-0171-prefix-array-type-syntax-t-and-t-n.md)_</span>
@@ -69,7 +67,7 @@ view does not move the underlying elements out of the view.
 
 An array index expression must have type `u64`.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=0dc8669d5115 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0007](../../../rfcs/4-implemented/rfc-0007-uint-type.md)_</span>
@@ -129,7 +127,7 @@ See the note under "Arrays" above — this split is not considered final.
 An array literal has fixed-size-array type `[T; N]`, not `[T]`, where `N` is its literal
 element count.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=093cc0e47b41 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md)_</span>
@@ -164,7 +162,7 @@ element count.
 `[T; N]` implicitly coerces to `[T]` wherever `[T]` is expected. The reverse coercion
 is not permitted.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=4e6b5eaca406 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md)_</span>
@@ -190,7 +188,7 @@ is not permitted.
 The element type and the length's value both participate in type identity, including for
 `[T; 0]`, so `[u8; 1 + 1]` is `[u8; 2]`. A literal length that does not fit `u64` is `P0002`.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=ac66a2441401 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
@@ -211,7 +209,7 @@ The element type and the length's value both participate in type identity, inclu
 A repeat count `N` is a constant expression of type `u64`, like an array length, and its value decides
 the rules below. In a repeat array expression `[expr; N]` with `N` greater than one, the type of `expr` must be `Copy`: the element is duplicated without running any `clone`. With `N` of zero or one it is not duplicated and needs no bound.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7be59d5d7636 -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle" open>
@@ -227,7 +225,7 @@ A repeat array expression `[expr; N]` evaluates `expr` once. With `N` greater th
 the result to produce all `N` elements; with `N` of one the result is moved into the single element;
 with `N` of zero the result is dropped.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=3d3b50d18a57 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
@@ -243,7 +241,7 @@ with `N` of zero the result is dropped.
 Where `[T; N]` is expected, an array literal is accepted only when it contains exactly
 `N` elements of type `T`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e294a1f600df -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
@@ -263,7 +261,7 @@ Where `[T; N]` is expected, an array literal is accepted only when it contains e
 
 A fixed-size array type `[T; N]` is valid as a struct field type.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e770533673b4 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
@@ -279,7 +277,7 @@ A fixed-size array type `[T; N]` is valid as a struct field type.
 A fixed-size array may have another fixed-size array as its element type, such as
 `[[i64; 2]; 2]`.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=37d99b223e51 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
@@ -295,7 +293,7 @@ A fixed-size array may have another fixed-size array as its element type, such a
 An exact array pattern for a `[T; N]` value must have a compatible element count; a
 different exact count is rejected.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 -->
+<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=bcc731d96e07 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
@@ -315,7 +313,7 @@ different exact count is rejected.
 The length in `[T; N]` is a constant expression, not a named generic type parameter or a
 run-time expression.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=5b3ef2cdc3e6 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
@@ -330,7 +328,7 @@ run-time expression.
 
 Every literal index into `[T; 0]` is statically rejected because it is out of bounds.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=5ca5fd9938d4 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>

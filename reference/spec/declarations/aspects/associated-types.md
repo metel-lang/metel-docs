@@ -110,7 +110,7 @@ this language version.
 An associated type declared with `type Name;` is part of the aspect interface and must
 be defined by each implementation of that aspect.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b -->
+<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=bc730d975101 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -132,7 +132,7 @@ be defined by each implementation of that aspect.
 If an associated-type declaration has a bound, the concrete type supplied by every
 implementation must satisfy that bound.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=833c2b38a917 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -148,7 +148,7 @@ implementation must satisfy that bound.
 Within an aspect or its implementation, a bare associated-type name denotes the
 corresponding `Self::Name` projection and may be used in method signatures.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=38f4d37a1109 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -169,7 +169,7 @@ corresponding `Self::Name` projection and may be used in method signatures.
 An implementation must define every associated type declared by its aspect; its
 definition fixes that projection to the implementation's concrete type.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=d714588ef846 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -196,7 +196,7 @@ when the aspect has them (`T: Source<i64>` takes the `Item` of the type's `Sourc
 implementation, not of its `Source<String>` one). A call whose arguments fix `T` has that
 type wherever the signature writes the projection.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=73262357ea5a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -224,7 +224,7 @@ type wherever the signature writes the projection.
 A bare projection whose name is declared by more than one of `T`'s bound aspects is
 ambiguous and is rejected.
 
-<!-- rfc.py:last_reviewed e7d2c1d4 -->
+<!-- rfc.py:last_reviewed e7d2c1d4 text=55f02700799a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -244,7 +244,7 @@ associated type. A type parameter that only such an equality names (`C` in
 implementation parameter is
 ([implementing-an-aspect legality-4](implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-4)).
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=7df2ef2f1dca -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
@@ -280,7 +280,7 @@ type, or another of its type parameters (`T0001`). A call in such a body that pa
 requires `Aspect<AssocType = U>` is valid only when `T`'s own bounds state that equality (`T0012`), unless `U` is one
 of the callee's type parameters, which the call then determines as `T::AssocType`.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 -->
+<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=91562735c96a -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

@@ -5,7 +5,8 @@ The rules enforce reference/spec/STYLEGUIDE.md and rfcs/PROCESS.md ("Public avai
 
   internal-number       an RFC, ADR, issue, PR or GAP/LIMIT record number in the public text. The marker blocks
                         (`> **Gap`, `> **Limitation`, `> **Pending`, `> **Planned for`) are the one exception:
-                        they cite the record that tracks what is not yet true.
+                        they cite the record that tracks what is not yet true, and so does the issue a pending
+                        doc example names (`doc-example: skip reason="pending: metel-core#N ..."`).
   provenance-marker     an `Availability`, `Available in`, `Since` or `Changed in` callout, or a sentence saying
                         which version added or changed something. The spec states the current language; versions
                         live in the changelog and in the versioned docs snapshots.
@@ -15,6 +16,9 @@ The rules enforce reference/spec/STYLEGUIDE.md and rfcs/PROCESS.md ("Public avai
   section-links-no-rule a section with rules whose prose never links one of them.
   limit-in-prose        a limit stated in prose ("not yet", "planned", "in this release", "under review") instead of
                         a `Gap`, `Limitation` or `Pending` marker that cites the record tracking it.
+  grammar-unpending     a page states a grammar production (`Name → ...` in a code block) that the generated
+                        grammar.md does not have, and carries no `> **Pending**` marker: grammar.md is the grammar
+                        the parser accepts, so a production only a chapter states is ahead of the parser.
   allow-invalid         a malformed or useless `spec-lint: allow` comment (below).
 
 A finding that is right is accepted in one of two ways. The baseline grandfathers what predates a rule. A single
@@ -70,6 +74,7 @@ RULES = (
     "section-size",
     "page-size",
     "heading-depth",
+    "grammar-unpending",
     "allow-invalid",
 )
 MAX_PARAGRAPH_WORDS = 120
@@ -187,8 +192,92 @@ def _blocks(lines: list[str], labels: list[str], kind: str):
         i = j
 
 
-def lint_text(text: str, path: str) -> list[Finding]:
-    return lint_text_with_allows(text, path)[0]
+def lint_text(text: str, path: str, grammar: dict[str, str] | None = None) -> list[Finding]:
+    return lint_text_with_allows(text, path, grammar)[0]
+
+
+PRODUCTION_RE = re.compile(r"^\s*(?P<name>[A-Z][A-Za-z0-9_]*)\s+→\s*(?P<rhs>.*)$")
+ALTERNATIVE_RE = re.compile(r"^\s*\|\s*(?P<rhs>.*)$")
+FENCE_OPEN_RE = re.compile(r"^\s{0,3}(?P<fence>`{3,}|~{3,})\s*(?P<info>[^\s`]*)")
+# A grammar is stated in a `text` block, or in an unlabelled one.
+GRAMMAR_FENCE_INFOS = {"", "text"}
+
+
+def production_occurrences(text: str, fenced_only: bool = True) -> list[tuple[str, str, int]]:
+    """`(name, normalized right-hand side, 0-based line)` for each production written in
+    the text's grammar code blocks (or the whole text), `| ...` alternatives folded in.
+    Each occurrence stands alone: one production stated twice on a page is two entries."""
+    found: list[tuple[str, list[str], int]] = []
+    fence = None  # the opening fence while inside a block
+    in_grammar = not fenced_only
+    current = None
+    for i, line in enumerate(text.split("\n")):
+        if fenced_only:
+            m = FENCE_OPEN_RE.match(line)
+            if fence is None and m:
+                fence, in_grammar, current = m.group("fence"), m.group("info") in GRAMMAR_FENCE_INFOS, None
+                continue
+            if fence is not None and line.strip().startswith(fence[0] * len(fence)) and not line.strip().strip(fence[0]):
+                fence, in_grammar, current = None, False, None
+                continue
+        if not in_grammar:
+            continue
+        m = PRODUCTION_RE.match(line)
+        if m:
+            found.append((m.group("name"), [m.group("rhs")], i))
+            current = found[-1]
+            continue
+        alt = ALTERNATIVE_RE.match(line)
+        if alt and current:
+            current[1].append("| " + alt.group("rhs"))
+            continue
+        current = None
+    return [(name, " ".join(" ".join(parts).split()), line) for name, parts, line in found]
+
+
+def productions(text: str, fenced_only: bool = True) -> dict[str, tuple[str, int]]:
+    """`{name: (normalized right-hand side, 0-based line)}`, the first occurrence of each."""
+    out: dict[str, tuple[str, int]] = {}
+    for name, rhs, line in production_occurrences(text, fenced_only):
+        out.setdefault(name, (rhs, line))
+    return out
+
+
+def _has_pending_marker(text: str) -> bool:
+    """A `> **Pending**` marker outside code blocks: one inside a code sample excuses nothing."""
+    fence = None
+    for line in text.split("\n"):
+        m = FENCE_OPEN_RE.match(line)
+        if fence is None and m:
+            fence = m.group("fence")
+            continue
+        if fence is not None:
+            if line.strip().startswith(fence[0] * len(fence)) and not line.strip().strip(fence[0]):
+                fence = None
+            continue
+        if MARKER_PENDING_RE.match(line):
+            return True
+    return False
+
+
+def _grammar_findings(text: str, path: str, grammar: dict[str, str] | None) -> list[Finding]:
+    if grammar is None or _has_pending_marker(text):
+        return []
+    return [
+        Finding("grammar-unpending", path, line + 1, f"{name} differs from grammar.md")
+        for name, rhs, line in production_occurrences(text)
+        if grammar.get(name) != rhs
+    ]
+
+
+MARKER_PENDING_RE = re.compile(r"^> \*\*Pending\*\*")
+
+
+def load_grammar(root: Path) -> dict[str, str] | None:
+    path = specindex.spec_root(root) / "grammar.md"
+    if not path.is_file():
+        return None
+    return {name: rhs for name, (rhs, _line) in productions(path.read_text(encoding="utf-8")).items()}
 
 
 def _pending_excused(lines: list[str]) -> set[int]:
@@ -260,6 +349,10 @@ EXEMPTION_REF_RE = re.compile(r'(\bref=")[^"]*(")')
 EXEMPTION_BLOCKED_ON_RE = re.compile(r"(— blocked on )metel-(?:core|docs)#\d+")
 
 
+# The same reason grammar as check_doc_examples.py: case and leading space ignored.
+PENDING_SKIP_REF_RE = re.compile(r'(doc-example:\s*skip\s+reason="\s*pending:\s+)(?:[a-z0-9_.-]+)?#\d+', re.IGNORECASE)
+
+
 def _without_exemption_ref(line: str) -> str:
     """A fixture-coverage exemption cites the issue that blocks it in `ref="..."`, and the generated
     "blocked on <issue>" line repeats it. That citation is a tracking marker by design, like a `Gap`
@@ -268,6 +361,10 @@ def _without_exemption_ref(line: str) -> str:
         return EXEMPTION_REF_RE.sub(r"\1\2", line)
     if "Exempt from fixture coverage" in line:
         return EXEMPTION_BLOCKED_ON_RE.sub(r"\1", line)
+    # A pending doc example names the issue that builds it, as a `Pending` marker does
+    # (metel-core's check_doc_examples.py checks that the issue is open and milestoned).
+    if "doc-example:" in line:
+        return PENDING_SKIP_REF_RE.sub(r"\1", line)
     return line
 
 
@@ -291,10 +388,12 @@ def _size_findings(lines: list[str], labels: list[str], path: str) -> list[Findi
     return found
 
 
-def lint_text_with_allows(text: str, path: str) -> tuple[list[Finding], list[Allow]]:
+def lint_text_with_allows(
+    text: str, path: str, grammar: dict[str, str] | None = None
+) -> tuple[list[Finding], list[Allow]]:
     lines = text.split("\n")
     labels = _label(lines)
-    found: list[Finding] = _size_findings(lines, labels, path)
+    found: list[Finding] = _size_findings(lines, labels, path) + _grammar_findings(text, path, grammar)
 
     # Quote blocks that are tracking markers are exempt from the number rule.
     # A marker inside a rule block is labelled "rule", not "quote", so find markers by their opening
@@ -364,10 +463,11 @@ def lint_text_with_allows(text: str, path: str) -> tuple[list[Finding], list[All
 
 def lint_all(root: Path = DOCS_ROOT) -> list[Finding]:
     found: list[Finding] = []
+    grammar = load_grammar(root)
     for rel in spec_pages(root):
         path = root / rel
         if path.is_file():
-            found.extend(lint_text(path.read_text(encoding="utf-8"), rel))
+            found.extend(lint_text(path.read_text(encoding="utf-8"), rel, grammar))
     return found
 
 

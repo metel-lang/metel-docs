@@ -106,6 +106,7 @@ GAP_ID_RE = re.compile(r"^GAP-(" + "|".join(GAP_AREAS) + r")-\d{3}$")
 SPEC_RULE_ID_RE = re.compile(r"^spec\.[a-z0-9][a-z0-9.\-]*$")
 RFC_REF_RE = re.compile(r"^(?:RFC|rfc)-(\d{4})$")
 RFC_LANDED_STAGES = {"3-integrated", "4-implemented"}
+RFC_CLOSED_STAGES = {"5-superseded", "6-refused"}
 # The `## Known limitations` / `## Known gaps` sections are rendered by the website
 # from the records themselves; the page holds only the heading and this marker
 # (metel-core#1182). The list is never written into the markdown.
@@ -535,6 +536,32 @@ def rfc_stage(rfcs_dir: Path, number: str):
     for path in rfcs_dir.glob(f"*/rfc-{number}-*.md"):
         return path.parent.name
     return None
+
+
+def gap_landed_rfc_warnings(gap_files: list, rfcs_dir: Path, repo_root: Path) -> list:
+    """A `known` or `planned` gap whose `rfc:` field names only RFCs that are now
+    3-integrated or 4-implemented: the spec text those RFCs were to supply has
+    landed, so the record is stale. Resolve it, or name in `rfc:` the RFC that
+    still has to land for what remains. An `accepted` gap is deliberate and not
+    flagged. Warnings, not findings: deciding what is left is a judgment."""
+    warnings = []
+    for path in gap_files:
+        fm, _affects, _resolution = parse_limitation_file(path)
+        if fm.get("disposition", "") not in ("known", "planned"):
+            continue
+        numbers = re.findall(r"RFC-(\d{4})", fm.get("rfc", "") or "", re.IGNORECASE)
+        if not numbers:
+            continue
+        stages = {n: rfc_stage(rfcs_dir, n) for n in numbers}
+        # A refused or superseded RFC carries no remaining work either.
+        if all(st in RFC_LANDED_STAGES or st in RFC_CLOSED_STAGES for st in stages.values()):
+            named = ", ".join(f"RFC-{n} ({st})" for n, st in stages.items())
+            warnings.append(Finding(
+                str(path.relative_to(repo_root)),
+                f"no RFC in `rfc:` still has to land ({named}): resolve this {fm.get('disposition')} gap, "
+                "or name the RFC that still has to land for what remains",
+            ))
+    return warnings
 
 
 def known_gaps_section(text: str):
@@ -1351,6 +1378,8 @@ def main() -> int:
         print("Skipped-fixture LIMIT-* citations: skipped (needs --core; same structural gap as the arch=[...] cross-check above).")
 
     warnings = lint_claim_length(SPEC_DIR, REPO_ROOT) + fixture_warnings + tracked_warnings
+    if GAPS_DIR.is_dir():
+        warnings += gap_landed_rfc_warnings(sorted(GAPS_DIR.glob("*.md")), RFCS_DIR, REPO_ROOT)
     if pending_unresolved:
         print(
             "Issue state (pending markers, skipped fixtures, `tracked_by`) not checked for "
