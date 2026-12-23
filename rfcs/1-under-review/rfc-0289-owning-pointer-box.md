@@ -4,7 +4,7 @@ title: "Owning Pointer: Box"
 date: '2026-12-14'
 status: under-review
 bucket: core
-updated: '2026-12-22'
+updated: '2026-12-23'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2516'
 ---
 
@@ -12,6 +12,11 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2516'
 > revised the same day: the language owner set the allocator direction, `Box<T, A>` with elision meaning "any allocator".
 > Its anchor spelling follows RFC-0067 (2026-12-21): `ArenaRef<'a>`, and `ArenaRef<'(arena)>` for a loan of the
 > binding `arena`. Open question 8 (2026-12-21) points to RFC-0301, the owning reference `&own(a) T`.
+
+> **Revised (language owner, 2026-12-23).** Checked against the integrated memory model (RFC-0122, RFC-0067, RFC-0242).
+> Places through a box come from a general marker aspect, `OwnsTarget` (section 2a), not from `Deref`, which lends the
+> whole box. Moving out through `*b` is allowed, as an ordinary partial move (section 3). `Box` stays in the Memory model
+> settlement stage, for sized `T`; unsized values (section 6) wait for RFC-0172 and RFC-0274.
 
 ## Summary
 
@@ -37,8 +42,9 @@ Nothing here is accepted or implemented. All syntax not already in the spec is i
    accepts `enum Tree { Leaf, Node { left: Tree, value: i64, right: Tree } }` and runs it, because it puts every value
    on the heap. It also accepts `struct Node { value: i64, next: Node }`, which no program can construct. A compiled
    backend cannot give either a size.
-3. **Seven drafts rest on the refused `@a T`.** RFC-0067, 0076, 0113, 0122, 0124, 0139 and 0172 use it, most often for
-   "one owned value in one allocation". They need something to be rewritten against.
+3. **Drafts rested on the refused `@a T`.** RFC-0076, 0113, 0124, 0139 and 0172 use it, most often for "one owned value
+   in one allocation", and need something to be rewritten against. RFC-0067 and RFC-0122 have been rewritten and
+   integrated without it.
 4. **Unsized values need an owner.** RFC-0172 introduces unsized types, RFC-0277 an owned non-growable text, RFC-0124
    owned slices and RFC-0274 owned existentials (its open question 7). Each needs a pointer that owns a value whose size
    is known only at run time.
@@ -74,32 +80,91 @@ the type:
 | `r: &Box<T>` | yes | no | yes | no |
 | `r: &var Box<T>` | yes | yes | yes | yes |
 
-- **Reading.** Reading `*b` as a value copies it, so it needs `T: Copy`, as reading `*r` does.
+- **Reading.** Through a reference to the box (`r: &Box<T>`, `r: &var Box<T>`), reading `*b` as a value copies it, so it
+  needs `T: Copy`, as reading `*r` does; nothing moves out through a reference
+  (`spec.ownership.references-and-moves.legality-1`). Through an owned path (`let b`, `var b`), reading `*b` of a
+  non-`Copy` type moves it out (section 3).
 - **Writing.** `*b = v` drops the old value and stores `v` in the same allocation.
 - **Selectors auto-dereference.** Field access, field assignment, indexing and method calls reach through a box as they
   reach through a reference (RFC-0110). `b.x` is `(*b).x`.
-- **Borrowing.** A borrow of `*b` or of a place inside it borrows `b`. While it lives, `b` cannot be moved, dropped or
-  written, as for a borrowed field. Places under a box are disjoint in the same way as fields: `&var (*b).x` and
-  `&var (*b).y` can be held together.
+- **Borrowing.** A borrow of `*b` or of a place inside it is a loan of that place, a place of `b` (section 2a). While it
+  lives, `b` cannot be moved, dropped or written as a whole, as for a borrowed field. Places under a box are disjoint in
+  the same way as fields: `&var (*b).x` and `&var (*b).y` can be held together.
 - **No implicit conversion to a reference.** A `&Box<T>` is not passed where a `&T` is expected; write `&*b`. Whether a
-  general conversion through `Deref` exists is RFC-0080's question and applies to every type that has one, not to `Box`
-  alone.
+  general conversion through `Deref` exists applies to every type that has one, not to `Box` alone.
+
+### 2a. Owning its target: `OwnsTarget`
+
+`Deref` and `DerefVar` (RFC-0242) cannot give section 2: `deref_var(&var self)` lends the whole box, so through them
+`&var b.x` and `&var b.y` conflict, as they do for a guard. A box holds its target the way a struct holds a field, and
+says so with a marker aspect the compiler checks, as `Reborrow` is (RFC-0242 section 1a):
+
+```metel
+@lang::owns_target aspect OwnsTarget requires DerefVar { }     // in std::lang
+extend<T> Box<T>: OwnsTarget;
+```
+
+For a value `b` of a type that implements `OwnsTarget`, `*b` is a place of `b`, as a field is:
+
+- **Places.** A place under `*b` is a place of `b` for the borrow checker (RFC-0122 section 1): borrowing it issues a loan
+  of that place, without a call to `deref` or `deref_var`, and disjoint places under `*b` are disjoint loans.
+- **Moves.** `*b`, and a field under it, can be moved out as a field is (section 3), with the partial-move rules
+  (RFC-0137): `b` is partially moved until `*b` is assigned again.
+- **Drop.** Dropping `b` drops what of `*b` is still initialized and then releases the storage (section 4).
+- **Layout.** The type holds its target through an indirection: its size does not depend on the target's, so the
+  recursive-type rule (section 7) counts it as one.
+- **Generic code.** Through a bound `T: Deref` or `T: DerefVar` only `deref` and `deref_var` are seen; the place rules
+  apply where the type is known to implement `OwnsTarget`.
+
+The aspect promises that the target is storage the value owns alone, is not moved when the value is moved, and is
+released only by the value's drop. The compiler cannot check that, so **only the standard library may implement
+`OwnsTarget`** (`T0045` elsewhere), and it states the promise for `Box` as a trusted fact. A later RFC may let unsafe code
+(RFC-0026) make the same promise for a type over raw storage (RFC-0143), as metel-core#2574 proposes for destructors. The
+rule names no type: `Box` gets it by implementing an aspect, and another std owner can do the same.
 
 ### 3. Moving out
 
-`Box::into_inner(b: Box<T>) -> T` consumes the box, moves the value out and frees the allocation without dropping the
-value.
+`*b` is a place of `b` (section 2a), so it moves out as a field does, by the partial-move rules (RFC-0137), with no rule
+for `Box`:
 
-Moving out through `*b` is not allowed: `let v := *b` with a `T` that is not `Copy` is the same error as reading `*r`. A
-field cannot be moved out of `*b` either. This keeps the move checker free of a rule for one type. Section *Open
-questions* 1 records the alternative.
+```metel
+var b := Box::new(Pair(left = String::from("a"), right = String::from("b")));
+let l := b.left;          // moves `(*b).left`; `b` is partially moved
+let whole := *b;          // error: `(*b).left` was moved out
+b.left = String::from("c");
+let p := *b;              // moves the whole value out; `b` holds no value
+*b = p;                   // `b` is whole again
+```
+
+- A partially moved box cannot be used as a whole (moved, passed, returned) until every moved-out place is assigned
+  again. A struct residual can be passed at a narrowed type that lists its initialized fields (RFC-0137); a box has no
+  such type, since `Box<T>` names a whole `T`, so a partially moved box is passed only once it is whole again.
+- Dropping a box whose value was moved out frees the allocation and drops nothing, or only what is still initialized
+  (section 4).
+- `Box::into_inner(b: Box<T>) -> T` consumes the box, moves the value out and frees the allocation, for use as a function
+  value and where a move from `*b` would read less clearly.
+
+A box is never empty when it is used as a whole: the partial-move rules make an emptied box unusable until it is filled,
+so section 1's "always holds an initialized value" holds for every box a program can observe.
 
 ### 4. Drop
 
 Dropping a box drops its value, which runs the value's `Deinit` (spec `ownership/drop.md`), and then frees the allocation.
 If the value's destructor panics, the allocation is still freed when the panic leaves the box's scope (RFC-0283).
 
-`Box<T>` has no `Deinit` that a program can call or replace. A partially moved value is never inside a box, by section 3.
+`Box<T>` has no `Deinit` that a program can call or replace. When the value, or part of it, was moved out (section 3),
+dropping the box drops only what is still initialized and then frees the allocation. For the borrow checker, dropping a
+`Box<T>` uses only what dropping its value uses (RFC-0122 section 2, a trusted fact of std's storage types).
+
+**The drop fact this RFC declares** (`spec.ownership.borrow-checking.liveness.legality-4`, added 2026-12-23): dropping a
+global-heap `Box<T>` uses what dropping its `T` uses, and no other anchor. After a partial move it is what dropping the
+residual of `T` uses, by the dispatch rule for a narrowed residual
+(`spec.ownership.drop-dispatch-against-a-narrowed-residual.dynamics-1`): a `Deinit` of `T` whose required fields are
+still initialized runs on the residual, and its uses count, anchors of the fields its receiver keeps included, before
+those of the fields still initialized. Counting only the remaining fields would miss a guard's destructor that reads
+an `&String` it kept while an unrelated field was moved out. The fact is trusted, not checked against a body, and applies whatever `Box`'s fields
+are declared as (`liveness.legality-2`, clause 1). A box in another allocator, `Box<T, A>` (section 10.1), has no fact
+until RFC-0143 states one (its open question 10, proposed in metel-docs#946); until then it is a type whose destruction is not known.
 
 ### 5. Aspects
 
@@ -108,6 +173,10 @@ If the value's destructor panics, the allocation is still freed when the panic l
 - `Box<T>` has the move-safety and sharing aspects of `T` (RFC-0080 `Send` and `Sync`, once they exist).
 
 ### 6. Unsized values
+
+**Not in this stage.** `Box` is specified for sized `T` in the Memory model settlement stage. This section enters with
+RFC-0172's unsized types (the Storage contract stage) and RFC-0274's owned existentials, whose section 8 already chose
+option B below; what remains is migrating the corpus from owned `dyn A` by value (`dyn-aspect` legality-6).
 
 With RFC-0172, `T` may be unsized. RFC-0274 section 8 (2026-12-21) spells an aspect object `Dyn<A>` and makes it
 unsized, so option B below is its rule rather than a choice: an owned object is `Box<Dyn<A>>`, and `Box<dyn A>` in this
@@ -140,8 +209,10 @@ later (an `InlineDyn<A, N>` beside `Box<dyn A>`) without changing B.
 ### 7. Recursive types
 
 A struct, enum, record or tuple type may not contain itself by value, directly or through other types held by value
-(fields, payloads, tuple elements, `[T; N]`). It may contain itself through an indirection: `Box<T>`, `List<T>`, or a
-type that holds one of them, such as `Option<Box<T>>`.
+(fields, payloads, tuple elements, `[T; N]`). The spec already rejects it, with `T0064`
+(`spec.modules.checking-order.legality-4`). It may contain itself through an indirection: `Box<T>`, `List<T>`, or a
+type that holds one of them, such as `Option<Box<T>>`. A type implementing `OwnsTarget` is an indirection by section 2a,
+not by its name.
 
 ```metel
 enum Tree {
@@ -184,10 +255,10 @@ These are guarantees, not hints. The general layout rules that they belong to ha
 
 `Box` is a language item of `std::core` (RFC-0249). The rules above are what the language guarantees about it.
 
-- **No type-name rules in the checker.** Every rule here is either the rule for references (RFC-0110, sections 2 and 3)
-  or a general mechanism that `Box` uses: selector auto-dereference through `Deref` and `DerefMut` (RFC-0080), the
-  unsizing conversion (RFC-0172), and the recursive-type rule, which counts `Box` as an indirection because it holds a
-  pointer, not because of its name. Another type with the same aspects gets the same behaviour.
+- **No type-name rules in the checker.** Every rule here is a general mechanism that `Box` uses: places, moves and
+  layout through `OwnsTarget` (section 2a), dereference through `Deref` and `DerefVar` (RFC-0242), the unsizing
+  conversion (RFC-0172), and the recursive-type rule, which counts `Box` as an indirection because it implements
+  `OwnsTarget`, not because of its name. Another std type that implements the same aspects gets the same behaviour.
 - **Implementation.** Std implements `Box` over raw storage once raw storage (RFC-0143) and unsafe code (RFC-0026) exist.
   Until then the implementation provides it natively, as it provides `List` today.
 - **The global heap only, for now.** `Box<T>` allocates on the global heap. Boxes in an arena or a custom allocator come
@@ -248,7 +319,7 @@ rule for `Box`. The aspect declarations are illustrative; RFC-0143 owns them.
 So `fun len<T>(b: &Box<List<T>>) -> u64` accepts a box from any allocator with no annotation, and std does not repeat
 `A: Dealloc` on every impl. The cost is more instantiations of generic code, which Metel already accepts for types.
 Elision of type parameters is new: RFC-0293 needs to state it, and RFC-0067 states the same rules for anchors (its
-section 4; the global heap in a field is its rule 4, an allocator that borrows from nothing), and RFC-0248's default
+section 7; the global heap in a field is its rule 4, an allocator that borrows from nothing), and RFC-0248's default
 parameter *values* are a different feature.
 
 **4. The constructing allocator is resolved from scope.** `Box::new(v)` takes its `A: Alloc` as a resolved parameter
@@ -360,14 +431,18 @@ have different allocator types (`fun choose(a: Box<i64>, b: Box<i64>) -> Box<i64
 - **RFC-0113, RFC-0140, RFC-0245.** Context parameters or an effect handler supply the allocator at construction, never
   at drop; allocation failure is handled where the allocator is installed (section 10.1, rules 4 and 5).
 - **Defaulted type parameters** (no RFC). Needed before `Box` can take an allocator parameter compatibly.
-- **RFC-0242.** Library-defined references. A box is not a reference: it owns, and it is never lent by being copied.
+- **RFC-0242.** Library-defined references. A box is not a reference: it owns, and it is never lent by being copied. It
+  implements `Deref` and `DerefVar`, and `OwnsTarget` (section 2a) gives it the places that RFC-0242 section 1 defers
+  to this RFC ("a `Box` keeps its own places"). `OwnsTarget` is a marker beside `Reborrow` and `CoerceShared`.
 - **RFC-0172, RFC-0124, RFC-0277, RFC-0274.** Unsized types, slices, text and existentials (section 6).
-- **RFC-0074 (Rc and Arc), RFC-0281 (Cell).** Shared owners and shared mutation use the same place and selector rules
-  through `Deref`.
-- **RFC-0080.** `Deref`, `DerefMut`, `Send`, `Sync`.
+- **RFC-0074 (Rc and Arc), RFC-0290 (shared mutation).** Shared owners give `Deref` only (RFC-0242) and do not implement
+  `OwnsTarget`: their target is shared, not owned alone.
+- **RFC-0080.** `Send` and `Sync`.
+- **RFC-0137.** Partial moves, which moving out through `*b` uses (section 3).
 - **RFC-0110.** The dereference operator and selector auto-dereference, which section 2 extends to boxes.
-- **RFC-0122, RFC-0067 (borrowing, B0).** A box is an owner, so it may be stored in fields and returned under B0.
-  `Box<&T>` is a stored reference and is rejected under B0 like any other.
+- **RFC-0122, RFC-0067 (borrowing).** A box is an owner, so it may be stored in fields and returned at every step of the
+  rollout (RFC-0067 section 10); `Box<&T>` is a stored reference, rejected by the first checker, B1, and ordinary at B2. Places under `*b` are places of `b` (section 2a), and
+  dropping a box uses only what dropping its value uses (RFC-0122 section 2, metel-core#2573).
 - **RFC-0283, spec `ownership/drop.md`.** Drop and unwinding (section 4).
 - **RFC-0249.** Language items (section 10).
 - **RFC-0241.** The primitive `own T` in Metel-Core (section 11).
@@ -378,8 +453,8 @@ have different allocator types (`fun choose(a: Box<i64>, b: Box<i64>) -> Box<i64
 
 1. **A sigil, `@T` (RFC-0028).** Shorter. The sigil attempts were refused, `@` is the attribute sigil (RFC-0095), and a
    sigil adds a type former where a std type is enough.
-2. **Moving out through `*b`, as in Rust.** Convenient. It needs the move checker to track a box's value as a separate
-   place with its own state, which is a rule for one type (section 3 and Open question 1).
+2. **No moving out through `*b`.** Only `Box::into_inner`. It avoided a rule for one type, but with `OwnsTarget` moving
+   out is the partial-move rule, so the restriction would only cost programs (chosen against 2026-12-23).
 3. **Indirection chosen by the implementation.** Recursive types stay as they are. Allocations become invisible, and the
    size of a type depends on a choice that no program text shows (section 7, option C).
 4. **`Box<T, A>` with an allocator parameter now.** One type for every allocation. It needs origins, elision of type
@@ -400,12 +475,18 @@ have different allocator types (`fun choose(a: Box<i64>, b: Box<i64>) -> Box<i64
     and their implementations, and generic code is written once per handle type. Set aside 2026-12-15 for section 10.1.
 11. **Rust's `Box<T, A = Global>`.** A default that means "the global heap" in every position splits generic code, and
     defaults that do not guide inference double every constructor (section 10.1's table).
+12. **`Box` as a built-in lang item, as Rust's.** The checker knows `Box` by name and gives `*b` its places. Simple and
+    proven, but a type-name rule; `OwnsTarget` gives the same rules to any std type that implements it.
+13. **`Box` through `Deref` only, as `Rc`.** No new aspect, but `node.left` and `node.right` could not be borrowed
+    together through a box.
 
 ## Open questions
 
-1. Moving out through `*b` (alternative 2): is `Box::into_inner` enough, or do pattern matching and `let v := *b` need it?
+1. ~~Moving out through `*b`.~~ Decided 2026-12-23 (language owner): allowed, as an ordinary partial move through
+   `OwnsTarget` (sections 2a and 3); `Box::into_inner` stays.
 2. Recursive types (section 7): the proposed option A, or B (`indirect`) now rather than later?
-3. Owned `dyn A` (section 6): the proposed option B, or D (inline when small), and how the corpus is migrated?
+3. Owned `dyn A` (section 6): option B, chosen by RFC-0274 section 8. Open: how the corpus is migrated, with RFC-0172 and
+   RFC-0274.
 4. Is `Box::new(v)` the only form, or does construction syntax (RFC-0100) give `Box(v)`?
 5. Should the address-stability guarantee of section 9 be made now, or wait for raw pointers and custody?
 6. Is the name `Box` right, or does `Own<T>` match Core's `own T` better?
@@ -418,3 +499,7 @@ have different allocator types (`fun choose(a: Box<i64>, b: Box<i64>) -> Box<i64
 ## Decision
 
 **Outcome:** *(pending)*
+
+Decided 2026-12-23 (language owner), before acceptance: places through a box come from the `OwnsTarget` marker aspect
+(section 2a); moving out through `*b` is allowed as a partial move (section 3); `Box` stays in the Memory model
+settlement stage, for sized `T`, with section 6 entering with RFC-0172 and RFC-0274.
