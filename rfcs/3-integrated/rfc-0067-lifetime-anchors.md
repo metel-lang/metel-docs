@@ -7,7 +7,7 @@ coverage:
   "2": { spec: "spec.types.anchors.anchor-lists.legality-1" }
   "3": { kind: blocked, reason: "Opened anchors are unpacked from brand existentials, which enter the specification with RFC-0274.", ref: "rfc-0274" }
   "4": { kind: blocked, reason: "Cell content is lent only by RFC-0290's scoped access, which enters with RFC-0290.", ref: "rfc-0290" }
-  "5": { spec: "spec.types.anchors.anchors-in-other-types.legality-1", deferred: [{ ref: "rfc-0274", what: "the long form of an existential anchor as an outlives bound" }, { ref: "metel-core#2576", what: "`!=` bounds and `in` loans in type arguments" }] }
+  "5": { spec: "spec.types.anchors.anchors-in-other-types.legality-1", deferred: [{ ref: "rfc-0274", what: "the long form of an existential anchor as an outlives bound" }, { ref: "metel-core#2576", what: "distinctness bounds (planned `#`) and `in` loans in type arguments" }] }
   "6": { kind: blocked, reason: "Aspect methods over cell state lend through callbacks under RFC-0290's scoped access, which enters with RFC-0290.", ref: "rfc-0290" }
   "7": { spec: "spec.types.anchors.elision.legality-1" }
   "8": { spec: "spec.types.anchors.what-an-anchor-means.legality-1", deferred: [{ ref: "rfc-0274", what: "opened anchors as identities in origins" }] }
@@ -39,7 +39,7 @@ impl_status: not-started
 > **Status — accepted (2026-12-22).** Memory model settlement: merged anchors, stages B0/B1/B2, drop as a use; open questions decided (language owner, 2026-12-22)
 
 > **Revised (language owner, 2026-12-23).** Cell content is lent only by RFC-0290's scoped access (section 4). Returned
-> and stored content borrows, `p in 'd`, and distinctness bounds `'d != 'e` and `'x != ..E` are deferred to
+> and stored content borrows, `p in 'd`, and distinctness bounds (`'d != 'e`, planned as `'d # 'e`) are deferred to
 > metel-core#2576; sections 4 and 6 and the examples are rewritten without them.
 
 > **Integration (2026-12-22).** Sections 1, 2, 5, 7 and 8 are in `reference/spec/types/anchors.md`, with the keys `ref` and `ref_var` in the lang-item table. Sections 3, 4 and 6, and the parts of 1, 5 and 7 that use them (`&[T]` and `&str`, the long form of an existential's anchor), enter with RFC-0274, RFC-0290, RFC-0124 and RFC-0277; `!=` bounds and `in` loans are
@@ -273,7 +273,8 @@ inv.items.with(|l| { inv.add(pear); l.len() });              // error: the closu
 ```
 
 Borrows of content that are returned and stored, `p in 'd`, with loans recorded at the cell's place, and the
-distinctness bounds `'d != 'e` and `'x != ..E` that generic code would need for them, were designed here and are deferred
+distinctness bound that generic code would need for them (planned as `'d # 'e`, RFC-0270's disjointness over
+anchors read as sets), were designed here and are deferred
 (metel-core#2576): they add a second kind of loan to every rule of the checker and a negative bound that every caller
 proves. An extension that adds them only accepts more programs.
 
@@ -314,7 +315,7 @@ proves. An extension that adds them only accepts more programs.
 **Bounds.** `X: 'a`, where `X` is an anchor or a type, means that `X` stays valid wherever `'a` is: `where 'long:
 'short` lets a `&('long) T` be used as a `&('short) T`; `where T: 'a` lets a `T` be stored where only `'a`'s loans are
 allowed. There is no distinctness bound: opened anchors are distinct, and anchor parameters may be equal (RFC-0290
-section 3); `where 'd != 'e` is deferred (metel-core#2576). `+` keeps its one meaning on aspect objects, adding an aspect (RFC-0286).
+section 3); a declared bound, planned as `where 'd # 'e`, is deferred (metel-core#2576). `+` keeps its one meaning on aspect objects, adding an aspect (RFC-0286).
 
 ```metel
 fun shorten<'long, 'short, T>(x: &('long) T) -> &('short) T where 'long: 'short { x }

@@ -11,7 +11,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 > **Revised (language owner, 2026-12-23).** A cell's content is accessed only inside a scoped lend, `with` and
 > `with_var` (section 3), whose lent reference cannot leave the call (RFC-0303). Returned borrows of content (`p in 'd`,
 > `borrow`, `borrow_var`, loans recorded at a place), the views of section 6a and the declared distinctness bound
-> `'d != 'e` are deferred to metel-core#2576, an extension that only accepts more.
+> `'d # 'e` are deferred to metel-core#2576, an extension that only accepts more. Negative row bounds are RFC-0189's
+> entries, `where E: !{ Write<'d> }`, not a `lacks` keyword (RFC-0245 section 1).
 >
 > **Acceptance moved to v0.19.0 (language owner, 2026-12-21).** v0.18.0's Memory model settlement records the choice of
 > this model (metel-core#2518, option A) and refuses RFC-0281. This RFC and RFC-0300 are accepted with effects in v0.19.0,
@@ -153,9 +154,9 @@ never returned or stored: it exists only inside the lend.
 ```metel
 extend<'d, T> Cell<'d, T> {
     fun with<R, ..E>(&self, f: once fun(&T): R effects .{ ..E }) -> R
-        effects .{ Read<'d>, ..E }  where E lacks Write<'d>;
+        effects .{ Read<'d>, ..E }  where E: !{ Write<'d> };
     fun with_var<R, ..E>(&self, f: once fun(&var T): R effects .{ ..E }) -> R
-        effects .{ Mutate<'d>, ..E }  where E lacks Read<'d>, E lacks Write<'d>;
+        effects .{ Mutate<'d>, ..E }  where E: !{ Read<'d>, Write<'d> };
 }
 ```
 
@@ -221,8 +222,8 @@ inv.changes.set(inv.changes.get() + empty);                         // fine: com
 
 Code that has to change one cell while it lends another computes first and writes after the lend, uses two domains, or
 keeps one of them in a private domain (section 6a). Borrows of content that are returned and recorded at a place, which
-would accept the first loop, are deferred (metel-core#2576). The `where E lacks ..` form is a negative row bound
-(RFC-0245 section 1 allows negative entries in bounds).
+would accept the first loop, are deferred (metel-core#2576). `where E: !{ .. }` is a row bound with negative entries
+(RFC-0189, RFC-0245 section 1), checked against the row expanded by RFC-0245 rule 7a.
 
 **Brand distinctness.** A negative bound must hold for every brand a caller can supply, and two brand parameters can be
 given the same brand:
@@ -239,7 +240,8 @@ fun h() {
 }
 ```
 
-So `E lacks Write<'d>` holds against an entry `Write<'e>` only when `'d` and `'e` are known to be distinct:
+So `E: !{ Write<'d> }` holds against an entry `Write<'e>` only when `'d` and `'e` are known to be distinct, the rule
+RFC-0245 section 1 gives every argument of an entry:
 
 1. **Opened brands are distinct** (opened by value or through `&var`, RFC-0274 section 3, rule 3) from each other and
    from every brand parameter in scope: a brand opened by `domain` (section 1), by entering a private domain (section
@@ -249,7 +251,8 @@ So `E lacks Write<'d>` holds against an entry `Write<'e>` only when `'d` and `'e
 Brands are erased and code generic over a brand is compiled once (RFC-0274 section 1), so distinctness is decided at the
 signature, never at instantiation. Brands left out of parameters (section 6b, rule 1) are fresh parameters, not opened
 brands, so they may be equal. A function that lends one brand while writing another opens one of them itself, or keeps
-it in a private domain. A declared bound `where 'd != 'e`, proved by each caller, is deferred (metel-core#2576).
+it in a private domain. A declared bound `where 'd # 'e`, proved by each caller, is deferred (metel-core#2576); it reuses RFC-0270's
+disjointness over anchors read as sets.
 
 **Destructors.** A lend excludes the writes that a destructor run inside it would perform only if destructor effects are
 in the closure's row. RFC-0245 section 10 leaves the per-type destruction-effect summary to metel-core#1674, and until it
@@ -414,7 +417,7 @@ Five rules keep brands and rows out of most code. Each reuses a rule the languag
    labels. A row is a set: two entries over brands that may be equal are allowed, and where a caller supplies one brand
    for both they are one entry with one handler. So `fun swap(a: &Counter, b: &Counter) effects .{ Mutate<'a>,
    Mutate<'b> }` serves counters of one domain and of two. Negative bounds stay conservative (section 3): an entry over
-   `'b` counts against `lacks Write<'a>` unless the brands are known to be distinct.
+   `'b` fails `!{ Write<'a> }` unless the brands are known to be distinct.
 5. **A brand left out of `Private`'s argument is packed:** `Private<Memo>` is `Private<exists<'d> Memo<'d>>` (section 6a).
    `Private` takes a type that is missing its brand: a type constructor over one brand given as an argument. RFC-0139's
    `GcHeap<Ring>` and `Stashed<Node>` use the same convention, and these are its only uses.
@@ -476,7 +479,7 @@ fun label(b: &Button) -> String { b.label.clone() }          // performs nothing
   effect its row does not show.
 - A `Button<.{ Mutate<'app> }>` mentions `'app` and cannot leave its domain (section 1).
 - Calling a stored callback while a cell is lent needs the row to lack the domain's writes, and an abstract row is not
-  known to: `s.listeners.with(|ls| ls.each(|l| (l.on_click)()))` needs `where ..l lacks Write<'s>` or a concrete row. It
+  known to: `s.listeners.with(|ls| ls.each(|l| (l.on_click)()))` needs a bound on the listeners' row, `where E: !{ Write<'s> }`, or a concrete row. It
   is the fact that brand distinctness (section 3) asks for, and it cannot be inferred inside a generic signature.
 
 **2. In a parameter: the callback is given its state.** A pattern, with no rule of its own:
@@ -606,8 +609,9 @@ shared mutation with no trusted library code.
 - **RFC-0303.** Anchor-generic callable types: the lent reference of `with` and `with_var` is the closure's own, so it
   cannot leave the call (section 3).
 - **RFC-0291.** `with d := domain();` opens a domain and gives its owner (section 1).
-- **RFC-0076.** Brands and escape; a declared distinctness bound `'d != 'e`, if it comes (metel-core#2576), is a
+- **RFC-0076.** Brands and escape; a declared distinctness bound `'d # 'e`, if it comes (metel-core#2576), is a
   brand bound and may belong there.
+- **RFC-0270.** Its disjointness `A # B` is the planned spelling of declared brand distinctness, `'d # 'e`.
 - **RFC-0245.** Rows, operation entries, negative bounds; rule 4 (inferred rows of private functions), rule 4b (a
   function parameter's left-out row), rule 4c (a type's left-out row argument, section 6c), rule 6 (no erasure, section
   6c) and rule 9 with entries told apart by their brand (section 6b).
@@ -659,8 +663,8 @@ shared mutation with no trusted library code.
 10. **Reading and writing.** Is `new` a write, or a third effect a shared lend allows? Is `Read<'d>` worth naming in
    signatures, or only in the bounds of `with`, with `Mutate<'d>` written everywhere else?
 11. ~~**Brand distinctness.**~~ Deferred 2026-12-23 (language owner) with returned borrows (metel-core#2576): opened
-   brands are distinct and other brand parameters may be equal (section 3). Earlier question: is `where 'd != 'e` the
-   spelling, and does it belong to RFC-0076 as a brand bound in general?
+   brands are distinct and other brand parameters may be equal (section 3). Planned spelling `'d # 'e` (RFC-0270). Earlier
+   question: is `where 'd != 'e` the spelling, and does it belong to RFC-0076 as a brand bound in general?
    Is a type with two brand parameters given a distinctness bound in its declaration, or only in functions?
 12. **Stored callbacks.** Is a row argument left out of a result's type an error, the empty row, or the row of the one
    parameter that has one (as RFC-0067 elides a result's anchor)? Does form 2 need std support, such as a widget aspect
@@ -776,7 +780,7 @@ pub struct Inventory<'d> { items: Cell<'d, List<Item>>, changes: Cell<'d, i64> }
 
 extend<'d> Inventory<'d> {
     pub fun each_item<..E>(&self, f: fun(&Item) effects .{ ..E }) effects .{ Read<'d>, ..E }
-    where E lacks Write<'d> {
+    where E: !{ Write<'d> } {
         self.items.with(|l| for (i in l) { f(i); })
     }
 
@@ -837,7 +841,7 @@ extend<'d, ..E> Subject<'d, ..E> {
     }
 
     pub fun notify_lent(&self, e: &Event) effects .{ Mutate<'d>, ..E } {
-        self.listeners.with(|ls| for (l in ls) { l(e); })   // error unless E lacks Write<'d>
+        self.listeners.with(|ls| for (l in ls) { l(e); })   // error unless E: !{ Write<'d> }
     }
 }
 
@@ -861,7 +865,7 @@ Checked:
   and the outer one keeps them when it puts its list back. If a listener panics, `ls` is dropped while it unwinds and the
   taken listeners are lost; a `notify` that must keep them restores the list in cleanup that runs on unwind.
 - `notify_lent` calls listeners inside a lend, whose closure must lack `Write<'d>` (section 3); `E` is abstract, so it is
-  rejected unless the signature states `where E lacks Write<'d>`, which `main`'s listener does not satisfy.
+  rejected unless the signature states `where E: !{ Write<'d> }`, which `main`'s listener does not satisfy.
 
 Rust: the lent form compiles and panics only when a listener subscribes during `notify`; the take-out form is the usual
 fix in both. **Finding 5.** `notify`'s row is `.{ Mutate<'d>, ..E }`, and in `main` `E` contains `Mutate<'d>`. RFC-0245
