@@ -225,8 +225,8 @@ program may still write it. Ordinary code should not need to.
   closure, a function type or an existential that hides a value mentioning a brand cannot drop the brand from its type;
   otherwise a brand could leave its block, and a handle its anchor, through one.
 - **RFC-0159.** Brands as one role of the region index; nothing here depends on which channel they use.
-- **B0.** The body is a closure that may capture references to locals; it is called before the block ends, so the borrows
-  are block-scoped, as B0 allows.
+- **B1.** The body is a closure that may capture references to locals; it is called before the block ends, so the borrows
+  are block-scoped, as the first checker, B1, allows (RFC-0067 section 10).
 
 ## Alternatives considered
 

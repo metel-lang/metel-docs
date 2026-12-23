@@ -33,7 +33,7 @@ struct Node<'g> {
 struct Ring<'g> { head: Cell<'g, Option<Gc<'g, Node<'g>>>> }
 
 fun main() effects .{ .Private } {
-    var heap := GcHeap::<Ring>::new(fun<'g>() -> Ring<'g> effects .{ Mutate<'g> } { Ring(head = Cell::new(None)) });
+    var heap := GcHeap::<Ring>::new(fun<'g>(_: Domain<'g>) -> Ring<'g> effects .{ Mutate<'g> } { Ring(head = Cell::new(None)) });
     {
         with m := heap.mutate();                        // opens 'g for the rest of the block
         make_ring(&m, m.root(), 1000);
@@ -111,7 +111,7 @@ leave that block, and collection happens outside every block.
 
 ```metel
 extend<R> GcHeap<R> {                                   // R: the root type, with its one anchor left out
-    fun new(init: once fun<'g>() -> R<'g> effects .{ Mutate<'g> }) -> GcHeap<R> where for<'g> R<'g>: Trace<'g> + 'g;
+    fun new(init: once fun<'g>(Domain<'g>) -> R<'g> effects .{ Mutate<'g> }) -> GcHeap<R> where for<'g> R<'g>: Trace<'g> + 'g;
     fun mutate<T, ..E>(&var self, body: once fun<'g>(Mutation<R, 'g>) -> T effects .{ Mutate<'g>, ..E })
         -> T effects .{ .Private, ..E };
     fun collect(&var self) effects .{};
@@ -132,16 +132,17 @@ extend<R, 'g> Mutation<R, 'g> {
   leaves it; nor can a pack hide `'g`, which was not opened in the packing body (RFC-0067 section 3, rule 4). `mutate`
   takes `&var self` for the whole call, so a second block over the same heap and `collect` inside a block are borrow
   conflicts: one block per heap at a time, and every write in it is checked against the one `'g`.
-- **`new` opens the anchor itself.** It mints a fresh `'g`, calls `init` at it, and packs the root with the anchor
-  hidden; this is the fresh case of RFC-0067 section 3, rule 4. The root's bounds hold for every anchor (`for<'g>`),
+- **`new` opens the anchor itself.** It mints a fresh `'g`, calls `init` at it with the domain's owner (RFC-0290
+  section 1), and packs the root with the anchor hidden. `init` takes the owner so that its quantified anchor appears in
+  a parameter (RFC-0303 section 1); this is the fresh case of RFC-0067 section 3, rule 4. The root's bounds hold for every anchor (`for<'g>`),
   proved by the caller of `new` for the root family, so `new` has them at the anchor it mints.
 - **`Mutation<R, 'g>` carries the root type,** so `m.root()` is a `R<'g>` with no further annotation.
 - **Entering a block performs `.Private`.** The root's state persists between blocks, so a function that runs blocks can
   observe its own earlier calls, as entering a private domain can (RFC-0290 section 6a, rule 4). `mutate`'s row has
   `.Private` for that reason; a function whose row has no `.Private` does not run a block.
 - **The block is also a mutation domain.** `mutate` handles `Mutate<'g>` for its body, as `domain()` does (RFC-0290
-  section 1), so a collected value's fields are RFC-0290 cells, `Cell<'g, T>`, and borrowing their content is
-  `&(p in 'g) T` (RFC-0067 section 4).
+  section 1), so a collected value's fields are RFC-0290 cells, `Cell<'g, T>`, and their content is lent by
+  `with` and `with_var` (RFC-0290 section 3).
 - **`Gc<'g, T>` is `Copy`.** It is one pointer, has no destructor and no count, and is not tracked by the move check.
   Copying it creates no obligation, which is the "relief from ownership tracking" this RFC set out to give. It holds no
   loan: `'g` is an opened anchor (RFC-0067 section 3), so a live handle blocks nothing inside its block.
@@ -170,8 +171,7 @@ Three facts, each a rule the language has already:
 
 No exposure analysis, no stack scan, and no rule of the collector's own: the check is the borrow checker's and the escape
 rule's. It needs conflict checking (fact 2) and returned references (`m.root()`, selectors through handles), so
-collected heaps are offered at B2 (RFC-0122 section 10). B0 checks no conflicts, so a second `&var` to the heap captured
-into a block could collect under its handles.
+collected heaps are offered at B2 (RFC-0122 section 10).
 
 ```metel
 fun step<'g>(m: &Mutation<Ring, 'g>, ring: &Ring<'g>) effects .{ Mutate<'g> } {
@@ -347,7 +347,7 @@ handle into another, which is why its subset collection was blocked. Opened anch
 
 ## Interactions
 
-- **RFC-0067.** Handles carry an opened anchor, which holds no loans (its section 3); cell content is `p in 'g`.
+- **RFC-0067.** Handles carry an opened anchor, which holds no loans (its section 3); cell content is lent, not loaned (its section 4).
 - **RFC-0291.** `with` and the escape rule of opened anchors.
 - **RFC-0290.** A mutation block is a domain: cells and `Mutate<'g>` (section 6); the root type leaves its anchor out as
   `Private<Memo>` does (its section 6b, rule 5).

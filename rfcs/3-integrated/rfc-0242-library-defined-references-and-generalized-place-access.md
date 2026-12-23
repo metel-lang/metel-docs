@@ -4,14 +4,14 @@ title: "Library-Defined References: Dereference, Guards and Anchors"
 date: '2026-11-17'
 coverage:
   "1": { spec: "spec.ownership.dereference.deref-and-derefvar.legality-1", deferred: [{ ref: "metel-core#2439", what: "indexing through `Index` and `IndexVar`" }, { ref: "rfc-0289", what: "a `Box` keeps its own places" }, { ref: "rfc-0074", what: "`Rc` and `Arc` give `Deref` only" }] }
-  "1a": { spec: "spec.ownership.dereference.acting-like-a-reference.legality-1" }
+  "1a": { spec: "spec.ownership.dereference.acting-like-a-reference.legality-1", deferred: [{ ref: "rfc-0303", what: "the signature of `map`, whose callback is generic over an anchor" }] }
   "2": { kind: untestable, reason: "Guards are ordinary library values; the section gives library design, not a language rule." }
   "3": { kind: blocked, reason: "Arena dependents are boxes with an arena allocator, Box<T, A>, which RFC-0289 section 10.1 only directs and RFC-0143 specifies.", ref: "rfc-0143" }
   "4": { kind: blocked, reason: "Opened anchors enter the specification with RFC-0274.", ref: "rfc-0274" }
   "5": { kind: untestable, reason: "Proof obligations of trusted library code, stated in the formal model." }
   "6": { kind: untestable, reason: "Where the earlier draft went; no rule." }
   "7": { spec: "spec.types.anchors.reference-types.legality-1" }
-  "8": { kind: untestable, reason: "The library forms that stand in at B0; the rollout, not a rule." }
+  "8": { kind: untestable, reason: "The library forms that stand in at the first checker, B1; the rollout, not a rule." }
   "9": { kind: untestable, reason: "States that Metel-Core gains no construct; no rule." }
   "10": { kind: untestable, reason: "The order of the work; no rule." }
 updated: '2026-12-22'
@@ -32,7 +32,7 @@ impl_status: not-started
 > **Status — accepted (2026-12-22).** Memory model settlement: #2117 option A, Deref and DerefVar, guards, anchors and brands; open questions decided (language owner, 2026-12-22)
 
 > **Integration (2026-12-22).** Sections 1, 1a and 2 are in `reference/spec/ownership/dereference.md`, with the keys `deref`, `deref_var`, `reborrow` and `coerce_shared`. Indexing through `Index` and `IndexVar` (section 1) changes the indexing rules and enters with metel-core#2439; `Box` places with RFC-0289; sections 3 and 4 with RFC-0143, which specifies the arena allocator parameter of `Box`, and RFC-0274. The signature of section 1a's `map` is not
-in the specification: it needs a callable type generic over an anchor, which no RFC defines yet.
+in the specification: it needs a callable type generic over an anchor, which RFC-0303 proposes.
 
 > **Status — integrated (2026-12-22).** Spec text integrated 2026-12-22 (Memory model settlement)
 
@@ -89,8 +89,8 @@ identities `@s` with `depends valid(@s)`, and a `revokes @s` effect. The languag
 (metel-core#2116), which also asked for the universal access witness to be deferred. Section 6 says where each part of the
 earlier draft went.
 
-This RFC states the target design, with origins and stored references (B1 and B2). The B0 rules of the first release keep
-references second-class (#1349); section 8 says what of this works under them. All syntax is illustrative. Nothing here is
+This RFC states the target design, with origins and stored references (B2). The first checker, B1, keeps references
+second-class (RFC-0122 section 10); section 8 says what of this works under it. All syntax is illustrative. Nothing here is
 accepted or implemented.
 
 ---
@@ -180,7 +180,7 @@ can read through" bounds on `Deref`.
 - **Projection is a `map` method on each type**, as Rust's `Ref::map` and `MutexGuard::map`:
   `fun map<U>(self, f: once fun<'s>(&var('s) T) -> &var('s) U) -> MappedGuard<'m, T, U>`. It needs one thing the
   language does not have: a callable type generic over an anchor, `fun<'s>(..)`, so that `f` works for every anchor
-  `map` lends it. No RFC defines that yet; it is an extension of RFC-0067's anchor parameters to callable types.
+  `map` lends it. RFC-0303 proposes that extension of RFC-0067's anchor parameters to callable types.
   A generic `Project` aspect, giving `g.count` field syntax, needs labels (RFC-0175) and generic associated types
   (RFC-0082 question 2), and is left to a later RFC.
 - **A cell's field view** (`&Cell<'d, Point>` to `&Cell<'d, i64>`, structs and not enums, whose variant can change under
@@ -361,21 +361,21 @@ result with its anchor left out). Rust's `GhostCell` writes the same lifetime on
 not a change to what a reference is. Section 1a gives library types the abilities option B was for, without moving the
 borrow rules into aspect contracts. A does not block B later.
 
-### 8. Under B0
+### 8. Under the first checker, B1
 
-The first release keeps references second-class (B0, #1349): a reference is not returned, stored or captured outside an
-explicit list. Until origins exist:
+The first checker keeps references second-class (B1, RFC-0122 section 10): a reference is not returned, stored or
+captured outside an explicit list. Until B2:
 
 - `Deref` cannot be declared as above. Auto-dereference stays the compiler's special case for `Box` (RFC-0289) and for
   references, and libraries use closures (`rc.with(|v| ..)`, `with v := m.lock();` with RFC-0291).
 - Guards are written as `with`-bodies: `fun lock<R>(&self, body: once fun(&var T) -> R) -> R`.
-- Anchors use brands (section 4), and RFC-0139's collected heaps wait for B2: their safety rests on the exclusive
-  borrow of `mutate` conflicting with `collect`, which B0 does not check, and their API returns references
-  (`m.root()`) and selects through handles, which B0 and B1 do not allow.
+- Anchors use brands (section 4), and RFC-0139's collected heaps wait for B2: B1 checks the exclusive borrow of
+  `mutate` against `collect`, but their API returns references (`m.root()`) and selects through handles, which B1 does
+  not allow.
 
 None of these is part of the target design. Each is replaced when origins arrive, and the replacement changes signatures,
-which is a cost the B0 release accepts. The forms hold at B0 and B1; the target design is B2 (RFC-0067 section 10, RFC-0122
-section 10).
+which is a cost the first checker accepts. The forms hold at B1; the target design is B2 (RFC-0067 section 10, RFC-0122
+section 10). Stage B0 was dropped on 2026-12-23.
 
 ### 9. In Metel-Core
 
@@ -405,7 +405,7 @@ holds its storage, a loan of it gives a fraction of that invariant, and exclusiv
 | **Accessor coroutines** (Swift's `_read` and `_modify`, Hylo's subscripts) | A yield-once coroutine lends a place and resumes after | Code runs after a mutation, which suits computed places (a setter that re-establishes an invariant) | A new run-time construct; overlaps guards |
 | **Closures only** (`cell.with(|v| ..)`) | The library takes a closure | No language change | No auto-dereference; nesting |
 
-Lending was this RFC's proposal while it was written against B0. With origins, a guard does everything a lent reference
+Lending was this RFC's proposal while it was written against the former first stage, B0. With origins, a guard does everything a lent reference
 does and can also be stored, and a linear guard gives the release guarantee where a leak would be unsound. Computed places
 are guards too (section 2); what an accessor coroutine adds is field syntax, which can be sugar over a guard, so it is not
 added (open question 3).
@@ -442,7 +442,7 @@ added (open question 3).
   dependent (section 3).
 - **RFC-0110.** Selector auto-dereference goes through `Deref`.
 - **RFC-0089.** Linear guards.
-- **RFC-0291.** Brands opened at a binding; `with` for the B0 forms of section 8.
+- **RFC-0291.** Brands opened at a binding; `with` for the B1 forms of section 8.
 - **RFC-0281, RFC-0290 (#2518).** Cells hand out their content through guards or closures.
 - **RFC-0074.** `Rc` dereferences through `Deref`.
 - **RFC-0274.** Existentials and closures carry the origins and brands they hide.
@@ -472,7 +472,7 @@ None blocks acceptance; each names where it is settled.
 5. ~~**The signatures of section 1a.**~~ Decided 2026-12-22 (language owner): `Reborrow` and `CoerceShared` are markers
    the compiler checks, and projection is a `map` method per type (section 1a). A generic `Project` aspect waits on
    labels and generic associated types. Written aspect methods, which need aspects over a type with its anchor left
-   out, were the alternative. At B0 guards are `with`-bodies (section 8), which need none of them.
+   out, were the alternative. At B1 guards are `with`-bodies (section 8), which need none of them.
 
 ---
 

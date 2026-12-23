@@ -4,20 +4,20 @@ title: "Borrow Checking"
 date: '2026-07-24'
 coverage:
   "1": { spec: "spec.ownership.borrow-checking.places-and-loans.legality-1", deferred: [{ ref: "rfc-0302", what: "a pattern through a reference binding references to its positions, as `let [a, b] := &var pair;` does" }] }
-  "2": { spec: "spec.ownership.borrow-checking.liveness.legality-1", deferred: [{ ref: "rfc-0074", what: "`Rc` and `Arc` handles among the trusted storage types of drop checking" }, { ref: "rfc-0289", what: "`Box<T>` declaring its trusted drop fact" }, { ref: "rfc-0124", what: "`List<T>`'s element buffer, and any buffer type std exposes, declaring its trusted drop fact" }, { ref: "rfc-0143", what: "the drop fact of storage in an allocator other than the global heap" }] }
-  "3": { spec: "spec.ownership.borrow-checking.conflicts.legality-1", deferred: [{ ref: "rfc-0290", what: "the exception for a direct operation on a cell against a loan of its content" }] }
+  "2": { spec: "spec.ownership.borrow-checking.liveness.legality-1", deferred: [{ ref: "rfc-0074", what: "`Rc` and `Arc` handles among the trusted storage types of drop checking" }, { ref: "rfc-0289", what: "`Box<T>` declaring its trusted drop fact" }, { ref: "rfc-0124", what: "`List<T>`'s global-heap element buffer declaring its trusted drop fact; each further buffer type std exposes declares its own" }, { ref: "rfc-0143", what: "the drop fact of storage in an allocator other than the global heap" }] }
+  "3": { spec: "spec.ownership.borrow-checking.conflicts.legality-1" }
   "4": { spec: "spec.ownership.borrow-checking.reborrows.legality-1" }
   "5": { spec: "spec.ownership.borrow-checking.outlives.legality-1", deferred: [{ ref: "rfc-0274", what: "opened anchors as identities in origins, and their escape check" }] }
   "6": { spec: "spec.ownership.borrow-checking.writes-through-a-shared-layer.legality-1" }
   "7": { spec: "spec.ownership.borrow-checking.closures.legality-1" }
   "8": { spec: "spec.ownership.borrow-checking.liveness.legality-3" }
   "9": { spec: "spec.ownership.references-and-moves.legality-1" }
-  "10": { kind: untestable, reason: "The rollout schedule of the checker by stage; it states no rule of its own." }
+  "10": { kind: untestable, reason: "The rollout of the checker in two implementation steps; it states no rule of its own." }
   "11": { spec: "spec.ownership.borrow-checking.diagnostics.legality-1" }
   "12": { kind: untestable, reason: "States how the checker runs over Metel-Core, which the language specification does not describe." }
   "13": { kind: untestable, reason: "Where the earlier text went; no rule." }
 status: integrated
-updated: '2026-12-22'
+updated: '2026-12-23'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/847'
@@ -29,6 +29,7 @@ impl_status: not-started
 > **Rewritten 2026-12-21 for Memory model settlement (metel-core#2557, #2116).** The rules are restated over RFC-0067's
 > anchors, which are sets of loans: what a loan is, when it is live, which accesses conflict with it, the outlives check
 > at returns, assignments and stores, reborrows, closures and drops. The stages B0, B1 and B2 are stated (section 10).
+> Revised 2026-12-23 (language owner): stage B0 is dropped; the spec states B2, and B1 then B2 are the rollout.
 > Decisions of the earlier text are kept: per-field granularity (section 1), last-use liveness (section 2), two analyses
 > over one place abstraction (section 1), the diagnostic contract (section 11), the closure clauses (section 7), writes
 > through a shared layer (section 6) and the opt-in rollout (section 10). Two are reversed: stored references are legal
@@ -51,7 +52,7 @@ Two rules, checked statically:
 > **A borrow does not outlive its loans.** A value whose type mentions an anchor is used only where every loan in that
 > anchor is still live.
 
-RFC-0067 gives the names: an anchor (`&(x) T`, `'a`, `p in 'd`) is an **origin**, a set of loans. This RFC gives the
+RFC-0067 gives the names: an anchor (`&(x) T`, `'a`) is an **origin**, a set of loans. This RFC gives the
 rules: where loans are issued, when they are live, which accesses conflict with them, and how origins flow through
 assignments, calls, returns and stores. It adds no syntax.
 
@@ -104,7 +105,6 @@ A **loan** is issued where a place is borrowed, and records the place and a **mo
 |---|---|
 | `&p`, a `&self` receiver, a `[&p]` capture | shared |
 | `&var p`, a `&var self` receiver, a `[&var p]` capture | exclusive |
-| a borrow of a cell's content, `p in 'd` (RFC-0067 section 4) | the mode of the borrow |
 | a library reference built on these (RFC-0242) | the mode of the reference it holds |
 
 **Granularity.** A statically named field or tuple position is its own place, so `&var p.x` and `&var p.y` coexist. An
@@ -159,7 +159,8 @@ apply, so a conditional `Deinit` in generic code is assumed, and the rule is dec
 no `deinit` of its own is checked by its fields, and a type that releases a resource keeps its `deinit` on a field whose
 type does not mention the elements. No body is checked and nothing is inferred, so a change to a destructor's body
 never changes what its callers may do. The storage contract stage and raw storage (RFC-0143) decide which storage
-types std exposes; each declares its fact: `Box<T>` in RFC-0289, `List<T>`'s buffer in RFC-0124, `Rc` and `Arc` in
+types std exposes; each declares its fact: `Box<T>` in RFC-0289 (proposed in metel-docs#944), `List<T>`'s global-heap
+buffer in RFC-0124, `Rc` and `Arc` in
 RFC-0074, and storage in other allocators in RFC-0143.
 
 A later RFC may let a `deinit` promise, as unsafe code (RFC-0026), that it only drops a type parameter's values, as
@@ -205,9 +206,8 @@ An access to a place conflicts with a live loan of an **overlapping** place in a
 
 A place is named by the path that reaches it: `(*p).x` is rooted at `p`, and is not resolved to the place `p` refers to.
 Two places overlap when they have the same root and one is a prefix of the other. Places with different roots do not
-overlap. A direct operation on a cell against a loan of cell content (`p in 'd`) is the exception, decided by RFC-0290
-section 3, rule 1: there, places with different roots, or reached through a shared pointer after the root's own
-dereference, may be the same cell (RFC-0067 section 4). An access through a reference is authorized by the reference's own origin: its loans
+overlap. A cell's content is never loaned: it is lent only inside RFC-0290's scoped access, whose exclusion is decided
+by the closure's effects, not by places (RFC-0067 section 4). An access through a reference is authorized by the reference's own origin: its loans
 are of places with other roots, so the access is not checked against them, while an access to those places by their own
 roots is, for as long as the reference is live. With `let p := &var pt;` live, `pt.y = 1` conflicts with `p`'s loan of
 `pt`, and `p.y = 1`, rooted at `p`, does not.
@@ -246,9 +246,7 @@ with, so `&var(p.x, 'a)` keeps the `'a` loans whole. Outside the result, an anch
 parameter's type is the caller's origin there (section 5), so `put(&var dst, &x)` with
 `dst: &var Option<&('a) i64>, x: &('a) i64` puts the loan of `x` in the anchor of the reference `dst` holds, whatever
 `put`'s body does.
-**Each loan keeps its own mode:** a result `&var(self in 'd) T` from a `&self` method holds a shared loan of the receiver
-and an exclusive loan of the cell content, so `&c` is allowed while it lives and a write to the content is not (RFC-0290
-section 3). A `&var` reached through a shared layer can be reborrowed only as `&` (section 6).
+**Each loan keeps its own mode.** A `&var` reached through a shared layer can be reborrowed only as `&` (section 6).
 
 ### 5. Outlives
 
@@ -331,22 +329,24 @@ parameter (RFC-0175) waits on this (open question 1). A later extension may acce
 writes it back before the borrow ends, if a panic inside that window aborts, as Rust's `take_mut` does; it belongs with the
 Drop and partial moves stage and RFC-0283's unwinding, not with this RFC.
 
-### 10. Stages and rollout
+### 10. Rollout
 
-RFC-0067 section 10 states what each stage allows. What this checker does at each:
+The spec states B2, every rule of this RFC. The implementation reaches it in two steps (RFC-0067 section 10), each an
+implementation limit against the spec, not a stage of the language. Stage B0, which checked escapes and no conflicts,
+was dropped on 2026-12-23 (language owner).
 
-| Stage | The checker |
+| Step | The checker |
 |---|---|
-| **B0**, Reference rules | No conflict check. The front end enforces the escape restrictions: a value whose type mentions a loan is not returned, stored outside its block or captured outside an explicit list (metel-core#1349). |
-| **B1**, Basic borrow-conflict checking | Every rule of sections 1 to 8 that applies within a body, over B0's subset: loans, liveness with drops as uses (section 2's rule by type), conflicts, reborrows and their suspension, writes through a shared layer, closures, copy views, cell loans inside `with`-bodies, and section 5 at every call B0 allows: each callee's `where 'a: 'b` and `T: 'a` bounds, and its result's anchors as a reborrow. No general memory-safety claim. |
-| **B2**, Full borrow verification | What B0 forbids: section 5 for stored and returned references and for results that escape a block, returned and stored cell loans (RFC-0290), closures that escape. General static memory safety is claimed here only. |
+| **B1**, Basic borrow-conflict checking (first checker) | Every rule of sections 1 to 8 that applies within a body: loans, liveness with drops as uses (section 2's rule by type), conflicts, reborrows and their suspension, writes through a shared layer, closures, copy views, cell lends, and section 5 at every call: each callee's `where 'a: 'b` and `T: 'a` bounds. It also rejects what it does not yet check across a function boundary or into an aggregate: a value whose type mentions a loan is not returned, not stored in a field or element (local aggregates included), not assigned to a `var` outside its block and not captured outside an explicit list (metel-core#1360, #274, #1361), so no callee's result carries a loan and every reborrow is written in the body (RFC-0067 section 10). No general memory-safety claim. |
+| **B2**, Full borrow verification (the spec) | What B1 rejects: section 5 for stored and returned references and for results that escape a block, closures that escape. General static memory safety is claimed here only. |
 
-**B1 to B2 is monotone.** On B0's subset B2 checks exactly what B1 checks; B2 also lifts B0's escape restrictions. So what B1 accepts, B2 accepts. **B0 to B1 is not**: B1 rejects the
-aliasing that B0 does not check (`both(&var x, &var x)`), which is why each stage ships behind a flag first.
+**B1 to B2 is monotone.** On what B1 accepts, B2 checks exactly what B1 checks; B2 also lifts B1's escape restriction.
+So what B1 accepts, B2 accepts, with the same meaning.
 
-**Rollout.** Each stage ships opt-in behind a flag first, the corpus migrates under it, and enabling it by default is a
-separate decision in its own release, as move checking did (metel-core#2464). The checker is built in the new pipeline
-over Metel-Core (Rewrite backlog), not in the current interpreter.
+**Rollout.** Each step ships opt-in behind a flag first, the corpus migrates under it, and enabling it by default is a
+separate decision in its own release, as move checking did (metel-core#2464). When B1 ships, its escape restriction is
+recorded as a `LIMIT-*` record against the borrow checker's Architecture Spec page (ADR-0057), lifted by B2. The
+checker is built in the new pipeline over Metel-Core (Rewrite backlog), not in the current interpreter.
 
 ### 11. Diagnostics
 
@@ -390,7 +390,7 @@ sketched or deferred to metel-core#2083 at acceptance (language owner, 2026-12-1
 | §2.5 diagnostics, `T0020` | Section 11 |
 | §2b, gaps after the premature acceptance | Closed: 1 by section 2, 2 by section 5, 3 by RFC-0067 section 5 and section 5, 4 by section 7, 5 by section 4, 6 by section 8 |
 | §2c, Polonius deferred | Reversed (section 2): Core provides the control-flow graph its condition asked for |
-| §2d, stored references legal and unchecked | Legal, and checked at B2 (section 5); unchecked at B0 and B1, which forbid storing a loan |
+| §2d, stored references legal and unchecked | Legal, and checked at B2 (section 5); rejected by B1, which forbids storing a loan |
 | §2e, interim rules elsewhere | Each is replaced by a section here: RFC-0071's reborrow rule by section 4, RFC-0050's capture freeze and RFC-0153's callee rule and flag by section 7, RFC-0050's returned-closure rejection by section 7, item 5 |
 | §2f closures | Section 7 |
 | §2g writes through a shared layer | Section 6 |
@@ -417,7 +417,8 @@ sketched or deferred to metel-core#2083 at acceptance (language owner, 2026-12-1
 - **RFC-0067.** The names this checks: anchors, elision, opened anchors, cell loans, stages.
 - **RFC-0071, RFC-0137.** Moves, partial moves and residuals, over the same places.
 - **RFC-0242.** Library references hold a `Ref` or `RefVar` and are checked through it; guards and anchors.
-- **RFC-0290.** Loans of cell content and their conflicts with effects.
+- **RFC-0290.** Cell content is lent by scoped access, checked by effects rather than loans (metel-core#2576 defers
+  content loans).
 - **RFC-0050, RFC-0153, RFC-0275.** Closures (section 7).
 - **RFC-0126, RFC-0124, RFC-0277.** Copy views (section 8).
 - **RFC-0241.** The checker runs on Core.
