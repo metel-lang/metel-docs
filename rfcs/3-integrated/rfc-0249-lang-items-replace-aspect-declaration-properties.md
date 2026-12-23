@@ -266,7 +266,7 @@ extend<T: Display> List<T>: Display {
   **The comparison covers every component of the elaborated
   signature**, so origin constraints and effect rows are compared from the moment those features are integrated, as
   rustc checks each intrinsic's declared signature, regions included, against its own table. In v0.18.0 the case does
-  not arise: B0 forbids returning or storing references, and effect rows arrive in v0.19.0 (v0.18.0 review, language
+  not arise: no shipped checker allows returning or storing references (RFC-0122 section 10), and effect rows arrive in v0.19.0 (v0.18.0 review, language
   owner, 2026-12-17). An associated type the impl fixes is
   substituted first (`Self::Item` in `extend Lines: Iterable<String>` becomes `String`). A projection on a type
   parameter has no single value when std loads (`S::Item` in `@native fun first<S: Source<i64>>(s: &S) -> S::Item`), so
