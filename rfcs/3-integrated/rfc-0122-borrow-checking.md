@@ -147,8 +147,9 @@ in the same way.
 since the `deinit` receives `self` and may read any field. A type without one uses what dropping its fields uses, on
 each path after partial moves; a reference, or any type with no drop glue, uses nothing; a type whose destruction is
 not known (a type parameter, an aspect object, a closure's environment) uses every anchor in its type. The standard
-library's storage types are trusted to drop only their elements: dropping a `Box<T>` (RFC-0289), a `List<T>`'s element
-buffer or an `Rc<T>`/`Arc<T>` handle (RFC-0074), in the global heap, uses what dropping the `T`s uses; storage in
+library's storage types are trusted to drop only their elements: dropping a `Box<T>` (RFC-0289) or a `List<T>`'s element
+buffer, in the global heap, uses what dropping the `T`s uses; `Rc` and `Arc` handles join them with RFC-0074, each
+handle taken to be the one that releases its value; storage in
 another allocator also uses its allocator's anchors (RFC-0289). A `deinit` counts wherever an implementation could
 apply, so a conditional `Deinit` in generic code is assumed, and the rule is decided before instantiation. A container built on them with
 no `deinit` of its own is checked by its fields, and a type that releases a resource keeps its `deinit` on a field whose
