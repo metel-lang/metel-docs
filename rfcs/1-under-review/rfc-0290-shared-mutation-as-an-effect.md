@@ -72,7 +72,8 @@ syntax is illustrative. Nothing here is accepted or implemented.
    It also lists what `&T` stops promising once they exist: two reads of one place can differ, a checked refinement can stop
    holding (RFC-0202), an opened existential can change its hidden type (RFC-0274), a comptime value cannot be shared
    (RFC-0132), and a map key can change its hash. To get any of these back it needs a new automatic marker, `Frozen`.
-2. **`RefCell` does not fit B0.** Its `borrow` returns a guard that holds a reference, and B0 never stores a reference. And
+2. **`RefCell` does not fit the first checker.** Its `borrow` returns a guard that holds a reference, and B1 never
+   stores a reference (RFC-0067 section 10). And
    its failure is at run time: a second borrow while the first is open panics.
 3. **Metel already plans effect rows.** RFC-0245 makes a function's effects part of its type, with polymorphism over rows.
    Tracking mutation there costs little extra machinery. The effect row already says "this code reads files"; it can also say
@@ -140,7 +141,8 @@ effect Write<'d> effects .{} {
   `set` is `replace` with the old value dropped after the new one is in place, because the old value's destructor may reach
   the same cell. `take` exists where `T` has a default.
 - **A cell is an ordinary value.** `Cell<'d, T>` can be stored in fields, lists and boxes, and moved. It is not a
-  reference, so B0 does not restrict it, unless its payload's type mentions a loan, which B0 restricts as any value. It is never `Copy` and never `Clone`: copying a cell would give two cells, which
+  reference, so B1's escape restriction does not apply to it, unless its payload's type mentions a loan, which B1
+  restricts as any value. It is never `Copy` and never `Clone`: copying a cell would give two cells, which
   is never what sharing means. Sharing is `&Cell<'d, T>`, or `Rc<Cell<'d, T>>` for shared ownership.
 - **Exclusive access needs no effect.** `&var Cell<'d, T>` gives `&var T` with no operation, since nothing else can
   reach the cell.
@@ -320,7 +322,11 @@ destructors: `c.with(|s| { helper(&c); s.len() })` is rejected when a value `hel
 row then states it. **RFC-0305 is integrated before this RFC** (language owner, 2026-12-23), so this section relies on
 it and has no interim rule of its own.
 
-There is no guard object, so nothing here stores a reference, and it works under B0.
+There is no guard object, so nothing here stores a reference, and it works at the first checker, B1. Exclusive access
+relies on its conflict check: `&var Cell<'d, T>` gives `&var T` with no operation (section 2) only because no other
+reference to the cell can be live, which B1 checks within a body and B2 everywhere. The earlier claim that this works
+under B0, which checked no conflicts, did not hold for `with_var` and the operation-free accessor; B0 was dropped on
+2026-12-23.
 
 ### 4. What `&T` promises
 
@@ -613,7 +619,7 @@ before either model is implemented.
 ### 8. One capability, three spellings
 
 Effekt and its core calculus System C treat an effect handler as a capability that is passed implicitly and is
-second-class: it can be used, never stored or returned. That is B0's rule for references. Seen that way, three drafts
+second-class: it can be used, never stored or returned. That is B1's escape restriction for references. Seen that way, three drafts
 describe one thing:
 
 | View | Spelling | Draft |
@@ -623,7 +629,7 @@ describe one thing:
 | a type | `effects .{ .m: Mutate<'d> }` | RFC-0245; RFC-0140 section 11 ("the row is the type-level projection of the handler context") |
 
 This RFC takes the third as the surface, and lets the implementation take the first: the handler of `domain` can be
-a second-class capability passed down the calls, with no continuation machinery, checked by the B0 rules, and summarized
+a second-class capability passed down the calls, with no continuation machinery, checked by B1's escape restriction, and summarized
 by the row. Whether context parameters and effect handlers become one mechanism is open question 5.
 
 ### 9. Domains as arenas
@@ -658,7 +664,7 @@ shared mutation with no trusted library code.
 | **Haskell `ST`** | `STRef s a` | a rank-2 `runST`; no effect rows, so polymorphism over effects is clumsy |
 | **Koka** | `ref<h,a>` with the effect `st<h>` | `run` discharges the effect; the closest model to this RFC |
 | **Flix** | references tagged with a lexical `region` | the region's effect, inferred with Boolean unification; the closest surface |
-| **Effekt, System C** | state as a second-class capability | capabilities cannot escape; the closest match to B0 (section 8) |
+| **Effekt, System C** | state as a second-class capability | capabilities cannot escape; the closest match to B1's escape restriction (section 8) |
 | **Tofte and Talpin, MLKit** | regions for memory | region inference; section 9's arena side |
 | **OCaml 5** | state through effect handlers | handlers without effect types: the run-time model without the checking |
 | **Verona** | mutable regions with one entry | the region is owned and moved as one unit; entered dynamically with static isolation inside, as section 6a's private domains |
@@ -946,7 +952,7 @@ Rust: the lent form compiles and panics only when a listener subscribes during `
 fix in both. **Finding 5.** `notify`'s row is `.{ Mutate<'d>, ..E }`, and in `main` `E` contains `Mutate<'d>`. RFC-0245
 rule 9 allows one entry per interface, and nothing says whether this row is legal. Proposed: rows are sets, so an entry
 that appears in `..E` and beside it is one entry; rule 9 limits handlers, not mentions. **Finding 6.** A stored callback
-that captures a local must own it: under B0 a reference cannot be stored, so `count` is an `Rc`. Once stored references
+that captures a local must own it: under B1 a reference cannot be stored, so `count` is an `Rc`. Once stored references
 are checked, `Subject` would take an anchor (`Subject<'a, 'd, ..E>`, RFC-0067 section 7, rule 4), as Rust writes
 `Box<dyn Fn() + 'a>`. This is the same cost Rust has, and not particular to this RFC.
 

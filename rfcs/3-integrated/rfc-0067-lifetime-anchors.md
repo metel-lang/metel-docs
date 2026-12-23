@@ -40,7 +40,8 @@ impl_status: not-started
 
 > **Revised (language owner, 2026-12-23).** Cell content is lent only by RFC-0290's scoped access (section 4). Returned
 > and stored content borrows, `p in 'd`, and distinctness bounds (`'d != 'e`, planned as `'d # 'e`) are deferred to
-> metel-core#2576; sections 4 and 6 and the examples are rewritten without them.
+> metel-core#2576; sections 4 and 6 and the examples are rewritten without them. Stage B0 is dropped: the spec states B2,
+> and B1 then B2 are the implementation's rollout (section 10).
 
 > **Integration (2026-12-22).** Sections 1, 2, 5, 7 and 8 are in `reference/spec/types/anchors.md`, with the keys `ref` and `ref_var` in the lang-item table. Sections 3, 4 and 6, and the parts of 1, 5 and 7 that use them (`&[T]` and `&str`, the long form of an existential's anchor), enter with RFC-0274, RFC-0290, RFC-0124 and RFC-0277; `!=` bounds and `in` loans are
 > deferred (metel-core#2576).
@@ -501,42 +502,43 @@ var heap := GcHeap::<Ring>::new(make_ring);     // the root type with its anchor
 heap.collect();                                 // fine: no Gc<'g, _> leaves the block
 ```
 
-### 10. Stages: B0, B1 and B2
+### 10. Rollout: B1, then B2
 
-Borrow checking is staged (ROADMAP, "Borrow safety is staged"). This RFC is the target, B2. The syntax is the same at every
-stage; what changes is which escapes are allowed and what is checked.
+The spec states the target, B2: everything in this RFC and RFC-0122. The implementation reaches it in two steps, each
+an implementation limit against the spec, not a stage of the language. The syntax is the same at both; what changes is
+which escapes the implementation allows. An earlier first stage, B0, which checked escapes and no conflicts, was dropped
+on 2026-12-23 (language owner): with the spec ahead of the implementation it only added a step that is not monotone.
 
-| | B0, Reference rules | B1, Basic borrow-conflict checking | B2, Full borrow verification (the target) |
-|---|---|---|---|
-| A reference may be | a parameter, or a block-scoped local (B0a); captured only by an explicit capture list | as B0 | anywhere a type allows: a result, a field, a collection element, a capture |
-| Anchors written | in parameters, and elided there (section 7, rule 2) | as B0 | everywhere, with every elision rule |
-| An opened anchor, `Cell<'d, T>`, `Key<'a, T>` | allowed: it holds no loans, so nothing escapes through it | as B0 | as B0 |
-| Cell content | only inside a `with`-style body (`c.with(\|r\| ..)`); not returned | as B0 | as B0; returned borrows deferred (metel-core#2576) |
-| Checked | the escape rules below; conflicts are not | every rule within a body over B0's subset: many readers or one writer, drops as uses, reborrows | everything here and in RFC-0122: outlives at returns, assignments and stores; drops as uses; reborrows |
-| Claims | nothing about aliasing | no general memory-safety claim | general static memory safety |
+| | B1, Basic borrow-conflict checking (first checker) | B2, Full borrow verification (the spec) |
+|---|---|---|
+| A reference may be | a parameter, or a block-scoped local; captured only by an explicit capture list | anywhere a type allows: a result, a field, a collection element, a capture |
+| Anchors written | in parameters, and elided there (section 7, rule 2) | everywhere, with every elision rule |
+| An opened anchor, `Cell<'d, T>`, `Key<'a, T>` | allowed: it holds no loans, so nothing escapes through it | as B1 |
+| Cell content | only inside a `with`-style body (`c.with(\|r\| ..)`); not returned | as B1; returned borrows deferred (RFC-0304) |
+| Checked | the escape restriction below, and every rule within a body: many readers or one writer, drops as uses, reborrows | everything here and in RFC-0122: outlives at returns, assignments and stores; drops as uses; reborrows |
+| Claims | no general memory-safety claim | general static memory safety |
 
-What B1 accepts, B2 accepts (monotone): on B0's subset B1 already checks every rule that applies within a body, drops
-as uses included, and B2 adds only rules for what crosses a function boundary
-(RFC-0122 section 10). B0 to B1 is not monotone: B1 rejects aliasing B0 does not check. A program accepted at B1 has the
-same meaning at B2.
+What B1 accepts, B2 accepts (monotone): B1 checks every rule that applies within a body, drops as uses included, and
+B2 adds only rules for what crosses a function boundary (RFC-0122 section 10). A program accepted at B1 has the same
+meaning at B2.
 
-**One escape rule, stated per stage.** At B2 a value may escape wherever its type's anchors allow: a value whose type
+**One escape rule, and B1's restriction.** A value may escape wherever its type's anchors allow: a value whose type
 mentions an anchor may be stored, assigned or returned only where that anchor's loans are still live and its opened
 anchors are in scope, which the outlives check at that point decides (section 8; RFC-0122 section 5). Storing `&x` into an aggregate gives the aggregate's type the
 anchor (`Holder<'(x)>`); returning it names a parameter's loans in the result's anchor, and a local's loans, which end at
-the return, cannot be named, so `fun make() -> Holder { let x := 42; Holder(r = &x) }` is an error at B2 for the same
-reason it is at B0. At B0 the rule is the restriction itself: a value whose type mentions a loan (not only an opened
-anchor) is not returned, not stored in a field, element or `var` outside its block, and not captured outside an explicit
-list; each rejected form has its own diagnostic (metel-core#1360, #274, #1361).
+the return, cannot be named, so `fun make() -> Holder { let x := 42; Holder(r = &x) }` is an error. B1 rejects more,
+since it does not check across a function boundary: a value whose type mentions a loan (not only an opened anchor) is
+not returned, not stored in a field, element or `var` outside its block, and not captured outside an explicit list;
+each rejected form has its own diagnostic (metel-core#1360, #274, #1361).
 
 **A reborrow suspends what it borrows from.** `let q := project(p)` gives `q` a type whose anchor names `p`'s loans
 (section 7, rule 3). While `q` is live, the places its anchor names are loaned, each in the mode of its own loan, so a
 write through `p` to them (or any access, for an exclusive loan) conflicts with it; places the anchor does not name stay
-usable (RFC-0122 section 4). At B0 `q` is a block-scoped local and the rule is not checked, since B0 checks no
-conflicts; at B1 it is checked within the block; at B2 it holds wherever `q` goes.
+usable (RFC-0122 section 4). At B1 `q` is a block-scoped local and the rule is checked within the block; at B2 it holds
+wherever `q` goes.
 
 RFC-0242 section 8 lists the library forms that stand in for anchored results until B2 (guards as `with`-bodies,
-auto-dereference as a compiler case); RFC-0290 section 3 the same for returned cell borrows.
+auto-dereference as a compiler case); RFC-0290 section 3 the same for cell content.
 
 ### 11. In Metel-Core
 
@@ -646,7 +648,7 @@ RFC-0301 proposes it; it is not part of this RFC. Nothing here rules it out: `ow
 
 ## Interactions
 
-- **RFC-0122.** The checking rules: loans, liveness, outlives, reborrow suspension, B0 to B2.
+- **RFC-0122.** The checking rules: loans, liveness, outlives, reborrow suspension, B1 and B2.
 - **RFC-0242.** Guards, iterators and arena boxes take anchors as in section 5; option A of its section 7.
 - **RFC-0159.** Abstract regions: an anchor parameter is the region-index substrate's lifetime role; an opened anchor
   its identity role.

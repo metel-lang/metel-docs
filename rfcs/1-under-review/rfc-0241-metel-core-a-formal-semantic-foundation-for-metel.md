@@ -572,7 +572,8 @@ in this RFC, including Open questions 25 to 37, stays open. Tracked in metel-cor
    formal model (section 5.7), and the stability commitment's exit includes the soundness scope of section 5.6.
 
 The order below was revised on 2026-11-20 (section 7.10): Core representation (which no longer waits on move-check default-on),
-Comptime, Structural kinds after comptime, Reference rules (B0), Basic borrow-conflict checking (B1), Ownership-explicit core,
+Comptime, Structural kinds after comptime, Basic borrow-conflict checking (B1; the earlier Reference rules stage, B0, was dropped
+on 2026-12-23), Ownership-explicit core,
 Instance preparation, Compiled kernel experiment, then the effects, stability and later memory themes. The roadmap runs three
 implementation threads (ownership and safety, numeric, compiler) and a design lane. #277 (the interpreter stops deep-cloning) closes
 Move check default-on instead of living in Core representation. The Core surface freeze is renamed Stability commitment and is no
@@ -635,7 +636,7 @@ elaboration with `break`, `return` and `?`, or names the case that needs a contr
 
 **First backend.** LLVM, emitted from monomorphic Core with no second IR for the first kernel. Constraints: no `noalias`, `nonnull`,
 `dereferenceable` or `readonly`, no fast-math flags and no `nsw` or `nuw` without a spec or checker justification (aliasing attributes
-would need B1 facts for the B0 subset); moved-from slots are never read; layout is a query over types; LLVM's opaque pointers need
+would need B1 facts); moved-from slots are never read; layout is a query over types; LLVM's opaque pointers need
 types preserved to every access. Scalar natives (the Numeric theme) map to LLVM intrinsics through a backend-neutral contract. The
 integration (textual `.ll` behind a `Backend` trait, or bindings) is open (metel-core#2120).
 

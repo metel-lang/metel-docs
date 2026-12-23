@@ -12,7 +12,7 @@ coverage:
   "7": { spec: "spec.ownership.borrow-checking.closures.legality-1" }
   "8": { spec: "spec.ownership.borrow-checking.liveness.legality-3" }
   "9": { spec: "spec.ownership.references-and-moves.legality-1" }
-  "10": { kind: untestable, reason: "The rollout schedule of the checker by stage; it states no rule of its own." }
+  "10": { kind: untestable, reason: "The rollout of the checker in two implementation steps; it states no rule of its own." }
   "11": { spec: "spec.ownership.borrow-checking.diagnostics.legality-1" }
   "12": { kind: untestable, reason: "States how the checker runs over Metel-Core, which the language specification does not describe." }
   "13": { kind: untestable, reason: "Where the earlier text went; no rule." }
@@ -29,6 +29,7 @@ impl_status: not-started
 > **Rewritten 2026-12-21 for Memory model settlement (metel-core#2557, #2116).** The rules are restated over RFC-0067's
 > anchors, which are sets of loans: what a loan is, when it is live, which accesses conflict with it, the outlives check
 > at returns, assignments and stores, reborrows, closures and drops. The stages B0, B1 and B2 are stated (section 10).
+> Revised 2026-12-23 (language owner): stage B0 is dropped; the spec states B2, and B1 then B2 are the rollout.
 > Decisions of the earlier text are kept: per-field granularity (section 1), last-use liveness (section 2), two analyses
 > over one place abstraction (section 1), the diagnostic contract (section 11), the closure clauses (section 7), writes
 > through a shared layer (section 6) and the opt-in rollout (section 10). Two are reversed: stored references are legal
@@ -326,22 +327,24 @@ parameter (RFC-0175) waits on this (open question 1). A later extension may acce
 writes it back before the borrow ends, if a panic inside that window aborts, as Rust's `take_mut` does; it belongs with the
 Drop and partial moves stage and RFC-0283's unwinding, not with this RFC.
 
-### 10. Stages and rollout
+### 10. Rollout
 
-RFC-0067 section 10 states what each stage allows. What this checker does at each:
+The spec states B2, every rule of this RFC. The implementation reaches it in two steps (RFC-0067 section 10), each an
+implementation limit against the spec, not a stage of the language. Stage B0, which checked escapes and no conflicts,
+was dropped on 2026-12-23 (language owner).
 
-| Stage | The checker |
+| Step | The checker |
 |---|---|
-| **B0**, Reference rules | No conflict check. The front end enforces the escape restrictions: a value whose type mentions a loan is not returned, stored outside its block or captured outside an explicit list (metel-core#1349). |
-| **B1**, Basic borrow-conflict checking | Every rule of sections 1 to 8 that applies within a body, over B0's subset: loans, liveness with drops as uses (section 2's rule by type), conflicts, reborrows and their suspension, writes through a shared layer, closures, copy views, cell loans inside `with`-bodies, and section 5 at every call B0 allows: each callee's `where 'a: 'b` and `T: 'a` bounds, and its result's anchors as a reborrow. No general memory-safety claim. |
-| **B2**, Full borrow verification | What B0 forbids: section 5 for stored and returned references and for results that escape a block, returned and stored cell loans (RFC-0290), closures that escape. General static memory safety is claimed here only. |
+| **B1**, Basic borrow-conflict checking (first checker) | Every rule of sections 1 to 8 that applies within a body: loans, liveness with drops as uses (section 2's rule by type), conflicts, reborrows and their suspension, writes through a shared layer, closures, copy views, cell lends, and section 5 at every call: each callee's `where 'a: 'b` and `T: 'a` bounds, and its result's anchors as a reborrow. It also rejects what it does not yet check across a function boundary: a value whose type mentions a loan is not returned, stored outside its block or captured outside an explicit list (metel-core#1360, #274, #1361). No general memory-safety claim. |
+| **B2**, Full borrow verification (the spec) | What B1 rejects: section 5 for stored and returned references and for results that escape a block, closures that escape. General static memory safety is claimed here only. |
 
-**B1 to B2 is monotone.** On B0's subset B2 checks exactly what B1 checks; B2 also lifts B0's escape restrictions. So what B1 accepts, B2 accepts. **B0 to B1 is not**: B1 rejects the
-aliasing that B0 does not check (`both(&var x, &var x)`), which is why each stage ships behind a flag first.
+**B1 to B2 is monotone.** On what B1 accepts, B2 checks exactly what B1 checks; B2 also lifts B1's escape restriction.
+So what B1 accepts, B2 accepts, with the same meaning.
 
-**Rollout.** Each stage ships opt-in behind a flag first, the corpus migrates under it, and enabling it by default is a
-separate decision in its own release, as move checking did (metel-core#2464). The checker is built in the new pipeline
-over Metel-Core (Rewrite backlog), not in the current interpreter.
+**Rollout.** Each step ships opt-in behind a flag first, the corpus migrates under it, and enabling it by default is a
+separate decision in its own release, as move checking did (metel-core#2464). When B1 ships, its escape restriction is
+recorded as a `LIMIT-*` record against the borrow checker's Architecture Spec page (ADR-0057), lifted by B2. The
+checker is built in the new pipeline over Metel-Core (Rewrite backlog), not in the current interpreter.
 
 ### 11. Diagnostics
 
@@ -385,7 +388,7 @@ sketched or deferred to metel-core#2083 at acceptance (language owner, 2026-12-1
 | §2.5 diagnostics, `T0020` | Section 11 |
 | §2b, gaps after the premature acceptance | Closed: 1 by section 2, 2 by section 5, 3 by RFC-0067 section 5 and section 5, 4 by section 7, 5 by section 4, 6 by section 8 |
 | §2c, Polonius deferred | Reversed (section 2): Core provides the control-flow graph its condition asked for |
-| §2d, stored references legal and unchecked | Legal, and checked at B2 (section 5); unchecked at B0 and B1, which forbid storing a loan |
+| §2d, stored references legal and unchecked | Legal, and checked at B2 (section 5); rejected by B1, which forbids storing a loan |
 | §2e, interim rules elsewhere | Each is replaced by a section here: RFC-0071's reborrow rule by section 4, RFC-0050's capture freeze and RFC-0153's callee rule and flag by section 7, RFC-0050's returned-closure rejection by section 7, item 5 |
 | §2f closures | Section 7 |
 | §2g writes through a shared layer | Section 6 |

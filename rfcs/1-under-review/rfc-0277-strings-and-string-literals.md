@@ -10,7 +10,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2113'
 
 > **Revised 2026-12-14.** Completed against the current reference rules and the owning pointer (RFC-0289): owned
 > non-growable text is `Box<str>`, the spelling of `str` follows RFC-0124's answer for slices, what the borrowed text can do
-> under B0 is stated (section 6), and the change to today's programs is listed (section 8). The literal now takes its type
+> under the first checker is stated (section 6), and the change to today's programs is listed (section 8). The literal now takes its type
 > through an aspect (section 3, option D), which generalizes the first draft's option C, and prior art is compared.
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
@@ -176,16 +176,16 @@ is:
 
 ## 6. What works before stored references
 
-References are second-class at first (Reference rules, B0): parameters and block-scoped locals, never stored, returned or
-captured. Text adapts as follows.
+References are second-class at first (the first checker, B1, RFC-0067 section 10; the earlier stage B0 was dropped on
+2026-12-23): parameters and block-scoped locals, never stored, returned or captured. Text adapts as follows.
 
 | Stage | Literals | `&str` | Methods that return a part |
 |---|---|---|---|
 | **Today** | `String` | does not exist | return a new `String` |
-| **B0** | still `String` in a binding; a literal passed straight to a `&str` parameter is borrowed with no copy | parameters and block-scoped locals | return a new `String` |
+| **B1** | still `String` in a binding; a literal passed straight to a `&str` parameter is borrowed with no copy | parameters and block-scoped locals | return a new `String` |
 | **With origins (RFC-0067, RFC-0122)** | `&str` by default, other types through `FromStringLiteral` (section 3, option D) | stored and returned, with an origin | return a `&str` that borrows the receiver |
 
-So the standard library can move every reading function to `&str` parameters at B0, which removes motivation 1, before the
+So the standard library can move every reading function to `&str` parameters at B1, which removes motivation 1, before the
 literal changes type. The literal changes type in one step when static data has an origin.
 
 A struct field holds a `String` or a `Box<str>` until stored references exist.
@@ -204,7 +204,7 @@ Until then, `String` and `str` are language items (RFC-0249) provided natively, 
 - **Lengths and positions.** `len`, `index_of` and `substring` change from characters to bytes, and `char_at` goes away.
   Programs with only ASCII text get the same numbers. Others change, without an error. The spec's string method table
   (`runtime.md`) is rewritten.
-- **Literals.** At stage B0 nothing changes. At the last stage of section 6, a literal bound with `let` and later used where
+- **Literals.** At B1 nothing changes. At the last stage of section 6, a literal bound with `let` and later used where
   a `String` is expected needs `String::from`. The rest compiles unchanged.
 - **Parameters.** Functions of the standard library change from `String` to `&str` parameters. Passing a `String` variable
   then borrows it instead of moving it, which only accepts more programs. Passing `&s` is the same.
