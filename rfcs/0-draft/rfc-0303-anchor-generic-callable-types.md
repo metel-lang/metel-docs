@@ -126,7 +126,14 @@ for any other aspect; the quantification is implied only by the function-type sp
 
 A call of a value whose type quantifies anchors chooses them for that call, as a call of a generic function chooses its
 anchor parameters (RFC-0122 section 5). The argument's loans fit the chosen anchor, and the result holds them, narrowed
-as RFC-0122 section 4 says for a result whose anchor names a parameter:
+as RFC-0122 section 4 says for a result whose anchor names a parameter.
+
+**What is outside the quantifier is fixed before it is instantiated.** A type parameter or row written outside the
+quantifier, such as `R` and `E` in `f: once fun(&T): R effects .{ ..E }`, is chosen for the whole call of the function
+that takes `f`, not for each call of `f`, so it cannot mention a quantified anchor. `c.with(|p| p)` asks for an `R`
+equal to `&('s) T` for every `'s`, and is rejected as not general enough (Rust's E0582), whatever the caller of `f`
+then instantiates `'s` with. A native caller, such as RFC-0290's `with`, instantiates it as any caller does; what it
+passes is its own rule (RFC-0290 section 3).
 
 ```metel
 extend<'m, T> Guard<'m, T> {
