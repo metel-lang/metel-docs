@@ -117,8 +117,8 @@ the end of its scope, though it is not used again; a type with no drop glue, suc
 a copied `&T` or `[T]` holds the same loan as the original, which stays live while any copy is.
 
 **Storage drops its elements.** [The standard library's storage types are trusted to drop only their
-elements](#spec.ownership.borrow-checking.liveness.legality-4): dropping a `Box<T>`, a `List<T>`'s element buffer or
-an `Rc<T>` or `Arc<T>` handle, in the global heap, uses what dropping its `T`s uses, and nothing else. A container built on them
+elements](#spec.ownership.borrow-checking.liveness.legality-4): dropping a `Box<T>` or a `List<T>`'s element buffer,
+in the global heap, uses what dropping its `T`s uses, and nothing else. A container built on them
 without a `deinit` of its own is checked by its fields, so dropping a `List<&String>` uses no anchor. A type that
 releases a resource keeps its `deinit` on a field whose type does not mention the elements, and stays precise:
 
@@ -200,9 +200,8 @@ Copying a value that holds a loan gives the copy the same loan; the loan is live
 
 ##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-4}
 
-Dropping a `Box<T>`, the element buffer of a `List<T>`, or an `Rc<T>` or `Arc<T>` handle, each in the global heap, uses
-what dropping the `T` values it holds uses, and no other anchor; each `Rc` or `Arc` handle is taken to be the one that
-releases its value. Storage in another allocator also uses the anchors in its allocator's type. These are trusted facts
+Dropping a `Box<T>` or the element buffer of a `List<T>`, each in the global heap, uses what dropping the `T` values it
+holds uses, and no other anchor. Storage in another allocator also uses the anchors in its allocator's type. These are trusted facts
 of the standard library's native implementations, not checked against a body.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->

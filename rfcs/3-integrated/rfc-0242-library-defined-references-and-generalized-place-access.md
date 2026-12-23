@@ -6,7 +6,7 @@ coverage:
   "1": { spec: "spec.ownership.dereference.deref-and-derefvar.legality-1" }
   "1a": { spec: "spec.ownership.dereference.acting-like-a-reference.legality-1" }
   "2": { kind: untestable, reason: "Guards are ordinary library values; the section gives library design, not a language rule." }
-  "3": { kind: blocked, reason: "Arena dependents are boxes with an arena allocator, which enter with RFC-0289.", ref: "rfc-0289" }
+  "3": { kind: blocked, reason: "Arena dependents are boxes with an arena allocator, Box<T, A>, which RFC-0289 section 10.1 only directs and RFC-0143 specifies.", ref: "rfc-0143" }
   "4": { kind: blocked, reason: "Opened anchors enter the specification with RFC-0274.", ref: "rfc-0274" }
   "5": { kind: untestable, reason: "Proof obligations of trusted library code, stated in the formal model." }
   "6": { kind: untestable, reason: "Where the earlier draft went; no rule." }
@@ -31,7 +31,7 @@ impl_status: not-started
 
 > **Status — accepted (2026-12-22).** Memory model settlement: #2117 option A, Deref and DerefVar, guards, anchors and brands; open questions decided (language owner, 2026-12-22)
 
-> **Integration (2026-12-22).** Sections 1, 1a and 2 are in `reference/spec/ownership/dereference.md`, with the keys `deref`, `deref_var`, `reborrow` and `coerce_shared`. Indexing through `Index` and `IndexVar` (section 1) changes the indexing rules and enters with metel-core#2439; `Box` places with RFC-0289; sections 3 and 4 with RFC-0289 and RFC-0274. The signature of section 1a's `map` is not
+> **Integration (2026-12-22).** Sections 1, 1a and 2 are in `reference/spec/ownership/dereference.md`, with the keys `deref`, `deref_var`, `reborrow` and `coerce_shared`. Indexing through `Index` and `IndexVar` (section 1) changes the indexing rules and enters with metel-core#2439; `Box` places with RFC-0289; sections 3 and 4 with RFC-0143, which specifies the arena allocator parameter of `Box`, and RFC-0274. The signature of section 1a's `map` is not
 in the specification: it needs a callable type generic over an anchor, which no RFC defines yet.
 
 > **Status — integrated (2026-12-22).** Spec text integrated 2026-12-22 (Memory model settlement)
