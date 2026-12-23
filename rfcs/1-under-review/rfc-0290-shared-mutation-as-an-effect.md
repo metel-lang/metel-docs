@@ -309,6 +309,20 @@ RFC-0245 section 1 gives every argument of an entry:
    6a), by a `let` (RFC-0291) or by opening an existential (RFC-0274) is fresh.
 2. **Otherwise two brands may be equal,** and an entry over one counts against a negative bound over the other.
 
+A private entry is the one opening through `&self`, and a shared opening alone is not counted distinct (RFC-0274 section
+3): two entries could reach one `Private` through aliases, such as two `Rc`s. Its brand is distinct for a specific
+reason, and `enter` must keep it:
+
+- `enter` and `try_enter` set the flag before they open the existential, and open it only if the flag was clear;
+- every alias of a `Private` reaches the one flag: the flag is part of the `Private` value, which aliases share, and
+  `Private<S>` is never `Copy` or `Clone`;
+- the packed domain is opened only by `enter` and `try_enter`, and dropping the state holds the flag (section 6a, rule
+  5a). No other method, by `&self` or `&var self`, exposes it.
+
+So while an entry is active, no other brand of the same backing domain is, and its brand is distinct from every brand
+active at that point. An outer entry and a nested one on two different `Private` values have distinct backing domains,
+and each flag guards its own.
+
 Brands are erased and code generic over a brand is compiled once (RFC-0274 section 1), so distinctness is decided at the
 signature, never at instantiation. Brands left out of parameters (section 6b, rule 1) are fresh parameters, not opened
 brands, so they may be equal. A function that lends one brand while writing another opens one of them itself, or keeps
@@ -321,6 +335,13 @@ gives each type a destruction row and puts a body's drops in its row, so a call'
 destructors: `c.with(|s| { helper(&c); s.len() })` is rejected when a value `helper` drops writes `'d`, since `helper`'s
 row then states it. **RFC-0305 is integrated before this RFC** (language owner, 2026-12-23), so this section relies on
 it and has no interim rule of its own.
+
+**Values that leave by a panic or an abort.** A value that leaves a lend other than by return, as a panic's payload or
+the argument of an operation whose handler does not resume, crosses the lend's boundary as a result does: every anchor in
+it, through generic and erased values too, must outlive the point that receives it (RFC-0122 section 5). The lent
+reference's anchor is the lend's opened anchor, so `c.with(|p| abort_with(p))` is rejected as returning `p` is, and so
+is a callback that captures `p`. Panics cannot be caught today (`runtime.md`, Panics), and a panic's payload is a
+message; RFC-0014's recovery, if adopted, must keep this rule for a typed payload.
 
 There is no guard object, so nothing here stores a reference, and it works at the first checker, B1. Exclusive access
 relies on its conflict check: `&var Cell<'d, T>` gives `&var T` with no operation (section 2) only because no other
@@ -390,7 +411,7 @@ extend Parser {
 effect Private;                                          // a marker (RFC-0245): this computation uses state that outlives it
 
 extend<S> Private<S> {                                   // illustrative
-    fun new(f: once fun<'d>(): S<'d> effects .{ Write<'d> }) -> Private<S>;
+    fun new(f: once fun<'d>(Domain<'d>): S<'d> effects .{ Write<'d> }) -> Private<S>;
     fun enter<R, ..E>(&self, f: once fun<'d>(&S<'d>): R effects .{ Mutate<'d>, ..E }) -> R effects .{ .Private, ..E };
     fun try_enter<R, ..E>(&self, f: once fun<'d>(&S<'d>): R effects .{ Mutate<'d>, ..E })
         -> Result<R, Busy> effects .{ .Private, ..E };
@@ -757,8 +778,9 @@ carried over (metel-core#2576).
 14. **Brands of constructors** (appendix A, finding 1). Is a brand that only a result or a row determines resolved by type,
    as RFC-0289 resolves a contextual allocator: the one domain handled in scope, and an error naming both when there are
    two?
-15. ~~**Constructing a private domain** (finding 2).~~ Adopted 2026-12-20 in section 6a. Is it `Private::new(f: once fun<'d>(): S<'d> effects .{ Write<'d> })`,
-   which opens the brand and packs the result?
+15. ~~**Constructing a private domain** (finding 2).~~ Adopted 2026-12-20 in section 6a:
+   `Private::new(f: once fun<'d>(Domain<'d>): S<'d> effects .{ Write<'d> })`, which opens the brand and packs the result.
+   The `Domain<'d>` parameter was added 2026-12-23, since a quantified brand must appear in a parameter (RFC-0303).
 16. ~~**Repeated row entries** (finding 5). Is a row a set, so that `.{ Mutate<'d>, ..E }` with `Mutate<'d>` in `E` has one
    entry, and RFC-0245 rule 9 limits handlers rather than mentions?~~ Answered 2026-12-20: yes (section 6b, rule 4;
    RFC-0245 rule 9).
@@ -824,7 +846,7 @@ pub struct Parser { source: String, memo: Private<Memo> }
 
 extend Parser {
     pub fun new(source: String) -> Parser {
-        Parser(source = source, memo = Private::new(|| Memo(table = Cell::new(Map::new()))))   // finding 2
+        Parser(source = source, memo = Private::new(|_| Memo(table = Cell::new(Map::new()))))  // finding 2
     }
 
     pub fun parse(&self, id: u32) -> Ast {
@@ -848,8 +870,10 @@ Checked:
   unrestricted for markers and the marker costs nothing here; a refinement predicate could not call them.
 
 Rust writes it with `RefCell<HashMap<..>>`, and a recursive parser that holds `borrow_mut()` across `compute` panics the
-same way. **Finding 2.** Section 6a has no constructor. Proposed: `Private::new(f: once fun<'d>(): S<'d> effects .{
-Write<'d> }) -> Private<S>`, which opens the brand, runs `f` with `Write<'d>` handled, and packs the result. **Finding 3.**
+same way. **Finding 2.** Section 6a has no constructor. Adopted: `Private::new(f: once fun<'d>(Domain<'d>): S<'d> effects .{
+Write<'d> }) -> Private<S>`, which opens the brand, runs `f` with `Write<'d>` handled, and packs the result. The
+callback takes the domain's owner, as `domain`'s body does, so its quantified brand appears in a parameter (RFC-0303
+section 1); `fun<'d>(): S<'d>` would choose `'d` from the result only. **Finding 3.**
 Section 6a's own example called `compute` inside the entry, so a recursive parser panicked; it is corrected to this form.
 The closure makes the extent of an entry visible, which is where the mistake shows; the discipline is Rust's (end the
 borrow before the call).
@@ -967,8 +991,9 @@ are checked, `Subject` would take an anchor (`Subject<'a, 'd, ..E>`, RFC-0067 se
 | 5. A row with an entry both written and in `..E` | missing rule in RFC-0245 | adopted: rows are sets (section 6b, RFC-0245 rule 9) |
 | 6. Stored callbacks own what they capture | same as Rust | none |
 
-None of the four programs needs `unsafe`, a run-time borrow count, or a construct the RFC does not have. Three need a rule
-that is not yet written (findings 1, 2 and 5), and each has a proposed rule that reuses one the language already has. The
+None of the four programs needs `unsafe`, a run-time borrow count, or a construct the RFC does not have. Three needed a
+rule that was not written when they were (findings 1, 2 and 5); 2 and 5 are adopted, and 1 is open question 14, with a
+proposed rule that reuses one the language already has. The
 cost against Rust that remains is a write to the domain inside a lend, and annotations: `<'d>` on three of the four types, `<..E>` on one, and a
 row on each `pub` method.
 
