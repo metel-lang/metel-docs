@@ -161,18 +161,21 @@ and after a reinitialization, the whole value again.
 ##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-2}
 
 Dropping a value is a use of the anchors its type's drop uses, decided where the drop is checked, in a generic body
-before its type parameters are instantiated:
+before its type parameters are instantiated. The first of these clauses that applies decides:
 
-1. For a type that may have a `deinit` of its own, because an implementation of `Deinit` applies to it or could apply
+1. For a storage type of the standard library: what [legality-4](#spec.ownership.borrow-checking.liveness.legality-4)
+   states, whatever the declared types of its fields.
+2. For a type that may have a `deinit` of its own, because an implementation of `Deinit` applies to it or could apply
    under some instantiation of the type parameters at that point: every anchor in the type at the `deinit`'s entry,
    then what dropping the fields still initialized when its body ends uses.
-2. For a struct, tuple, record or array without one: the union of what dropping each field or element initialized on
-   the path uses; for an enum without one, that union over every variant the value may hold there.
-3. For a closure whose environment type is known at the drop: the union of what dropping each capture it still owns
-   uses, a reference capture using nothing.
-4. For a type with no drop glue: nothing.
-5. For a storage type of the standard library: what [legality-4](#spec.ownership.borrow-checking.liveness.legality-4)
-   states.
+3. For a struct, tuple, record or array without one: the union of what dropping each field or element initialized on
+   the path uses. For an enum without one, that union over every variant of its type, except that a value constructed
+   as one variant on the path, and not assigned or borrowed exclusively since, uses that variant's. A `match` does not
+   narrow it.
+4. For a closure created by a literal in the body being checked, and not passed, returned, stored or converted since:
+   the union of what dropping each capture it still owns uses, a reference capture using nothing. Once it is passed,
+   returned, stored or converted, its environment is hidden and clause 6 applies.
+5. For a type with no drop glue: nothing.
 6. For a type whose destruction is not known (a type parameter, an aspect object, an existential, a function type, an
    opaque or native type with a host destructor): every anchor in the type, its bounds' anchors included. A type has
 drop glue when its destruction does anything: it has a `deinit`, it is a native owner that releases storage, a field
@@ -201,8 +204,10 @@ Copying a value that holds a loan gives the copy the same loan; the loan is live
 ##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-4}
 
 Dropping a `Box<T>` or the element buffer of a `List<T>`, each in the global heap, uses what dropping the `T` values it
-holds uses, and no other anchor. Storage in another allocator also uses the anchors in its allocator's type. These are trusted facts
-of the standard library's native implementations, not checked against a body.
+holds uses, and no other anchor. These are trusted facts of the standard library's native implementations, not
+checked against a body. A box or list whose allocator is not the global heap, or not known to be, is a type whose
+destruction is not known ([legality-2](#spec.ownership.borrow-checking.liveness.legality-2), clause 6) until allocator
+parameters are specified.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
