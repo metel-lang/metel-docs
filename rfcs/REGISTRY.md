@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-22'
+generated_on: '2026-12-23'
 ---
 
 # RFC Registry
@@ -125,7 +125,7 @@ Open RFCs by bucket: 30 core, 36 extended, 21 addition, 18 undecided.
 - **RFC-0283** — Panic Unwinding and Destructor Semantics (`1-under-review` ; rfcs/1-under-review/rfc-0283-panic-unwinding-and-destructor-semantics.md ; bucket core ; date 2026-12-09 ; updated 2026-12-09)
 - **RFC-0286** — Added Aspects on Aspect Objects (`1-under-review` ; rfcs/1-under-review/rfc-0286-added-aspects-on-aspect-objects.md ; bucket core ; date 2026-12-10 ; updated 2026-12-21)
 - **RFC-0289** — Owning Pointer: Box (`1-under-review` ; rfcs/1-under-review/rfc-0289-owning-pointer-box.md ; bucket core ; date 2026-12-14 ; updated 2026-12-22)
-- **RFC-0290** — Shared Mutation as an Effect (`1-under-review` ; rfcs/1-under-review/rfc-0290-shared-mutation-as-an-effect.md ; bucket core ; date 2026-12-14 ; updated 2026-12-22)
+- **RFC-0290** — Shared Mutation as an Effect (`1-under-review` ; rfcs/1-under-review/rfc-0290-shared-mutation-as-an-effect.md ; bucket core ; date 2026-12-14 ; updated 2026-12-23)
 - **RFC-0298** — Library Attributes and Metadata (`1-under-review` ; rfcs/1-under-review/rfc-0298-library-attributes-and-metadata.md ; bucket extended ; date 2026-12-17)
 
 ## Accepted (0)
@@ -134,10 +134,10 @@ Open RFCs by bucket: 30 core, 36 extended, 21 addition, 18 undecided.
 
 ## Integrated (15)
 
-- **RFC-0067** — Lifetime Anchors (`3-integrated` ; rfcs/3-integrated/rfc-0067-lifetime-anchors.md ; date 2026-06-28 ; updated 2026-12-22 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/848)
+- **RFC-0067** — Lifetime Anchors (`3-integrated` ; rfcs/3-integrated/rfc-0067-lifetime-anchors.md ; date 2026-06-28 ; updated 2026-12-23 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/848)
 - **RFC-0071** — Ownership and Move Semantics (`3-integrated` ; rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md ; date 2026-06-28 ; updated 2026-11-02 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/795)
 - **RFC-0095** — Attributes and the Compiler's Attributes (`3-integrated` ; rfcs/3-integrated/rfc-0095-attributes-and-metadata.md ; date 2026-07-09 ; updated 2026-12-22 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2566)
-- **RFC-0122** — Borrow Checking (`3-integrated` ; rfcs/3-integrated/rfc-0122-borrow-checking.md ; date 2026-07-24 ; updated 2026-12-22 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/847)
+- **RFC-0122** — Borrow Checking (`3-integrated` ; rfcs/3-integrated/rfc-0122-borrow-checking.md ; date 2026-07-24 ; updated 2026-12-23 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/847)
 - **RFC-0161** — Callable Object Contract (dyn Callable) (`3-integrated` ; rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md ; date 2026-09-01 ; updated 2026-12-22 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2442)
 - **RFC-0228** — Aspects with type arguments: impl identity, bound satisfaction and method selection (`3-integrated` ; rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md ; date 2026-11-13 ; updated 2026-12-14 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2510)
 - **RFC-0232** — Function Types as Regular Types (`3-integrated` ; rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md ; date 2026-11-16 ; updated 2026-12-03 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2442)

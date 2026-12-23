@@ -6,16 +6,16 @@ coverage:
   "1": { spec: "spec.types.anchors.reference-types.legality-1", deferred: [{ ref: "rfc-0124", what: "`&[T]` as a slice reference" }, { ref: "rfc-0277", what: "`&str`" }] }
   "2": { spec: "spec.types.anchors.anchor-lists.legality-1" }
   "3": { kind: blocked, reason: "Opened anchors are unpacked from brand existentials, which enter the specification with RFC-0274.", ref: "rfc-0274" }
-  "4": { kind: blocked, reason: "Loans of cell content need the cells and domains of RFC-0290.", ref: "rfc-0290" }
-  "5": { spec: "spec.types.anchors.anchors-in-other-types.legality-1", deferred: [{ ref: "rfc-0274", what: "the long form of an existential anchor as an outlives bound" }, { ref: "rfc-0290", what: "`!=` bounds and `in` loans in type arguments" }] }
-  "6": { kind: blocked, reason: "Anchors over the effect row of an aspect name cell domains, which enter with RFC-0290.", ref: "rfc-0290" }
-  "7": { spec: "spec.types.anchors.elision.legality-1", deferred: [{ ref: "rfc-0290", what: "elision never admitting a loan of cell content the function takes itself" }] }
+  "4": { kind: blocked, reason: "Cell content is lent only by RFC-0290's scoped access, which enters with RFC-0290.", ref: "rfc-0290" }
+  "5": { spec: "spec.types.anchors.anchors-in-other-types.legality-1", deferred: [{ ref: "rfc-0274", what: "the long form of an existential anchor as an outlives bound" }, { ref: "metel-core#2576", what: "`!=` bounds and `in` loans in type arguments" }] }
+  "6": { kind: blocked, reason: "Aspect methods over cell state lend through callbacks under RFC-0290's scoped access, which enters with RFC-0290.", ref: "rfc-0290" }
+  "7": { spec: "spec.types.anchors.elision.legality-1" }
   "8": { spec: "spec.types.anchors.what-an-anchor-means.legality-1", deferred: [{ ref: "rfc-0274", what: "opened anchors as identities in origins" }] }
   "9": { kind: untestable, reason: "Worked examples of sections 2 to 8; no rule of their own." }
   "10": { kind: untestable, reason: "States what each stage allows; the rollout, not a rule." }
   "11": { kind: untestable, reason: "States the Metel-Core elaboration, which the language specification does not describe." }
   "12": { kind: untestable, reason: "Where the earlier text went; no rule." }
-updated: '2026-12-22'
+updated: '2026-12-23'
 status: integrated
 tracking: 'https://github.com/metel-lang/metel-core/issues/2557'
 bucket: core
@@ -38,7 +38,12 @@ impl_status: not-started
 
 > **Status — accepted (2026-12-22).** Memory model settlement: merged anchors, stages B0/B1/B2, drop as a use; open questions decided (language owner, 2026-12-22)
 
-> **Integration (2026-12-22).** Sections 1, 2, 5, 7 and 8 are in `reference/spec/types/anchors.md`, with the keys `ref` and `ref_var` in the lang-item table. Sections 3, 4 and 6, and the parts of 1, 5 and 7 that use them (`&[T]` and `&str`, the long form of an existential's anchor, `!=` bounds and `in` loans), enter with RFC-0274, RFC-0290, RFC-0124 and RFC-0277.
+> **Revised (language owner, 2026-12-23).** Cell content is lent only by RFC-0290's scoped access (section 4). Returned
+> and stored content borrows, `p in 'd`, and distinctness bounds `'d != 'e` and `'x != ..E` are deferred to
+> metel-core#2576; sections 4 and 6 and the examples are rewritten without them.
+
+> **Integration (2026-12-22).** Sections 1, 2, 5, 7 and 8 are in `reference/spec/types/anchors.md`, with the keys `ref` and `ref_var` in the lang-item table. Sections 3, 4 and 6, and the parts of 1, 5 and 7 that use them (`&[T]` and `&str`, the long form of an existential's anchor), enter with RFC-0274, RFC-0290, RFC-0124 and RFC-0277; `!=` bounds and `in` loans are
+> deferred (metel-core#2576).
 
 > **Status — integrated (2026-12-22).** Spec text integrated 2026-12-22 (Memory model settlement)
 
@@ -52,14 +57,14 @@ three additions: anchors that name places, anchors opened by a binding, and loan
   parentheses between the sigil and the type. They desugar to std's types `Ref<'( list ), T>` and
   `RefVar<'( list ), T>`, which carry lang keys, as `[T; N]` would desugar to `Array<T, N>` (metel-core#1123).
 - **Anchor lists.** In a list, a bare name is a **place** (a binding or a field path of one) and a ticked name is an
-  **anchor** (`'a`): a parameter declared `<'a>`, or an anchor opened by a binding. `p in 'd` is a loan of the content
-  of the cells of domain `'d` reached from `p` (section 4).
+  **anchor** (`'a`): a parameter declared `<'a>`, or an anchor opened by a binding. No anchor covers a cell's content,
+  which is lent only inside a scoped call (section 4).
 - **Type arguments.** Every type that borrows takes its anchor the same way: `Iter<'a, T>` for one anchor,
   `Iter<'(items), T>` for a list.
 - **Opened anchors.** `with arena := BrandedArena::new();` (RFC-0291) opens `'arena`. It is an identity: it holds no loans, ever,
   so a value whose type mentions it (a `Key<'arena, T>`, a `Cell<'d, T>`) blocks nothing. This is how Rust's branded
   types (`GhostCell`, `gc-arena`) work, without the closure.
-- **Bounds** are Rust's: `where 'long: 'short`, `where T: 'a`, and distinctness `where 'd != 'e`.
+- **Bounds** are Rust's: `where 'long: 'short` and `where T: 'a`.
 - **Elision** (section 7) leaves the anchor out of most signatures.
 
 ```metel
@@ -75,7 +80,7 @@ struct Iter<'a, T> { list: &('a) List<T>, pos: u64 }             // an anchor pa
 fun iter<T>(list: &List<T>) -> Iter<'(list), T> { Iter(list = list, pos = 0) }
 
 extend<'d> Inventory<'d> {                                       // 'd: a domain (RFC-0290)
-    fun items(&self) -> &(self.items in 'd) List<Item> effects .{ Read<'d> } { self.items.borrow() }
+    fun count(&self) -> u64 effects .{ Read<'d> } { self.items.with(|l| l.len()) }   // content is lent, not returned
 }
 ```
 
@@ -124,7 +129,7 @@ anchor parameter (section 5).
   |---|---|
   | `&T` | `Ref<T>` (anchor left out; section 7 fills it by position) |
   | `&(items) T`, `&('a) T` | `Ref<'(items), T>`, `Ref<'a, T>` |
-  | `&(x, y.name) T`, `&(self.items in 'd) T` | `Ref<'(x, y.name), T>`, `Ref<'(self.items in 'd), T>` |
+  | `&(x, y.name) T` | `Ref<'(x, y.name), T>` |
   | `&var T`, `&var(p.x) T` | `RefVar<T>`, `RefVar<'(p.x), T>` |
   | `&[T]`, `&str` | `Ref<[T]>`, `Ref<str>` |
 
@@ -174,7 +179,6 @@ An anchor list is written in parentheses after `&` or `&var` in a reference, and
 | a place: a binding | `items` | `items`, or what `items` borrows from |
 | a place: a field path | `self.count`, `p.pos.0` | that field only |
 | an anchor | `'a`, `'arena` | the loans the anchor stands for |
-| a loan in a domain | `self.items in 'd`, `'m in 'd` | the place or anchor, and the content of `'d`'s cells reached from it |
 
 A list of several entries is their union: `&(x, y.name) T`.
 
@@ -251,70 +255,44 @@ domains are opened this way.
 In a generic declaration, a parameter `'d` may be given an opened anchor or an ordinary one; the declaration's rules do
 not depend on which.
 
-### 4. Loans in a domain
+### 4. Cell content is lent, not loaned
 
-RFC-0290's cells live in a domain, `Cell<'d, T>`, read and written by the effects `Read<'d>` and `Write<'d>`. A borrow of
-a cell's content (`Cell::borrow`) holds a loan that a write to the domain must not overlap. It is written `p in 'd`:
-
-- **Meaning.** `p in 'd` stands for the loans of `p` together with loans of the content of `'d`'s cells reached from
-  `p`, where `p` is a place or an anchor. The cells may be reached through inline storage, `Box`, or a shared pointer
-  (`Rc`, `Arc`, `&`). Several domains are written `p in ('d, 'e)`, and the domains of a row `E` are written `p in ..E`
-  (section 6).
-- **Every domain on the way is named.** A borrow that reaches a cell of `'e` through the content of a cell of `'d` keeps
-  the `'d` loan too: the outer content holds the inner cell. Its anchor is `p in ('d, 'e)`, and a narrower anchor
-  (`p in 'e`) is an error. The same holds for an anchor base: a view's selector that reaches a nested domain names it,
-  `'m in ('d, 'e)`.
-- **An anchor does not cover cell content unless `in` says so.** `&(inv) T` admits loans of `inv` and what it borrows,
-  not of the content of the cells inside it. So a value that holds `&inv` (a `Shop<'(inv)>`) blocks no write to `'d`.
-- **Conflicts.** These are RFC-0290 section 3's rules ("Loans at a place"), by loan mode: a shared `in 'd` loan (from
-  `borrow`) conflicts with writes, an exclusive one (from `borrow_var`) with reads and writes.
-  1. A call whose effective row has `Write<'d>` (RFC-0245 rule 7a), or `Read<'d>` against an exclusive loan, conflicts
-     with every live `… in 'd` loan. A row with an entry over `'e` or a tail `..E`, where `'e` or `E` may be `'d` (RFC-0290
-     section 3, brand distinctness), counts as one over `'d`.
-  2. A direct operation on a cell conflicts with a live `p in 'd` loan of the matching mode only when the cell's storage
-     may overlap a cell reached from `p`. Places overlap by storage, projections included: a field cell obtained by
-     a cell's field view (RFC-0290 sections 3 and 6b) overlaps the cell it came from, whatever their types. Two places are known not to
-     overlap only when they have the same root, neither is a prefix of the other, and neither is reached through a
-     shared pointer after the root's own dereference (RFC-0290 section 3, rule 1): `inv.count` and `inv.items` through
-     `&inv` are distinct, a cell reached through an `Rc` field is not. Places with different roots may be the same storage, and a cell reached
-     through a shared pointer may be any cell of `'d`, of any type.
-  3. Everything that runs at a point counts there: a drop counts as a call with its destruction summary, an unknown
-     summary as both a read and a write, and performing an operation as a call with its own entry joined with the row
-     its interface declares for its handlers (RFC-0245 rule 7a), an undeclared row as unknown. A call counts with its
-     effective row: its row joined with its operation entries' handler rows and with the destruction summaries of the
-     values it consumes, every entry kept.
-- **Returning one.** A function that reaches a cell's content and returns a borrow of it writes the anchor: `fun
-  items(&self) -> &(self.items in 'd) List<Item>`. An elided anchor (`-> &List<Item>`, which is `&(self)`) does not
-  admit a loan the function takes itself by reaching cell content, and the error suggests the anchor to write. It does
-  carry the loans already in its input's origin, `in` loans included: `fun forward<T>(x: &T) -> &T { x }` returns
-  `forward(c.borrow())` with the loan of `c in 'd` it was given.
+RFC-0290's cells live in a domain, `Cell<'d, T>`, read and written by the effects `Read<'d>` and `Write<'d>`. **No anchor
+covers a cell's content.** `&(inv) T` admits loans of `inv` and what it borrows, not of the content of the cells inside
+it, so a value that holds `&inv` (a `Shop<'(inv)>`) blocks no write to `'d`. The content is reached only inside a scoped
+lend, `c.with(|v| ..)` or `c.with_var(|v| ..)` (RFC-0290 section 3): the lent reference's anchor belongs to the closure's
+function type (RFC-0303), so it cannot leave the call, and what the closure may do to the domain meanwhile is checked
+against its effective row, not against a loan.
 
 ```metel
 with d := domain();
-let inv := Inventory::new("shop");     // Inventory<'d>: holds no loan
-let xs := inv.items();                 // xs: &(inv.items in 'd) List<Item>
-inv.count.replace(1);                  // fine: `inv.count` is not reached from `inv.items`
-inv.add(pear);                         // error: `add` writes 'd while `xs` holds `inv.items in 'd`
-print(xs.len());
+let inv := Inventory::new("shop");                           // Inventory<'d>: holds no loan
+let n := inv.items.with(|l| l.len());                        // the list is lent for one call
+inv.add(pear);                                               // fine: no lend is live
+inv.items.with(|l| { inv.add(pear); l.len() });              // error: the closure writes 'd while `l` is lent
 ```
+
+Borrows of content that are returned and stored, `p in 'd`, with loans recorded at the cell's place, and the
+distinctness bounds `'d != 'e` and `'x != ..E` that generic code would need for them, were designed here and are deferred
+(metel-core#2576): they add a second kind of loan to every rule of the checker and a negative bound that every caller
+proves. An extension that adds them only accepts more programs.
 
 ### 5. Anchors in other types
 
 - **Type arguments.** A type that borrows declares anchor parameters and takes an anchor argument for each: `'a` for an
-  anchor, `'( list )` for a list. `Iter<'(list), T>`, `Guard<'(self), T>`, `Iter<'(xs in 'd), T>`. A type's anchor
+  anchor, `'( list )` for a list. `Iter<'(list), T>`, `Guard<'(self), T>`. A type's anchor
   arguments are either all written or all left out.
-- **Stored borrows take an ordinary anchor.** A type that stores a borrow, including a borrow of a cell's content, holds
-  it in an anchor parameter of its own. A domain's anchor cannot hold it (section 3, rule 2):
+- **Stored borrows take an ordinary anchor.** A type that stores a borrow holds it in an anchor parameter of its own.
+  A domain's anchor cannot hold it (section 3, rule 2):
 
   ```metel
-  struct Report<'r> { items: &('r) List<Item> }
-  let report := Report { items: inv.items() };      // Report<'(inv.items in 'd)>
-  inv.add(pear);                                    // error: `report` holds `inv.items in 'd`
+  struct Report<'r> { names: &('r) List<String> }
+  let report := Report { names: &names };           // Report<'(names)>
 
-  struct Bad<'d> { inv: &Inventory<'d>, cache: &('d) List<Item> }
-  let b := Bad { inv: &inv, cache: inv.items() };   // `inv: Inventory<'d>` fixes Bad's 'd to the opened 'd
+  struct Bad<'d> { inv: &Inventory<'d>, cache: &('d) List<String> }
+  let b := Bad { inv: &inv, cache: &names };        // `inv: Inventory<'d>` fixes Bad's 'd to the opened 'd
   // error: a borrow cannot be stored under the opened anchor 'd: opened anchors hold no loans
-  //   help: add an anchor parameter: `struct Bad<'d, 'r> { cache: &('r) List<Item> }`
+  //   help: add an anchor parameter: `struct Bad<'d, 'r> { cache: &('r) List<String> }`
   ```
 
   A value that belongs to a domain and also holds a borrow takes two parameters, as Rust's branded types beside an
@@ -335,9 +313,8 @@ print(xs.len());
 
 **Bounds.** `X: 'a`, where `X` is an anchor or a type, means that `X` stays valid wherever `'a` is: `where 'long:
 'short` lets a `&('long) T` be used as a `&('short) T`; `where T: 'a` lets a `T` be stored where only `'a`'s loans are
-allowed. `where 'd != 'e` states that two anchors are distinct, and `where 'x != ..E` that `'x` is none of the domains of
-the row's effective row: its entries and the rows their interfaces declare for their handlers (RFC-0245 rules 7a and 9).
-An interface whose handler row is undeclared makes the bound unprovable. `+` keeps its one meaning on aspect objects, adding an aspect (RFC-0286).
+allowed. There is no distinctness bound: opened anchors are distinct, and anchor parameters may be equal (RFC-0290
+section 3); `where 'd != 'e` is deferred (metel-core#2576). `+` keeps its one meaning on aspect objects, adding an aspect (RFC-0286).
 
 ```metel
 fun shorten<'long, 'short, T>(x: &('long) T) -> &('short) T where 'long: 'short { x }
@@ -350,54 +327,35 @@ extend<'a, E> Handlers<'a, E> {
 
 ### 6. Aspect methods
 
-An aspect method that returns a borrow of a cell's content needs a row parameter for its effects anyway: under RFC-0290
-an implementation cannot read a cell in a method whose row is fixed and empty. Its anchor names the domains of that row:
+An aspect method returns a borrow through the anchors of its own parameters, as any function does (section 7). A
+borrow of a cell's content cannot be returned (section 4), so an aspect over state in cells lends it through a callback:
 
 ```metel
 aspect Container<T, ..E> {
-    fun first(&self) -> &(self in ..E) T effects .{ ..E };
+    fun with_first<R>(&self, f: once fun(&T): R) -> R effects .{ ..E };
 }
 
 extend<'d> Inventory<'d>: Container<Item, .{ Read<'d> }> {
-    fun first(&self) -> &(self in 'd) Item effects .{ Read<'d> } { &self.items.borrow()[0] }
+    fun with_first<R>(&self, f: once fun(&Item): R) -> R effects .{ Read<'d> } { self.items.with(|l| f(&l[0])) }
 }
 extend<T> List<T>: Container<T, .{}> {
-    fun first(&self) -> &(self) T { &self[0] }      // an empty row: `self in ..` admits nothing beyond `self`
+    fun with_first<R>(&self, f: once fun(&T): R) -> R { f(&self[0]) }
 }
 ```
 
-- **`p in ..E`** is the loans of `p` together with `p in` every domain named by an entry of `E` (`Read<'d>`,
-  `Write<'d>`); markers such as `.Private` and `.Shared` name none. This is the result's origin at every dispatch site,
-  concrete, generic or through `dyn`. What the call may *do* under a live loan is checked separately, against `E`'s
-  effective row (RFC-0245 rule 7a).
-- **Concrete callers** see the implementation's row: `inv.first()` is a `&(inv in 'd) Item`.
-- **Generic callers** know the domains exactly, since `E` is a parameter of the bound:
-
-  ```metel
-  fun touch<'x, C, ..E>(c: &C, counter: &Cell<'x, i64>) effects .{ ..E, Write<'x> }
-  where C: Container<Item, ..E> {
-      let x := c.first();              // &(c in ..E) Item
-      counter.replace(1);              // error: 'x may be a domain of E; with `where 'x != ..E` it is accepted
-      print(x);
-  }
-  ```
-- **`dyn`** names the row: `dyn Container<Item, .{ Read<'d> }>`.
-- **An implementation is checked against the row:** an anchor `self in 'e` or an effect `Read<'e>` outside the aspect's
-  row argument is an error.
 - **An implementation may borrow less, and callers see the aspect's anchor.** An implementation may write an anchor no
-  wider than its aspect's (`&(self.items in 'd)` for `&(self in ..E)`); the narrower borrow is sound wherever the wider is
-  expected. Every caller, the concrete type's included, sees the aspect's anchor, so an implementation can change its
-  body without changing what callers may do. A caller that needs the narrower borrow calls an inherent method. An
-  opt-in refinement (Rust's `#[refine]`) can be added later without breaking a program.
+  wider than its aspect's; the narrower borrow is sound wherever the wider is expected. Every caller, the concrete
+  type's included, sees the aspect's anchor, so an implementation can change its body without changing what callers may
+  do. A caller that needs the narrower borrow calls an inherent method. An opt-in refinement (Rust's `#[refine]`) can be
+  added later without breaking a program.
 - **An aspect's row parameter is invariant.** `Dyn<Container<Item, .{}>>` does not convert to
   `Dyn<Container<Item, .{ Read<'d> }>>`; code that accepts several rows is generic over `..E`. A later RFC may let an
   aspect declare a sign (`+..E`, `-..E`), checked against every method by the position rules of nested callable
   signatures (`spec.functions.callable-types.legality-8`), as Scala, C# and Kotlin check declared variance. Adding a sign
   only allows conversions, so it breaks no program. Variance is not inferred from use, so adding a method never changes
   what converts.
-- **Lending through a callback** (`fun with_first<R, ..F>(&self, f: once fun(&T) -> R effects .{ ..F }) -> R`) is the
-  idiom for an aspect that should not carry a row, and for state behind a private domain, whose brand is hidden and whose
-  borrows cannot leave a method.
+- **Lending through a callback** is the idiom for state in cells, for an aspect that should not carry a row, and for
+  state behind a private domain, whose brand is hidden and whose content cannot leave a method.
 
 ### 7. Elision
 
@@ -411,13 +369,11 @@ Where an anchor is left out:
    keep another argument borrowed: `fun borrow_mut(&self, token: &var RcToken<'b>) -> &var T` would release the token at
    the call. Such a result names the union, `&var(self, token) T`, and the compiler warns when a function with a
    receiver takes another exclusive reference and returns an exclusive one with an elided anchor (RFC-0242 section 5).
-   An elided anchor carries the loans in its input's origin, `in` loans included, but never admits one the function
-   takes itself by reaching cell content (section 4).
+   An elided anchor carries the loans in its input's origin.
 3a. **In the result type, for an existential** (an aspect object or a written function type, also inside `Box` or any
    other type), a left-out anchor is the union of every parameter's anchors, the receiver's included. It is never an
    error. The short forms (`Dyn<A>`, `fun(..)`) have no place to write an anchor, so the long form is written only to
-   borrow less, as Rust's `use<..>` narrows its 2024 rule for `impl Trait`, or to name a loan the body takes itself, such
-   as cell content reached with `c in 'd` (section 4), which no parameter's anchor holds. The rule chooses the origin;
+   borrow less, as Rust's `use<..>` narrows its 2024 rule for `impl Trait`. The rule chooses the origin;
    the body is checked against it as against a written one. With one parameter that carries anchors, rules 3 and 3a
    agree.
 4. **In a field of a struct or enum,** a left-out anchor borrows from nothing, so the field holds only values that are
@@ -459,7 +415,7 @@ fun labeled<'a, T: Show>(prefix: &('a) String, value: T)
 ### 8. What an anchor means
 
 An anchor names a set of loans, which RFC-0122 calls an **origin**: a parameter is an origin variable, a place names the
-loans of that place, `p in 'd` names loans of cell content, and an opened anchor is an origin that holds no loans and
+loans of that place, and an opened anchor is an origin that holds no loans and
 only itself as an identity. An origin is a set of loans and opened anchors: `'g: 'a` holds when `'a` holds `'g`, so a
 value that mentions `'g` outlives `'a` only if `'a` names `'g` (section 3, rule 2). Opened anchors in an origin are
 identities, not loans: they conflict with nothing.
@@ -521,17 +477,13 @@ extend<'b, T> RcCell<'b, T> {
     fun borrow_mut(&self, token: &var RcToken<'b>) -> &var(self, token) T
 }
 
-// Cells shared through Rc: `in 'd` reaches through the pointer
+// Cells shared through Rc: a lend excludes writes to the domain, through any alias
 struct Subject<'d> { observers: Rc<Cell<'d, List<Observer>>> }
-extend<'d> Subject<'d> {
-    fun observers(&self) -> &(self.observers in 'd) List<Observer> effects .{ Read<'d> } { self.observers.borrow() }
-}
-let list := subject.observers();
 let alias := Rc::clone(&subject.observers);
-alias.replace(List::new());                     // error: `alias` may be the cell `list` borrows from
-
-// A view into a private domain (RFC-0290 section 6a): no field to name, so the anchor does
-let hits := memo.view(fun<'d, 'm>(s: &('m) Memo<'d>) -> &('m in 'd) i64 effects .{ Read<'d> } { s.hits.borrow() });
+subject.observers.with(|list| {
+    alias.replace(List::new());                 // error: the closure writes 'd while `list` is lent
+    list.len()
+});
 
 // A collected heap (RFC-0139): mutation in a block, collection between blocks
 var heap := GcHeap::<Ring>::new(make_ring);     // the root type with its anchor left out
@@ -553,7 +505,7 @@ stage; what changes is which escapes are allowed and what is checked.
 | A reference may be | a parameter, or a block-scoped local (B0a); captured only by an explicit capture list | as B0 | anywhere a type allows: a result, a field, a collection element, a capture |
 | Anchors written | in parameters, and elided there (section 7, rule 2) | as B0 | everywhere, with every elision rule |
 | An opened anchor, `Cell<'d, T>`, `Key<'a, T>` | allowed: it holds no loans, so nothing escapes through it | as B0 | as B0 |
-| A loan of cell content (`in 'd`) | only inside a `with`-style body (`c.with(\|r\| ..)`); not returned | as B0 | returned and stored (section 4) |
+| Cell content | only inside a `with`-style body (`c.with(\|r\| ..)`); not returned | as B0 | as B0; returned borrows deferred (metel-core#2576) |
 | Checked | the escape rules below; conflicts are not | every rule within a body over B0's subset: many readers or one writer, drops as uses, reborrows | everything here and in RFC-0122: outlives at returns, assignments and stores; drops as uses; reborrows |
 | Claims | nothing about aliasing | no general memory-safety claim | general static memory safety |
 
@@ -583,7 +535,7 @@ auto-dereference as a compiler case); RFC-0290 section 3 the same for returned c
 ### 11. In Metel-Core
 
 Core has one reference type in two modes, `Ref` and `RefVar`, found by their lang keys. Each anchor elaborates to an origin variable with the constraints its form
-implies: a parameter's anchors, the loans of a field, the union of a list, loans of cell content for `p in 'd`, and an
+implies: a parameter's anchors, the loans of a field, the union of a list, and an
 origin that holds the opened anchor as an identity and no loans. The shorthand and elision are surface notation and do not reach Core.
 
 ### 12. Where the earlier text went
@@ -594,8 +546,8 @@ origin that holds the opened anchor as an identity and no loans. The shorthand a
 | `Ref<&a, T>`, `RefVar<&a, T>` as the written form (2026-12-18) | `&('a) T`, `&var('a) T`, desugaring to `Ref<'a, T>`, `RefVar<'a, T>` (section 1) |
 | `<&a>` declarations, `&a` arguments | `<'a>`, `'a`, and `'( list )` for a list (section 5) |
 | brands `#g`, declared `<#g>` (RFC-0291) | opened anchors `'g` (section 3) |
-| a loan under a brand, `&#g`, `&(x, #d)` | an ordinary anchor parameter for stored loans (section 5); `x in 'd` for cell content (section 4) |
-| "Loans under a brand" rules 1 to 6 | section 3 (owner, freshness, hiding) and section 4 (conflicts, effective rows) |
+| a loan under a brand, `&#g`, `&(x, #d)` | an ordinary anchor parameter for stored loans (section 5); cell content is lent, not loaned (section 4) |
+| "Loans under a brand" rules 1 to 6 | section 3 (owner, freshness, hiding); content loans and their conflicts deferred (section 4, metel-core#2576) |
 | RFC-0139's "a value exposes `#g`" | dropped: RFC-0139 collects between mutation blocks (section 9) |
 | ordering bounds `<&s, &t: &s>`, `where &t: &s` | `where 't: 's` (section 5) |
 | "valid for exactly as long as `r` is in scope" | a bound on validity; liveness ends a borrow earlier (section 8) |
@@ -678,9 +630,9 @@ RFC-0301 proposes it; it is not part of this RFC. Nothing here rules it out: `ow
    argument (`Iter<'(self.items), T>`), or through a library type's projection (RFC-0242 section 1a). What needs showing:
    that field-path anchors survive moving the value that holds them, reborrowing, and variance, and that RFC-0122's
    per-field loans are precise enough to make them useful.
-2. **Loans of cell content, `p in 'd`.** No language tracks borrows of shared mutable state by place and domain. What
-   needs showing: that the may-alias rule for cells behind shared pointers is sound, and that effective rows (RFC-0245
-   rule 7a) count every write.
+2. **Lending cell content by effects.** A lend excludes writes to the domain by the closure's effective row (RFC-0245
+   rule 7a), where GhostCell excludes them by the exclusivity of a `&mut` token. What needs showing: that effective rows
+   count every write. Loans of content by place and domain, `p in 'd`, are deferred (metel-core#2576).
 3. **An allocator parameter that is also an anchor.** `Box<T, ArenaRef<'(arena)>>` (RFC-0289 section 10.1) puts an
    arena's borrow in the allocator type. See RFC-0289's prior art.
 
@@ -693,8 +645,9 @@ RFC-0301 proposes it; it is not part of this RFC. Nothing here rules it out: `ow
 - **RFC-0159.** Abstract regions: an anchor parameter is the region-index substrate's lifetime role; an opened anchor
   its identity role.
 - **RFC-0291, RFC-0076.** Opening by a binding (section 3); tokens are opened anchors.
-- **RFC-0290.** Domains are opened anchors; loans of cell content are `p in 'd` (section 4).
-- **RFC-0245.** Effective rows (rule 7a) decide what a call writes; rule 9 gives distinctness, including `'x != ..E`.
+- **RFC-0290.** Domains are opened anchors; cell content is lent by scoped access, never loaned (section 4).
+- **RFC-0303.** A lent reference is anchor-generic in the closure's type, so it cannot leave the lend (section 4).
+- **RFC-0245.** Effective rows (rule 7a) decide what a closure writes during a lend.
 - **RFC-0139.** The collected heap opens `'g` per mutation block (section 9).
 - **RFC-0249.** `Ref` and `RefVar` carry the lang keys `ref` and `ref_var` (section 1).
 - **metel-core#1123, RFC-0124.** `[T; N]` desugaring to `Array<T, N>` is the same pattern.
@@ -714,7 +667,8 @@ Questions 1 and 6, the two that blocked acceptance, are decided; the others do n
 be settled.
 
 1. ~~**The keyword `in`.**~~ Decided 2026-12-21 (language owner): `in`, a contextual word as in `for (x in xs)`; inside an
-   anchor list it cannot clash with an expression. `under`, `of` and `through` were the alternatives.
+   anchor list it cannot clash with an expression. `under`, `of` and `through` were the alternatives. The form itself is
+   deferred 2026-12-23 (metel-core#2576); the spelling stands for when it comes.
 2. ~~**Refinement.**~~ Decided 2026-12-22 (language owner): an implementation may declare a narrower anchor, and callers
    see the aspect's (section 6). Opt-in refinement, as Rust's `#[refine]`, is left for later.
 3. ~~**Rows and `Dyn`.**~~ Decided 2026-12-22 (language owner): an aspect's row parameter is invariant; declared,

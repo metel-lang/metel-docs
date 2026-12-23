@@ -51,7 +51,7 @@ What a brand *is* is no longer specified here (narrowed 2026-12-21, metel-core#2
 | Freshness and rigidity: an opened anchor is a rigid placeholder, distinct from every other | RFC-0067 section 3, rules 1 and 2 |
 | Introduction: opening an `exists<'b> ..` at `let`, and `with b := ..;` for a callback that receives `'b` | RFC-0291 |
 | Non-escape and hiding: a pack hides an anchor only where it was minted or opened by value | RFC-0067 section 3, rule 4; RFC-0274 |
-| Distinctness as a bound, `where 'a != 'b` | RFC-0290 section 3; RFC-0245 rule 9 |
+| Distinctness as a bound, `where 'a != 'b` | deferred, metel-core#2576 |
 
 Brands carry no run-time data and are erased.
 

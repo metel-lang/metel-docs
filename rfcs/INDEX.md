@@ -763,7 +763,8 @@ number, a backwards RFC-0067a split direction).
   (`'a`); an anchored reference is `&(items) T` (a bare name is a place, a ticked name an anchor); an anchor opened by a
   binding holds no loans; a borrow of a cell's content is `&(self.items in 'd) T`; aspect methods anchor in their row's
   domains, `&(self in ..E) T`. RFC-0290, RFC-0076, RFC-0242, RFC-0289, RFC-0291, RFC-0274, RFC-0245 and RFC-0300
-  respelled; RFC-0139 redesigned.
+  respelled; RFC-0139 redesigned. **Revised 2026-12-23:** cell content is lent only by RFC-0290's scoped access; `in`
+  loans and `!=` bounds are deferred (metel-core#2576).
 - **RFC-0159** *(superseded 2026-12-21 by RFC-0067's merged anchors; was under review 2026-12-15 for v0.18.0, metel-core#2557; was draft again 2026-12-04, was under review, opened 2026-09-01; #920)* — Abstract Regions and a
   Dedicated Identity Channel — the tracked form of the internal exploration
   `abstract-regions-and-identity-channel.md`. **Direction-setting, not syntax.** Proposes:

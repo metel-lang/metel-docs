@@ -140,8 +140,8 @@ extend<R, 'g> Mutation<R, 'g> {
   observe its own earlier calls, as entering a private domain can (RFC-0290 section 6a, rule 4). `mutate`'s row has
   `.Private` for that reason; a function whose row has no `.Private` does not run a block.
 - **The block is also a mutation domain.** `mutate` handles `Mutate<'g>` for its body, as `domain()` does (RFC-0290
-  section 1), so a collected value's fields are RFC-0290 cells, `Cell<'g, T>`, and borrowing their content is
-  `&(p in 'g) T` (RFC-0067 section 4).
+  section 1), so a collected value's fields are RFC-0290 cells, `Cell<'g, T>`, and their content is lent by
+  `with` and `with_var` (RFC-0290 section 3).
 - **`Gc<'g, T>` is `Copy`.** It is one pointer, has no destructor and no count, and is not tracked by the move check.
   Copying it creates no obligation, which is the "relief from ownership tracking" this RFC set out to give. It holds no
   loan: `'g` is an opened anchor (RFC-0067 section 3), so a live handle blocks nothing inside its block.
@@ -347,7 +347,7 @@ handle into another, which is why its subset collection was blocked. Opened anch
 
 ## Interactions
 
-- **RFC-0067.** Handles carry an opened anchor, which holds no loans (its section 3); cell content is `p in 'g`.
+- **RFC-0067.** Handles carry an opened anchor, which holds no loans (its section 3); cell content is lent, not loaned (its section 4).
 - **RFC-0291.** `with` and the escape rule of opened anchors.
 - **RFC-0290.** A mutation block is a domain: cells and `Mutate<'g>` (section 6); the root type leaves its anchor out as
   `Private<Memo>` does (its section 6b, rule 5).
