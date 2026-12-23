@@ -242,7 +242,7 @@ A swept value is dropped, and its destructor runs. Two cases:
 
 Nothing that runs at a collection performs anything. `trace` is declared `effects .{}`, and a value is admitted to the
 heap (by `alloc`, as the root, or by `stash`) only when its whole destruction summary, its fields' destructors
-included, is `effects .{}` (metel-core#1674), whether or not the type writes a `deinit` of its own. So `collect` runs no
+included, is `effects .{}` (metel-core#1674; the destruction row of RFC-0305, integrated before this RFC), whether or not the type writes a `deinit` of its own. So `collect` runs no
 effect that a caller's live loan could conflict with, and its row is empty.
 
 So a `Node<'g>` holding a `String` frees the string when the node is swept, and a node type cannot have a `deinit` that

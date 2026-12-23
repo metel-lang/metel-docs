@@ -108,7 +108,7 @@ Some operations on the same types do not perform it:
   the operations of the table, which perform `.Shared`; and when destroying `T` can do nothing visible, it does not
   matter which fiber's drop is the last. Otherwise the drop performs `.Shared`: whether it runs `T`'s destructor, and so
   whether it can panic or do what that destructor does, depends on whether another fiber dropped its clone first. A
-  destruction summary that is not known counts as observable (metel-core#1674).
+  destruction summary that is not known counts as observable (metel-core#1674; RFC-0305, which is integrated before this RFC).
 - **Exclusive access:** `Mutex::get_mut(&var self)`, `Mutex::into_inner(self)`, `Atomic::get_mut`,
   `Atomic::into_inner`. A `&var` or an owned value cannot be reached by another fiber, as `&var Cell<'d, T>` gives
   `&var T` with no effect (RFC-0290 section 2).

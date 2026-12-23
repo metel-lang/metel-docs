@@ -441,8 +441,9 @@ this metadata.
 ### 10. What is deliberately not here
 
 - **Implicit cleanup.** A `Drop` body is not exempt from effect checking, but the checked destruction-effect summary per type,
-  including abstract and erased types, is metel-core#1674's prerequisite and is not specified here. Until it exists, rows describe
-  **explicit** calls only, and a restricted context must reject unproven cleanup instead of claiming isolation.
+  including abstract and erased types, is metel-core#1674's prerequisite and is specified by RFC-0305, integrated with these rows
+  or right after them. Until it is, rows describe **explicit** calls only, and a restricted context must reject unproven cleanup
+  instead of claiming isolation.
 - **Capability objects** and filesystem confinement (#1673), **restricted interpolation** and policy aliases (#1674), **handlers'
   runtime** and continuation capture (RFC-0140), and **execution budgets** (an independent mechanism: termination checking is not a
   time bound).
@@ -567,7 +568,8 @@ languages and should be checked before this RFC leaves review.
 7. **Vocabulary.** Whether allocation, blocking, nondeterminism, clock access and a runtime-managed release need separate labels, and
    what "managed allocation in restricted formatting" must not authorize (arbitrary allocator callbacks).
 8. **Implicit cleanup and generic destruction.** The destruction-effect summary of section 10 is a prerequisite to the full
-   restriction guarantee, not polish: how does generic code destroying an unknown `T` bound its cleanup?
+   restriction guarantee, not polish: how does generic code destroying an unknown `T` bound its cleanup? Proposed by
+   RFC-0305 (2026-12-23): a destruction row per type, a row parameter per type parameter, and a bound `T: drops .{ .. }`.
 9. **Termination rules** for finite loops and mutual recursion, and where proof ends and trust begins across modules.
 10. **Interaction with comptime** (RFC-0132): is a `comptime fun` required to have `effects .{}`, and the no-panic guarantee where a
     predicate evaluates?
