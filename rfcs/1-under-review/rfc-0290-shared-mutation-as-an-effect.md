@@ -197,7 +197,7 @@ closure's **effective row**: there is no count at run time and no panic, which i
 
 1. **A call** made in the closure counts with its effective row: its row, joined with the row each operation entry's
    interface declares for its handlers (RFC-0245 rule 7a), transitively, and with the destruction summaries of the
-   values the call consumes, expanded the same way. Every entry stays: `Write<'d>` is a write whatever its handler
+   values the call consumes, expanded the same way; the callee's row includes its own drops (RFC-0305). Every entry stays: `Write<'d>` is a write whatever its handler
    declares besides. A callee may drop what it was given, as `try_enter` drops its closure, and that closure's captures,
    when it returns `Busy`.
 2. **An operation** performed in the closure counts as a call with its own entry joined with the row its interface
@@ -314,9 +314,11 @@ it in a private domain. A declared bound `where 'd # 'e`, proved by each caller,
 disjointness over anchors read as sets.
 
 **Destructors.** A lend excludes the writes that a destructor run inside it would perform only if destructor effects are
-in the closure's row. RFC-0245 section 10 leaves the per-type destruction-effect summary to metel-core#1674, and until it
-exists rows cover explicit calls only. Until then no drop may happen in a closure passed to `with` or `with_var` unless
-the value's destructor is known to perform no `Write<'d>`, and, under an exclusive lend, no `Read<'d>`.
+in the rows it checks, the closure's own drops and those of every function it calls. RFC-0305 (Destruction Effects)
+gives each type a destruction row and puts a body's drops in its row, so a call's row covers its callee's local
+destructors: `c.with(|s| { helper(&c); s.len() })` is rejected when a value `helper` drops writes `'d`, since `helper`'s
+row then states it. **RFC-0305 is integrated before this RFC** (language owner, 2026-12-23), so this section relies on
+it and has no interim rule of its own.
 
 There is no guard object, so nothing here stores a reference, and it works under B0.
 
@@ -675,6 +677,8 @@ carried over (metel-core#2576).
 - **RFC-0281.** Section 7 decides between them.
 - **RFC-0067.** Domains are opened anchors (its section 3). No anchor covers a cell's content, which only a lend reaches
   (its section 4, section 3 here); returned content borrows, `p in 'd`, are deferred (metel-core#2576).
+- **RFC-0305.** Destruction effects: a body's row includes its drops, so a lend sees a callee's local destructors;
+  integrated before this RFC (section 3, Destructors).
 - **RFC-0304.** Loans of cell content: the deferred returned borrows, lends as loans, continuations that carry a
   lend, views and brand disjointness (metel-core#2576).
 - **RFC-0303.** Anchor-generic callable types: the lent reference of `with` and `with_var` is the closure's own, so it
