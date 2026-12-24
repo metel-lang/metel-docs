@@ -354,32 +354,61 @@ A fallible consuming resize must either return the original usable block on fail
 ### 6.4 What dropping owned storage uses (proposed 2026-12-24)
 
 Drop checking decides which anchors a drop uses (`spec.ownership.borrow-checking.liveness.legality-2`, RFC-0122
-section 2). A type with a `deinit` uses every anchor in its type, since its body is not read. A storage type must free
-memory, so it has release code. Its fields describe raw capacity, not owned `T` values, so the checker could not follow
-them either. Today `liveness.legality-4` therefore lists types and trusts each one: global-heap `Box<T>`, `List<T>`'s
-global-heap buffer, and `Rc` and `Arc` by RFC-0074. Storage in any other allocator is a type whose destruction is not
-known. This section replaces the list with one rule over two primitives.
+section 2). A type with a `deinit` already gets conservative checking: it uses every anchor in its type, since its body
+is not read. A storage type must free memory, so it has release code. Its fields describe raw capacity, not owned `T`
+values, so the checker could not follow them either. Today `liveness.legality-4` therefore lists types and trusts each
+one: global-heap `Box<T>`, `List<T>`'s global-heap buffer, and `Rc` and `Arc` by RFC-0074. Storage in any other
+allocator is a type whose destruction is not known. This section replaces the list with one rule over two primitives.
 
-**The rule.** An owning storage primitive is a std type that holds values of `T` in storage from an allocator `A`.
-Dropping one uses what dropping the values of `T` it owns uses, joined with the anchors of `A`, and no other anchor.
-Its destruction row (RFC-0305) is `drops(T)` joined with the row of `A`'s `Dealloc::dealloc`. A generic `A` contributes
-that row through its bound, as a type parameter contributes `..drops(T)`. There are two kinds of primitive:
+**The free capability.** A storage owner holds no allocator, only the capability to free its block (RFC-0289 section
+10.1). In this section `A` is the type of that capability, the `Dealloc` side, which may be zero-sized.
+`ArenaRef<'a>` still carries `'a` in its type. The **release** of a block is the call of `A`'s `Dealloc::dealloc`
+followed by dropping the capability itself. Its **release summary** has four parts:
 
-1. **Raw-storage owners (this RFC).** `OwnedBuffer<T, A>` owns the initialized prefix of a block from `A`.
-   `Owned<T, A>` is its single-value form, for a sized `T` or an unsized one with metadata (RFC-0172). Each owns
-   exactly the values it holds initialized.
+- **Anchors:** every anchor in `A`'s type, which includes what a capability that reads a borrowed pool borrows.
+- **Destruction row:** the row of `Dealloc::dealloc` joined with `drops(A)`. So a lease whose own drop writes a cell
+  domain counts.
+- **Panic:** whether either part can panic.
+- **Custody:** the validity dependencies of the block, `valid(@s)` and its epoch (section 7), which section 11.1 keeps
+  in the owner's type.
+
+A generic `A` supplies these through its bound. A `Dealloc` bound states the row and panic behaviour of `dealloc`, as
+any aspect method's row is part of its bound (RFC-0245), and `..drops(A)` is its own. So `fun dispose(x: Box<i64>)`,
+whose `A` is elided (RFC-0293), keeps the inferred capability's anchors, row and custody through the drop.
+
+**The rule.** An owning storage primitive is a std type that holds values of `T` in a block released through `A`.
+Dropping one uses what dropping the values of `T` it still holds initialized uses, joined with the release summary's
+anchors, and no other anchor. Its destruction row (RFC-0305) is `drops(T)` joined with the release summary's row.
+There are two kinds of primitive:
+
+1. **Raw-storage owners (this RFC).** `OwnedBuffer<T, A>` owns the initialized prefix of a block. `Owned<T, A>` is its
+   single-value form. Each owns exactly the values it holds initialized.
 2. **Counted storage (RFC-0074 section 2a).** A strong handle owns its `T` and is taken to be the handle that releases
-   it. A weak handle owns no `T`, so it uses only the anchors of `A`.
+   it. A weak handle owns no `T` and uses only the release summary. Both keep `T`'s anchors in their type, so an
+   `upgrade` or any other use still checks them.
 
-**What the trusted part is.** The rule is stated once. What is trusted is that each primitive meets it: the type's
-native implementation does on drop what the rule says and nothing else. For a raw-storage owner, that is:
+**What is trusted, and on every exit.** The rule is stated once. What is trusted is that each primitive meets it: the
+type's native implementation does on drop what the rule says and nothing else. For a raw-storage owner:
 
 - each initialized value is dropped exactly once, in index order;
-- after that, the block is released once, through `A`'s `Dealloc`;
-- nothing else of `T` is read, and nothing borrowed outside `A` is touched.
+- after that, the block is released once, as the release summary says;
+- nothing else of `T` is read, and nothing borrowed outside `T`'s values and `A` is touched.
 
-On a panic during an element's drop, the remaining elements and the block follow section 5.4's policy. No body is
-checked and nothing is inferred, so changing a primitive's implementation never changes what callers may do.
+If the first element's drop panics, the remaining elements are still dropped and the block still released once,
+under section 5.4's policy. No exit drops an element twice or releases the block twice. No body is checked and nothing
+is inferred, so changing a primitive's implementation never changes what callers may do.
+
+**What is safe to call.** Checked allocation, move-in and the length-preserving operations (`push`, `pop`, `insert`,
+`remove`; sections 5.1 to 5.3) are safe, since they keep the initialized prefix exact. These are unsafe (RFC-0026), and
+their caller must prove layout, initialization and the matching release ticket:
+
+- adopting a raw block;
+- setting the length;
+- assuming that slots are initialized.
+
+A view such as `&[T]` keeps the owner's anchors and custody. Forgetting an owner or leaking a value is safe: a value
+that is never dropped uses no anchor afterwards, and every later access through a leaked reference still checks its
+origins, custody included, so a leaked arena value cannot outlive the arena.
 
 **Everything else is checked by its fields.** The std storage types are structs over the primitives, with no
 `deinit` of their own, so clause 3 of `liveness.legality-2` decides their drop and they need no facts of their own:
@@ -391,29 +420,45 @@ struct Rc<T, A := Global> { h: Strong<T, A, NonAtomic> }   // RFC-0074 section 2
 struct Weak<T, A := Global> { h: WeakRef<T, A, NonAtomic> }
 ```
 
+Clause 3's enum rule is unchanged: an enum unions its variants, except one constructed as a known variant on the path.
+
+**A partially moved box.** `*b` is the value `b.target` holds. After a partial move (RFC-0289 sections 3 and 4), the
+`Owned` holds the residual of `T`. Its drop uses, and its row performs, what dropping that residual uses and performs,
+by `spec.ownership.drop-dispatch-against-a-narrowed-residual.dynamics-1`: a narrowed `deinit` that still runs counts the
+anchors of the fields its receiver keeps. Neither the whole `T` nor only the fields still initialized is used.
+
 The allocator decides the rest:
 
-- **The global heap** has no anchors and a `.{}` release row. So `List<&String>` drops only `&String`s, using no
-  anchor, and today's facts follow.
+- **The global heap** has a zero-sized capability with no anchors, a `.{}` row, and a release that cannot panic. So
+  `List<&String>` drops only `&String`s, using no anchor, and today's facts follow.
 - **A borrowed arena**, `ArenaRef<'a>`, adds `'a`. So `List<i64, ArenaRef<'a>>` uses `'a` when dropped: the arena can't
   be reset while the list is live, which a per-type fact with an empty drop-use set would have allowed (RFC-0124 open
   question 8).
-- **A generic `A`** uses every anchor in `A`, which `A`'s type states. Storage in another allocator is no longer a type
-  whose destruction is not known (open question 10).
+- **A generic `A`** contributes its bound's summary. Storage in another allocator is no longer a type whose destruction
+  is not known (open question 10).
 
 A user container built on these types, such as a ring buffer over `OwnedBuffer<T, A>`, gets the same precise checking
 with no trust, as long as it has no `deinit` that mentions `T`. A type that releases a resource keeps its `deinit` on a
 field that doesn't mention the elements, as RFC-0122 section 2 says. A type whose own `deinit` must drop `T`, such as
-an intrusive list or a custom count, needs the unsafe promise of metel-core#2574.
+an intrusive list or a custom count, is checked conservatively. The unsafe promise of metel-core#2574 would narrow that
+checking, and must name which `T`s the container owns.
 
-**What changes on integration.**
+**What this does not cover.** These are trusted contracts of their own RFCs, not instances of this rule:
+
+- `String`'s host destructor (RFC-0249 section 3);
+- a channel's runtime-owned queue (RFC-0003);
+- the collected heap (RFC-0139).
+
+Open question 11 lists what this section leaves to other RFCs.
+
+**What changes on integration.** One change replaces the old rules together:
 
 - `liveness.legality-4` states the rule and names the primitives, instead of listing `Box`, `List`, `Rc` and `Arc`.
-- Clause 1 of `liveness.legality-2` applies to the primitives only.
-- RFC-0305's clause 1 takes the release row from `A`'s `Dealloc`, with RFC-0074's `.Shared` for atomic counts. It
+- Clause 1 of `liveness.legality-2` applies to the primitives only. The unknown-destruction fallback for storage in
+  other allocators is removed, so `fun release(x: Box<Guard<'d>, ArenaRef<'a>>) {}` is decided by the rule.
+- RFC-0122 section 2's list becomes the rule.
+- RFC-0305's clause 1 takes the release row from the release summary, with RFC-0074's `.Shared` for atomic counts. It
   needs no per-type release rows.
-- `Box`'s residual rule (RFC-0289 section 4) is unchanged. It governs what is still initialized in the `Owned` it
-  holds.
 
 `OwnsTarget` (RFC-0289 section 2a) stays separate: it gives `*b` its place rules, and drop checking doesn't use it.
 
@@ -649,10 +694,14 @@ The following are required invariants, not claims of proved theorems:
 
 **G. Generic and destructor effects.** Revocation performed through an implicit destructor, a generic wrapper, or a called function is subject to the same checks as an explicit `revokes @s` operation. Dependency and effect abstraction must be sound under separate compilation.
 
-**H. Storage primitives meet the drop rule (section 6.4).** Dropping an `Owned<T, A>` or an `OwnedBuffer<T, A>`
-drops each initialized value once and releases its block once through `A`'s `Dealloc`, touching nothing borrowed
-outside `T`'s values and `A`. These two, with RFC-0074's counted storage, are the drop checker's only trusted facts; the
-formal model (RFC-0241 section 5.4) proves them as trusted abstractions.
+**H. Storage primitives meet the drop rule (section 6.4).** Dropping an `Owned<T, A>` or an `OwnedBuffer<T, A>`, on
+every exit including a panic in an element's drop, drops each initialized value exactly once and then releases the block
+exactly once as its release summary says. It touches nothing borrowed outside `T`'s values and `A`, and performs nothing
+outside `drops(T)` and the release summary's row. The unsafe operations of section 6.4 hold this invariant only under
+their stated preconditions. These two, with RFC-0074's counted storage, are the only trusted facts among the drop
+checker's storage rules; other std types with native destructors carry their own contracts. The formal model proves
+each primitive as a trusted operation (RFC-0241 sections 5.4 and 5.6), separately from verifying library bodies built
+on it.
 
 The raw implementation of an allocator is an explicit trust boundary. The compiler can check safe derivations from legitimate block and object capabilities, but it cannot deduce the nonoverlap or allocator-implementation invariants from arbitrary unsafe machine code. The unsafe contract and its verification obligations must therefore remain visible.
 
@@ -815,6 +864,16 @@ The architectural boundary is proposed as settled **within this replacement**, b
     one rule over the storage primitives. Dropping `Owned<T, A>` or `OwnedBuffer<T, A>` uses what dropping its `T`s
     uses plus every anchor in `A`, also where `A` is inferred. `Box`, `List` and user containers built on these
     primitives are checked by their fields, and code built directly on `RawStorage` gets no trusted fact.
+
+11. **Left to other RFCs by section 6.4 (adversarial review, 2026-12-24).**
+    - **Unsized payloads** (RFC-0172 sections 1 and 2): `Owned<[T], A>`'s metadata carries the length, which both the
+      element drops and the release use.
+    - **Erasure** (RFC-0274 sections 6 and 8, RFC-0305 clause 7 and section 4): packing a `Box<T, A>` into
+      `Box<Dyn<P>, A>` keeps the concrete destructor, the layout, the payload's anchors and drop bound, and `A`'s
+      release summary. A conversion cannot shed them, so a boxed `Guard<'d>` whose drop performs `Mutate<'d>` fails a
+      markers-only pack.
+    - **The collected heap** (RFC-0139 sections 4 and 5): whether a manual `Trace` implementation is restricted
+      transitively, so that a destructor cannot read a neighbour that was already swept, independently of rows.
 
 These are not an excuse to reopen the architectural split. They are the concrete obligations needed to make that split safe and implementable.
 

@@ -58,9 +58,11 @@ decides:
    (`..drops(T)`) and what its allocator's release performs. So `Box<Guard<'d>, ArenaRef<'a>>`, which has no fact until
    RFC-0143 states one, performs `Mutate<'d>` when dropped, and `fun release(x: Box<Guard<'d>, ArenaRef<'a>>) {}`
    must write it. Clause 7's markers-only default is for erased types only, where a pack checks it. RFC-0143 section
-   6.4 (proposed 2026-12-24) would replace the per-type release rows with one: a storage primitive's release row is
-   that of its allocator's `Dealloc::dealloc`, with RFC-0074 section 2a's `.Shared` for atomic counts. The std storage
-   types are structs over the primitives, decided by clause 3.
+   6.4 (proposed 2026-12-24) would replace the per-type release rows with one. A storage primitive's release row is its
+   free capability's `Dealloc::dealloc` row joined with `drops(A)`. RFC-0074 section 2a adds `.Shared` for atomic
+   counts when the payload's destruction or the release can be observed. So `Arc`'s row is `.{}` only when both are
+   `.{}` and neither can panic. The std storage types are structs over the primitives, decided by clause 3, whose
+   per-variant enum rule is unchanged.
 2. **A type that may have a `deinit`:** the `deinit`'s row, joined with the destruction rows of the fields still
    initialized when its body ends. A `deinit` states its row as any function of its visibility does (RFC-0245 rules 4
    and 4a); the row of the `Deinit` implementation is part of the type's interface.

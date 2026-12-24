@@ -167,7 +167,8 @@ are declared as (`liveness.legality-2`, clause 1). A box in another allocator, `
 until RFC-0143 states one (its open question 10, proposed in metel-docs#946); until then it is a type whose destruction is not known.
 RFC-0143 section 6.4 (proposed 2026-12-24) replaces this fact with an instance of one rule: `Box<T, A>` holds an
 `Owned<T, A>` and has no `deinit`, so it is checked by its field, and the field's drop uses what dropping its `T` uses plus
-`A`'s anchors. The residual rule above is unchanged, applied to the value the `Owned` still holds initialized.
+`A`'s anchors and release row. The residual rule above is unchanged: `*b` is the value `b.target` holds, and after a
+partial move the `Owned`'s drop uses and performs what dropping the residual of `T` does (RFC-0143 section 6.4).
 
 ### 5. Aspects
 
