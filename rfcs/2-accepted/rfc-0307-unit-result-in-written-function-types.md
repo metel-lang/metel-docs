@@ -2,11 +2,17 @@
 id: rfc-0307
 title: "Unit Result in Written Function Types"
 date: '2026-12-24'
-status: draft
+status: accepted
 bucket: core
+updated: '2026-12-24'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2587'
 ---
 
 > **Draft (2026-12-24, language owner).**
+
+> **Status — under review (2026-12-24).** Design choice made by the language owner, 2026-12-24; three adversarial review rounds applied
+
+> **Status — accepted (2026-12-24).** Accepted by the language owner, 2026-12-24
 
 ## Summary
 

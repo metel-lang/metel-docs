@@ -2,13 +2,19 @@
 id: rfc-0306
 title: "Block Expressions and Expression Bodies"
 date: '2026-12-24'
-status: draft
+status: accepted
 bucket: core
+updated: '2026-12-24'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2585'
 ---
 
 > **Draft (2026-12-24, language owner).** The design choices below were made by the language owner in discussion on
 > 2026-12-24: mixed `if` branches allowed, a closure with a return annotation keeps its block, `fun` takes a braceless
 > body after `:=` as a grammar rule, and literals and tuples count as braceless.
+
+> **Status — under review (2026-12-24).** Design choices made by the language owner, 2026-12-24; three adversarial review rounds applied
+
+> **Status — accepted (2026-12-24).** Accepted by the language owner, 2026-12-24
 
 ## Summary
 

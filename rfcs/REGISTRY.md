@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**303 RFCs total.** 81 draft, 28 under review, 0 accepted, 15 integrated (124 live), 112 implemented, 38 superseded, 29 refused (179 settled).
+**303 RFCs total.** 79 draft, 28 under review, 2 accepted, 15 integrated (124 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
-Open RFCs by bucket: 34 core, 36 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 32 core, 36 extended, 21 addition, 18 undecided.
 
-## Draft (81)
+## Draft (79)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-22)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -98,8 +98,6 @@ Open RFCs by bucket: 34 core, 36 extended, 21 addition, 18 undecided.
 - **RFC-0302** — Binding Modes (`0-draft` ; rfcs/0-draft/rfc-0302-binding-modes.md ; bucket core ; date 2026-12-22)
 - **RFC-0304** — Loans of Cell Content (`0-draft` ; rfcs/0-draft/rfc-0304-loans-of-cell-content.md ; bucket core ; date 2026-12-23)
 - **RFC-0305** — Destruction Effects (`0-draft` ; rfcs/0-draft/rfc-0305-destruction-effects.md ; bucket core ; date 2026-12-23)
-- **RFC-0306** — Block Expressions and Expression Bodies (`0-draft` ; rfcs/0-draft/rfc-0306-block-expressions-and-expression-bodies.md ; bucket core ; date 2026-12-24)
-- **RFC-0307** — Unit Result in Written Function Types (`0-draft` ; rfcs/0-draft/rfc-0307-unit-result-in-written-function-types.md ; bucket core ; date 2026-12-24)
 
 ## Under Review (28)
 
@@ -132,9 +130,10 @@ Open RFCs by bucket: 34 core, 36 extended, 21 addition, 18 undecided.
 - **RFC-0298** — Library Attributes and Metadata (`1-under-review` ; rfcs/1-under-review/rfc-0298-library-attributes-and-metadata.md ; bucket extended ; date 2026-12-17)
 - **RFC-0303** — Anchor-Generic Callable Types (`1-under-review` ; rfcs/1-under-review/rfc-0303-anchor-generic-callable-types.md ; bucket core ; date 2026-12-22)
 
-## Accepted (0)
+## Accepted (2)
 
-*(none)*
+- **RFC-0306** — Block Expressions and Expression Bodies (`2-accepted` ; rfcs/2-accepted/rfc-0306-block-expressions-and-expression-bodies.md ; date 2026-12-24 ; updated 2026-12-24)
+- **RFC-0307** — Unit Result in Written Function Types (`2-accepted` ; rfcs/2-accepted/rfc-0307-unit-result-in-written-function-types.md ; date 2026-12-24 ; updated 2026-12-24)
 
 ## Integrated (15)
 
