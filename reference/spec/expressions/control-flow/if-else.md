@@ -155,10 +155,6 @@ be braced and the other braceless, as in `if (c) { let t := f(); t + 1 } else 0`
 
 <!-- rfc.py:last_reviewed bf77d73d6c06ca4c90693d8c4b7229b340353485 text=246e5f7add06 -->
 
-<!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md)_</span>
-<!-- rfc.py:origins:end -->
-
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2586: Block expressions and expression bodies are not yet implemented in the parser._</span>
 <!-- rfc.py:exemption:rendered:end -->
