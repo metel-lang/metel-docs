@@ -236,8 +236,8 @@ the four is integrated, so neither a lend nor `collect` relies on this checker y
    - **So no `pure` or `total` keyword is needed** for "performs nothing at all": `effects .{}` says it, and a bound
      such as `T: Quiet` makes it hold for every `T`.
    - **An elided allocator in a written row** follows the result-elision rule of RFC-0289 section 10.1, rule 3: the
-     inputs' allocator when they all have the same one, the global heap when none has one, and an error asking for `A`
-     otherwise. An `effects` clause is an output of the signature, as the result is.
+     receiver's allocator in a method; otherwise the inputs' allocator when they all have the same one, the global heap
+     when none has one, and an error asking for `A` otherwise. An `effects` clause is an output of the signature, as the result is.
    - **The short projection.** A projection on a concrete type may be written unqualified, `Box<Guard<'d>>::Effects`,
      when no other aspect of the type declares `Effects` (the ambiguity rule, `associated-types.legality-6`).
      Otherwise it is qualified, `<T as Discard>::Effects`. So
