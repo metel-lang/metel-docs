@@ -7,8 +7,12 @@ coverage:
   "2": { spec: "spec.expressions.control-flow.if-else.legality-2" }
   "3": { spec: "spec.expressions.control-flow.if-else.legality-3" }
   "4": { spec: "spec.expressions.control-flow.if-else.legality-4" }
-  "5": { spec: "spec.expressions.control-flow.if-else.legality-5" }
+  "5": { kind: elsewhere, reason: "Rule 5 is removed: RFC-0306 allows branches of mixed style, and its rule and pending fixture (metel-core#2586) carry the case.", ref: "rfc-0306" }
 ---
+
+> **Amended by RFC-0306 (2026-12-24).** Rule 5 is removed: the two branches of an `if`-`else` may use different body
+> styles. Rule 4 is restated as a token rule: a braceless `then` branch may not contain an `if`-`else` outside
+> delimiters, at any depth. The other rules stand. The body of this RFC is kept as the record of its decision.
 
 ## Summary
 

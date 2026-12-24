@@ -1866,6 +1866,14 @@ generated file as the exact source of truth.
   destruction can be observed; not on `Arc::clone` or exclusive access. A row without it, `.Private` and `Write<#d>`
   sees no change by anyone else, completing RFC-0290 section 4's promise of `&T`. Never discharged; part of option A
   of metel-core#2518 (chosen 2026-12-20).
+- **RFC-0307** *(integrated 2026-12-24, implementation metel-core#2588; accepted 2026-12-24; under review 2026-12-24, tracking metel-core#2587; draft 2026-12-24, core)* — Unit result in written function types. `fun(i64)` means `fun(i64): ()`,
+  as an omitted result already means `()` in declarations (RFC-0193) and is inferred in closures. Amends RFC-0240,
+  which requires the result type. No new ambiguity: `:=`, `,`, `)`, `effects` and `where` end the type as before.
+- **RFC-0306** *(integrated 2026-12-24, implementation metel-core#2586; accepted 2026-12-24; under review 2026-12-24, tracking metel-core#2585; draft 2026-12-24, core)* — Block expressions and expression bodies. A block is an expression;
+  `while`, `for`, `loop`, closures without a return annotation and both `if` branches take an expression body, which
+  extends as far right as possible; mixed `if` branches are allowed (removes RFC-0022 rule 5); a `fun` takes a
+  braceless body after `:=` (`fun double(x: i64) -> i64 := x * 2;`), and a body with a block, `match` or braced
+  branch is written as a block. Amends RFC-0022 and RFC-0154.
 - **RFC-0305** *(draft 2026-12-23, core)* — Destruction effects. Every type has a destruction row, decided by type in
   the clauses of the drop check; a body's row includes its drops; a type parameter's destruction row is a row parameter
   joined like RFC-0245 rule 4b's, limited by `T: drops .{ .. }`. Needs RFC-0245's rows; integrated before RFC-0290,

@@ -4,6 +4,8 @@ sidebar_position: 7
 
 # If / Else
 
+> **Pending** metel-core#2586 the current parser rejects branches of mixed style and checks dangling `else` only for an `if` directly in the branch.
+
 ```metel
 fun main() -> i64 {
     let condition := false;
@@ -44,10 +46,11 @@ fun main() -> i64 {
 }
 ```
 
-The braceless form desugars to a single-expression block. Three restrictions apply:
+The braceless form desugars to a single-expression block, as every [body](index.md#bodies) does. Branches
+are bodies, so they follow the rules of bodies, and three rules are particular to `if`:
 
-1. **Arm style must be consistent.** [Both the `then` and `else` arms must use the same style](#spec.expressions.control-flow.if-else.legality-5) — either both braced or both braceless. Mixing is a parse error.
-2. **Dangling-else is forbidden.** [If the outer body is braceless, the body expression must not itself be an `if–else`](#spec.expressions.control-flow.if-else.legality-4). Use braces on the outer body to resolve the ambiguity.
+1. **Arm styles may differ.** [The `then` and `else` arms may be braced or braceless independently](#spec.expressions.control-flow.if-else.legality-5).
+2. **Dangling-else is forbidden.** [A braceless `then` branch must not contain an `if`–`else` outside delimiters](#spec.expressions.control-flow.if-else.legality-4). Use braces or parentheses to resolve the ambiguity.
    ```metel
    fun main() -> i64 {
        let a := true;
@@ -118,14 +121,25 @@ A braceless `if`-`else` is an expression when its two branches have the same typ
 
 ##### Legality Rule {#spec.expressions.control-flow.if-else.legality-4}
 
-A braceless outer branch cannot contain an inner `if`-`else`; braces are required to
-avoid dangling-`else` ambiguity.
+A braceless `then` branch may not contain an `if` that has an `else`, outside
+[delimiters](index.md#spec.expressions.control-flow.bodies.legality-3), whether or not the
+outer `if` has an `else` of its own: `if (a) if (b) f() else g();`,
+`if (a) n = if (b) 1 else 2;` and `if (a) return if (b) 1 else 2;` are errors, while
+`if (a) { if (b) f() else g() }`, `if (a) n = (if (b) 1 else 2);`, an `else if` chain
+and an `if`-`else` in an `else` branch are not. The rule is checked on the branch's
+tokens, so how an `else` would attach plays no part.
 
-<!-- rfc.py:last_reviewed 90ce03190abb6a5e7304b51d513a85e2bbb3265e text=df3c435e547f -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2586" reason="Block expressions and expression bodies are not yet implemented in the parser." -->
+
+<!-- rfc.py:last_reviewed bf77d73d6c06ca4c90693d8c4b7229b340353485 text=f7b1f00dd255 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md), [rfc-0306](../../../../rfcs/3-integrated/rfc-0306-block-expressions-and-expression-bodies.md)_</span>
 <!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2586: Block expressions and expression bodies are not yet implemented in the parser._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
@@ -134,14 +148,16 @@ avoid dangling-`else` ambiguity.
 
 ##### Legality Rule {#spec.expressions.control-flow.if-else.legality-5}
 
-The `then` and `else` branches of an `if`-`else` must use the same body style: both
-braced or both braceless.
+The `then` and `else` branches of an `if`-`else` may use different body styles: one may
+be braced and the other braceless, as in `if (c) { let t := f(); t + 1 } else 0`.
 
-<!-- rfc.py:last_reviewed 3b5f8e02ba5c01e56fe960064a697f6247f0ced7 text=6aa5550ac48b -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2586" reason="Block expressions and expression bodies are not yet implemented in the parser." -->
 
-<!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md)_</span>
-<!-- rfc.py:origins:end -->
+<!-- rfc.py:last_reviewed bf77d73d6c06ca4c90693d8c4b7229b340353485 text=246e5f7add06 -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2586: Block expressions and expression bodies are not yet implemented in the parser._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>
