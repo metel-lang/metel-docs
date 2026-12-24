@@ -3,7 +3,7 @@ id: rfc-0147
 title: "Projection-Receiver Destructors"
 date: '2026-08-28'
 status: under-review
-updated: '2026-12-09'
+updated: '2026-12-24'
 tracking: 'https://github.com/metel-lang/metel-core/issues/887'
 bucket: core
 ---
@@ -12,6 +12,12 @@ bucket: core
 > spec `ownership.drop-dispatch-against-a-narrowed-residual`), and RFC-0284 section 3, the by-value narrowed
 > receiver. Both need the receiver this RFC defines, and are built with it (metel-core#2156).
 
+
+> **Amendment (2026-12-24, decided by the language owner): what a projection destructor uses.** Section 5 adds a
+> borrow-checking rule. Dropping a type whose `deinit` takes a projection receiver uses only the anchors in the named
+> fields' types, joined with what dropping the other fields uses, instead of every anchor in the type (RFC-0122
+> section 2). The row-tail receiver keeps the whole-type rule. Moved here from RFC-0143 section 6.5 item 1, as the
+> safe first step of metel-core#2574.
 
 > **Amendment (2026-12-09, metel-docs#874): the receiver is by value.** `drop` (renamed `deinit`, metel-core#2414) takes
 > `self` by value (RFC-0284 sections 2 and 3), so a narrowed receiver is written `fun deinit(self: Self.{ .fd })`: a
@@ -206,6 +212,70 @@ receiver, and carries the rationale for the amendment.
 
 ---
 
+## 5. What a projection destructor uses (amendment, 2026-12-24)
+
+**The rule.** RFC-0122 section 2 makes a type with a `deinit` of its own use every anchor in its type when it is dropped
+(spec `ownership.borrow-checking.liveness.legality-2`). For a `deinit` whose receiver is a **projection**,
+`fun deinit(self: Self.{ .a, .b })`, dropping the type instead uses:
+
+- the anchors in the **declared types** of the named fields, `a` and `b`;
+- joined with what dropping each other field uses, by its own type's rule, since those fields are dropped after the
+  `deinit` by their own rules.
+
+A bare `self` receiver, and a **row-tail** receiver `fun deinit<..R>(self: Self.{ .a, R })`, keep the whole-type rule.
+
+```metel
+struct LoggedVec<T> { items: List<T>, name: String }
+extend<T> LoggedVec<T>: Deinit {
+    fun deinit(self: Self.{ .name }) { log("dropping {self.name}"); }
+}
+var v: LoggedVec<&String> := ..;
+let s := String::from("ana");
+v.items.push(&s);
+// `s` dropped before `v`: accepted. The deinit uses the anchors of `String` (none), and `items`
+// drops as a List<&String>, which uses nothing
+
+struct Watch<T> { items: List<T>, on_drop: Box<Dyn<Fn(&List<T>)>> }
+extend<T> Watch<T>: Deinit {
+    fun deinit(self: Self.{ .on_drop }) { .. }
+}
+// `on_drop`'s declared type mentions T, so dropping a Watch<&String> uses every anchor of T:
+// the rule counts what the named fields' types can carry, not only what the body looks at
+```
+
+**Why this is checked, not trusted.**
+
+1. **The body reaches only the named fields.** `…legality-4` lets it use only fields in the declared row, and call only
+   `self`-methods whose own receiver row that row satisfies. Each check is local. The rule counts every anchor those
+   fields' types carry, so a named field that holds a `T`, or something that borrows from `T`'s anchors, brings them in.
+   No "the body holds no `T`" condition is needed.
+2. **The body cannot obtain a loan of an outer anchor in any other way.** A value it makes itself, such as a `T` from
+   `T::default()` under a bound, borrows only from `'static` data or from what the body already reaches. A loan of the
+   caller's anchors reaches a function only through a value it is given. This is where Rust's inferred parametricity
+   (RFC 769) failed: a `Drop` body there received the whole `self`, and could reach a `T` through a blanket
+   implementation. Here the unnamed fields are not in the receiver at all.
+3. **The row-tail form must stay whole.** `R` stands for whatever other fields are present, and a field-wise bound such
+   as `where R: Display` lets the body use them generically. Its body can reach every field, so it uses every anchor.
+
+What is outside the rule, as it is outside every anchor rule: `unsafe` code that erases a loan's anchor (RFC-0026).
+
+**Effects.** RFC-0305 clause 2 already has this shape: the `deinit`'s row, joined with the destruction rows of the fields
+still initialized when its body ends.
+
+**What still needs metel-core#2574.** A type whose `deinit` must reach `T`, such as an intrusive list, a custom arena or
+a custom reference count, keeps the whole-type rule. It needs #2574's unsafe promise, or is built on RFC-0074's counted
+storage and RFC-0143's raw storage, which are checked by their fields.
+
+**Compared with other languages.** Rust accepts such a destructor only through `unsafe impl<#[may_dangle] T> Drop`, or by
+moving the `Drop` onto an inner field type. Metel's current workaround is the same field split. C++ and Swift do not
+check. Here the receiver states which fields the destructor uses, and the checker trusts nothing.
+
+**Spec change on integration.** One sentence in `ownership/borrow-checking.md` (`liveness.legality-2`): "a type with a
+`deinit` of its own uses every anchor in its type, unless its receiver is a projection, when it uses the anchors in the
+named fields' types and what dropping the other fields uses."
+
+---
+
 ## Out of Scope
 
 - **Whole-body destructor semantics, drop order, explicit `drop(x)`** — `metel-core#261`
@@ -240,6 +310,9 @@ receiver, and carries the rationale for the amendment.
    `dyn Aspect` coercion; with the declared form the message can name the `drop`
    receiver's own projection. Worth specifying the diagnostic shape, or leave to
    implementation.
+5. ~~**Should the row-tail receiver be narrowed too?**~~ Decided 2026-12-24: no. It would need a bound saying `R`'s
+   fields are not used, which brings back the analysis RFC-0122 section 2 dropped. A destructor that needs other fields
+   names them in a projection.
 
 ---
 
