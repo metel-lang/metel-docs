@@ -89,7 +89,7 @@ syntax is illustrative. Nothing here is accepted or implemented.
 ### 1. Domains
 
 ```metel
-fun domain<R, ..E>(body: once fun<'d>(Domain<'d>): R effects .{ Mutate<'d>, ..E }) -> R effects .{ ..E };
+fun domain<R, ..E>(body: once fun<'d>(Domain<'d>): R effects .{ Mutate<'d>, E }) -> R effects .{ E };
 
 with d := domain();
 // 'd is a fresh brand, distinct from every other (RFC-0076 freshness and rigidity)
@@ -155,10 +155,10 @@ never returned or stored: it exists only inside the lend.
 
 ```metel
 extend<'d, T> Cell<'d, T> {
-    fun with<R, ..E>(&self, f: once fun(&T): R effects .{ ..E }) -> R
-        effects .{ Read<'d>, ..E }  where E: !{ Write<'d> };
-    fun with_var<R, ..E>(&self, f: once fun(&var T): R effects .{ ..E }) -> R
-        effects .{ Mutate<'d>, ..E }  where E: !{ Read<'d>, Write<'d> };
+    fun with<R, ..E>(&self, f: once fun(&T): R effects .{ E }) -> R
+        effects .{ Read<'d>, E }  where E: !{ Write<'d> };
+    fun with_var<R, ..E>(&self, f: once fun(&var T): R effects .{ E }) -> R
+        effects .{ Mutate<'d>, E }  where E: !{ Read<'d>, Write<'d> };
 }
 ```
 
@@ -414,9 +414,9 @@ effect Private;                                          // a marker (RFC-0245):
 
 extend<S> Private<S> {                                   // illustrative
     fun new(f: once fun<'d>(Domain<'d>): S<'d> effects .{ Write<'d> }) -> Private<S>;
-    fun enter<R, ..E>(&self, f: once fun<'d>(&S<'d>): R effects .{ Mutate<'d>, ..E }) -> R effects .{ .Private, ..E };
-    fun try_enter<R, ..E>(&self, f: once fun<'d>(&S<'d>): R effects .{ Mutate<'d>, ..E })
-        -> Result<R, Busy> effects .{ .Private, ..E };
+    fun enter<R, ..E>(&self, f: once fun<'d>(&S<'d>): R effects .{ Mutate<'d>, E }) -> R effects .{ .Private, E };
+    fun try_enter<R, ..E>(&self, f: once fun<'d>(&S<'d>): R effects .{ Mutate<'d>, E })
+        -> Result<R, Busy> effects .{ .Private, E };
 }
 ```
 
@@ -504,7 +504,7 @@ Five rules keep brands and rows out of most code. Each reuses a rule the languag
 2. **Private functions infer their rows** (RFC-0245, rule 4): a function that is not `pub` and has no `effects` clause
    gets `Mutate<'b>` from its body. A `pub` function states it, so an API says what it changes.
 3. **A function parameter with no row passes its row on** (RFC-0245, rule 4b): `fun for_each<T>(list: &List<T>, f:
-   fun(&T))` performs whatever `f` performs. std's combinators carry no `..E`, and a stateful closure passes through
+   fun(&T))` performs whatever `f` performs. std's combinators carry no row binder, and a stateful closure passes through
    them.
 4. **Row entries are told apart by their brand** (RFC-0245, rule 9): `effects .{ Mutate<'a>, Mutate<'b> }` needs no role
    labels. A row is a set: two entries over brands that may be equal are allowed, and where a caller supplies one brand
@@ -554,7 +554,7 @@ Rust accepts this because it does not track the change. Here the effect is kept 
 declares `<'a>` (RFC-0067) and a type that holds cells declares `<'d>`:
 
 ```metel
-struct Button<..E> { label: String, on_click: Box<dyn fun() effects .{ ..E }> }
+struct Button<..E> { label: String, on_click: Box<dyn fun() effects .{ E }> }
 
 fun click(b: &Button) effects .{ ..b } { (b.on_click)(); }   // pub: the button's row, named after the parameter
 fun label(b: &Button) -> String { b.label.clone() }          // performs nothing; ..b is not in its row
@@ -565,7 +565,7 @@ fun label(b: &Button) -> String { b.label.clone() }          // performs nothing
   function that is not `pub`; a function that only reads the label does not perform the button's effects.
 - Buttons with different rows share a list by widening: rows coerce upward (`E ⊆ F`, RFC-0245 section 3), so a button with
   the empty row is a `Button<.{ Mutate<'app> }>`.
-- A row parameter's variance follows its positions, as a type parameter's does. A field `Box<dyn fun() effects .{ ..E }>`
+- A row parameter's variance follows its positions, as a type parameter's does. A field `Box<dyn fun() effects .{ E }>`
   is covariant in `E`, so an owned `Button` widens. A row inside a cell, or any storage that can be written through a
   shared reference, is invariant: a `&Subject<'d, .{}>` whose listeners sit in a `Cell` cannot be widened to
   `&Subject<'d, .{ .Shared }>`, or a listener stored through the wide reference would run through the narrow one with an
@@ -699,7 +699,7 @@ shared mutation with no trusted library code.
 
 The deferred bounds of section 3 have no precedent in a mainstream language. DPJ separates non-interference with a
 region's writes from non-interference with its reads and writes, as negative entries over `Write<'d>` alone or over both
-interfaces do here, which is why a bound saying that an abstract row mentions a brand nowhere (`'x != ..E`) is not
+interfaces do here, which is why a bound saying that an abstract row mentions a brand nowhere (`'x != E`) is not
 carried over (metel-core#2576).
 
 ## Interactions
@@ -784,7 +784,7 @@ carried over (metel-core#2576).
 15. ~~**Constructing a private domain** (finding 2).~~ Adopted 2026-12-20 in section 6a:
    `Private::new(f: once fun<'d>(Domain<'d>): S<'d> effects .{ Write<'d> })`, which opens the brand and packs the result.
    The `Domain<'d>` parameter was added 2026-12-23, since a quantified brand must appear in a parameter (RFC-0303).
-16. ~~**Repeated row entries** (finding 5). Is a row a set, so that `.{ Mutate<'d>, ..E }` with `Mutate<'d>` in `E` has one
+16. ~~**Repeated row entries** (finding 5). Is a row a set, so that `.{ Mutate<'d>, E }` with `Mutate<'d>` in `E` has one
    entry, and RFC-0245 rule 9 limits handlers rather than mentions?~~ Answered 2026-12-20: yes (section 6b, rule 4;
    RFC-0245 rule 9).
 17. **Writes under a lend** (section 3). A lend excludes every write to the domain, because the closure's row does not
@@ -887,7 +887,7 @@ borrow before the call).
 pub struct Inventory<'d> { items: Cell<'d, List<Item>>, changes: Cell<'d, i64> }
 
 extend<'d> Inventory<'d> {
-    pub fun each_item<..E>(&self, f: fun(&Item) effects .{ ..E }) effects .{ Read<'d>, ..E }
+    pub fun each_item<..E>(&self, f: fun(&Item) effects .{ E }) effects .{ Read<'d>, E }
     where E: !{ Write<'d> } {
         self.items.with(|l| for (i in l) { f(i); })
     }
@@ -934,21 +934,21 @@ to compute in the lend and write after it, as `audit` does. Returned borrows rec
 ### A.4 A subject with listeners
 
 ```metel
-pub struct Subject<'d, ..E> { listeners: Cell<'d, List<Box<dyn fun(&Event) effects .{ ..E }>>> }
+pub struct Subject<'d, ..E> { listeners: Cell<'d, List<Box<dyn fun(&Event) effects .{ E }>>> }
 
-extend<'d, ..E> Subject<'d, ..E> {
-    pub fun subscribe(&self, f: Box<dyn fun(&Event) effects .{ ..E }>) effects .{ Mutate<'d> } {
+extend<'d, ..E> Subject<'d, E> {
+    pub fun subscribe(&self, f: Box<dyn fun(&Event) effects .{ E }>) effects .{ Mutate<'d> } {
         self.listeners.with_var(|l| l.push(f));
     }
 
-    pub fun notify(&self, e: &Event) effects .{ Mutate<'d>, ..E } {       // finding 5
+    pub fun notify(&self, e: &Event) effects .{ Mutate<'d>, E } {       // finding 5
         let ls := self.listeners.take();         // out of the cell: no borrow is live while listeners run
         for (l in ls.iter()) { l(e); }           // a listener may subscribe, or notify again
         let added := self.listeners.replace(ls);
         self.listeners.with_var(|l| l.extend(added));
     }
 
-    pub fun notify_lent(&self, e: &Event) effects .{ Mutate<'d>, ..E } {
+    pub fun notify_lent(&self, e: &Event) effects .{ Mutate<'d>, E } {
         self.listeners.with(|ls| for (l in ls) { l(e); })   // error unless E: !{ Write<'d> }
     }
 }
@@ -976,11 +976,11 @@ Checked:
   rejected unless the signature states `where E: !{ Write<'d> }`, which `main`'s listener does not satisfy.
 
 Rust: the lent form compiles and panics only when a listener subscribes during `notify`; the take-out form is the usual
-fix in both. **Finding 5.** `notify`'s row is `.{ Mutate<'d>, ..E }`, and in `main` `E` contains `Mutate<'d>`. RFC-0245
+fix in both. **Finding 5.** `notify`'s row is `.{ Mutate<'d>, E }`, and in `main` `E` contains `Mutate<'d>`. RFC-0245
 rule 9 allows one entry per interface, and nothing says whether this row is legal. Proposed: rows are sets, so an entry
-that appears in `..E` and beside it is one entry; rule 9 limits handlers, not mentions. **Finding 6.** A stored callback
+that appears in `E` and beside it is one entry; rule 9 limits handlers, not mentions. **Finding 6.** A stored callback
 that captures a local must own it: under B1 a reference cannot be stored, so `count` is an `Rc`. Once stored references
-are checked, `Subject` would take an anchor (`Subject<'a, 'd, ..E>`, RFC-0067 section 7, rule 4), as Rust writes
+are checked, `Subject` would take an anchor (`Subject<'a, 'd, E>`, RFC-0067 section 7, rule 4), as Rust writes
 `Box<dyn Fn() + 'a>`. This is the same cost Rust has, and not particular to this RFC.
 
 ### What the examples show
@@ -991,7 +991,7 @@ are checked, `Subject` would take an anchor (`Subject<'a, 'd, ..E>`, RFC-0067 se
 | 2. No constructor for `Private` | missing rule | adopted in section 6a (`Private::new`) |
 | 3. Section 6a's example re-entered on recursion | error in this RFC | corrected in section 6a |
 | 4. A lend of one field blocks writing another | cost of section 3 | compute in the lend, write after it; returned borrows deferred (metel-core#2576), open questions 17 and 18 |
-| 5. A row with an entry both written and in `..E` | missing rule in RFC-0245 | adopted: rows are sets (section 6b, RFC-0245 rule 9) |
+| 5. A row with an entry both written and in `E` | missing rule in RFC-0245 | adopted: rows are sets (section 6b, RFC-0245 rule 9) |
 | 6. Stored callbacks own what they capture | same as Rust | none |
 
 None of the four programs needs `unsafe`, a run-time borrow count, or a construct the RFC does not have. Three needed a
