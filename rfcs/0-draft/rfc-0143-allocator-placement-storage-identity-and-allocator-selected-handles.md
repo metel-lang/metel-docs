@@ -439,7 +439,8 @@ The allocator decides the rest:
 
 A user container built on these types, such as a ring buffer over `OwnedBuffer<T, A>`, gets the same precise checking
 with no trust, as long as it has no `deinit` that mentions `T`. A type that releases a resource keeps its `deinit` on a
-field that doesn't mention the elements, as RFC-0122 section 2 says. A type whose own `deinit` must drop `T`, such as
+field that doesn't mention the elements, as RFC-0122 section 2 says, or takes a projection receiver that names only
+such fields (RFC-0147 section 5). A type whose own `deinit` must drop `T`, such as
 an intrusive list or a custom count, is checked conservatively. The unsafe promise of metel-core#2574 would narrow that
 checking, and must name which `T`s the container owns.
 
@@ -467,32 +468,12 @@ Open question 11 lists what this section leaves to other RFCs.
 > **Not decided.** The language owner asked for these to be written down for discussion (2026-12-24). Open question 12
 > records what is still to be discussed. None of them changes section 6.4's rule. Each one lowers a cost of it.
 
-**1. A narrowed `deinit` counts only the fields it receives.** RFC-0122 section 2 makes a type with a `deinit` use every
-anchor in its type when dropped. A `deinit` may already take a narrowed receiver that names only some fields,
-`fun deinit(self: Self.{ .a, .b })` (`spec.ownership.drop-dispatch-against-a-narrowed-residual.legality-3`). The fields
-it does not name are dropped after it, by their own rules. Proposed: dropping such a type uses the anchors of the
-fields the receiver names, joined with what dropping the other fields uses. It no longer uses every anchor in the type.
-
-```metel
-struct LoggedVec<T> { items: List<T>, name: String }
-extend<T> LoggedVec<T>: Deinit {
-    fun deinit(self: Self.{ .name }) { log("dropping {self.name}"); }
-}
-var v: LoggedVec<&String> := ..;
-let s := String::from("ana");
-v.items.push(&s);
-// s dropped before v: accepted. The deinit uses `name`'s anchors (none), and `items` is dropped by its fields
-```
-
-- **Why it is checked, not trusted.** The body holds only the named fields. It has no value of `T` and nothing that
-  borrows from `T`'s anchors, so nothing in it can reach them.
-- **Why this differs from what was dropped.** The checked `@drops_only(T)` was dropped (RFC-0122 section 2) because a
-  body holding all of `self` can reach `T` through blanket implementations and reflection. A narrowed receiver gives
-  the body no `T` at all.
-- **Effects.** The same narrowing applies to RFC-0305 clause 2: the `deinit`'s row, joined with the rows of the fields
-  it does not name.
-- **What still needs metel-core#2574.** A type whose `deinit` must reach `T`, such as an intrusive list or a custom
-  count, still needs the unsafe promise.
+**1. A narrowed `deinit` counts only the fields it receives (decided 2026-12-24, RFC-0147 section 5, metel-docs#953).**
+Dropping a type whose `deinit` takes a projection receiver, `fun deinit(self: Self.{ .name })`, uses the anchors in the
+named fields' types, joined with what dropping the other fields uses, instead of every anchor in the type (RFC-0122
+section 2). The row-tail receiver keeps the whole-type rule. RFC-0147 section 5 states the rule, why it is checked and
+not trusted, and its examples. A type whose `deinit` must reach `T`, such as an intrusive list or a custom count,
+still needs metel-core#2574's unsafe promise.
 
 **2. Allocator elision follows anchor elision (decided 2026-12-24, RFC-0289 section 10.1, rule 3).**
 
