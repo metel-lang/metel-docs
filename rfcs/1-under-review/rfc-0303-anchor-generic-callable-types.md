@@ -104,8 +104,13 @@ let g: Box<dyn for<'s> Call<.{ .0: &('s) String }, i64>> := Box::new(|s: &String
   implementation satisfies both, and are rejected.
 - **Using a quantified bound.** A method of the aspect called through `F: for<'s> Parse<'s>`, such as `f.parse(s)`,
   chooses `'s` for that call, as a call of a quantified callable does (section 4): from its arguments, and when no
-  argument determines it, as for `f.make()` with `fun make(&self) -> Ticket<'s>` in `aspect Factory<'s>`, from the uses
-  of the result, as an anchor parameter of a generic call is inferred. An associated type is read at the instance a
+  argument determines it, as for `f.make()` with `fun make(&self) -> Ticket<'s>` in `aspect Factory<'s>`, by ordinary
+  inference from the uses of the result, as an anchor parameter of a generic call is inferred:
+  `let t: Ticket<'a> := f.make();` chooses `'a`. An instance that inference leaves unresolved is an error, as an
+  unresolved type argument is (RFC-0228 section 2); nothing is looked up in reverse through a projection, so an
+  expected `F::Output` shared by several instances identifies none. This does not conflict with the next rule but one:
+  `'s` is an argument of `Factory` and need not appear in `make`'s parameters. For the callable aspects, whose
+  arguments are the parameter record, it must appear there. An associated type is read at the instance a
   call chooses: `f.parse(s)` has type `F::Output` at that `'s`. Outside a call it is named through an equality bound in
   the quantified application, `F: for<'s> Parse<'s, Output = O>`, whose `O` is chosen outside the quantifier and so
   cannot mention `'s` (section 4). No projection names an instance directly.
@@ -155,7 +160,11 @@ own level:
    type parameter fixed outside the function type contributes none, whatever it is later instantiated with, so
    `fun(&var T): &var U` has one anchor in a `Guard<'m, &('a) i64>` as in any other. An anchor quantified by a function
    type nested in a parameter is bound there and not counted, but that nested callable's own anchor (rule 3) is an
-   anchor of the outer level: in `fun(fun(&i64): ()): &i64`, the result borrows from what the callback captures.
+   anchor of the outer level: in `fun(fun(&i64): ()): &i64`, the result borrows from what the callback captures. This count replaces RFC-0067
+   section 7 rule 3 for a reference in a function type's result. It does not replace rule 3a: the own anchor of an
+   existential in the result, a `Box<Dyn<Show>>`, a `Box<dyn A>` or a nested callable, is still the union of what the
+   parameters hold, what a type parameter such as `T` holds included, so `fun(T, &i64): Box<Dyn<Show>>` may return a
+   value that borrows from either.
 3. **The function value's own anchor,** what its captures borrow, is not one of these: it follows the position the
    function type is written in, rules 2, 3a and 4 of RFC-0067, unchanged. `f: fun(&T): ()` in a parameter list is a
    value whose captures borrow from a fresh anchor parameter of the enclosing function, and that accepts a reference
@@ -192,6 +201,12 @@ anchors included, outlives it, and their loans may flow into it. So for `c: Cell
 a loan of a local, `c.with(|p| *p)` instantiates `'s` with the lend's anchor, `'a: 'lend` holds, and the closure copies
 out the `&('a) String`: `R` is `&('a) String`, which does not mention the quantified anchor. What keeps the lent
 reference in the call is that `R`, `E` and every capture are fixed outside the quantifier, not an absence of loans.
+A call-scoped anchor is an identity in origins, as an opened anchor is (RFC-0067 section 8): an origin that holds it
+keeps it through every reborrow, union, capture and packing, beside any loans and any opened anchor such as `'d` the
+value also needs. So `c.with(|p| { let q := &*p; Box::new([q] || q.len()) })` is rejected as the direct capture is:
+`q`'s origin holds `'lend`, the box's anchor then holds it, and `R` cannot. It differs from an opened anchor only in
+what may flow into it, never in what it lets out. A continuation captured inside the call holds it the same way
+(RFC-0290 section 3, rule 4).
 
 **A quantified anchor never leaves through inference or erasure.** This is a rule of scope. Inference under the
 binder may use the rigid anchor: in a closure body, `let q := keep(p);` instantiates `keep`'s `X` with `&('s) i64`,
@@ -235,12 +250,20 @@ written parameter types:
 - **A parameter whose reference type is inferred only from the body** is not quantified: it gets one anchor that the
   literal's uses fix, as `spec.functions.closures.legality-26` fixes an unresolved type.
 - **A named function used as a value** has its own type (RFC-0275 section 3), quantified over the anchor parameters that
-  appear in its parameters and that no `where` bound mentions, Rust's late-bound lifetimes. An anchor parameter that a
-  `where` bound mentions, or that appears only in the result, is fixed where the function is named, as a type
+  appear in its parameters and that no declared bound mentions, Rust's late-bound lifetimes. The declared bounds are
+  all of them after normalization (RFC-0040 section 3, RFC-0228 section 2): inline ones (`T: Save<'s>`), `where`
+  clauses (`'s: 'a`, `T: 's`), and those of an enclosing `extend`. An anchor parameter that a declared bound mentions,
+  or that appears only in the result, is fixed where the function is named, as a type
   parameter is, and the bound is checked there, so no bound is lost: `fun save<'s, 'a, 'b>(p: &('s) i64, slot:
   &var('b) Option<&('a) i64>) where 's: 'a` named as a value is `fun<'b>(&('x) i64, &var('b) Option<&('y) i64>): ()`
   for anchors `'x: 'y` chosen at the naming, and does not convert to `fun<'s, 'a, 'b>(..)`. Bounds implied by the
-  parameter types are not `where` bounds and fix nothing. The quantified type converts to a quantified function type as
+  parameter types are not declared bounds and fix nothing.
+- **A method used as a value** follows the same rule after its owner is fixed. Naming `Slot<'env>::echo` fixes the
+  enclosing type's anchors (`'env`), or the selected aspect instance's for an aspect method named as a value (RFC-0228
+  section 3.4); a receiver's anchor is a parameter anchor like any other. The method's own anchors are then classified
+  as above, and the quantified signature's result must be well-formed from the parameters' implied bounds (section 1):
+  `fun echo<'s>(p: &('s) i64) -> &('env) &('s) i64` needs `'s: 'env`, which no parameter implies, so `'s` is fixed at
+  the naming. The quantified type converts to a quantified function type as
   a quantified callable does (section 6). `spec.functions.first-class-functions.legality-2` concerns type parameters,
   which are never quantified.
 - **Written annotations are checked against the expected signature.** With an expected type that quantifies anchors, a

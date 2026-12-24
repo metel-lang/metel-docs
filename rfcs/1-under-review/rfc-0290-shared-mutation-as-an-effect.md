@@ -222,7 +222,11 @@ closure's **effective row**: there is no count at run time and no panic, which i
    handler is outside the lend must be `fun` or `final ctl` (RFC-0245, control classification). A `ctl` entry in the
    closure's expanded row is rejected unless the closure handles it itself. A `ctl` handler may store its continuation
    and return; code after its `handle` then runs while the lend is suspended, in no row the lend checks. This is a
-   limit of this stage, recorded as GAP-OWNERSHIP-005; "Lends across a suspension" below gives the end state.
+   limit of this stage, recorded as GAP-OWNERSHIP-005; "Lends across a suspension" below gives the end state. A `ctl`
+   the closure handles itself may capture a continuation; that continuation's origin holds the origins of the frames
+   it captured (RFC-0140 section 4), the lend's call-scoped anchor among them when a frame holds the lent reference, so
+   storing it in anything chosen outside the lend, such as a captured `parked` slot, is an outlives error (RFC-0303
+   section 4).
 
 Two requirements hold whatever is performed. **Unwinding comes before release:** a continuation that is abandoned
 unwinds its frames first, running the closure's drops while the lend is active (rule 3), and only then does `with` or
@@ -245,7 +249,7 @@ c.with(|l| ask() + l.len())                                // rejected (rule 4),
 
 **Lends across a suspension: the end state.** The design this stage leads to, recorded so the rule above can be lifted
 without breaking a program; RFC-0304 owns it. A lend becomes a loan of the cell's content in its domain, the content
-loans that metel-core#2576 defers: `with` instantiates `'s` with the loan `'(c in 'd)` instead of a fresh opened
+loans that metel-core#2576 defers: `with` instantiates `'s` with the loan `'(c in 'd)` instead of a fresh call-scoped
 anchor, so the closure's body is checked as now and only what a caller can hold changes. A continuation is a value whose origin holds the loans of the frames it captured, as
 RFC-0140 section 4 already says for a captured `&var` ("the borrow is outstanding"). The ordinary conflict rule then
 decides every case: a write to `'d` conflicts with a live loan of `'d` content, wherever the loan is held.
