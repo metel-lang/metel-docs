@@ -19,7 +19,7 @@ in the same clauses and order as what a drop uses for the borrow checker (`spec.
 A body's row includes the destruction rows of every value it drops, implicit drops included, so a row describes
 everything a call may do. A type parameter's destruction row is a row parameter of the function, joined into an
 unwritten row where its body may drop one, as RFC-0245 rule 4b joins a callback's row, and listed in a written row. A
-bound `T: drops .{ ..E }` limits it. An erased type's destruction row is markers only unless its `drops` clause says
+bound `T: drops .{ E }` limits it. An erased type's destruction row is markers only unless its `drops` clause says
 more, so no destruction row is unknown.
 
 ## Motivation
@@ -113,9 +113,9 @@ fun wrong<T: Discard>(x: T) effects .{} { }                    // error: droppin
 
 ### 4. Aspect objects and natives
 
-- **An erased type** carries a `drops` clause in its type, a form this RFC adds: `Dyn<A + drops .{ ..E }>`, and for a
+- **An erased type** carries a `drops` clause in its type, a form this RFC adds: `Dyn<A + drops .{ E }>`, and for a
   written function type, which is `Dyn<Call<..>>` behind a pointer (RFC-0274 sections 8 and 9), `Box<Dyn<Call<(), ()> +
-  drops .{ ..E }>>`. Packing a value into it checks the value's destruction row against the clause, or against the
+  drops .{ E }>>`. Packing a value into it checks the value's destruction row against the clause, or against the
   markers-only default when there is none (section 1, clause 7). Packing a `Guard<'d>` into a `Box<Dyn<A>>` is an error
   that names its `Mutate<'d>` and the clause to write.
 - **A native or opaque host type** declares the row of its host destructor, trusted as a native's row is (RFC-0245
@@ -161,7 +161,7 @@ the four is integrated, so neither a lend nor `collect` relies on this checker y
 
 ## Open questions
 
-1. **Spelling.** `T: drops .{ ..E }`, `drops(T)` in a row, and `+ drops ..` on an aspect object are candidates.
+1. **Spelling.** `T: drops .{ E }`, `drops(T)` in a row, and `+ drops ..` on an aspect object are candidates.
    **Under discussion (language owner, 2026-12-24): no `drops` keyword.** One invented word in four roles (an operator,
    a splice, a bound and an aspect-object clause) reads badly, and a third drop aspect beside `Deinit` and `Discard` is
    not wanted. The direction under discussion puts the row on the existing lang item, as an associated row:
@@ -181,8 +181,9 @@ the four is integrated, so neither a lend nor `collect` relies on this checker y
      - aspect aliases with bindings for a std `Quiet` (RFC-0039).
    - **Spelling drift found on the way.** RFC-0208 as implemented uses a row binder bare (`.{ .id: i32, R }`), and `..R`
      applied to a row is an error (`spec.types.generics.row-binders.legality-5`). `..` extracts a row from a type
-     (`row-extraction.legality-1`). This RFC's `..E` and `..drops(T)` follow RFC-0245's draft spelling, written while
-     RFC-0208 was under review (RFC-0245 open question 3(c)). `..drops(T)` is also extraction applied to a row.
+     (`row-extraction.legality-1`). This RFC's binder uses are respelled bare (`T: drops .{ E }`, 2026-12-24, with
+     RFC-0245 open question 3(c)). `..drops(T)` keeps its spelling until this question is decided, although it is also
+     extraction applied to a row.
 2. ~~**Aspect objects without a clause.**~~ Answered 2026-12-23 (pre-merge review): the markers-only row by default,
    checked at every pack (section 1, clause 7). An unknown row could not be represented in a function with no written
    row, since an operation is never implied.
@@ -196,7 +197,7 @@ the four is integrated, so neither a lend nor `collect` relies on this checker y
    | Use | Form |
    |---|---|
    | dropping performs nothing (section 3's `quiet`) | an exact binding to the empty row: its only subset is itself |
-   | dropping performs whatever, and the caller is told (`T: drops .{ ..E }`) | a binding to a row binder, which the function's row names |
+   | dropping performs whatever, and the caller is told (`T: drops .{ E }`) | a binding to a row binder, which the function's row names |
    | dropping does not write `'d` (RFC-0290's lends) | an absence bound on that binder, `E: !{ Write<'d> }`, which reads the expanded row as a lend needs |
    | an aspect object with a clause (section 1, clause 7) | the object's row is exactly the clause; packing a value whose row is a subset is subsumption, as for callables |
 

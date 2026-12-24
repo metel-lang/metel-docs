@@ -14,7 +14,7 @@ Everything below the headings marked *provisional* is a proposal for review, not
 > apart by a brand in rule 9, for brands known to be distinct; rule 4c (a type's left-out row argument). From RFC-0290's
 > adversarial review (2026-12-20): rule 7a (a declared row for an interface's handlers), rows as sets in rule 9, and a
 > row asserted under `unsafe` (section 5). On 2026-12-21: brands respelled `'d` (RFC-0067's opened anchors), and the
-> distinctness bound `'x != ..E` against a row (rule 9). On 2026-12-23 (language owner): `lacks` replaced by RFC-0189's
+> distinctness bound `'x != E` against a row (rule 9). On 2026-12-23 (language owner): `lacks` replaced by RFC-0189's
 > negative entries over the expanded row (section 1, rule 7a); declared brand distinctness deferred, planned as `'a # 'b`
 > after RFC-0270 (rule 9, metel-core#2576).
 
@@ -34,19 +34,21 @@ effect Console { fun read_line() -> String; }      // an operation interface (RF
 fun load_config(fs: &ReadDirectory, path: &String) -> Result<String, ReadError> effects .{ .FileRead } { .. }
 fun uppercase(s: &String) -> String effects .{} { .. }                         // the empty row: no tracked effects
 
-fun apply<T, U, ..E>(x: T, f: once fun(T): U effects .{ ..E }) -> U effects .{ ..E } { f(x) }
+fun apply<T, U, ..E>(x: T, f: once fun(T): U effects .{ E }) -> U effects .{ E } { f(x) }
 
 apply(3, |n| n + 1);                    // E is inferred: the closure has no tracked effects
 apply(3, |n| { retry_forever(); n });   // E is .{ .Diverge } and the caller's own row must allow it
 ```
 
-A row is written as an ordinary Metel row type, `.{ … }` (RFC-0121), with the entries a row type has: `.x: T`, and the open tail
-`..R`. The empty row `.{}` is the same row as `()` (RFC-0231). One general change makes marker entries short: in a row **type**, a
+A row is written as an ordinary Metel row type, `.{ … }` (RFC-0121), with the entries a row type has: `.x: T`, and a row binder
+`R` as its tail (RFC-0208). The empty row `.{}` is the same row as `()` (RFC-0231). One general change makes marker entries short: in a row **type**, a
 label-only entry `.x` is shorthand for `.x: ()`, a presence entry. It is not specific to effects.
 
 **A row is not a value.** An effect row exists only in types and is erased after checking. `E` in `apply<T, U, ..E>` is a **row
 binder** (RFC-0208): a generic parameter that stands only for a row, never for a type, so a bare `E` is not a type and naming it is an
-error. It can appear only spliced as `..E` inside a row. `record E` would be the wrong binder, because it stands for a record *type*
+error. It is used bare wherever a row is expected, as RFC-0208 uses a row binder: `effects .{ .FileRead, E }`, or
+`Button<E>` as a row argument; `..E` applied to a row is an error (`spec.types.generics.row-binders.legality-5`), since
+`..` extracts the row of a type. `record E` would be the wrong binder, because it stands for a record *type*
 (RFC-0186), which a value can have. Markers have no runtime representation at all; an operation entry has a runtime counterpart
 only in the evidence a handler passes (RFC-0140), which no program names, constructs or stores.
 
@@ -104,14 +106,14 @@ In a row, the two kinds of entry are the two entry forms a row type has:
 |---|---|---|
 | marker | `.FileRead` | the label `.FileRead`; shorthand for `.FileRead: ()`, a presence entry |
 | operation | `.console: Console` | a handler role `.console` for the interface `Console`, possibly applied, `.state: State<S>` (RFC-0140 section 11: a row of role and handler) |
-| open tail | `..E` | the rest of a row parameter (RFC-0121) |
+| open tail | `E` | the rest of a row, a row binder (RFC-0208) |
 
 A row bound has a label-only entry too, with the reading its position allows: `.x` there means "present, of any type" (RFC-0189).
 In a type there is no "any type", so the trivial type `()` is the reading. Neither is effect-specific. A negative entry (`!.x`) is a
 row-**bound** form and has no place inside a row type, so an effect row lists only what a body may do; the no-panic guarantee is
 therefore not written as a negative entry in the row (section 8).
 
-**Bounds on a row parameter are record row bounds.** A row parameter `..E` takes the bounds of
+**Bounds on a row parameter are record row bounds.** A row binder `E` takes the bounds of
 `spec.types.generics.row-bounds`, with the same entries and the same readings: an entry means present, `!` means absent, a
 bound with a negative entry ends in `..`, and `!{ .. }` is shorthand for negative entries in an open bound. The effect forms
 of an entry are the entries above: `!.FileRead` (no such marker), `!.console` or `!.console: Console` (no such role), and,
@@ -119,7 +121,7 @@ for an interface with no role label, `!Write<'d>` (no entry of that interface at
 keyword:
 
 ```metel
-fun with<R, ..E>(&self, f: once fun(&T): R effects .{ ..E }) -> R effects .{ Read<'d>, ..E }  where E: !{ Write<'d> };
+fun with<R, ..E>(&self, f: once fun(&T): R effects .{ E }) -> R effects .{ Read<'d>, E }  where E: !{ Write<'d> };
 ```
 
 A negative entry holds only when no entry of the row can be made equal to it by instantiation, as a field `.x: T` with `T`
@@ -189,7 +191,7 @@ bound"), and an effect row needs a named tail in argument and result positions, 
 
 **Rule 0 (what a closed row means here).** As a record type, a closed row `.{ .a }` has exactly the field `.a`. After the keyword
 `effects` a closed row is an **upper bound**: at most these labels. The keyword alone fixes this, since the clause is its own
-production and is not read as a record type or a row bound; no further marker is needed. A row with an open tail, `.{ .a, ..E }`, is
+production and is not read as a record type or a row bound; no further marker is needed. A row with an open tail, `.{ .a, E }`, is
 "these labels and whatever `E` stands for". The relation in rule 3 is the same one as row narrowing (RFC-0117), read as "a callee's
 needs are a projection of what the context provides": the context row is the wider one.
 
@@ -222,7 +224,7 @@ fresh row parameter, and the enclosing function performs it:
 
 ```metel
 fun for_each<T>(list: &List<T>, f: fun(&T))
-// is fun for_each<T, ..E>(list: &List<T>, f: fun(&T) effects .{ ..E }) effects .{ ..E }
+// is fun for_each<T, ..E>(list: &List<T>, f: fun(&T) effects .{ E }) effects .{ E }
 ```
 
 The enclosing function's own clause, when written, is joined with it. A parameter that must perform nothing writes
@@ -236,10 +238,10 @@ effect.
 parameter, is a fresh row parameter named after the parameter:
 
 ```metel
-struct Button<..E> { label: String, on_click: Box<dyn fun() effects .{ ..E }> }
+struct Button<..E> { label: String, on_click: Box<dyn fun() effects .{ E }> }
 
 fun click(b: &Button) effects .{ ..b } { (b.on_click)(); }
-// is fun click<..E>(b: &Button<..E>) effects .{ ..E }
+// is fun click<..E>(b: &Button<E>) effects .{ E }
 ```
 
 Unlike rule 4b, the row is not added to the function's own: a function that holds a value with a stored callback need not
@@ -249,7 +251,7 @@ RFC-0290 section 6b leaves out, and the anchors RFC-0067 section 4 leaves out.
 
 **Rule 5 (row parameters).** A row can be abstracted over with a **row binder**, `<..E>` (RFC-0208), so a higher-order function
 passes its callback's row through (the `apply` example above). An open row is written with the existing rest convention,
-`effects .{ .FileRead, ..E }`. This **depends on RFC-0208, which is under review**: today the only binder for a row is `record E`
+`effects .{ .FileRead, E }`. This **depends on RFC-0208, which is under review**: today the only binder for a row is `record E`
 (RFC-0186), which also lets `E` be used as a type, and an effect row must not be. RFC-0208 is additive (it adds a binder and removes
 nothing), and it is settled and implemented in the same release as this RFC (metel-core#1789 and #2167, in the stage that implements
 this one), so no interim restriction on `record E` is needed.
@@ -260,7 +262,7 @@ bounded context. An operation entry is never dropped this way (rule 4a): a coerc
 
 ### 3. Callables and RFC-0232
 
-A written function type carries its row after the result: `once fun(T): U effects .{ ..E }`. By RFC-0232 a written function type is
+A written function type carries its row after the result: `once fun(T): U effects .{ E }`. By RFC-0232 a written function type is
 `dyn Callable<Args, Ret>` with markers; the row is one more component of that type. Two properties follow.
 
 - **The direction of widening is the reverse of a capability marker.** For `Copy`, `CallMany` and `CallShared` a callable that
@@ -375,7 +377,7 @@ deferred (metel-core#2576); it is planned as `where 'a # 'b`, RFC-0270's disjoin
 section 8). An opened brand is an origin that holds only itself, so for brands disjoint is distinct, and row disjointness
 over entries of a brand-indexed interface comes down to it: `..{ Mutate<'a> } # ..{ Mutate<'b> }` holds when `'a # 'b`.
 
-**A row is a set.** The same entry written twice, or written beside a tail `..E` that also holds it, is one entry. Two
+**A row is a set.** The same entry written twice, or written beside a tail `E` that also holds it, is one entry. Two
 entries over brand parameters that may be instantiated with one brand are allowed; where a caller supplies one brand for
 both they are one entry with one handler, so `fun swap(a: &Counter, b: &Counter) effects .{ Mutate<'a>, Mutate<'b> }`
 serves one domain and two. Rule 9 limits handlers in scope, not mentions in a row. Negative bounds stay conservative: an
@@ -545,7 +547,7 @@ this metadata.
 | Alternative | Why it loses |
 |---|---|
 | Keep RFC-0140's `^ E` notation | A symbol for a clause that restricts a body, used in bounds, on parameters and on types, reads worse than a keyword, and the pipe notation for function types (RFC-0154) already makes the type position crowded. Keywords also let `effects .{}` state "no tracked effects" without a separate `pure`. This is the #1662 draft's recommendation (its decision 7). |
-| Bare braces, `effects { FileRead, ..E }`, with per-declaration identity | Introduces a row-like form of its own that does not reuse RFC-0189's entries, the open-tail rest syntax or the row binder, and makes `!Panic` and a row parameter new grammar. It does keep declaration identity across modules, which the chosen form trades for the existing notation. |
+| Bare braces, `effects { FileRead, E }`, with per-declaration identity | Introduces a row-like form of its own that does not reuse RFC-0189's entries, the open-tail rest syntax or the row binder, and makes `!Panic` and a row parameter new grammar. It does keep declaration identity across modules, which the chosen form trades for the existing notation. |
 | Every marker a typed entry, `.fs: FileRead` | Gives markers nominal identity through a unit-like type, but each entry then needs a role label nobody wants to name, and the row grows two names per marker. |
 | Marker effects as ordinary aspects (`effect aspect`) | Any type could then implement one, so `extend T: FileRead` could manufacture a permission or erase an effect. A label is not implementable. |
 | Track `Panic` in rows (Koka's `exn`) | **Not rejected: this is position B of section 8, left open.** Precise and reversible later, but with explicit rows every function that does arithmetic, indexes or asserts must write `effects .{ .Panic }`, and most of the `core` natives would carry it; the v0.17.0 slice's tests do not need it. The working position for v0.17.0 is ambient (metel-core#2121), revisited before the Stability commitment. |
@@ -605,11 +607,12 @@ languages and should be checked before this RFC leaves review.
    (b) how a library mints a marker, and how it avoids a clash in the program-wide label namespace: deferred to Interop, which needs
    it for user-declared natives, but the answer may change what a label is (a namespaced label, or a declaration that registers a
    name), so it is a question for this RFC to hand over explicitly;
-   (c) **the spelling of a row binder in use (found 2026-12-24).** RFC-0208 is implemented, and a binder is used bare:
-   `.{ .id: i32, R }`. `..R` applied to a row is an error (`spec.types.generics.row-binders.legality-5`), and `..` extracts a row
-   from a type (`spec.types.generics.row-extraction.legality-1`). This draft predates that. It writes `effects .{ .FileRead, ..E }`
-   and says a row parameter "can appear only spliced as `..E`". Both are to be respelled to `effects .{ .FileRead, E }`, together
-   with the same spelling in RFC-0290, RFC-0300, RFC-0303 section 4, RFC-0305 and metel-docs#951.
+   (c) ~~**The spelling of a row binder in use.**~~ Answered 2026-12-24: RFC-0208 is implemented, and a binder is used bare
+   (`.{ .id: i32, R }`); `..R` applied to a row is an error (`spec.types.generics.row-binders.legality-5`), and `..` extracts a
+   row from a type (`spec.types.generics.row-extraction.legality-1`). This draft, written while RFC-0208 was under review, spelled
+   uses as `..E` and said a row parameter could appear only spliced. It is respelled (`effects .{ .FileRead, E }`), with the same
+   change in RFC-0290, RFC-0303 section 4 and RFC-0305; declarations keep `<..E>`. RFC-0305's `..drops(T)` waits for its spelling
+   (its open question 1).
 4. **Control classification details** (section 6). Is the class per operation or per interface? Is `fun` the right default? Is
    control-transparency (rule 8) the right condition for restricted interpolation, or must it also bound how many times an operation
    is performed?
