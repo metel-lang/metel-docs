@@ -214,9 +214,25 @@ A successful `try_unwrap` sets the strong count to zero in the same step as its 
 afterwards. Existing weak handles stay valid, and their `upgrade` returns `None`.
 
 After moving the `T` out, the successful `try_unwrap` gives up the strong handles' implicit weak count (section 2a). If
-no weak handle remains, it releases the allocation before it returns. So `try_unwrap`'s row includes the release
-summary's row, joined with `.Shared` for `Atomic` when the release can be observed. A remaining weak handle releases the
-allocation later, when it drops, as section 2a says.
+no weak handle remains, it releases the allocation before it returns. A remaining weak handle releases the allocation
+later, when it drops, as section 2a says.
+
+**`try_unwrap`'s row** (adversarial review, 2026-12-24):
+
+- **The release row:** `dealloc`'s row `A::Release` and `A::Effects` (RFC-0143 section 6.4).
+- **`T::Effects` when the release can panic.** Between the move-out and the return, the extracted `T` is owned by the
+  call, a temporary of its frame. If the release unwinds, that temporary is dropped (RFC-0283 section 1, RFC-0305
+  section 2), so its destruction is part of the row. A global-heap release cannot panic, so `Rc<Guard<'d>>::try_unwrap`
+  on the global heap has the release row only.
+- **`.Shared` with `Atomic`, always.** Whether the call returns `Ok` or `Err` depends on whether another fiber has
+  dropped its clone, so the result observes the count, as RFC-0300 sections 2 and 3 list. That holds even when the
+  release is quiet, so `Arc<i64>::try_unwrap` is `.Shared`.
+
+**Ordering with `Atomic`.** A successful claim, the exchange of the strong count from one to zero, acquires, so it sees
+every other strong handle's writes to the `T` before the `T` is touched. Moving the `T` out takes the place of dropping
+it: exactly one of the two happens, once. Giving up the implicit weak count is a release decrement, which publishes the
+move-out, and only the final weak decrement reclaims the allocation, after an acquire. So a last weak handle on another
+fiber cannot reclaim the block before the move-out has finished.
 
 ### 2.6 Sendability
 
@@ -293,7 +309,9 @@ nothing else, on every exit, unwinding included:
 - the handle that brings the weak count to zero releases the allocation exactly once, by one call of `A::dealloc`;
 - with `Atomic`, the drop of the `T` happens after every other strong handle's last use of it, and the release happens
   after the `T`'s drop and after every weak handle's last use of the allocation (release decrements, acquire before
-  the drop and before the release). So no fiber reads the `T` or the header after either is gone;
+  the drop and before the release). So no fiber reads the `T` or the header after either is gone. A successful
+  `try_unwrap` takes the place of the drop: it acquires before moving the `T` out, and its implicit weak decrement
+  publishes the move-out (section 2.5);
 - a count that would overflow aborts the program, before any handle could share a count with a freed allocation.
 
 A cycle of strong handles leaks: its `T`s are never dropped, and a value that is never dropped uses no anchor
@@ -354,7 +372,8 @@ would have to produce a new `Arc` that is not the one being checked.
 A concurrent upgrade is the other case. `get_mut` locks the weak count while it checks both counts, so no fiber can
 downgrade or upgrade during the check, and it returns a reference only when no weak handle exists. `try_unwrap` claims
 the `T` with one atomic exchange of the strong count from one to zero, so a concurrent `upgrade` either completes first
-or fails.
+or fails. The exchange acquires, and the later weak decrement releases, so the move-out is ordered between every other
+strong handle's last use and the reclamation of the block (section 2.5).
 
 ---
 

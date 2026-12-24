@@ -334,7 +334,9 @@ So `fun len<T>(b: &Box<List<T>>) -> u64` accepts a box from any allocator with n
   `let b: Box<i64> := bump(Box::new_in(1, &arena))` is an arena box. A field and a `let` then read `Box<i64>`
   differently, as they already do for anchors (RFC-0067 rules 4 and 1).
 - **Two differences stay, on purpose.**
-  - **No union:** with several inputs and no receiver, an elided result allocator is an error. RFC-0067 rule 3a takes
+  - **No union:** when the inputs have distinct allocator types and there is no receiver, an elided result allocator
+    is an error. Inputs that share one written `A`, as in `fun keep<A: Dealloc>(a: Box<i64, A>, b: Box<i64, A>) -> Box<i64>`,
+    give the result that `A`. RFC-0067 rule 3a takes
     the union of anchors for an existential, but an allocator is one type, and two types have no union.
   - **Instantiation:** an elided allocator is a type parameter, so generic code is instantiated for each allocator,
     while an elided anchor is erased. Merging identical instantiations, which the zero-sized global-heap and arena

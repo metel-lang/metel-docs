@@ -367,8 +367,8 @@ followed by dropping the capability itself.
 
 **The rule: a primitive drops as a struct would** (decided 2026-12-24, open question 12). An owning storage primitive is
 a std type that holds values of `T` in a block released through `A`. It drops as if it were a struct of the values of
-`T` it holds initialized and its capability `A`, whose drop calls `A::dealloc` once after those values are dropped, and
-then drops the capability. It uses no other anchor:
+`T` it holds initialized and its capability `A`, with one cleanup step between the two: after the values are dropped,
+it calls `A::dealloc` once on the block, and then the capability is dropped. It uses no other anchor:
 
 ```metel
 // how OwnedBuffer<T, A> reads for drop checking; not real code, since the initialized prefix has a dynamic length
@@ -377,16 +377,18 @@ struct OwnedBuffer<T, A> { values: [T; len], cap: A }   // values in index order
 
 So what a drop uses and performs comes from rules that already exist, and the rule needs no concept of its own:
 
-- **Anchors:** those of the values, and every anchor in `A`'s type, as for any field (clause 3 of
-  `liveness.legality-2`). A capability that reads a borrowed pool carries what it borrows.
-- **Destruction row:** `T::Effects`, `dealloc`'s row and `A::Effects` (RFC-0305 clauses 2 and 3). So a lease whose own
-  drop writes a cell domain counts.
+- **Anchors:** those of the values, by their own rules, and every anchor in `A`'s type. The last comes from the release
+  call, not from dropping the field: `dealloc` receives the capability, as any call uses what its arguments carry. So a
+  capability whose own drop is trivial but whose `dealloc` reads a borrowed pool still keeps that pool borrowed.
+- **Destruction row:** `T::Effects`, `dealloc`'s declared row `A::Release` (section 6.5, item 3) and `A::Effects`
+  (RFC-0305 clauses 2 and 3). So a lease whose own drop writes a cell domain counts.
 - **Panic:** whether that call or those drops can panic (RFC-0245 section 8).
 - **Custody:** the block's `valid(@s)` and epoch dependencies (section 7) are part of the owner's type (section 11.1),
-  and a borrowed arena's `'a` is in `A`'s type. They need nothing in the drop rule.
+  and must hold through the release call, as sections 7.2 and 7.3 require of every release. A borrowed arena's `'a` is in
+  `A`'s type, so the call's use of `A` keeps it; no part of the rule is needed for custody beyond that.
 
-A generic `A` supplies `dealloc`'s row and panic behaviour through its `Dealloc` bound, as any aspect method's row is
-part of its bound (RFC-0245), and `A::Effects` is its own (section 6.5, item 3). So `fun dispose(x: Box<i64>)`, whose
+A generic `A` supplies `dealloc`'s row through its `Dealloc` bound, as `A::Release`, and its own destruction row as
+`A::Effects` (section 6.5, item 3). So `fun dispose(x: Box<i64>)`, whose
 `A` is elided (RFC-0293), keeps the inferred capability's anchors, row and custody through the drop.
 
 There are two kinds of primitive:
@@ -507,7 +509,7 @@ still needs metel-core#2574's unsafe promise.
   - a method's elided result allocator, and one in its `effects` clause, is the receiver's, as anchor rule 3 picks the
     receiver.
 - **Different on purpose:**
-  - several inputs with no receiver are an error, with no union, since an allocator is one type;
+  - inputs with distinct allocator types and no receiver are an error, with no union, since an allocator is one type;
   - an elided allocator is instantiated, not erased.
 - **A diagnostic for storing an any-allocator value** in a field that elides `A`:
   ```metel
@@ -540,18 +542,29 @@ has under discussion: destruction rows as an associated row of the existing `Dis
 - **`Quiet`, a bound for "dropping performs nothing".** It is a std alias, not a new aspect:
   `aspect Quiet = Discard<Effects = ..{}>` (RFC-0039, which must allow a binding in an alias). "And cannot panic" is part
   of it only if RFC-0245 section 8 tracks panic as a label (RFC-0305 open question 6).
-- **A quiet free capability** is `A: Dealloc + Quiet`, with `dealloc`'s own row bounded as RFC-0245 section 5 bounds an
-  aspect method's row. `Global`, `ArenaRef<'a>` and lock-free pools satisfy it; a free capability that logs, or a lease
-  whose drop writes a domain, does not.
+- **`dealloc`'s row is an associated row of `Dealloc`** (adversarial review, 2026-12-24). RFC-0245 section 5 gives a
+  generic call the aspect's one declared row, so `A: Dealloc` alone cannot say that a given capability's `dealloc` is
+  quiet. `Dealloc` declares it the way `Discard` declares `Effects`:
   ```metel
-  fun dispose<A: Dealloc + Quiet>(b: Box<i64, A>) effects .{} {}       // accepted
-  fun release<A: Dealloc + Quiet>(x: Arc<i64, A>) effects .{} {}       // accepted: no .Shared (RFC-0074 section 2a)
-  fun dispose<A: Dealloc>(b: Box<i64, A>) effects .{} {}
-  // error: dropping `b` performs A's release row, which `A: Dealloc` does not bound
-  //   help: bound `A: Dealloc + Quiet`, or list the release in the row
+  aspect Dealloc { row Release; fun dealloc(&self, block: RawBlock) effects .{ Self::Release }; }
   ```
-  The two answer different needs. `Quiet` takes the allocator out of a row and accepts fewer allocators. A row that
-  names `A::Effects` accepts every allocator and passes its release on to the caller.
+  An implementation binds `Release` to its own row, as any implementation of an associated item does. The name differs
+  from `Effects` so that a capability bounded by both aspects has no ambiguous projection.
+- **A quiet free capability** bounds both rows: `A: Dealloc<Release = ..{}> + Quiet`. `Global`, `ArenaRef<'a>` and
+  lock-free pools satisfy it; a free capability whose `dealloc` logs, or a lease whose drop writes a domain, does not.
+  std may name the pair, `aspect QuietDealloc = Dealloc<Release = ..{}> + Quiet` (RFC-0039).
+  ```metel
+  fun dispose<A: QuietDealloc>(b: Box<i64, A>) effects .{} {}          // accepted
+  fun dispose<A: Dealloc + Quiet>(b: Box<i64, A>) effects .{} {}
+  // error: dropping `b` performs A::Release, which `A: Dealloc + Quiet` does not bound
+  //   help: bound `A: QuietDealloc`, or list `Box<i64, A>::Effects` in the row
+  fun forward<A: Dealloc>(b: Box<i64, A>) effects .{ Box<i64, A>::Effects } {}   // accepted: passes the release on
+  ```
+  `fun release<A: QuietDealloc>(x: Arc<i64, A>) effects .{} {}` is accepted only when the release and the payload's
+  drop also cannot panic (RFC-0074 section 2a). While panic is ambient (RFC-0245 section 8, position A), an empty row
+  does not say that, and the example needs separate no-panic evidence (RFC-0305 open question 6).
+  The two forms answer different needs. `QuietDealloc` takes the allocator out of a row and accepts fewer allocators. A
+  row that names the box's `Effects` accepts every allocator and passes its release on to the caller.
 
 ---
 
@@ -797,6 +810,7 @@ their own contracts. Each is a proof obligation, on every exit, a panic in an el
 | `Counted<T, A, C>` (RFC-0074 section 2a) | the strong handle that brings the strong count to zero drops the `T` once; the strong handles hold one weak count, given up only after that drop |
 | the same | the handle that brings the weak count to zero releases the allocation once; a count update touches only its own header; count overflow aborts |
 | the same, `Atomic` | the `T`'s drop follows every other strong handle's last use, and the release follows the drop and every weak handle's last use (release decrements, acquire before the drop or release) |
+| the same, `Atomic`, `try_unwrap` | a successful claim acquires before touching the `T`, so it sees every other strong handle's writes; the `T` is either dropped or moved out, exactly once; giving up the implicit weak count is a release decrement that publishes that, and only the final weak decrement reclaims, after an acquire (RFC-0074 sections 2.5 and 3.2) |
 
 The formal model proves each primitive as a trusted operation (RFC-0241 sections 5.4 and 5.6; whether in Lean 4 or
 Rocq+Iris is not decided), separately from verifying library bodies built on it. Until then an implementation may check
@@ -992,7 +1006,7 @@ The architectural boundary is proposed as settled **within this replacement**, b
       allocators follow anchors where an allocator allows it, and differ where being a type requires.
       - **Follows anchors:** a `let` annotation infers its allocator, and a method's result and `effects` clause take
         the receiver's.
-      - **Differs on purpose:** with several inputs and no receiver the result is an error, with no union; and an elided
+      - **Differs on purpose:** with inputs of distinct allocator types and no receiver the result is an error, with no union; and an elided
         allocator is instantiated, not erased.
 
 These are not an excuse to reopen the architectural split. They are the concrete obligations needed to make that split safe and implementable.
