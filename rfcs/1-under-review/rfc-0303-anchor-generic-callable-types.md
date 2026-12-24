@@ -108,7 +108,7 @@ let g: Box<dyn for<'s> Call<.{ .0: &('s) String }, i64>> := Box::new(|s: &String
   inference from the uses of the result, as an anchor parameter of a generic call is inferred:
   `let t: Ticket<'a> := f.make();` chooses `'a`. An instance that inference leaves unresolved is an error, as an
   unresolved type argument is (RFC-0228 section 2); nothing is looked up in reverse through a projection, so an
-  expected `F::Output` shared by several instances identifies none. This does not conflict with the next rule but one:
+  expected `F::Output` shared by several instances identifies none. This does not conflict with the occurrence rule below:
   `'s` is an argument of `Factory` and need not appear in `make`'s parameters. For the callable aspects, whose
   arguments are the parameter record, it must appear there. An associated type is read at the instance a
   call chooses: `f.parse(s)` has type `F::Output` at that `'s`. Outside a call it is named through an equality bound in
