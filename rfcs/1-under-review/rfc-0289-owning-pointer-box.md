@@ -165,6 +165,10 @@ those of the fields still initialized. Counting only the remaining fields would 
 an `&String` it kept while an unrelated field was moved out. The fact is trusted, not checked against a body, and applies whatever `Box`'s fields
 are declared as (`liveness.legality-2`, clause 1). A box in another allocator, `Box<T, A>` (section 10.1), has no fact
 until RFC-0143 states one (its open question 10, proposed in metel-docs#946); until then it is a type whose destruction is not known.
+RFC-0143 section 6.4 (proposed 2026-12-24) replaces this fact with an instance of one rule: `Box<T, A>` holds an
+`Owned<T, A>` and has no `deinit`, so it is checked by its field, and the field's drop uses what dropping its `T` uses plus
+`A`'s anchors and release row. The residual rule above is unchanged: `*b` is the value `b.target` holds, and after a
+partial move the `Owned`'s drop uses and performs what dropping the residual of `T` does (RFC-0143 section 6.4).
 
 ### 5. Aspects
 
@@ -312,12 +316,33 @@ rule for `Box`. The aspect declarations are illustrative; RFC-0143 owns them.
 | Where | Meaning |
 |---|---|
 | a parameter | a fresh inferred parameter `A`, determined by the argument (RFC-0293) |
-| the result | the input's allocator type when every input `Box` and allocator parameter has the same one, the receiver's included; the global heap when no input has one; an error asking for `A` when inputs have different allocator types |
-| a field, a type definition, a `let` annotation | the global heap |
+| the result, and an `effects` clause | the receiver's allocator, when the function has a receiver whose type has one; otherwise the input's allocator type when every input `Box` and allocator parameter has the same one; the global heap when no input has one; an error asking for `A` when inputs have different allocator types |
+| a field, a type definition | the global heap |
+| a `let` annotation | inferred from the initializer, or from the first assignment when there is none, as every unwritten part of a body's types is |
 | an impl header, `extend<T> Box<T>` | every `A` |
 
 So `fun len<T>(b: &Box<List<T>>) -> u64` accepts a box from any allocator with no annotation, and std does not repeat
 `A: Dealloc` on every impl. The cost is more instantiations of generic code, which Metel already accepts for types.
+**Decided 2026-12-24 (language owner), following anchor elision where an allocator allows it:**
+
+- **An `effects` clause is an output, like the result** (with RFC-0305 open question 7): an elided allocator written in
+  a function's `effects` clause, as in `effects .{ Box<Guard<'d>>::Effects }`, follows the result rule.
+- **The receiver decides a method's result**, as RFC-0067 rule 3 decides its anchors.
+  `fun take_from(&var self, other: List<T>) -> List<T>` returns `self`'s allocator. A wrong choice is a type error in
+  the body, never a released loan, so the rule is always safe.
+- **A `let` annotation infers its allocator**, as RFC-0067 rule 1 infers every anchor in a body.
+  `let b: Box<i64> := bump(Box::new_in(1, &arena))` is an arena box. A field and a `let` then read `Box<i64>`
+  differently, as they already do for anchors (RFC-0067 rules 4 and 1).
+- **Two differences stay, on purpose.**
+  - **No union:** when the inputs have distinct allocator types and there is no receiver, an elided result allocator
+    is an error. Inputs that share one written `A`, as in `fun keep<A: Dealloc>(a: Box<i64, A>, b: Box<i64, A>) -> Box<i64>`,
+    give the result that `A`. RFC-0067 rule 3a takes
+    the union of anchors for an existential, but an allocator is one type, and two types have no union.
+  - **Instantiation:** an elided allocator is a type parameter, so generic code is instantiated for each allocator,
+    while an elided anchor is erased. Merging identical instantiations, which the zero-sized global-heap and arena
+    capabilities make common, is the implementation's concern.
+- **Each parameter's elided allocator is its own.** `fun both(a: Box<i64>, b: Box<i64>) -> Box<i64>` is an error that
+  asks for one `A` to be written for both.
 Elision of type parameters is new: RFC-0293 needs to state it, and RFC-0067 states the same rules for anchors (its
 section 7; the global heap in a field is its rule 4, an allocator that borrows from nothing), and RFC-0248's default
 parameter *values* are a different feature.

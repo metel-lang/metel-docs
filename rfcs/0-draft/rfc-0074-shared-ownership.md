@@ -184,8 +184,9 @@ track their source binding, not the shared allocation.
 fun get_mut<'s>(self: &'s var Rc<T, 'b>) -> Option<&'s var T>
 ```
 
-`get_mut` checks `strong_count == 1`. If the count is one, no other owner exists and a
-mutable reference is returned. Otherwise `None` is returned.
+`get_mut` checks `strong_count == 1` and that no weak handle exists. Then no other owner exists, and none can be made
+by an upgrade, so a mutable reference is returned. Otherwise `None` is returned. The weak check was added 2026-12-24 with
+section 2a: a weak handle could otherwise upgrade and read the `T` while the exclusive borrow is live.
 
 The receiver is `&var Rc<T>`, which prevents concurrent borrows of the outer pointer
 within the same fiber, making the check sound.
@@ -209,6 +210,30 @@ fun try_unwrap(self: Rc<T, 'b>) -> Result<T, Rc<T, 'b>>
 the inner `T` is returned. Otherwise the original `Rc<T>` is returned in `Err`. Useful
 for teardown patterns where the caller holds the last known owner.
 
+A successful `try_unwrap` sets the strong count to zero in the same step as its check, so no weak handle can upgrade
+afterwards. Existing weak handles stay valid, and their `upgrade` returns `None`.
+
+After moving the `T` out, the successful `try_unwrap` gives up the strong handles' implicit weak count (section 2a). If
+no weak handle remains, it releases the allocation before it returns. A remaining weak handle releases the allocation
+later, when it drops, as section 2a says.
+
+**`try_unwrap`'s row** (adversarial review, 2026-12-24):
+
+- **The release row:** `dealloc`'s row `A::Release` and `A::Effects` (RFC-0143 section 6.4).
+- **`T::Effects` when the release can panic.** Between the move-out and the return, the extracted `T` is owned by the
+  call, a temporary of its frame. If the release unwinds, that temporary is dropped (RFC-0283 section 1, RFC-0305
+  section 2), so its destruction is part of the row. A global-heap release cannot panic, so `Rc<Guard<'d>>::try_unwrap`
+  on the global heap has the release row only.
+- **`.Shared` with `Atomic`, always.** Whether the call returns `Ok` or `Err` depends on whether another fiber has
+  dropped its clone, so the result observes the count, as RFC-0300 sections 2 and 3 list. That holds even when the
+  release is quiet, so `Arc<i64>::try_unwrap` is `.Shared`.
+
+**Ordering with `Atomic`.** A successful claim, the exchange of the strong count from one to zero, acquires, so it sees
+every other strong handle's writes to the `T` before the `T` is touched. Moving the `T` out takes the place of dropping
+it: exactly one of the two happens, once. Giving up the implicit weak count is a release decrement, which publishes the
+move-out, and only the final weak decrement reclaims the allocation, after an acquire. So a last weak handle on another
+fiber cannot reclaim the block before the move-out has finished.
+
 ### 2.6 Sendability
 
 `Rc<T>` is not sendable. The reference count is a non-atomic integer; cloning an
@@ -227,6 +252,73 @@ explicit override. The negative impls (RFC-0081) prevent this regardless of any
 blanket that might otherwise apply.
 
 `T`'s sendability is irrelevant — the counter is the unsound part.
+
+---
+
+## 2a. Counted storage (proposed 2026-12-24)
+
+Drop checking (RFC-0122 section 2) can't follow `Rc` through its fields. Its release is conditional: only the handle
+that brings the count to zero drops the `T`. So its `deinit` must mention `T`, and a `deinit` that mentions `T` uses
+every anchor in the type. Instead of a fact for each of `Rc`, `Arc` and `Weak`, one std primitive holds the count, and
+those types are structs over it with no `deinit` of their own. RFC-0143 section 6.4 states the general rule: a primitive
+drops as a struct of what it holds and its free capability `A`, then calls `A::dealloc` once. This section gives the primitive and its trusted contract. It
+replaces section 2's `RcInner` for drop checking; the brand parameter question there is unchanged.
+
+**The primitive.** `Counted<T, A, C>` is one allocation from `A` holding a strong count, a weak count and one `T`.
+`C` is `NonAtomic` or `Atomic`. Two handle types reach it:
+
+- `Strong<T, A, C>` owns the `T`, shared with the other strong handles;
+- `WeakRef<T, A, C>` owns none of the `T` and keeps only the allocation.
+
+Both carry `T` in their type, so `upgrade` and every other use still check `T`'s anchors.
+
+```metel
+struct Rc<T, A := Global> { h: Strong<T, A, NonAtomic> }
+struct Arc<T, A := Global> { h: Strong<T, A, Atomic> }
+struct rc::Weak<T, A := Global> { h: WeakRef<T, A, NonAtomic> }
+struct arc::Weak<T, A := Global> { h: WeakRef<T, A, Atomic> }
+```
+
+**What dropping a handle uses** (the rule of RFC-0143 section 6.4):
+
+- **A strong handle** is taken to be the one that releases. It reads as a struct of its `T` and the capability: it uses what
+  dropping its `T` uses, joined with the anchors in `A`'s type. A handle that does not release uses less, so the assumption is sound.
+- **A weak handle** never drops the `T`, but it may release the allocation. It reads as a struct of the capability alone, so it uses only the
+  anchors in `A`'s type.
+  This answers open question 5's `Weak`.
+
+**Destruction rows** (RFC-0305 clause 1):
+
+- **With `NonAtomic`,** a strong handle has `T::Effects` joined with the release row, `dealloc`'s row and `A::Effects`,
+  and a weak handle has the release row only.
+- **With `Atomic`,** which handle drops the `T`, and which releases the allocation, depends on another fiber.
+  - A strong handle's row is joined with `.Shared` when either can be observed: `T`'s destruction, or the release
+    (a non-empty release row, or a release that can panic).
+  - A weak handle's row is joined with `.Shared` when the release can be observed.
+  - Only when `T::Effects` and the release row are both `.{}` and neither can panic is the row `.{}`. So
+    `fun release(x: Arc<i64>) effects .{} {}` is accepted for the global heap, and not for a capability whose release
+    logs.
+
+**The trusted contract.** The checker reads no body, so std's implementation must do on drop what the rule says and
+nothing else, on every exit, unwinding included:
+
+- a count update reads and writes only the header of its own allocation;
+- the strong handles together hold one weak count, released only after the `T`'s drop has finished. So a weak handle
+  stored inside the `T` cannot free the allocation while the `T`'s destructor still runs;
+- the strong handle that brings the strong count to zero drops the `T` exactly once;
+- the handle that brings the weak count to zero releases the allocation exactly once, by one call of `A::dealloc`;
+- with `Atomic`, the drop of the `T` happens after every other strong handle's last use of it, and the release happens
+  after the `T`'s drop and after every weak handle's last use of the allocation (release decrements, acquire before
+  the drop and before the release). So no fiber reads the `T` or the header after either is gone. A successful
+  `try_unwrap` takes the place of the drop: it acquires before moving the `T` out, and its implicit weak decrement
+  publishes the move-out (section 2.5);
+- a count that would overflow aborts the program, before any handle could share a count with a freed allocation.
+
+A cycle of strong handles leaks: its `T`s are never dropped, and a value that is never dropped uses no anchor
+afterwards, so drop checking stays sound (open question 2 is about collecting cycles, not soundness). A user
+shared-ownership type built on `Strong` and `WeakRef`, such as a pool-backed `SharedPointer`, gets the same checking
+with no fact of its own. A type with its own counting scheme is checked conservatively; the unsafe promise of
+metel-core#2574 would narrow that.
 
 ---
 
@@ -263,6 +355,12 @@ from any fiber that holds an `Arc` clone; any fiber may read `T` through its `Ar
 (requiring `Sync`), and any fiber may be the last to drop (requiring `Send` for the
 destructor).
 
+Any fiber may also be the one that releases the allocation, including through its last weak handle. So with section
+2a's `A` the bounds are `T: Send + Sync` and `A: Send + Sync` (the free capability and its custodian, RFC-0143 section
+11.3), for `Arc` and for `arc::Weak`. `Strong` and `WeakRef` with `NonAtomic` are neither `Send` nor `Sync`, so `Rc` and
+`rc::Weak` stay on one fiber. A borrowed reference is not `Send` (RFC-0003), so `Arc` needs no separate bound on `T`'s
+anchors. A future scoped transfer must cover the last use and the drop.
+
 ### 3.2 `get_mut` race safety
 
 `get_mut` on `Arc<T>` checks the atomic count. The check is inherently racy in the
@@ -270,6 +368,12 @@ presence of concurrent clones from other fibers; requiring `&var Arc<T>` as the
 receiver prevents concurrent access to the *outer pointer* within the same fiber and
 makes the check sound. A concurrent clone on another fiber that arrives after the check
 would have to produce a new `Arc` that is not the one being checked.
+
+A concurrent upgrade is the other case. `get_mut` locks the weak count while it checks both counts, so no fiber can
+downgrade or upgrade during the check, and it returns a reference only when no weak handle exists. `try_unwrap` claims
+the `T` with one atomic exchange of the strong count from one to zero, so a concurrent `upgrade` either completes first
+or fails. The exchange acquires, and the later weak decrement releases, so the move-out is ordered between every other
+strong handle's last use and the reclamation of the block (section 2.5).
 
 ---
 
@@ -438,10 +542,11 @@ remains an open question (§Unresolved questions).
 
 4. **Static exclusive access for `Arc`.** Contingent on the Rc case being resolved and
    RFC-0064 (structured fork-join parallelism) being accepted. Deferred.
-5. **Drop checking (added 2026-12-23).** Drop checking trusts std's storage types to use, when dropped, only what
-   dropping their elements uses (`spec.ownership.borrow-checking.liveness.legality-4`, RFC-0122). `Rc` and `Arc` join
-   that list with this RFC: each handle is taken to be the one that releases its value, so dropping one uses what
-   dropping its `T` uses. What a `Weak` handle's drop uses, which never drops the `T`, is to be stated here.
+5. **Drop checking (added 2026-12-23; proposed answer 2026-12-24).** Drop checking trusts std's storage types to use,
+   when dropped, only what dropping their elements uses (`spec.ownership.borrow-checking.liveness.legality-4`,
+   RFC-0122). Section 2a proposes one counted-storage primitive in place of a fact for each type. A strong handle is
+   taken to be the one that releases, so it uses what dropping its `T` uses plus `A`'s anchors. A `Weak` uses only
+   `A`'s anchors. `Rc`, `Arc` and `Weak` are structs over the primitive, checked by their fields.
 
 ---
 

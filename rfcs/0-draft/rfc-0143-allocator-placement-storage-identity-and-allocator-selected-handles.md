@@ -350,6 +350,222 @@ The raw form must be restricted to an **uninitialized** block or to a verified s
 
 A fallible consuming resize must either return the original usable block on failure or specify another equally safe ownership-preserving failure result. It may not silently lose the only reclamation ticket or leave a caller holding an invalidated block.
 
+
+### 6.4 What dropping owned storage uses (proposed 2026-12-24)
+
+Drop checking decides which anchors a drop uses (`spec.ownership.borrow-checking.liveness.legality-2`, RFC-0122
+section 2). A type with a `deinit` already gets conservative checking: it uses every anchor in its type, since its body
+is not read. A storage type must free memory, so it has release code. Its fields describe raw capacity, not owned `T`
+values, so the checker could not follow them either. Today `liveness.legality-4` therefore lists types and trusts each
+one: global-heap `Box<T>`, `List<T>`'s global-heap buffer, and `Rc` and `Arc` by RFC-0074. Storage in any other
+allocator is a type whose destruction is not known. This section replaces the list with one rule over two primitives.
+
+**The free capability.** A storage owner holds no allocator, only the capability to free its block (RFC-0289 section
+10.1). In this section `A` is the type of that capability, the `Dealloc` side, which may be zero-sized.
+`ArenaRef<'a>` still carries `'a` in its type. The **release** of a block is the call of `A`'s `Dealloc::dealloc`
+followed by dropping the capability itself.
+
+**The rule: a primitive drops as a struct would** (decided 2026-12-24, open question 12). An owning storage primitive is
+a std type that holds values of `T` in a block released through `A`. It drops as if it were a struct of the values of
+`T` it holds initialized and its capability `A`, with one cleanup step between the two: after the values are dropped,
+it calls `A::dealloc` once on the block, and then the capability is dropped. It uses no other anchor:
+
+```metel
+// how OwnedBuffer<T, A> reads for drop checking; not real code, since the initialized prefix has a dynamic length
+struct OwnedBuffer<T, A> { values: [T; len], cap: A }   // values in index order, then cap.dealloc(block), then cap
+```
+
+So what a drop uses and performs comes from rules that already exist, and the rule needs no concept of its own:
+
+- **Anchors:** those of the values, by their own rules, and every anchor in `A`'s type. The last comes from the release
+  call, not from dropping the field: `dealloc` receives the capability, as any call uses what its arguments carry. So a
+  capability whose own drop is trivial but whose `dealloc` reads a borrowed pool still keeps that pool borrowed.
+- **Destruction row:** `T::Effects`, `dealloc`'s declared row `A::Release` (section 6.5, item 3) and `A::Effects`
+  (RFC-0305 clauses 2 and 3). So a lease whose own drop writes a cell domain counts.
+- **Panic:** whether that call or those drops can panic (RFC-0245 section 8).
+- **Custody:** the block's `valid(@s)` and epoch dependencies (section 7) are part of the owner's type (section 11.1),
+  and must hold through the release call, as sections 7.2 and 7.3 require of every release. A borrowed arena's `'a` is in
+  `A`'s type, so the call's use of `A` keeps it; no part of the rule is needed for custody beyond that.
+
+A generic `A` supplies `dealloc`'s row through its `Dealloc` bound, as `A::Release`, and its own destruction row as
+`A::Effects` (section 6.5, item 3). So `fun dispose(x: Box<i64>)`, whose
+`A` is elided (RFC-0293), keeps the inferred capability's anchors, row and custody through the drop.
+
+There are two kinds of primitive:
+
+1. **Raw-storage owners (this RFC).** `OwnedBuffer<T, A>` owns the initialized prefix of a block. `Owned<T, A>` is its
+   single-value form. Each owns exactly the values it holds initialized.
+2. **Counted storage (RFC-0074 section 2a).** A strong handle owns its `T` and is taken to be the handle that releases
+   it. A weak handle owns no `T` and reads as a struct of the capability alone. Both keep `T`'s anchors in their type, so an
+   `upgrade` or any other use still checks them.
+
+**What is trusted, and on every exit.** The rule is stated once. What is trusted is that each primitive meets it: the
+type's native implementation does on drop what the struct reading says and nothing else. Section 12, invariant H, lists
+these contracts as proof obligations. For a raw-storage owner:
+
+- each initialized value is dropped exactly once, in index order;
+- after that, the block is released once, by one call of `A::dealloc`, and the capability is dropped;
+- nothing else of `T` is read, and nothing borrowed outside `T`'s values and `A` is touched.
+
+If the first element's drop panics, the remaining elements are still dropped and the block still released once,
+under section 5.4's policy. No exit drops an element twice or releases the block twice. No body is checked and nothing
+is inferred, so changing a primitive's implementation never changes what callers may do.
+
+**What is safe to call.** Checked allocation, move-in and the length-preserving operations (`push`, `pop`, `insert`,
+`remove`; sections 5.1 to 5.3) are safe, since they keep the initialized prefix exact. These are unsafe (RFC-0026), and
+their caller must prove layout, initialization and the matching release ticket:
+
+- adopting a raw block;
+- setting the length;
+- assuming that slots are initialized.
+
+A view such as `&[T]` keeps the owner's anchors and custody. Forgetting an owner or leaking a value is safe: a value
+that is never dropped uses no anchor afterwards, and every later access through a leaked reference still checks its
+origins, custody included, so a leaked arena value cannot outlive the arena.
+
+**Everything else is checked by its fields.** The std storage types are structs over the primitives, with no
+`deinit` of their own, so clause 3 of `liveness.legality-2` decides their drop and they need no facts of their own:
+
+```metel
+struct Box<T, A := Global> { target: Owned<T, A> }        // RFC-0289; OwnsTarget still gives *b its place rules
+struct List<T, A := Global> { buf: OwnedBuffer<T, A> }    // RFC-0124
+struct Rc<T, A := Global> { h: Strong<T, A, NonAtomic> }   // RFC-0074 section 2a
+struct Weak<T, A := Global> { h: WeakRef<T, A, NonAtomic> }
+```
+
+Clause 3's enum rule is unchanged: an enum unions its variants, except one constructed as a known variant on the path.
+
+**A partially moved box.** `*b` is the value `b.target` holds. After a partial move (RFC-0289 sections 3 and 4), the
+`Owned` holds the residual of `T`. Its drop uses, and its row performs, what dropping that residual uses and performs,
+by `spec.ownership.drop-dispatch-against-a-narrowed-residual.dynamics-1`: a narrowed `deinit` that still runs counts the
+anchors of the fields its receiver keeps. Neither the whole `T` nor only the fields still initialized is used.
+
+The allocator decides the rest:
+
+- **The global heap** has a zero-sized capability with no anchors, a `.{}` row, and a release that cannot panic. So
+  `List<&String>` drops only `&String`s, using no anchor, and today's facts follow.
+- **A borrowed arena**, `ArenaRef<'a>`, adds `'a`. So `List<i64, ArenaRef<'a>>` uses `'a` when dropped: the arena can't
+  be reset while the list is live, which a per-type fact with an empty drop-use set would have allowed (RFC-0124 open
+  question 8).
+- **A generic `A`** contributes its bound's summary. Storage in another allocator is no longer a type whose destruction
+  is not known (open question 10).
+
+A user container built on these types, such as a ring buffer over `OwnedBuffer<T, A>`, gets the same precise checking
+with no trust, as long as it has no `deinit` that mentions `T`. A type that releases a resource keeps its `deinit` on a
+field that doesn't mention the elements, as RFC-0122 section 2 says, or takes a projection receiver that names only
+such fields (RFC-0147 section 5). A type whose own `deinit` must drop `T`, such as
+an intrusive list or a custom count, is checked conservatively. The unsafe promise of metel-core#2574 would narrow that
+checking, and must name which `T`s the container owns.
+
+**What this does not cover.** These are trusted contracts of their own RFCs, not instances of this rule:
+
+- `String`'s host destructor (RFC-0249 section 3);
+- a channel's runtime-owned queue (RFC-0003);
+- the collected heap (RFC-0139).
+
+Open question 11 lists what this section leaves to other RFCs.
+
+**Diagnostics (non-normative).** Errors name the allocator as the reason and never the model: no "primitive" or
+"struct reading". The global heap never appears, since its capability has no anchors and an empty row.
+
+```
+error: `arena` is reset while `xs` is still live
+  note: dropping `xs` (List<i64, ArenaRef<'a>>) uses 'a through its allocator, at the end of the scope
+  help: drop `xs` first: `discard(xs)`
+error: `effects .{}`, but dropping `b` performs Mutate<'d> through Guard's deinit and its allocator's release
+```
+
+**What changes on integration.** One change replaces the old rules together:
+
+- `liveness.legality-4` states the rule and names the primitives, instead of listing `Box`, `List`, `Rc` and `Arc`.
+- Clause 1 of `liveness.legality-2` applies to the primitives only. The unknown-destruction fallback for storage in
+  other allocators is removed, so `fun release(x: Box<Guard<'d>, ArenaRef<'a>>) {}` is decided by the rule.
+- RFC-0122 section 2's list becomes the rule.
+- RFC-0305's clause 1 takes the release row from the struct reading, `dealloc`'s row and `A::Effects`, with RFC-0074's `.Shared` for atomic counts. It
+  needs no per-type release rows.
+
+`OwnsTarget` (RFC-0289 section 2a) stays separate: it gives `*b` its place rules, and drop checking doesn't use it.
+
+### 6.5 Mitigations (2026-12-24)
+
+> **Items 1 and 2 are decided (language owner, 2026-12-24); item 3 follows RFC-0305 open question 1's `Discard`
+> direction, which is still under discussion there.** Item 3's written-row rule is decided (RFC-0305 open question 7).
+> None of them changes section 6.4's rule. Each one lowers a cost of it. Open question 12 records the decisions.
+
+**1. A narrowed `deinit` counts only the fields it receives (decided 2026-12-24, RFC-0147 section 5, metel-docs#953).**
+Dropping a type whose `deinit` takes a projection receiver, `fun deinit(self: Self.{ .name })`, uses the anchors in the
+named fields' types, joined with what dropping the other fields uses, instead of every anchor in the type (RFC-0122
+section 2). The row-tail receiver keeps the whole-type rule. RFC-0147 section 5 states the rule, why it is checked and
+not trusted, and its examples. A type whose `deinit` must reach `T`, such as an intrusive list or a custom count,
+still needs metel-core#2574's unsafe promise.
+
+**2. Allocator elision follows anchor elision (decided 2026-12-24, RFC-0289 section 10.1, rule 3).**
+
+- **Same as before:** an elided `A` in a parameter means any allocator, and in a field or type definition the global
+  heap.
+- **Decided:**
+  - a `let` annotation infers its allocator, as RFC-0067 rule 1 infers anchors in a body:
+    `let b: Box<i64> := bump(Box::new_in(1, &arena));` is an arena box;
+  - a method's elided result allocator, and one in its `effects` clause, is the receiver's, as anchor rule 3 picks the
+    receiver.
+- **Different on purpose:**
+  - inputs with distinct allocator types and no receiver are an error, with no union, since an allocator is one type;
+  - an elided allocator is instantiated, not erased.
+- **A diagnostic for storing an any-allocator value** in a field that elides `A`:
+  ```metel
+  struct Holder { b: Box<i64> }                         // global heap
+  fun stash(x: Box<i64>) -> Holder { Holder { b: x } }
+  // error: `x` may come from any allocator; `Holder.b` holds a global-heap box
+  //   help: take `x: Box<i64, Global>`, or make the struct generic: struct Holder<A := Global> { b: Box<i64, A> }
+  ```
+  This changes no rule. It is what rule 3 already implies, said at the place where the cost appears. It is not part of
+  the decision above, and is proposed as a diagnostic.
+
+**3. Naming destruction in a row, and a bound for quiet release.** These follow the direction RFC-0305 open question 1
+has under discussion: destruction rows as an associated row of the existing `Discard` lang item, `row Effects`, with no
+`drops` keyword. This RFC writes `T::Effects` for the destruction row of `T` and `A::Effects` for the free capability's.
+
+- **In a written row,** a projection is used bare, as an RFC-0208 row binder is:
+  ```metel
+  fun log_and_drop<T: Discard>(x: T, m: &String) effects .{ .Log, T::Effects } { log(m); }
+  ```
+  A written row is complete (RFC-0305 open question 7, decided 2026-12-24), so it lists what dropping its inputs
+  performs. A parameter whose type elides an allocator needs no name: an elided allocator in the row follows the
+  result-elision rule (RFC-0289 section 10.1, rule 3), and a projection on a concrete type is written unqualified when
+  it is unambiguous:
+  ```metel
+  fun dispose(b: Box<Guard<'d>>) effects .{ Box<Guard<'d>>::Effects } {}   // Mutate<'d>, and b's allocator's release
+  fun close(g: Guard<'d>) effects .{ Mutate<'d> } {}                       // a concrete row may also be written out
+  fun dispose(b: Box<Guard<'d>>) effects .{} {}
+  // error: dropping `b` performs Mutate<'d> and its allocator's release; list them, or `Box<Guard<'d>>::Effects`
+  ```
+- **`Quiet`, a bound for "dropping performs nothing".** It is a std alias, not a new aspect:
+  `aspect Quiet = Discard<Effects = ..{}>` (RFC-0039, which must allow a binding in an alias). "And cannot panic" is part
+  of it only if RFC-0245 section 8 tracks panic as a label (RFC-0305 open question 6).
+- **`dealloc`'s row is an associated row of `Dealloc`** (adversarial review, 2026-12-24). RFC-0245 section 5 gives a
+  generic call the aspect's one declared row, so `A: Dealloc` alone cannot say that a given capability's `dealloc` is
+  quiet. `Dealloc` declares it the way `Discard` declares `Effects`:
+  ```metel
+  aspect Dealloc { row Release; fun dealloc(&self, block: RawBlock) effects .{ Self::Release }; }
+  ```
+  An implementation binds `Release` to its own row, as any implementation of an associated item does. The name differs
+  from `Effects` so that a capability bounded by both aspects has no ambiguous projection.
+- **A quiet free capability** bounds both rows: `A: Dealloc<Release = ..{}> + Quiet`. `Global`, `ArenaRef<'a>` and
+  lock-free pools satisfy it; a free capability whose `dealloc` logs, or a lease whose drop writes a domain, does not.
+  std may name the pair, `aspect QuietDealloc = Dealloc<Release = ..{}> + Quiet` (RFC-0039).
+  ```metel
+  fun dispose<A: QuietDealloc>(b: Box<i64, A>) effects .{} {}          // accepted
+  fun dispose<A: Dealloc + Quiet>(b: Box<i64, A>) effects .{} {}
+  // error: dropping `b` performs A::Release, which `A: Dealloc + Quiet` does not bound
+  //   help: bound `A: QuietDealloc`, or list `Box<i64, A>::Effects` in the row
+  fun forward<A: Dealloc>(b: Box<i64, A>) effects .{ Box<i64, A>::Effects } {}   // accepted: passes the release on
+  ```
+  `fun release<A: QuietDealloc>(x: Arc<i64, A>) effects .{} {}` is accepted only when the release and the payload's
+  drop also cannot panic (RFC-0074 section 2a). While panic is ambient (RFC-0245 section 8, position A), an empty row
+  does not say that, and the example needs separate no-panic evidence (RFC-0305 open question 6).
+  The two forms answer different needs. `QuietDealloc` takes the allocator out of a row and accepts fewer allocators. A
+  row that names the box's `Effects` accepts every allocator and passes its release on to the caller.
+
 ---
 
 ## 7. Custody, reclamation, and revocation
@@ -582,6 +798,25 @@ The following are required invariants, not claims of proved theorems:
 
 **G. Generic and destructor effects.** Revocation performed through an implicit destructor, a generic wrapper, or a called function is subject to the same checks as an explicit `revokes @s` operation. Dependency and effect abstraction must be sound under separate compilation.
 
+**H. Storage primitives meet the drop rule (section 6.4).** Each primitive behaves on drop as its struct reading says.
+These are the only trusted facts among the drop checker's storage rules; other std types with native destructors carry
+their own contracts. Each is a proof obligation, on every exit, a panic in an element's drop included:
+
+| Primitive | Obligation |
+|---|---|
+| `Owned<T, A>`, `OwnedBuffer<T, A>` | each initialized value is dropped exactly once, in index order, then the block is released once by `A::dealloc` and the capability dropped |
+| the same | nothing borrowed outside `T`'s values and `A` is touched, and nothing outside `T::Effects`, `dealloc`'s row and `A::Effects` is performed |
+| the same | the unsafe operations (adopting a block, setting the length, assuming slots initialized) keep the above only under their stated preconditions |
+| `Counted<T, A, C>` (RFC-0074 section 2a) | the strong handle that brings the strong count to zero drops the `T` once; the strong handles hold one weak count, given up only after that drop |
+| the same | the handle that brings the weak count to zero releases the allocation once; a count update touches only its own header; count overflow aborts |
+| the same, `Atomic` | the `T`'s drop follows every other strong handle's last use, and the release follows the drop and every weak handle's last use (release decrements, acquire before the drop or release) |
+| the same, `Atomic`, `try_unwrap` | a successful claim acquires before touching the `T`, so it sees every other strong handle's writes; the `T` is either dropped or moved out, exactly once; giving up the implicit weak count is a release decrement that publishes that, and only the final weak decrement reclaims, after an acquire (RFC-0074 sections 2.5 and 3.2) |
+
+The formal model proves each primitive as a trusted operation (RFC-0241 sections 5.4 and 5.6; whether in Lean 4 or
+Rocq+Iris is not decided), separately from verifying library bodies built on it. Until then an implementation may check
+them at run time in a debug mode, detecting a double drop, a double release, an initialized prefix that is not exact,
+or a count overflow. That is not required by this RFC.
+
 The raw implementation of an allocator is an explicit trust boundary. The compiler can check safe derivations from legitimate block and object capabilities, but it cannot deduce the nonoverlap or allocator-implementation invariants from arbitrary unsafe machine code. The unsafe contract and its verification obligations must therefore remain visible.
 
 ---
@@ -739,9 +974,40 @@ The architectural boundary is proposed as settled **within this replacement**, b
 
 10. **Drop checking (added 2026-12-23).** Drop checking trusts global-heap `Box<T>` and `List<T>`'s buffer to use only
     what dropping their elements uses (`spec.ownership.borrow-checking.liveness.legality-4`, RFC-0122); storage in any
-    other allocator is a type whose destruction is not known until this RFC states its fact. Proposed: dropping a
-    `Box<T, A>` or a buffer in `A` uses what dropping its `T`s uses plus every anchor in `A`, also where `A` is inferred.
-    User code built directly on `RawStorage` gets no trusted fact and is checked by its type.
+    other allocator is a type whose destruction is not known until this RFC states its fact. Proposed in section 6.4:
+    one rule over the storage primitives. Dropping `Owned<T, A>` or `OwnedBuffer<T, A>` uses what dropping its `T`s
+    uses plus every anchor in `A`, also where `A` is inferred. `Box`, `List` and user containers built on these
+    primitives are checked by their fields, and code built directly on `RawStorage` gets no trusted fact.
+
+11. **Left to other RFCs by section 6.4 (adversarial review, 2026-12-24).**
+    - **Unsized payloads** (RFC-0172 sections 1 and 2): `Owned<[T], A>`'s metadata carries the length, which both the
+      element drops and the release use.
+    - **Erasure** (RFC-0274 sections 6 and 8, RFC-0305 clause 7 and section 4): packing a `Box<T, A>` into
+      `Box<Dyn<P>, A>` keeps the concrete destructor, the layout, the payload's anchors and drop bound, and `A` with
+      its `dealloc` row. A conversion cannot shed them, so a boxed `Guard<'d>` whose drop performs `Mutate<'d>` fails a
+      markers-only pack.
+    - **The collected heap** (RFC-0139 sections 4 and 5): whether a manual `Trace` implementation is restricted
+      transitively, so that a destructor cannot read a neighbour that was already swept, independently of rows.
+
+12. **Decided (language owner, 2026-12-24): section 6.4's model and section 6.5's mitigations.**
+    - ~~**The size of the model.**~~ Decided 2026-12-24:
+      - section 6.4 states the rule as a struct reading, "a primitive drops as a struct of its initialized values and
+        its capability, then calls `A::dealloc` once", so the four-part "release summary" is no longer a term of its
+        own;
+      - errors name the allocator and never the model, and the global heap never appears (a non-normative note in
+        section 6.4);
+      - the trusted contracts are one list of proof obligations under invariant H, with debug run-time checks
+        allowed but not required.
+    - ~~**Naming destruction in a written row.**~~ Decided 2026-12-24: the `drops(x)` value form is withdrawn in favour
+      of RFC-0305's `Discard` direction (`T::Effects`), written rows are complete (RFC-0305 open question 7), an elided
+      allocator in an `effects` clause follows the result-elision rule, and a projection on a concrete type is written
+      unqualified when unambiguous (`Box<Guard<'d>>::Effects`, section 6.5 item 3).
+    - ~~**Allocator elision compared with anchor elision.**~~ Decided 2026-12-24 (RFC-0289 section 10.1, rule 3):
+      allocators follow anchors where an allocator allows it, and differ where being a type requires.
+      - **Follows anchors:** a `let` annotation infers its allocator, and a method's result and `effects` clause take
+        the receiver's.
+      - **Differs on purpose:** with inputs of distinct allocator types and no receiver the result is an error, with no union; and an elided
+        allocator is instantiated, not erased.
 
 These are not an excuse to reopen the architectural split. They are the concrete obligations needed to make that split safe and implementable.
 
