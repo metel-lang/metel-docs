@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-23'
+generated_on: '2026-12-24'
 ---
 
 # RFC Registry
@@ -108,7 +108,7 @@ Open RFCs by bucket: 32 core, 36 extended, 21 addition, 18 undecided.
 - **RFC-0131** — Hoist let/var Bindings to the Top of Their Containing Block (`1-under-review` ; rfcs/1-under-review/rfc-0131-hoist-let-var-bindings-to-the-top-of-their-containing-block.md ; bucket undecided ; date 2026-08-09 ; updated 2026-12-15)
 - **RFC-0132** — Comptime Execution Model — comptime let, comptime fun, comptime if (`1-under-review` ; rfcs/1-under-review/rfc-0132-comptime-execution-model-comptime-let-comptime-fun-comptime-if.md ; bucket core ; date 2026-08-13 ; updated 2026-12-16)
 - **RFC-0142** — Division by Zero and Checked Arithmetic Ergonomics (`1-under-review` ; rfcs/1-under-review/rfc-0142-division-by-zero-and-checked-arithmetic-ergonomics.md ; bucket undecided ; date 2026-08-25 ; updated 2026-12-15)
-- **RFC-0147** — Projection-Receiver Destructors (`1-under-review` ; rfcs/1-under-review/rfc-0147-projection-receiver-destructors.md ; bucket core ; date 2026-08-28 ; updated 2026-12-09)
+- **RFC-0147** — Projection-Receiver Destructors (`1-under-review` ; rfcs/1-under-review/rfc-0147-projection-receiver-destructors.md ; bucket core ; date 2026-08-28 ; updated 2026-12-24)
 - **RFC-0165** — Structural Union Types (`1-under-review` ; rfcs/1-under-review/rfc-0165-structural-union-types.md ; bucket core ; date 2026-09-02 ; updated 2026-12-04)
 - **RFC-0168** — Equality Model and Super-Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0168-equality-model-and-super-aspects.md ; bucket extended ; date 2026-09-09 ; updated 2026-12-15)
 - **RFC-0172** — Sized and Unsized Kinds, and a Generalized Unsizing Coercion (`1-under-review` ; rfcs/1-under-review/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md ; bucket extended ; date 2026-10-01 ; updated 2026-12-15)
