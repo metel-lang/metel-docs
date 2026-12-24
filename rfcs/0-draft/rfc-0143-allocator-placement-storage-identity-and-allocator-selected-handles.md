@@ -525,13 +525,16 @@ has under discussion: destruction rows as an associated row of the existing `Dis
   ```metel
   fun log_and_drop<T: Discard>(x: T, m: &String) effects .{ .Log, T::Effects } { log(m); }
   ```
-  A parameter whose type elides an allocator has no name for it. A written row that must cover its release names the
-  allocator and projects on the whole type:
+  A written row is complete (RFC-0305 open question 7, decided 2026-12-24), so it lists what dropping its inputs
+  performs. A parameter whose type elides an allocator needs no name: an elided allocator in the row follows the
+  result-elision rule (RFC-0289 section 10.1, rule 3), and a projection on a concrete type is written unqualified when
+  it is unambiguous:
   ```metel
-  fun f<A: Dealloc>(x: Box<Guard<'d>, A>) effects .{ <Box<Guard<'d>, A> as Discard>::Effects } {}
+  fun dispose(b: Box<Guard<'d>>) effects .{ Box<Guard<'d>>::Effects } {}   // Mutate<'d>, and b's allocator's release
+  fun close(g: Guard<'d>) effects .{ Mutate<'d> } {}                       // a concrete row may also be written out
+  fun dispose(b: Box<Guard<'d>>) effects .{} {}
+  // error: dropping `b` performs Mutate<'d> and its allocator's release; list them, or `Box<Guard<'d>>::Effects`
   ```
-  That is verbose. RFC-0305 open question 7 would remove it: a written row joins the destruction of what the function
-  drops implicitly, so `fun f(x: Box<Guard<'d>>) effects .{} {}` means "nothing beyond dropping `x`".
 - **`Quiet`, a bound for "dropping performs nothing".** It is a std alias, not a new aspect:
   `aspect Quiet = Discard<Effects = ..{}>` (RFC-0039, which must allow a binding in an alias). "And cannot panic" is part
   of it only if RFC-0245 section 8 tracks panic as a label (RFC-0305 open question 6).
@@ -967,15 +970,17 @@ The architectural boundary is proposed as settled **within this replacement**, b
       diagnostics? The options are to show the summary only for allocators other than the global heap, to phrase
       errors as "dropping `xs` uses `'a` through its allocator", and to check the primitives' contracts at run time in
       a debug mode until RFC-0241 proves them.
-    - **Naming destruction in a written row.** The `drops(x)` value form is withdrawn (2026-12-24) in favour of RFC-0305's
-      `Discard` direction (`T::Effects`, section 6.5 item 3). What remains is how a written row covers an elided allocator:
-      by naming it and projecting on the whole type, or by RFC-0305 open question 7's implicit join, which needs no name.
+    - ~~**Naming destruction in a written row.**~~ Decided 2026-12-24: the `drops(x)` value form is withdrawn in favour
+      of RFC-0305's `Discard` direction (`T::Effects`), written rows are complete (RFC-0305 open question 7), an elided
+      allocator in an `effects` clause follows the result-elision rule, and a projection on a concrete type is written
+      unqualified when unambiguous (`Box<Guard<'d>>::Effects`, section 6.5 item 3).
     - **Allocator elision compared with anchor elision.** RFC-0289 section 10.1 rule 3 follows origin elision, with
       three differences to decide:
       - **Run time:** an elided allocator becomes a type parameter, so code is instantiated for each one; an elided
         anchor is erased.
       - **Results:** an elided result anchor is decided by rules 3 and 3a of RFC-0067, a single input or the receiver,
-        while an elided result allocator requires every input to have the same allocator type.
+        while an elided result allocator requires every input to have the same allocator type. Since 2026-12-24 the
+        `effects` clause follows the result rule too.
       - **`let` annotations:** a `let` annotation means the global heap for an allocator (section 6.5, item 2), while an
         anchor there is inferred.
       The question is whether allocators should follow anchors in all three, or differ on purpose because an allocator

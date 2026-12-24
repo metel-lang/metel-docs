@@ -223,13 +223,25 @@ the four is integrated, so neither a lend nor `collect` relies on this checker y
        binding.
    This is an argument for section 8 to weigh, not a decision here. Until it is decided, this RFC states no-panic in
    prose (RFC-0300 section 2).
-7. **Whether a written row lists destruction** (under discussion, 2026-12-24). Section 3 makes a written row complete,
-   so a function that drops a `T` and writes a row must list `T`'s destruction. The alternative under discussion joins
-   the destruction rows of what a function drops to every row, written or not, as RFC-0245 rule 4b joins a callback's
-   row to an unwritten one.
-   - **For:** no destruction term in any signature, and no need to name an elided allocator (RFC-0143 open question 12).
-   - **Against:** a written `effects .{}` on generic code then means "performs nothing beyond dropping its inputs", and a
-     stronger promise is made by bounding the inputs (`T: Quiet`).
+7. ~~**Whether a written row lists destruction.**~~ Decided 2026-12-24 (language owner): **a written row is complete**,
+   as section 3 says. A function that drops a `T` and writes a row lists `T`'s destruction, or bounds `T`. Only an
+   unwritten row joins destruction implicitly (section 3, as RFC-0245 rule 4b joins a callback's row).
+   - **Why.** Call sites behave the same under either rule, since an implicit join would be made at each call from the
+     argument's type. The difference is what a signature says. With complete rows, `effects .{}` means "performs
+     nothing", inputs included, and what a reader sees is what the call performs. This is Koka's design: written rows
+     are complete, unannotated code is inferred, and polymorphism comes from row variables (here `T::Effects`).
+   - **Rejected: the implicit join** of the inputs' destruction into written rows. It writes less, but a written
+     `effects .{}` on generic code would mean "nothing beyond dropping its inputs", and the strongest promise would need
+     a further keyword.
+   - **So no `pure` or `total` keyword is needed** for "performs nothing at all": `effects .{}` says it, and a bound
+     such as `T: Quiet` makes it hold for every `T`.
+   - **An elided allocator in a written row** follows the result-elision rule of RFC-0289 section 10.1, rule 3: the
+     inputs' allocator when they all have the same one, the global heap when none has one, and an error asking for `A`
+     otherwise. An `effects` clause is an output of the signature, as the result is.
+   - **The short projection.** A projection on a concrete type may be written unqualified, `Box<Guard<'d>>::Effects`,
+     when no other aspect of the type declares `Effects` (the ambiguity rule, `associated-types.legality-6`).
+     Otherwise it is qualified, `<T as Discard>::Effects`. So
+     `fun dispose(b: Box<Guard<'d>>) effects .{ Box<Guard<'d>>::Effects } {}` is complete and names nothing elided.
 
 ## Decision
 

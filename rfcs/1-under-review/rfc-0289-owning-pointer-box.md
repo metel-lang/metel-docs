@@ -322,8 +322,11 @@ rule for `Box`. The aspect declarations are illustrative; RFC-0143 owns them.
 
 So `fun len<T>(b: &Box<List<T>>) -> u64` accepts a box from any allocator with no annotation, and std does not repeat
 `A: Dealloc` on every impl. The cost is more instantiations of generic code, which Metel already accepts for types.
-Two refinements of this rule are under discussion in RFC-0143 section 6.5, item 2: a `let` annotation inferring `A`
-from its initializer, and how allocator elision should differ from anchor elision (RFC-0143 open question 12).
+**An `effects` clause is an output, like the result** (decided 2026-12-24 with RFC-0305 open question 7): an elided
+allocator written in a function's `effects` clause, as in `effects .{ Box<Guard<'d>>::Effects }`, follows the result
+rule above. Two refinements of this rule are under discussion in RFC-0143 section 6.5, item 2: a `let` annotation
+inferring `A` from its initializer, and how allocator elision should differ from anchor elision (RFC-0143 open question
+12).
 Elision of type parameters is new: RFC-0293 needs to state it, and RFC-0067 states the same rules for anchors (its
 section 7; the global heap in a field is its rule 4, an allocator that borrows from nothing), and RFC-0248's default
 parameter *values* are a different feature.
