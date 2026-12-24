@@ -314,7 +314,10 @@ allocation, never the batch/geometric-growth allocation this table shows every c
    `deinit` of their own (metel-core#276) gets the fact only by a declaration of its own, naming the type and its
    allocator: a buffer of `i64` over a borrowed arena must not have an empty drop-use set, or a reset could free its
    storage before its release code runs. The field's declared type (`[T]`) does not decide it: the storage clause
-   applies first (`liveness.legality-2`, clause 1).
+   applies first (`liveness.legality-2`, clause 1). **Proposed 2026-12-24 (RFC-0143 section 6.4):** `List<T, A>` holds
+   an `OwnedBuffer<T, A>` and has no `deinit`. It is checked by its fields, and the fact becomes an instance of one rule:
+   the buffer uses what dropping its `T`s uses plus `A`'s anchors. So an arena buffer of `i64` uses the arena's
+   anchor, and no per-type declaration is needed.
 
 ---
 

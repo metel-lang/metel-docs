@@ -230,6 +230,58 @@ blanket that might otherwise apply.
 
 ---
 
+## 2a. Counted storage (proposed 2026-12-24)
+
+Drop checking (RFC-0122 section 2) can't follow `Rc` through its fields. Its release is conditional: only the handle
+that brings the count to zero drops the `T`. So its `deinit` must mention `T`, and a `deinit` that mentions `T` uses
+every anchor in the type. Instead of a fact for each of `Rc`, `Arc` and `Weak`, one std primitive holds the count, and
+those types are structs over it with no `deinit` of their own. RFC-0143 section 6.4 states the general rule. This
+section gives the primitive and its trusted contract. It replaces section 2's `RcInner` for drop checking; the brand
+parameter question there is unchanged.
+
+**The primitive.** `Counted<T, A, C>` is one allocation from `A` holding a strong count, a weak count and one `T`.
+`C` is `NonAtomic` or `Atomic`. Two handle types reach it:
+
+- `Strong<T, A, C>` owns the `T`, shared with the other strong handles;
+- `WeakRef<T, A, C>` owns none of the `T` and keeps only the allocation.
+
+```metel
+struct Rc<T, A := Global> { h: Strong<T, A, NonAtomic> }
+struct Arc<T, A := Global> { h: Strong<T, A, Atomic> }
+struct rc::Weak<T, A := Global> { h: WeakRef<T, A, NonAtomic> }
+struct arc::Weak<T, A := Global> { h: WeakRef<T, A, Atomic> }
+```
+
+**What dropping a handle uses** (the rule of RFC-0143 section 6.4):
+
+- **A strong handle** is taken to be the one that releases. It uses what dropping its `T` uses, joined with the anchors
+  of `A`. A handle that does not release uses less, so the assumption is sound.
+- **A weak handle** never drops the `T`, but it may free the allocation. It uses only the anchors of `A`. This answers
+  open question 5's `Weak`.
+
+**Destruction rows** (RFC-0305 clause 1):
+
+- **A strong handle** has `drops(T)` joined with `A`'s `Dealloc` row. With `Atomic` it is joined with `.Shared` when
+  `T`'s destruction can be observed: which handle is last depends on another fiber, so where the `T` is dropped
+  depends on that fiber's schedule. When `drops(T)` is `.{}` and `T`'s drop cannot panic, the row is `.{}` (RFC-0305).
+- **A weak handle** has `A`'s `Dealloc` row only. Freeing memory performs nothing a program observes beyond it.
+
+**The trusted contract.** The checker reads no body, so std's implementation must do on drop what the rule says and
+nothing else:
+
+- a count update reads and writes only the header of its own allocation;
+- the strong handle that brings the strong count to zero drops the `T` exactly once;
+- the last handle, strong or weak, releases the allocation exactly once through `A`'s `Dealloc`;
+- with `Atomic`, the drop of the `T` happens after every other strong handle's last use of it (release and acquire on
+  the count), so no fiber reads the `T` after it is dropped.
+
+A cycle of strong handles leaks: its `T`s are never dropped, and a value that is never dropped uses no anchor
+afterwards, so drop checking stays sound (open question 2 is about collecting cycles, not soundness). A user
+shared-ownership type built on `Strong` and `WeakRef`, such as a pool-backed `SharedPointer`, gets the same checking
+with no fact of its own. A type with its own counting scheme needs the unsafe promise of metel-core#2574.
+
+---
+
 ## 3. `Arc<T>` — atomic shared ownership
 
 `Arc<T>` is a smart pointer struct with atomic reference counting:
@@ -438,10 +490,11 @@ remains an open question (§Unresolved questions).
 
 4. **Static exclusive access for `Arc`.** Contingent on the Rc case being resolved and
    RFC-0064 (structured fork-join parallelism) being accepted. Deferred.
-5. **Drop checking (added 2026-12-23).** Drop checking trusts std's storage types to use, when dropped, only what
-   dropping their elements uses (`spec.ownership.borrow-checking.liveness.legality-4`, RFC-0122). `Rc` and `Arc` join
-   that list with this RFC: each handle is taken to be the one that releases its value, so dropping one uses what
-   dropping its `T` uses. What a `Weak` handle's drop uses, which never drops the `T`, is to be stated here.
+5. **Drop checking (added 2026-12-23; proposed answer 2026-12-24).** Drop checking trusts std's storage types to use,
+   when dropped, only what dropping their elements uses (`spec.ownership.borrow-checking.liveness.legality-4`,
+   RFC-0122). Section 2a proposes one counted-storage primitive in place of a fact for each type. A strong handle is
+   taken to be the one that releases, so it uses what dropping its `T` uses plus `A`'s anchors. A `Weak` uses only
+   `A`'s anchors. `Rc`, `Arc` and `Weak` are structs over the primitive, checked by their fields.
 
 ---
 
