@@ -272,13 +272,13 @@ struct arc::Weak<T, A := Global> { h: WeakRef<T, A, Atomic> }
 
 **Destruction rows** (RFC-0305 clause 1):
 
-- **With `NonAtomic`,** a strong handle has `drops(T)` joined with the release summary's row, and a weak handle has the
+- **With `NonAtomic`,** a strong handle has `T::Effects` joined with the release summary's row, and a weak handle has the
   release summary's row only.
 - **With `Atomic`,** which handle drops the `T`, and which releases the allocation, depends on another fiber.
   - A strong handle's row is joined with `.Shared` when either can be observed: `T`'s destruction, or the release
     (a non-empty release row, or a release that can panic).
   - A weak handle's row is joined with `.Shared` when the release can be observed.
-  - Only when `drops(T)` and the release row are both `.{}` and neither can panic is the row `.{}`. So
+  - Only when `T::Effects` and the release row are both `.{}` and neither can panic is the row `.{}`. So
     `fun release(x: Arc<i64>) effects .{} {}` is accepted for the global heap, and not for a capability whose release
     logs.
 

@@ -366,19 +366,19 @@ allocator is a type whose destruction is not known. This section replaces the li
 followed by dropping the capability itself. Its **release summary** has four parts:
 
 - **Anchors:** every anchor in `A`'s type, which includes what a capability that reads a borrowed pool borrows.
-- **Destruction row:** the row of `Dealloc::dealloc` joined with `drops(A)`. So a lease whose own drop writes a cell
+- **Destruction row:** the row of `Dealloc::dealloc` joined with `A::Effects`, the capability's own destruction row. So a lease whose own drop writes a cell
   domain counts.
 - **Panic:** whether either part can panic.
 - **Custody:** the validity dependencies of the block, `valid(@s)` and its epoch (section 7), which section 11.1 keeps
   in the owner's type.
 
 A generic `A` supplies these through its bound. A `Dealloc` bound states the row and panic behaviour of `dealloc`, as
-any aspect method's row is part of its bound (RFC-0245), and `..drops(A)` is its own. So `fun dispose(x: Box<i64>)`,
+any aspect method's row is part of its bound (RFC-0245), and `A::Effects` is its own (section 6.5, item 3). So `fun dispose(x: Box<i64>)`,
 whose `A` is elided (RFC-0293), keeps the inferred capability's anchors, row and custody through the drop.
 
 **The rule.** An owning storage primitive is a std type that holds values of `T` in a block released through `A`.
 Dropping one uses what dropping the values of `T` it still holds initialized uses, joined with the release summary's
-anchors, and no other anchor. Its destruction row (RFC-0305) is `drops(T)` joined with the release summary's row.
+anchors, and no other anchor. Its destruction row (RFC-0305) is `T::Effects` joined with the release summary's row.
 There are two kinds of primitive:
 
 1. **Raw-storage owners (this RFC).** `OwnedBuffer<T, A>` owns the initialized prefix of a block. `Owned<T, A>` is its
@@ -517,31 +517,36 @@ The refinements under discussion:
   ```
   This changes no rule. It is what rule 3 already implies, said at the place where the cost appears.
 
-**3. Naming a parameter's destruction, and a bound for quiet release.**
+**3. Naming destruction in a row, and a bound for quiet release.** These follow the direction RFC-0305 open question 1
+has under discussion: destruction rows as an associated row of the existing `Discard` lang item, `row Effects`, with no
+`drops` keyword. This RFC writes `T::Effects` for the destruction row of `T` and `A::Effects` for the free capability's.
 
-- **`drops(x)`, a destruction row named by a value.** For a parameter or `self`, `drops(x)` is the destruction row of
-  `x`'s declared type, after substitution, including any elided anchor or allocator (RFC-0305 section 3 has
-  `drops(T)` for a type). It is spread into a row as `..drops(x)`, like `..drops(T)`:
+- **In a written row,** a projection is used bare, as an RFC-0208 row binder is:
   ```metel
-  fun f(x: Box<Guard<'d>>) effects .{ ..drops(x) } {}               // Mutate<'d>, joined with A's release row
-  fun log_and_drop(x: Box<Guard<'d>>, m: &String) effects .{ Log, ..drops(x) } { log(m); }
+  fun log_and_drop<T: Discard>(x: T, m: &String) effects .{ .Log, T::Effects } { log(m); }
   ```
-  It is needed because an elided parameter type contains things that were never written, such as a fresh `A` and
-  elided anchors, which the type form `..drops(Box<Guard<'d>, A>)` would force to be named. If the body moves `x` on or
-  returns it, the row over-approximates, as `..drops(T)` already does.
-- **`QuietDealloc`, a bound for "releasing does nothing observable".** It is an alias, not a new aspect:
-  `A: Dealloc` whose `dealloc` is `effects .{}` and cannot panic, plus `A: drops .{}`. It is written once RFC-0245 can
-  bound an aspect method's row in a bound. `Global`, `ArenaRef<'a>` and lock-free pools satisfy it; a free capability
-  that logs, or a lease whose drop writes a domain, does not.
+  A parameter whose type elides an allocator has no name for it. A written row that must cover its release names the
+  allocator and projects on the whole type:
   ```metel
-  fun dispose<A: QuietDealloc>(b: Box<i64, A>) effects .{} {}       // accepted
-  fun release<A: QuietDealloc>(x: Arc<i64, A>) effects .{} {}       // accepted: no .Shared (RFC-0074 section 2a)
+  fun f<A: Dealloc>(x: Box<Guard<'d>, A>) effects .{ <Box<Guard<'d>, A> as Discard>::Effects } {}
+  ```
+  That is verbose. RFC-0305 open question 7 would remove it: a written row joins the destruction of what the function
+  drops implicitly, so `fun f(x: Box<Guard<'d>>) effects .{} {}` means "nothing beyond dropping `x`".
+- **`Quiet`, a bound for "dropping performs nothing".** It is a std alias, not a new aspect:
+  `aspect Quiet = Discard<Effects = ..{}>` (RFC-0039, which must allow a binding in an alias). "And cannot panic" is part
+  of it only if RFC-0245 section 8 tracks panic as a label (RFC-0305 open question 6).
+- **A quiet free capability** is `A: Dealloc + Quiet`, with `dealloc`'s own row bounded as RFC-0245 section 5 bounds an
+  aspect method's row. `Global`, `ArenaRef<'a>` and lock-free pools satisfy it; a free capability that logs, or a lease
+  whose drop writes a domain, does not.
+  ```metel
+  fun dispose<A: Dealloc + Quiet>(b: Box<i64, A>) effects .{} {}       // accepted
+  fun release<A: Dealloc + Quiet>(x: Arc<i64, A>) effects .{} {}       // accepted: no .Shared (RFC-0074 section 2a)
   fun dispose<A: Dealloc>(b: Box<i64, A>) effects .{} {}
   // error: dropping `b` performs A's release row, which `A: Dealloc` does not bound
-  //   help: bound `A: QuietDealloc`, or write `effects .{ ..drops(b) }`
+  //   help: bound `A: Dealloc + Quiet`, or list the release in the row
   ```
-  The two forms answer different needs. `QuietDealloc` takes the allocator out of a row and accepts fewer allocators.
-  `..drops(x)` accepts every allocator and passes its release on to the caller.
+  The two answer different needs. `Quiet` takes the allocator out of a row and accepts fewer allocators. A row that
+  names `A::Effects` accepts every allocator and passes its release on to the caller.
 
 ---
 
@@ -778,7 +783,7 @@ The following are required invariants, not claims of proved theorems:
 **H. Storage primitives meet the drop rule (section 6.4).** Dropping an `Owned<T, A>` or an `OwnedBuffer<T, A>`, on
 every exit including a panic in an element's drop, drops each initialized value exactly once and then releases the block
 exactly once as its release summary says. It touches nothing borrowed outside `T`'s values and `A`, and performs nothing
-outside `drops(T)` and the release summary's row. The unsafe operations of section 6.4 hold this invariant only under
+outside `T::Effects` and the release summary's row. The unsafe operations of section 6.4 hold this invariant only under
 their stated preconditions. These two, with RFC-0074's counted storage, are the only trusted facts among the drop
 checker's storage rules; other std types with native destructors carry their own contracts. The formal model proves
 each primitive as a trusted operation (RFC-0241 sections 5.4 and 5.6), separately from verifying library bodies built
@@ -962,11 +967,9 @@ The architectural boundary is proposed as settled **within this replacement**, b
       diagnostics? The options are to show the summary only for allocators other than the global heap, to phrase
       errors as "dropping `xs` uses `'a` through its allocator", and to check the primitives' contracts at run time in
       a debug mode until RFC-0241 proves them.
-    - **`drops(x)` and `..drops(x)`.**
-      - Whether a value form should exist beside `drops(T)` at all, or whether `drops(type of x)` with a way to name
-        elided parts is the one spelling.
-      - Whether `drops(x)` may appear wherever `drops(T)` does, in bounds and clauses as well as in rows.
-      - What it means for `self` in an `extend` whose type elides an allocator.
+    - **Naming destruction in a written row.** The `drops(x)` value form is withdrawn (2026-12-24) in favour of RFC-0305's
+      `Discard` direction (`T::Effects`, section 6.5 item 3). What remains is how a written row covers an elided allocator:
+      by naming it and projecting on the whole type, or by RFC-0305 open question 7's implicit join, which needs no name.
     - **Allocator elision compared with anchor elision.** RFC-0289 section 10.1 rule 3 follows origin elision, with
       three differences to decide:
       - **Run time:** an elided allocator becomes a type parameter, so code is instantiated for each one; an elided
