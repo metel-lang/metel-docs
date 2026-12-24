@@ -62,7 +62,8 @@ decides:
    free capability's `Dealloc::dealloc` row joined with `drops(A)`. RFC-0074 section 2a adds `.Shared` for atomic
    counts when the payload's destruction or the release can be observed. So `Arc`'s row is `.{}` only when both are
    `.{}` and neither can panic. The std storage types are structs over the primitives, decided by clause 3, whose
-   per-variant enum rule is unchanged.
+   per-variant enum rule is unchanged. RFC-0143 section 6.5 (under discussion) also proposes `drops(x)`, the
+   destruction row of a parameter's declared type, and narrowing clause 2 for a `deinit` with a narrowed receiver.
 2. **A type that may have a `deinit`:** the `deinit`'s row, joined with the destruction rows of the fields still
    initialized when its body ends. A `deinit` states its row as any function of its visibility does (RFC-0245 rules 4
    and 4a); the row of the `Deinit` implementation is part of the type's interface.

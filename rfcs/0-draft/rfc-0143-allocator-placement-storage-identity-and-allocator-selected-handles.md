@@ -462,6 +462,87 @@ Open question 11 lists what this section leaves to other RFCs.
 
 `OwnsTarget` (RFC-0289 section 2a) stays separate: it gives `*b` its place rules, and drop checking doesn't use it.
 
+### 6.5 Proposed mitigations (2026-12-24, under discussion)
+
+> **Not decided.** The language owner asked for these to be written down for discussion (2026-12-24). Open question 12
+> records what is still to be discussed. None of them changes section 6.4's rule. Each one lowers a cost of it.
+
+**1. A narrowed `deinit` counts only the fields it receives.** RFC-0122 section 2 makes a type with a `deinit` use every
+anchor in its type when dropped. A `deinit` may already take a narrowed receiver that names only some fields,
+`fun deinit(self: Self.{ .a, .b })` (`spec.ownership.drop-dispatch-against-a-narrowed-residual.legality-3`). The fields
+it does not name are dropped after it, by their own rules. Proposed: dropping such a type uses the anchors of the
+fields the receiver names, joined with what dropping the other fields uses. It no longer uses every anchor in the type.
+
+```metel
+struct LoggedVec<T> { items: List<T>, name: String }
+extend<T> LoggedVec<T>: Deinit {
+    fun deinit(self: Self.{ .name }) { log("dropping {self.name}"); }
+}
+var v: LoggedVec<&String> := ..;
+let s := String::from("ana");
+v.items.push(&s);
+// s dropped before v: accepted. The deinit uses `name`'s anchors (none), and `items` is dropped by its fields
+```
+
+- **Why it is checked, not trusted.** The body holds only the named fields. It has no value of `T` and nothing that
+  borrows from `T`'s anchors, so nothing in it can reach them.
+- **Why this differs from what was dropped.** The checked `@drops_only(T)` was dropped (RFC-0122 section 2) because a
+  body holding all of `self` can reach `T` through blanket implementations and reflection. A narrowed receiver gives
+  the body no `T` at all.
+- **Effects.** The same narrowing applies to RFC-0305 clause 2: the `deinit`'s row, joined with the rows of the fields
+  it does not name.
+- **What still needs metel-core#2574.** A type whose `deinit` must reach `T`, such as an intrusive list or a custom
+  count, still needs the unsafe promise.
+
+**2. Allocator elision: two refinements of RFC-0289 section 10.1, rule 3.** That rule already makes an elided `A`:
+
+- in a parameter, any allocator;
+- in a result, the inputs' allocator when they all have the same one, the global heap when no input has one, and an
+  error otherwise;
+- in a field, type definition or `let` annotation, the global heap.
+
+The refinements under discussion:
+
+- **A `let` annotation infers `A` from its initializer**, instead of meaning the global heap. Under rule 3 as written,
+  `let b: Box<i64> := bump(Box::new_in(1, &arena));` is a type error. With the refinement, `b` is an arena box. A `let`
+  with no initializer keeps the global heap.
+  - For: it matches how a `let` annotation's other unwritten parts are inferred.
+  - Against: a field and a `let` then read the same text differently.
+- **A diagnostic for storing an any-allocator value** in a field that elides `A`:
+  ```metel
+  struct Holder { b: Box<i64> }                         // global heap
+  fun stash(x: Box<i64>) -> Holder { Holder { b: x } }
+  // error: `x` may come from any allocator; `Holder.b` holds a global-heap box
+  //   help: take `x: Box<i64, Global>`, or make the struct generic: struct Holder<A := Global> { b: Box<i64, A> }
+  ```
+  This changes no rule. It is what rule 3 already implies, said at the place where the cost appears.
+
+**3. Naming a parameter's destruction, and a bound for quiet release.**
+
+- **`drops(x)`, a destruction row named by a value.** For a parameter or `self`, `drops(x)` is the destruction row of
+  `x`'s declared type, after substitution, including any elided anchor or allocator (RFC-0305 section 3 has
+  `drops(T)` for a type). It is spread into a row as `..drops(x)`, like `..drops(T)`:
+  ```metel
+  fun f(x: Box<Guard<'d>>) effects .{ ..drops(x) } {}               // Mutate<'d>, joined with A's release row
+  fun log_and_drop(x: Box<Guard<'d>>, m: &String) effects .{ Log, ..drops(x) } { log(m); }
+  ```
+  It is needed because an elided parameter type contains things that were never written, such as a fresh `A` and
+  elided anchors, which the type form `..drops(Box<Guard<'d>, A>)` would force to be named. If the body moves `x` on or
+  returns it, the row over-approximates, as `..drops(T)` already does.
+- **`QuietDealloc`, a bound for "releasing does nothing observable".** It is an alias, not a new aspect:
+  `A: Dealloc` whose `dealloc` is `effects .{}` and cannot panic, plus `A: drops .{}`. It is written once RFC-0245 can
+  bound an aspect method's row in a bound. `Global`, `ArenaRef<'a>` and lock-free pools satisfy it; a free capability
+  that logs, or a lease whose drop writes a domain, does not.
+  ```metel
+  fun dispose<A: QuietDealloc>(b: Box<i64, A>) effects .{} {}       // accepted
+  fun release<A: QuietDealloc>(x: Arc<i64, A>) effects .{} {}       // accepted: no .Shared (RFC-0074 section 2a)
+  fun dispose<A: Dealloc>(b: Box<i64, A>) effects .{} {}
+  // error: dropping `b` performs A's release row, which `A: Dealloc` does not bound
+  //   help: bound `A: QuietDealloc`, or write `effects .{ ..drops(b) }`
+  ```
+  The two forms answer different needs. `QuietDealloc` takes the allocator out of a row and accepts fewer allocators.
+  `..drops(x)` accepts every allocator and passes its release on to the caller.
+
 ---
 
 ## 7. Custody, reclamation, and revocation
@@ -874,6 +955,28 @@ The architectural boundary is proposed as settled **within this replacement**, b
       markers-only pack.
     - **The collected heap** (RFC-0139 sections 4 and 5): whether a manual `Trace` implementation is restricted
       transitively, so that a destructor cannot read a neighbour that was already swept, independently of rows.
+
+12. **Under discussion (language owner, 2026-12-24): section 6.4's model and section 6.5's mitigations.**
+    - **The size of the model.** Section 6.4 adds a free capability type `A`, a release summary of four parts
+      (anchors, row, panic, custody) and the primitives' trusted contracts. Is that the right amount for users and for
+      diagnostics? The options are to show the summary only for allocators other than the global heap, to phrase
+      errors as "dropping `xs` uses `'a` through its allocator", and to check the primitives' contracts at run time in
+      a debug mode until RFC-0241 proves them.
+    - **`drops(x)` and `..drops(x)`.**
+      - Whether a value form should exist beside `drops(T)` at all, or whether `drops(type of x)` with a way to name
+        elided parts is the one spelling.
+      - Whether `drops(x)` may appear wherever `drops(T)` does, in bounds and clauses as well as in rows.
+      - What it means for `self` in an `extend` whose type elides an allocator.
+    - **Allocator elision compared with anchor elision.** RFC-0289 section 10.1 rule 3 follows origin elision, with
+      three differences to decide:
+      - **Run time:** an elided allocator becomes a type parameter, so code is instantiated for each one; an elided
+        anchor is erased.
+      - **Results:** an elided result anchor is decided by rules 3 and 3a of RFC-0067, a single input or the receiver,
+        while an elided result allocator requires every input to have the same allocator type.
+      - **`let` annotations:** a `let` annotation means the global heap for an allocator (section 6.5, item 2), while an
+        anchor there is inferred.
+      The question is whether allocators should follow anchors in all three, or differ on purpose because an allocator
+      is a type and not an erased anchor.
 
 These are not an excuse to reopen the architectural split. They are the concrete obligations needed to make that split safe and implementable.
 
