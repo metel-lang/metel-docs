@@ -8,13 +8,20 @@ This is the grammar the current parser accepts, generated from it. Where a chapt
 production this grammar does not have yet, the chapter's production is normative: the attribute
 form ([Attributes](attributes/index.md)), `pub let` and constant expressions as array lengths and
 repeat counts ([Constants](declarations/variables/constants.md)), and `@native` in place of
-`NativeBinding` ([Native Declarations](functions/native-functions.md)).
+`NativeBinding` ([Native Declarations](functions/native-functions.md)), block expressions and braceless bodies
+([Control Flow](expressions/control-flow/index.md#bodies)), `:=` function bodies
+([Function Declarations](functions/declarations.md)), and a written function type without a result
+([First-Class Functions](functions/first-class-functions.md)).
 
 > **Pending** metel-core#2566 the parser does not yet accept attributes (`@name(args)`).
 
 > **Pending** metel-core#2568 the parser still accepts module-level statements and `var`, and does not yet accept `pub let` or constant array lengths.
 
 > **Pending** metel-core#2553 the parser still accepts `NativeBinding` and the properties `implicit` and `auto`, in place of `@native`.
+
+> **Pending** metel-core#2586 the parser does not yet accept a block as an expression, braceless loop and closure bodies, branches of mixed style, or a `:=` function body.
+
+> **Pending** metel-core#2588 the parser still requires the result of a written function type.
 
 ```
 Program → ( ImportDecl | ExportDecl )* Declaration* "EOF"
