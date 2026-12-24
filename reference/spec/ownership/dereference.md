@@ -4,6 +4,8 @@ sidebar_position: 13
 
 # Dereference and library references
 
+> **Pending** metel-core#848 anchors are not yet implemented, so a guard's `map` projection is not yet declared.
+
 > **Pending** metel-core#2571 `Deref`, `DerefVar`, `Reborrow` and `CoerceShared` are not yet declared or used by the compiler.
 
 A library type that holds a reference, such as a smart pointer, a guard or a view, is read and written through by
@@ -78,8 +80,10 @@ rules, so a live shared view suspends writes through the source's exclusive fiel
 with a destructor, such as a guard, cannot be marked: the reborrowed copy would release what the original still
 holds. A guard is lent through its target, `bump(&var *g)`.
 
-Projection is a `map` method of each type, which lends the target to a function and returns the same kind of value
-over the reference that function returns.
+[Projection is a `map` method of each type](#spec.ownership.dereference.acting-like-a-reference.legality-2), which
+lends the target to a function and returns the same kind of value over the reference that function returns:
+`fun map<U>(self, f: once fun(&var T): &var U) -> MappedGuard<'m, T, U>`, whose callback is generic over the anchor of
+the reference it is lent.
 
 <details>
 <summary>Formal rules</summary>
@@ -95,12 +99,25 @@ reborrows it field by field instead of moving it; a `CoerceShared<S>` value is u
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2571" reason="Reborrow and CoerceShared are not yet implemented." -->
 
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2571: Reborrow and CoerceShared are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.dereference.acting-like-a-reference.legality-2}
+
+A guard's projection `map` takes `once fun(&var T): &var U`, a callback generic over the anchor of the reference it
+is lent, and calls it at the loan of the guard's target; the mapped guard holds the result. It is a standard-library
+primitive with a trusted body: the mapped guard keeps the lock and the target together, gives access to the target
+only through itself, and releases the lock exactly once.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0242](../../../rfcs/3-integrated/rfc-0242-library-defined-references-and-generalized-place-access.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2571: Reborrow and CoerceShared are not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>

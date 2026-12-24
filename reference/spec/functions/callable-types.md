@@ -423,3 +423,105 @@ by the aspect's method.
 <!-- rfc.py:fixtures:end -->
 
 </details>
+
+## Anchor-generic callables
+
+> **Pending** metel-core#848 anchors are not yet implemented, so no function type is generic over an anchor.
+
+[A function type may be generic over anchors](#spec.functions.callable-types.legality-15). `fun<'s>(&var('s) T): &var('s) U`
+can be called with a reference of any anchor and returns one with the same anchor; each call chooses `'s`. Its general
+form is [an anchor-quantified aspect](#spec.functions.callable-types.legality-16), `for<'s> Call<..>`, written in a
+bound or an aspect object. The usual callback needs no annotation, because a left-out anchor in a function type's
+parameters belongs to that function type ([elision](../types/anchors.md#spec.types.anchors.elision.legality-3)):
+
+<!-- doc-example: skip reason="anchor syntax, not yet implemented" -->
+```metel
+extend<T> List<T> {
+    fun each(&self, f: var fun(&T): ()) {         // f: var fun<'s>(&('s) T): ()
+        var g := f;
+        for (i in 0..self.len()) { g(&self[i]); }   // lends an element for one call
+    }
+}
+```
+
+[A quantified callable converts to each of its instances](#spec.functions.callable-types.legality-18), never the
+reverse. Anchors are erased, so a quantified callable has the representation of the same callable without the
+quantifier.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.functions.callable-types.legality-15}
+
+A function type may declare anchor parameters after `fun`, before its parameter list. `fun<'s>(&('s) T): &('s) U` is
+`dyn for<'s> Call<.{ .0: &('s) T }, &('s) U>`, and the qualifiers elaborate as in legality-1, with the anchors
+quantified over the aspect. Only anchors are quantified: a type parameter in `for<..>` is an error.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.functions.callable-types.legality-16}
+
+`for<'s, ..> A<..>` in a bound or an aspect object holds for a type when the type implements `A` at every choice of
+the quantified anchors. An implementation generic over the anchor, or one that does not mention it, satisfies it; one
+for a fixed anchor does not. The implementation is checked once with each quantified anchor rigid: its `where` clauses
+and the well-formedness of its types must follow from the quantified application's implied bounds and the facts in
+scope. The same check is made when such a bound is proved from another and when a value is packed into an object with
+a quantified aspect. Two quantified applications are the same when they are equal up to renaming of their binders;
+implementations are written at the aspect's arguments, never for a quantified application, and are matched by exact
+type identity. For overlap, a quantified bound entails each of its instances.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.functions.callable-types.legality-17}
+
+A quantified anchor must appear in the aspect's arguments other than a result, for the callable aspects in the
+parameter record. Its bounds are those implied by the well-formedness of those arguments, and no `where` is written on
+a quantifier; a result whose well-formedness needs a bound they do not imply is an error. A method called through a
+quantified bound chooses the anchors for that call, from its arguments or by ordinary inference from the uses of its
+result; an instance left unresolved is an error, and nothing is looked up in reverse through a projection. An
+associated type is read at the instance a call chooses, or named through an equality bound
+(`F: for<'s> Parse<'s, Output = O>`) whose type is chosen outside the quantifier.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.functions.callable-types.legality-18}
+
+A quantified callable type converts to each instance whose anchors meet its implied bounds: `fun(&T): U` is usable
+where `fun(&('a) T): U` is expected. The reverse is an error. Nested callables convert by the position rules of
+legality-8 with instantiation as one more step, so the direction reverses where a callable is a parameter, and a
+callable in an `&var` slot is invariant (legality-10). Instantiating anchors changes no representation; the other steps
+of a conversion keep their adapters, and the converted value keeps the original's environment loans, row and
+destruction effects.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+

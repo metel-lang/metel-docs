@@ -47,3 +47,44 @@ fun main() {
 ```
 
 A closure has one type. [A `let`-bound closure is used at the one type its uses fix](capture-semantics.md#spec.functions.closures.legality-26), and [a closure is never bound by a module-level `let`](capture-semantics.md#spec.functions.closures.legality-37), which declares a constant; a named function serves instead. Polymorphism is written or declared: a generic `fun`, a reference to one ([First-Class Functions](../first-class-functions.md)), or the open-record parameter above.
+
+## Anchor-generic expected types
+
+> **Pending** metel-core#848 anchors are not yet implemented, so a closure is not checked against an anchor-generic expected type.
+
+[A closure checked against an anchor-generic function type](#spec.functions.closures.legality-38) treats the anchors
+as universal: it may use a reference it is lent for the call and cannot keep it.
+
+<!-- doc-example: skip reason="anchor syntax, not yet implemented" -->
+```metel
+var seen: List<&String> := List::new();
+names.each([&var seen] |s: &String| { seen.push(s); });   // error: `s` may borrow for this call only
+names.each(|s| println(s));                                // fine: used within the call
+```
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.functions.closures.legality-38}
+
+A closure literal checked against an expected type that quantifies anchors takes its signature from it, and its body
+treats the quantified anchors as universal: it may assume only that a reference is valid for the call, so storing the
+argument in a capture is an outlives error. A written parameter annotation is checked against the expected signature
+with those anchors rigid. Inference under the binder may use them; nothing chosen outside it may: the closure's result
+type and row as the callee fixes them, a capture's type, a variable declared outside the closure, or stored state.
+Without an expected type, a reference type written in a parameter is quantified by
+[elision](../../types/anchors.md#spec.types.anchors.elision.legality-3), and a parameter whose reference type is
+inferred only from the body gets one anchor that the literal's uses fix, as legality-26 fixes an unresolved type.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+

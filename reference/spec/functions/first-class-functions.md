@@ -6,6 +6,8 @@ sidebar_position: 3
 
 > **Pending** metel-core#2588 the current parser requires the result type of a written function type.
 
+> **Pending** metel-core#848 anchors are not yet implemented, so a function type declares no anchor parameters and a named function's value is not quantified.
+
 [Functions are first-class values and can be assigned, passed, and returned](#spec.functions.first-class-functions.legality-2):
 
 ```metel
@@ -68,16 +70,17 @@ parameter types. The colon and a result type may be left out, and an omitted res
 is `()`: `fun(i64)` is `fun(i64): ()`. After the parameter list, a `:` always begins the
 result. The result is a full type. For example, `fun(i64): copy fun(i64): i64`
 returns a copyable callable. Grouping and tuples follow the ordinary type rules.
-Each prefix qualifier applies to the function type whose `fun` it precedes.
+Each prefix qualifier applies to the function type whose `fun` it precedes. Anchor parameters may follow `fun`,
+`fun<'s>(&('s) T): &('s) U` ([callable types](callable-types.md#spec.functions.callable-types.legality-15)).
 Function declarations and explicit closure return annotations use `->`. The
 pipe spelling and `fun(P0, ..., Pn) -> R` are syntax errors in type position.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2588" reason="An omitted result in a written function type is not yet implemented in the parser." -->
 
-<!-- rfc.py:last_reviewed bf77d73d6c06ca4c90693d8c4b7229b340353485 text=4a53ff0bbbf1 -->
+<!-- rfc.py:last_reviewed 25e0d5602283fb781521991a9fbfbd024afd70d0 text=0f7691ab39c6 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md), [rfc-0240](../../../rfcs/4-implemented/rfc-0240-spelling-of-written-function-types.md), [rfc-0307](../../../rfcs/3-integrated/rfc-0307-unit-result-in-written-function-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md), [rfc-0240](../../../rfcs/4-implemented/rfc-0240-spelling-of-written-function-types.md), [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md), [rfc-0307](../../../rfcs/3-integrated/rfc-0307-unit-result-in-written-function-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -311,5 +314,20 @@ Copying a `copy fun(T): U` value duplicates its environment. Every capture is `C
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InJmYzAyMTlfY29weV92YXJfY29waWVzX293bl9pbmRlcGVuZGVudF9zdGF0ZS5tdGwiLCJzb3VyY2UiOiIvLyBSRkMtMDIxOSBydWxlIDc6IGVhY2ggY29weSBvZiBhIGBjb3B5IHZhcmAgZnVuY3Rpb24gb3ducyBhbiBpbmRlcGVuZGVudCBjb3B5IG9mIGl0cyBjYXB0dXJlZCBzdGF0ZS5cbmZ1biB0d29fY291bnRlcnMobWFrZTogY29weSB2YXIgZnVuKCk6IGk2NCkgLT4gaTY0IHtcbiAgICB2YXIgYSA6PSBtYWtlO1xuICAgIHZhciBiIDo9IG1ha2U7XG4gICAgYSgpICsgYSgpICsgYigpXG59XG5mdW4gbWFpbigpIHtcbiAgICB2YXIgbiA6PSAwO1xuICAgIGFzc2VydCh0d29fY291bnRlcnMoW25dIHZhciB8fCAtPiBpNjQgeyBsZXQgciA6PSBuOyBuICs9IDE7IHIgfSkgPT0gMSk7XG59XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL3R5cGVjaGVja2luZy9tb3ZlX2NoZWNrL3JmYzAyMTlfY29weV92YXJfY29waWVzX293bl9pbmRlcGVuZGVudF9zdGF0ZS5tdGwiLCJuYW1lIjoicmZjMDIxOV9jb3B5X3Zhcl9jb3BpZXNfb3duX2luZGVwZW5kZW50X3N0YXRlLm10bCJ9"></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.functions.first-class-functions.legality-11}
+
+A named function or method used as a value is quantified over its anchor parameters that appear in its parameter types
+and that no declared bound mentions: inline bounds, `where` clauses and the bounds of an enclosing `extend`, after
+normalization. Bounds implied by the parameter types are not declared bounds. Every other anchor parameter is fixed
+where the function is named, and its bounds are proved there. A method's owner is fixed first: the enclosing type's
+anchors, or the selected aspect instance's; a receiver's anchor is a parameter anchor. The quantified signature's result
+must be well-formed from the parameters' implied bounds, or the anchors it needs are fixed at the naming.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 </details>

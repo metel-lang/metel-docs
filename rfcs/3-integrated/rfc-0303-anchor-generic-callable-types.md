@@ -2,9 +2,21 @@
 id: rfc-0303
 title: "Anchor-Generic Callable Types"
 date: '2026-12-22'
-status: under-review
+coverage:
+  "1": { spec: "spec.functions.callable-types.legality-16" }
+  "2": { spec: "spec.functions.callable-types.legality-15" }
+  "3": { spec: "spec.types.anchors.elision.legality-3" }
+  "4": { spec: "spec.ownership.borrow-checking.outlives.legality-3" }
+  "5": { spec: "spec.functions.closures.legality-38" }
+  "6": { spec: "spec.functions.callable-types.legality-18" }
+  "7": { kind: untestable, reason: "Anchors are erased: that a quantified callable has the representation of the same callable without the quantifier is not observable by a program." }
+  "8": { spec: "spec.functions.first-class-functions.legality-1" }
+status: integrated
 bucket: core
 tracking: 'https://github.com/metel-lang/metel-core/issues/2582'
+updated: '2026-12-24'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/848'
+impl_status: not-started
 ---
 
 > **Opened 2026-12-22 (language owner, Memory model settlement).** The review of metel-docs#941 found that RFC-0242
@@ -18,6 +30,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2582'
 > (section 4, with RFC-0290 section 3); the grammar takes RFC-0307's optional result (section 8); associated types are
 > read at a call's instance or through an equality bound (section 1); elision counts on the written signature (section
 > 3); inference under the binder is scoped (sections 4 and 5); and conversions keep the callable's contract (section 6).
+
+> **Status — accepted (2026-12-24).** Accepted by the language owner, 2026-12-24, after three bounded review rounds (metel-docs#955)
+
+> **Status — integrated (2026-12-24).** Spec text landed in callable types, first-class functions, anchors, closures, borrow checking and dereference; the checker work is metel-core#848, with the rest of anchors
 
 ## Summary
 
