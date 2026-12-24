@@ -163,7 +163,7 @@ anchor parameters (RFC-0122 section 5). The argument's loans fit the chosen anch
 as RFC-0122 section 4 says for a result whose anchor names a parameter.
 
 **What is outside the quantifier is fixed before it is instantiated.** A type parameter or row written outside the
-quantifier, such as `R` and `E` in `f: once fun(&T): R effects .{ ..E }`, is chosen for the whole call of the function
+quantifier, such as `R` and `E` in `f: once fun(&T): R effects .{ E }`, is chosen for the whole call of the function
 that takes `f`, not for each call of `f`, so it cannot mention a quantified anchor. `c.with(|p| p)` asks for an `R`
 equal to `&('s) T` for every `'s`, and is rejected as not general enough (Rust's E0582), whatever the caller of `f`
 then instantiates `'s` with. A native caller, such as RFC-0290's `with`, instantiates it as any caller does; what it
@@ -185,7 +185,7 @@ callable may return a closure that captures its argument when its result type na
 the instantiated origin at each call.
 
 **Rows under the binder.** An `effects` clause is part of the function type and under its binder: an entry written in
-it may mention a quantified anchor, as RFC-0290's `once fun<'d>(Domain<'d>): R effects .{ Mutate<'d>, ..E }` does, and
+it may mention a quantified anchor, as RFC-0290's `once fun<'d>(Domain<'d>): R effects .{ Mutate<'d>, E }` does, and
 is checked after substitution and the expansion of RFC-0245 rule 7a. `R`, `E`, and the row parameter that rule 4b gives
 an unwritten row, are outside it and fixed.
 
