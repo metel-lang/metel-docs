@@ -213,6 +213,11 @@ for teardown patterns where the caller holds the last known owner.
 A successful `try_unwrap` sets the strong count to zero in the same step as its check, so no weak handle can upgrade
 afterwards. Existing weak handles stay valid, and their `upgrade` returns `None`.
 
+After moving the `T` out, the successful `try_unwrap` gives up the strong handles' implicit weak count (section 2a). If
+no weak handle remains, it releases the allocation before it returns. So `try_unwrap`'s row includes the release
+summary's row, joined with `.Shared` for `Atomic` when the release can be observed. A remaining weak handle releases the
+allocation later, when it drops, as section 2a says.
+
 ### 2.6 Sendability
 
 `Rc<T>` is not sendable. The reference count is a non-atomic integer; cloning an
