@@ -53,7 +53,8 @@ Probed on the current interpreter (2026-12-24): a block expression, a bare block
 ```
 PrimaryExpression → … | Block
 BlockItem         → … | BlockLikeStatement
-BlockLikeStatement → ( Block | IfExpression | MatchExpression | LoopExpression ) ";"? !"}"   // replaces BlockExprStmt
+BlockLikeStatement → ( Block | IfExpression | MatchExpression | LoopExpression ) ( ";" | EndsInBrace !"}" )
+                     // replaces BlockExprStmt; EndsInBrace: the statement's last token is `}`
 ```
 
 A block's value is its tail expression, or `()` without one. Its bindings end at its closing brace, with the drop order
@@ -66,14 +67,20 @@ condition is never mistaken for part of it, and `if (c) Point { x }` is a struct
 and `break { x }` take the block as their operand.
 
 **A block-like expression at the start of a statement ends that statement** (adversarial review, 2026-12-24; Rust's
-rule). A block, `if`, `match` or `loop` that begins a statement is the whole statement, with or without `;`, unless it
-is the last item before the enclosing `}`, where it is the block's tail:
+rule). A block, `if`, `match` or `loop` that begins a statement is the whole statement, unless it is the last item
+before the enclosing `}` with no `;`, where it is the block's tail. **Its `;` follows one token rule** (confirming
+review, 2026-12-24): a statement may leave out its `;` only when its last token is `}`. That is so for a block, for
+every `match`, whatever its arms, and for an `if` or loop whose last body is braced. A written `;` always ends the
+statement, even right before `}`:
 
 ```metel
 fun answer() -> i64 { { 42 } }          // 42: the inner block is the tail
 fun run() { { f }(); }                  // the block `{ f }`, then the statement `();` — f is not called
 fun run() { ({ f })(); }                // grouped: f is called
 let n := { 1 } + 2;                     // not at the start of a statement: one expression
+match (x) { _ => () } println("next"); // a match ends at its own `}`
+if (c) n -= 1; next();                  // a braceless last body: the `;` is required
+if (c) () println("next");              // error: the statement does not end in `}`, so it needs `;`
 ```
 
 The same holds for the existing `if`, `match` and `loop` statements, which `BlockExprStmt` already parses this way. A
@@ -112,9 +119,9 @@ let x := if (c) { let t := f(); t + 1 } else 0;      // mixed branches
 ```
 
 **A statement loop's braceless body takes its `;`** (adversarial review, 2026-12-24): `StatementBody` consumes it, so
-`while (c) tick() next();` is an error, as two statements need a terminator between them. An `if` or `match` in
-statement position is a block-like statement (section 1); when its last body is braceless, it takes a `;` too, so
-`if (c) n -= 1;` is one statement and `if (c) a() b();` is an error.
+`while (c) tick() next();` is an error, as two statements need a terminator between them. The `;` inside a `for`
+header belong to the header. An `if` in statement position follows section 1's token rule, so `if (c) n -= 1;` is one
+statement and `if (c) a() b();` is an error; a `match` ends at its own `}`.
 
 **What a body is, and how it lowers.** A `StatementExpression`, as a match arm already accepts, so an assignment or a
 call is a body. A braced body is one such expression, a block. A braceless body lowers to a block:
@@ -143,21 +150,26 @@ record, and `|| count += 1` one that assigns; `a || b` is still a logical or, si
 **`if`.** RFC-0022 rules 1 to 3 hold as instances of this rule. **Rule 5 is removed** (decided 2026-12-24): the two
 branches may differ, braced and braceless, since each is just an expression.
 
-**Dangling `else`: RFC-0022 rule 4, generalized** (adversarial review, 2026-12-24). An `else` belongs to the nearest
-preceding `if` without one, as the parse gives. An `if` without an `else` is **exposed** at the end of a braceless body:
-an `if` branch, a loop body or a closure body that ends with it, directly or through further braceless bodies. Braces,
-parentheses and brackets close the exposure. It is an error for a braceless `then` branch to end with an exposed `if`
-before an `else`:
+**Delimited.** The rules below ask what lies **outside delimiters**. A token is inside delimiters when it is within
+`( )`, `[ ]` (an array, an index or a capture list), `{ }` (a block, a `match`, a struct literal), `.{ }`, an argument
+list, or a string interpolation `${ }`. Each rule is a check on tokens, so it has no structure to miss (confirming
+review, 2026-12-24).
+
+**Dangling `else`: RFC-0022 rule 4, as a token rule.** A braceless `then` branch that an `else` follows may not contain
+an `if` outside delimiters:
 
 ```metel
-if (a) if (b) f() else g();                    // error, as RFC-0022 rule 4 says
-let u := if (a) loop if (b) break else tick(); // error: the inner if is exposed through the loop body
-if (a) consume >-> |x| if (b) f(x) else g(x);  // error: exposed through the closure body
-if (a) { if (b) f() else g() }                 // braced: the else is the inner if's
-if (a) x else if (b) y else z                  // an else-if chain is not exposure
+if (a) if (b) f() else g();                        // error, as RFC-0022 rule 4 says
+if (a) n = if (b) () else println("else");         // error: an if in the assignment's right-hand side
+let u := if (a) loop if (b) break else tick();     // error: an if in the loop body
+if (a) consume >-> |x| if (b) f(x) else g(x);      // error: an if in the closure body
+if (a) { if (b) f() else g() } else h();           // braced: allowed
+if (a) n = (if (b) 1 else 2) else m();             // parenthesized: allowed
+if (a) x else if (b) y else z                      // an else-if chain is on the else side: allowed
 ```
 
-So the reader never has to decide which `if` an `else` belongs to.
+The rule is conservative: it also rejects a few unambiguous forms, such as `if (a) n = if (b) 1 else 2 else m()`, and
+braces or parentheses fix each. In exchange, no reader or parser has to decide which `if` an `else` belongs to.
 
 **Composition.** A closure is a primary expression, so it can be an operand of `>->`, and a braceless body would take
 the rest of the chain. That is not always a type error: with `choose(n: i64) -> fun(i64): i64` and a printing
@@ -168,15 +180,19 @@ let f := id >-> |n: i64| choose(n) >-> trace;     // the body is choose(n) >-> t
 let g := id >-> (|n: i64| choose(n)) >-> trace;   // trace runs on the callable choose returns
 ```
 
-both type-check, and `f(0)` and `g(0)` print at different times. So it is an error (adversarial review, 2026-12-24):
-**a braceless closure that is an operand of `>->` may not have a `>->` at the top level of its body.** Either the
-closure or its body is grouped:
+both type-check, and `f(0)` and `g(0)` print at different times. So it is an error (adversarial review, 2026-12-24;
+a token rule since the confirming review): **a braceless closure that is an operand of `>->` may not contain a `>->`
+outside delimiters in its body**, at any depth, through `if` branches and nested closures alike. So
+`id >-> |n: i64| if (c) choose(n) else choose(n) >-> trace` is an error too. Either the closure or its body is grouped:
 
 ```
 error: this closure's body takes the rest of the composition chain
   help: parenthesize the closure: `id >-> (|n: i64| choose(n)) >-> trace`
   help: or its body, if the chain belongs inside: `id >-> |n: i64| (choose(n) >-> trace)`
 ```
+
+A `?` keeps RFC-0258's reading (`composition.legality-4`): in `id >-> (|n: i64| maybe(n))? >-> finish` it marks a
+stage, and in `id >-> |n: i64| maybe(n)?` it is inside the closure's body, which then may not continue the chain.
 
 A closure body stopping before `>->` instead would need a body level below composition, which sits above comparison
 (`composition.legality-2`), and would cut off `|x| x > 0`. RFC-0205's hole sections, `(_ * 2)`, are delimited by their
@@ -198,7 +214,7 @@ bodies, and local functions.
 fun double(x: i64) -> i64 := x * 2;
 fun valid(s: &String) -> bool := s |> trim() |> is_nonempty();
 fun sign(x: i64) -> i64 := if (x < 0) -1 else 1;
-fun origin() -> Point := Point { x = 0, y = 0 };          // a literal's braces are allowed
+extend Point { fun origin() -> Point := Point { x = 0, y = 0 }; }   // a literal's braces are allowed
 fun pair(a: i64) -> (i64, i64) := (a, a);
 fun area(r: &Rect) -> f64 effects .{} := r.w * r.h;
 fun pick<T>(a: T, b: T, first: bool) -> T where T: Copy := if (first) a else b;
@@ -213,23 +229,27 @@ braced body is:
 - a `match`;
 - an `if`, `else`, loop or closure whose body is a block.
 
-**Top level, precisely** (adversarial review, 2026-12-24). The check walks the parsed expression, before grouping or
-interpolation is lowered, through every operand: of operators, of a receiver or postfix, of `return` and `break`, of
-`?` and `as`, the branches of `if` and `else if`, and the bodies of loops and closures. It stops at these delimiters,
-and checks nothing inside them:
+**Top level, precisely** (a token rule since the confirming review, 2026-12-24). A braced body counts when it is not
+inside one of these, which the check never looks into:
 
 - parentheses, including a tuple and a grouped expression;
-- brackets: an array literal, an index;
+- brackets: an array literal, an index, a capture list such as `[x = { 1 }]`;
 - the argument list of a call or method call;
-- the fields of a struct or record literal;
+- the entries of a struct or record literal, fields and spreads (`.{ ..base }`) alike;
 - a string interpolation `${ … }`.
+
+Everything else is checked, at any depth: operands of every operator, unary and range included, casts, `?`, postfix
+receivers, `return` and `break` operands, `if` branches and loop and closure bodies. A `match` is a braced body at its
+own node. A parameter default is part of the signature, not of `FunBody`, and already may not be a closure
+(`functions.default-parameter-values.legality-1`).
 
 ```metel
 fun f() -> i64 := 1 + { 2 };                       // error: a block is an operand at the top level
 fun f() -> i64 := loop break { 2 };                // error: through `break`'s operand
 fun f() -> i64 := ({ 2 });                         // allowed: grouped; the formatter keeps these parentheses
 fun f() -> String := "${ { 2 } }";                 // allowed: inside an interpolation
-fun f() -> Point := Point { x = { 0 }, y = 0 };    // allowed: inside a literal's field
+fun make() -> fun(): i64 := [x = { 1 }] || x;     // allowed: inside a capture list
+fun f() -> .{ .a: i64 } := .{ .a = { 0 } };        // allowed: inside a literal's entry
 fun total(xs: &List<i64>) -> i64 := xs.fold(0, |a, b| { a + b });   // allowed: inside an argument list
 fun make() -> fun(i64): i64 := |x| { x + 1 };      // error: a closure whose body is a block
 ```
@@ -279,10 +299,11 @@ fun serve(reqs: List<Request>) {
 - a native function has no body: `@native fun host() := ();` is an error, as is a native function with a block
   (`functions.native-declarations.legality-1`).
 
-**With effect rows** (depends on RFC-0245, which adds `effects` clauses). A row after a declaration's return type
-belongs to the declaration: in `fun make() -> fun() effects .{ .Log } := callback;` the row is `make`'s. A returned
-function type that carries a row is grouped: `fun make() -> (fun() effects .{ .Log }) := callback;`. RFC-0245 must
-state this when both RFCs integrate.
+**With effect rows** (depends on RFC-0245, which adds `effects` clauses; one rule with RFC-0307). A row after a
+declaration's return type belongs to the declaration: in `fun make() -> fun() effects .{ .Log } := callback;` the row is
+`make`'s. A return type that is a function type with its own row is grouped whole:
+`fun make() -> (fun() effects .{ .Log }) := callback;`. Inside a function type, a row follows the result of its `fun`,
+as RFC-0245 section 3 writes it (RFC-0307). RFC-0245 must state both when they integrate.
 
 ---
 

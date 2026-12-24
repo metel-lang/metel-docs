@@ -77,12 +77,22 @@ is reported as the retired spelling, with `fun(i64): ()` or `fun(i64)` as the fi
 **An omitted result elaborates to `()`** before anything else reads the type, so RFC-0232's mapping to the callable
 aspects and RFC-0166's lowering of written slots see an explicit `()`, as if it had been written.
 
-**With effect rows and anchor parameters** (depends on RFC-0245 and RFC-0303). A row attaches to the nearest `fun`, so in
-`fun(): fun() effects .{ .Log }` the row is the inner callable's; the outer one's is written in a grouped result,
-`(fun(): fun()) effects .{ .Log }`, as RFC-0245 must state. RFC-0245 rule 4b's omitted *row* and this RFC's omitted
-*result* are separate: `fun(i64)` has a Unit result and, unless written, the row rule 4b gives it. If RFC-0303 lands,
-the production is `fun AnchorParams? "(" TypeList? ")" ( ":" Type )?`; `for<'s> Call<Args, Ret>` keeps its explicit
-aspect arguments.
+**With effect rows and anchor parameters** (depends on RFC-0245 and RFC-0303; one rule with RFC-0306, confirming
+review 2026-12-24). A row follows the result of its `fun`, as RFC-0245 section 3 writes it, and with the result left out
+it follows the parameter list:
+
+```metel
+fun(i64) effects .{ .Log }                  // fun(i64): () effects .{ .Log }
+fun(): fun() effects .{ .Log }              // the row is the inner callable's
+fun(): (fun()) effects .{ .Log }            // the outer callable's: the inner result is grouped
+```
+
+A declaration that returns a function type with its own row groups its whole return type (RFC-0306 section 3).
+RFC-0245 rule 4b's omitted *row* and this RFC's omitted *result* are separate. A function-typed *parameter* such as
+`cb: fun(i64)` has a Unit result and the fresh row rule 4b gives it; a field such as `struct Bus { on_event: fun(i64) }`
+has a Unit result and no fresh row, as rule 4b covers parameters only. If RFC-0303 lands, the production is
+`FunTypeQualifier* "fun" AnchorParams? "(" TypeList? ")" ( ":" Type )?`, so `once fun<'s>(&('s) i64)` is a Unit-result
+callable; `for<'s> Call<Args, Ret>` keeps its explicit aspect arguments.
 
 A nested result reads right to left as today: in `fun(A): fun(B)`, the inner `fun(B)` has no result, so it is
 `fun(B): ()`.
