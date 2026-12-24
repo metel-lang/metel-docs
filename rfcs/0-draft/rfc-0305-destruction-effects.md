@@ -213,7 +213,7 @@ the four is integrated, so neither a lend nor `collect` relies on this checker y
    - **If a use appears:** the general fix is optional entries in a closed bound, `.{ .Log? }`, which would serve
      records too. It is not proposed without a use case.
 6. **"Cannot panic" depends on RFC-0245 section 8.** "Quiet" also means that the drop cannot panic: section 3's `quiet`,
-   `Arc`'s `.{}` row, and the release summary of RFC-0143 section 6.4 (proposed in metel-docs#951) all rely on it.
+   `Arc`'s `.{}` row, and the release row of RFC-0143 section 6.4 (proposed in metel-docs#951) all rely on it.
    - **Under position B** (`.Panic` tracked), an empty destruction row implies it, and nothing more is needed.
    - **Under position A** (ambient, the working position), an empty row says nothing about panicking. "Quiet" then
      needs a second construct:

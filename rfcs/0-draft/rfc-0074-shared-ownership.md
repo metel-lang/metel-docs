@@ -244,8 +244,8 @@ blanket that might otherwise apply.
 Drop checking (RFC-0122 section 2) can't follow `Rc` through its fields. Its release is conditional: only the handle
 that brings the count to zero drops the `T`. So its `deinit` must mention `T`, and a `deinit` that mentions `T` uses
 every anchor in the type. Instead of a fact for each of `Rc`, `Arc` and `Weak`, one std primitive holds the count, and
-those types are structs over it with no `deinit` of their own. RFC-0143 section 6.4 states the general rule, with `A`
-the type of the free capability and its release summary. This section gives the primitive and its trusted contract. It
+those types are structs over it with no `deinit` of their own. RFC-0143 section 6.4 states the general rule: a primitive
+drops as a struct of what it holds and its free capability `A`, then calls `A::dealloc` once. This section gives the primitive and its trusted contract. It
 replaces section 2's `RcInner` for drop checking; the brand parameter question there is unchanged.
 
 **The primitive.** `Counted<T, A, C>` is one allocation from `A` holding a strong count, a weak count and one `T`.
@@ -265,15 +265,16 @@ struct arc::Weak<T, A := Global> { h: WeakRef<T, A, Atomic> }
 
 **What dropping a handle uses** (the rule of RFC-0143 section 6.4):
 
-- **A strong handle** is taken to be the one that releases. It uses what dropping its `T` uses, joined with the release
-  summary's anchors. A handle that does not release uses less, so the assumption is sound.
-- **A weak handle** never drops the `T`, but it may release the allocation. It uses only the release summary's anchors.
+- **A strong handle** is taken to be the one that releases. It reads as a struct of its `T` and the capability: it uses what
+  dropping its `T` uses, joined with the anchors in `A`'s type. A handle that does not release uses less, so the assumption is sound.
+- **A weak handle** never drops the `T`, but it may release the allocation. It reads as a struct of the capability alone, so it uses only the
+  anchors in `A`'s type.
   This answers open question 5's `Weak`.
 
 **Destruction rows** (RFC-0305 clause 1):
 
-- **With `NonAtomic`,** a strong handle has `T::Effects` joined with the release summary's row, and a weak handle has the
-  release summary's row only.
+- **With `NonAtomic`,** a strong handle has `T::Effects` joined with the release row, `dealloc`'s row and `A::Effects`,
+  and a weak handle has the release row only.
 - **With `Atomic`,** which handle drops the `T`, and which releases the allocation, depends on another fiber.
   - A strong handle's row is joined with `.Shared` when either can be observed: `T`'s destruction, or the release
     (a non-empty release row, or a release that can panic).
@@ -289,7 +290,7 @@ nothing else, on every exit, unwinding included:
 - the strong handles together hold one weak count, released only after the `T`'s drop has finished. So a weak handle
   stored inside the `T` cannot free the allocation while the `T`'s destructor still runs;
 - the strong handle that brings the strong count to zero drops the `T` exactly once;
-- the handle that brings the weak count to zero releases the allocation exactly once, as the release summary says;
+- the handle that brings the weak count to zero releases the allocation exactly once, by one call of `A::dealloc`;
 - with `Atomic`, the drop of the `T` happens after every other strong handle's last use of it, and the release happens
   after the `T`'s drop and after every weak handle's last use of the allocation (release decrements, acquire before
   the drop and before the release). So no fiber reads the `T` or the header after either is gone;

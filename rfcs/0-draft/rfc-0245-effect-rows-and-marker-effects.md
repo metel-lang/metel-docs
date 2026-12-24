@@ -589,7 +589,7 @@ languages and should be checked before this RFC leaves review.
    **If tracked (B):** what migration looks like for the std natives and existing programs, and whether `.Panic` is inferred for
    private functions so that only public signatures state it.
    **Evidence from destruction (2026-12-24).** RFC-0305's "quiet" drop (an empty destruction row that cannot panic), `Arc`'s
-   `.{}` row and RFC-0143's release summary all need no-panic about a type's destruction, not a callable's (RFC-0305 open
+   `.{}` row and RFC-0143's release row all need no-panic about a type's destruction, not a callable's (RFC-0305 open
    question 6).
    - **Under B,** the empty row says it, with no further construct.
    - **Under A,** a second construct is needed: candidate 1 extended to types, or `!.Panic`, whose open bound cannot be
