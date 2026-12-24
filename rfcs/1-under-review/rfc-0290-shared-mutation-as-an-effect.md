@@ -163,9 +163,11 @@ extend<'d, T> Cell<'d, T> {
 ```
 
 - **The lent reference cannot leave the call.** `f`'s parameter type leaves its anchor out, so it is the function type's
-  own (RFC-0303): `fun(&T): R` is `fun<'s>(&('s) T): R`. Each call of `with` or `with_var` **opens a fresh anchor**
-  for the call (RFC-0067 section 3), lends `&('lend) T` and instantiates `'s` with it. An opened anchor holds no loans,
-  is distinct from every other anchor, and cannot leave the call that opened it. `R` and `E` are fixed outside `f`'s
+  own (RFC-0303): `fun(&T): R` is `fun<'s>(&('s) T): R`. Each call of `with` or `with_var` **creates a fresh
+  call-scoped anchor** (RFC-0303 section 4), lends `&('lend) T` and instantiates `'s` with it. Unlike the domain's
+  opened anchor `'d`, it may be outlived by the anchors live across the call, so `c.with(|p| *p)` reads a
+  `Cell<'d, &('a) String>` whose `'a` borrows a local. It is distinct from every other anchor, and cannot leave the call
+  that created it. `R` and `E` are fixed outside `f`'s
   quantifier (RFC-0303 section 4), so they cannot mention it, and a store of the reference into anything outside the
   closure is an outlives error. The lent reference is never a reference with no origin: one would outlive everything.
 - **`with` and `with_var` are primitive.** They are operations of the native handler, not methods over a public borrow.
