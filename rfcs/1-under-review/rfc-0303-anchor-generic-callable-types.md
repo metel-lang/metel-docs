@@ -161,7 +161,8 @@ own level:
    `fun(&var T): &var U` has one anchor in a `Guard<'m, &('a) i64>` as in any other. An anchor quantified by a function
    type nested in a parameter is bound there and not counted, but that nested callable's own anchor (rule 3) is an
    anchor of the outer level: in `fun(fun(&i64): ()): &i64`, the result borrows from what the callback captures. This count replaces RFC-0067
-   section 7 rule 3 for a reference in a function type's result. It does not replace rule 3a: the own anchor of an
+   section 7 rule 3 for every left-out anchor in a function type's result, of a reference or of a nominal type
+   argument alike: `fun(T, &List<i64>): Iter<i64>` gives `Iter` the one anchor of `&List<i64>`. It does not replace rule 3a: the own anchor of an
    existential in the result, a `Box<Dyn<Show>>`, a `Box<dyn A>` or a nested callable, is still the union of what the
    parameters hold, what a type parameter such as `T` holds included, so `fun(T, &i64): Box<Dyn<Show>>` may return a
    value that borrows from either.
@@ -262,8 +263,10 @@ written parameter types:
   enclosing type's anchors (`'env`), or the selected aspect instance's for an aspect method named as a value (RFC-0228
   section 3.4); a receiver's anchor is a parameter anchor like any other. The method's own anchors are then classified
   as above, and the quantified signature's result must be well-formed from the parameters' implied bounds (section 1):
-  `fun echo<'s>(p: &('s) i64) -> &('env) &('s) i64` needs `'s: 'env`, which no parameter implies, so `'s` is fixed at
-  the naming. The quantified type converts to a quantified function type as
+  `fun echo<'s>(p: &('s) i64) -> &('env) &('s) i64 where 's: 'env` declares the bound its result needs, which no
+  parameter implies, so `'s` is fixed at the naming, and the naming proves `'s: 'env` for the anchor it fixes, as a
+  direct call proves it for the anchor it chooses. A declaration whose types need a bound it does not declare is an
+  error at the declaration, as today. The quantified type converts to a quantified function type as
   a quantified callable does (section 6). `spec.functions.first-class-functions.legality-2` concerns type parameters,
   which are never quantified.
 - **Written annotations are checked against the expected signature.** With an expected type that quantifies anchors, a
