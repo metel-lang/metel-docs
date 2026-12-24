@@ -586,6 +586,12 @@ languages and should be checked before this RFC leaves review.
    is **inferred** from visible bodies and stated only on public or opaque functions, which would remove most of the annotation burden.
    **If tracked (B):** what migration looks like for the std natives and existing programs, and whether `.Panic` is inferred for
    private functions so that only public signatures state it.
+   **Evidence from destruction (2026-12-24).** RFC-0305's "quiet" drop (an empty destruction row that cannot panic), `Arc`'s
+   `.{}` row and RFC-0143's release summary all need no-panic about a type's destruction, not a callable's (RFC-0305 open
+   question 6).
+   - **Under B,** the empty row says it, with no further construct.
+   - **Under A,** a second construct is needed: candidate 1 extended to types, or `!.Panic`, whose open bound cannot be
+     combined with an exact empty binding.
 2. **The default for a named function with no row** (rules 4 and 4a): unrestricted for markers, with inference for private
    functions, and never for operations. Is "unrestricted for markers" the right top element, and should a `pub` function without a
    row be a warning? Is an error the right outcome for a `pub` function that performs an operation without declaring it, or should
@@ -598,7 +604,12 @@ languages and should be checked before this RFC leaves review.
    pin a row;
    (b) how a library mints a marker, and how it avoids a clash in the program-wide label namespace: deferred to Interop, which needs
    it for user-declared natives, but the answer may change what a label is (a namespaced label, or a declaration that registers a
-   name), so it is a question for this RFC to hand over explicitly.
+   name), so it is a question for this RFC to hand over explicitly;
+   (c) **the spelling of a row binder in use (found 2026-12-24).** RFC-0208 is implemented, and a binder is used bare:
+   `.{ .id: i32, R }`. `..R` applied to a row is an error (`spec.types.generics.row-binders.legality-5`), and `..` extracts a row
+   from a type (`spec.types.generics.row-extraction.legality-1`). This draft predates that. It writes `effects .{ .FileRead, ..E }`
+   and says a row parameter "can appear only spliced as `..E`". Both are to be respelled to `effects .{ .FileRead, E }`, together
+   with the same spelling in RFC-0290, RFC-0300, RFC-0303 section 4, RFC-0305 and metel-docs#951.
 4. **Control classification details** (section 6). Is the class per operation or per interface? Is `fun` the right default? Is
    control-transparency (rule 8) the right condition for restricted interpolation, or must it also bound how many times an operation
    is performed?
@@ -611,6 +622,8 @@ languages and should be checked before this RFC leaves review.
 8. **Implicit cleanup and generic destruction.** The destruction-effect summary of section 10 is a prerequisite to the full
    restriction guarantee, not polish: how does generic code destroying an unknown `T` bound its cleanup? Proposed by
    RFC-0305 (2026-12-23): a destruction row per type, a row parameter per type parameter, and a bound `T: drops .{ .. }`.
+   Under discussion (2026-12-24): the same row as an associated row of `Discard`, `T::Effects`, with no `drops` keyword (RFC-0305
+   open question 1). That needs associated rows, a general extension of RFC-0082 that RFC-0222 also avoided needing.
 9. **Termination rules** for finite loops and mutual recursion, and where proof ends and trust begins across modules.
 10. **Interaction with comptime** (RFC-0132): is a `comptime fun` required to have `effects .{}`, and the no-panic guarantee where a
     predicate evaluates?
