@@ -316,17 +316,31 @@ rule for `Box`. The aspect declarations are illustrative; RFC-0143 owns them.
 | Where | Meaning |
 |---|---|
 | a parameter | a fresh inferred parameter `A`, determined by the argument (RFC-0293) |
-| the result | the input's allocator type when every input `Box` and allocator parameter has the same one, the receiver's included; the global heap when no input has one; an error asking for `A` when inputs have different allocator types |
-| a field, a type definition, a `let` annotation | the global heap |
+| the result, and an `effects` clause | the receiver's allocator, when the function has a receiver whose type has one; otherwise the input's allocator type when every input `Box` and allocator parameter has the same one; the global heap when no input has one; an error asking for `A` when inputs have different allocator types |
+| a field, a type definition | the global heap |
+| a `let` annotation | inferred from the initializer, or from the first assignment when there is none, as every unwritten part of a body's types is |
 | an impl header, `extend<T> Box<T>` | every `A` |
 
 So `fun len<T>(b: &Box<List<T>>) -> u64` accepts a box from any allocator with no annotation, and std does not repeat
 `A: Dealloc` on every impl. The cost is more instantiations of generic code, which Metel already accepts for types.
-**An `effects` clause is an output, like the result** (decided 2026-12-24 with RFC-0305 open question 7): an elided
-allocator written in a function's `effects` clause, as in `effects .{ Box<Guard<'d>>::Effects }`, follows the result
-rule above. Two refinements of this rule are under discussion in RFC-0143 section 6.5, item 2: a `let` annotation
-inferring `A` from its initializer, and how allocator elision should differ from anchor elision (RFC-0143 open question
-12).
+**Decided 2026-12-24 (language owner), following anchor elision where an allocator allows it:**
+
+- **An `effects` clause is an output, like the result** (with RFC-0305 open question 7): an elided allocator written in
+  a function's `effects` clause, as in `effects .{ Box<Guard<'d>>::Effects }`, follows the result rule.
+- **The receiver decides a method's result**, as RFC-0067 rule 3 decides its anchors.
+  `fun take_from(&var self, other: List<T>) -> List<T>` returns `self`'s allocator. A wrong choice is a type error in
+  the body, never a released loan, so the rule is always safe.
+- **A `let` annotation infers its allocator**, as RFC-0067 rule 1 infers every anchor in a body.
+  `let b: Box<i64> := bump(Box::new_in(1, &arena))` is an arena box. A field and a `let` then read `Box<i64>`
+  differently, as they already do for anchors (RFC-0067 rules 4 and 1).
+- **Two differences stay, on purpose.**
+  - **No union:** with several inputs and no receiver, an elided result allocator is an error. RFC-0067 rule 3a takes
+    the union of anchors for an existential, but an allocator is one type, and two types have no union.
+  - **Instantiation:** an elided allocator is a type parameter, so generic code is instantiated for each allocator,
+    while an elided anchor is erased. Merging identical instantiations, which the zero-sized global-heap and arena
+    capabilities make common, is the implementation's concern.
+- **Each parameter's elided allocator is its own.** `fun both(a: Box<i64>, b: Box<i64>) -> Box<i64>` is an error that
+  asks for one `A` to be written for both.
 Elision of type parameters is new: RFC-0293 needs to state it, and RFC-0067 states the same rules for anchors (its
 section 7; the global heap in a field is its rule 4, an allocator that borrows from nothing), and RFC-0248's default
 parameter *values* are a different feature.

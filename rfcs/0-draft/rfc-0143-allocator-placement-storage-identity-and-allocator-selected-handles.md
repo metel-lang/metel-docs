@@ -494,20 +494,18 @@ v.items.push(&s);
 - **What still needs metel-core#2574.** A type whose `deinit` must reach `T`, such as an intrusive list or a custom
   count, still needs the unsafe promise.
 
-**2. Allocator elision: two refinements of RFC-0289 section 10.1, rule 3.** That rule already makes an elided `A`:
+**2. Allocator elision follows anchor elision (decided 2026-12-24, RFC-0289 section 10.1, rule 3).**
 
-- in a parameter, any allocator;
-- in a result, the inputs' allocator when they all have the same one, the global heap when no input has one, and an
-  error otherwise;
-- in a field, type definition or `let` annotation, the global heap.
-
-The refinements under discussion:
-
-- **A `let` annotation infers `A` from its initializer**, instead of meaning the global heap. Under rule 3 as written,
-  `let b: Box<i64> := bump(Box::new_in(1, &arena));` is a type error. With the refinement, `b` is an arena box. A `let`
-  with no initializer keeps the global heap.
-  - For: it matches how a `let` annotation's other unwritten parts are inferred.
-  - Against: a field and a `let` then read the same text differently.
+- **Same as before:** an elided `A` in a parameter means any allocator, and in a field or type definition the global
+  heap.
+- **Decided:**
+  - a `let` annotation infers its allocator, as RFC-0067 rule 1 infers anchors in a body:
+    `let b: Box<i64> := bump(Box::new_in(1, &arena));` is an arena box;
+  - a method's elided result allocator, and one in its `effects` clause, is the receiver's, as anchor rule 3 picks the
+    receiver.
+- **Different on purpose:**
+  - several inputs with no receiver are an error, with no union, since an allocator is one type;
+  - an elided allocator is instantiated, not erased.
 - **A diagnostic for storing an any-allocator value** in a field that elides `A`:
   ```metel
   struct Holder { b: Box<i64> }                         // global heap
@@ -515,7 +513,8 @@ The refinements under discussion:
   // error: `x` may come from any allocator; `Holder.b` holds a global-heap box
   //   help: take `x: Box<i64, Global>`, or make the struct generic: struct Holder<A := Global> { b: Box<i64, A> }
   ```
-  This changes no rule. It is what rule 3 already implies, said at the place where the cost appears.
+  This changes no rule. It is what rule 3 already implies, said at the place where the cost appears. It is not part of
+  the decision above, and is proposed as a diagnostic.
 
 **3. Naming destruction in a row, and a bound for quiet release.** These follow the direction RFC-0305 open question 1
 has under discussion: destruction rows as an associated row of the existing `Discard` lang item, `row Effects`, with no
@@ -974,17 +973,12 @@ The architectural boundary is proposed as settled **within this replacement**, b
       of RFC-0305's `Discard` direction (`T::Effects`), written rows are complete (RFC-0305 open question 7), an elided
       allocator in an `effects` clause follows the result-elision rule, and a projection on a concrete type is written
       unqualified when unambiguous (`Box<Guard<'d>>::Effects`, section 6.5 item 3).
-    - **Allocator elision compared with anchor elision.** RFC-0289 section 10.1 rule 3 follows origin elision, with
-      three differences to decide:
-      - **Run time:** an elided allocator becomes a type parameter, so code is instantiated for each one; an elided
-        anchor is erased.
-      - **Results:** an elided result anchor is decided by rules 3 and 3a of RFC-0067, a single input or the receiver,
-        while an elided result allocator requires every input to have the same allocator type. Since 2026-12-24 the
-        `effects` clause follows the result rule too.
-      - **`let` annotations:** a `let` annotation means the global heap for an allocator (section 6.5, item 2), while an
-        anchor there is inferred.
-      The question is whether allocators should follow anchors in all three, or differ on purpose because an allocator
-      is a type and not an erased anchor.
+    - ~~**Allocator elision compared with anchor elision.**~~ Decided 2026-12-24 (RFC-0289 section 10.1, rule 3):
+      allocators follow anchors where an allocator allows it, and differ where being a type requires.
+      - **Follows anchors:** a `let` annotation infers its allocator, and a method's result and `effects` clause take
+        the receiver's.
+      - **Differs on purpose:** with several inputs and no receiver the result is an error, with no union; and an elided
+        allocator is instantiated, not erased.
 
 These are not an excuse to reopen the architectural split. They are the concrete obligations needed to make that split safe and implementable.
 
