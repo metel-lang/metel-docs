@@ -224,6 +224,12 @@ receiver, and carries the rationale for the amendment.
 
 A bare `self` receiver, and a **row-tail** receiver `fun deinit<..R>(self: Self.{ .a, R })`, keep the whole-type rule.
 
+**Who owns the other fields while the `deinit` runs** (adversarial review, 2026-12-24). The projected receiver moves only
+the named fields into the `deinit`'s frame. The drop glue that calls it keeps the other fields still initialized in the
+current residual (`liveness.legality-1`, `…dynamics-1`) and drops them after the `deinit` returns, by their own rules,
+on normal return and on unwind alike. So a panic in `fun deinit(self: Self.{ .tag })` of a `Handle { tag, lease }`
+still drops `lease` (RFC-0283 section 1), and what that drop uses is counted by the rule's second part.
+
 ```metel
 struct LoggedVec<T> { items: List<T>, name: String }
 extend<T> LoggedVec<T>: Deinit {
