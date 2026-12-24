@@ -53,7 +53,6 @@ fun()                             // fun(): ()
 once fun(String)                  // qualifiers unchanged
 fun(i64): fun(i64)                // returns a fun(i64): ()
 fun(fun(i64)): i64                // takes one
-fun(Guard<'d>) effects .{ Mutate<'d> }
 let f: fun(i64) := |x: i64| println(x);
 struct Bus { on_event: Box<fun(Event)> }
 ```
@@ -64,6 +63,26 @@ ends the function type. Every token that can follow a type in Metel is unaffecte
 - `:=` is its own token, so `let f: fun(i64) := g;` and a parameter default `f: fun(i64) := noop` read as before;
 - `,` `)` `>` `;` `{` and `+` end a type in a field, an argument list, a generic argument, a bound or a block;
 - `effects` and `where` follow a type as before.
+
+**The colon goes to the result** (adversarial review, 2026-12-24). After a function type's parameter list, a `:` always
+begins its result. That matters in one place where a `:` can also follow a type, an `extend` header: in
+`extend fun(i64): Tag { }`, `Tag` is the result. An extension of a Unit-returning callable that implements `Tag` groups
+the target, `extend (fun(i64)): Tag { }`, if callable targets are ever allowed there (RFC-0232 section 1 leaves them
+out). The formatter keeps those parentheses when it drops `: ()`.
+
+**The retired arrow stays diagnosed.** `fun(i64) -> ()` is RFC-0240's retired form. With an optional result,
+`fun(i64)` would parse and leave `->` stranded, so the retired-form check runs first: a function type followed by `->`
+is reported as the retired spelling, with `fun(i64): ()` or `fun(i64)` as the fix.
+
+**An omitted result elaborates to `()`** before anything else reads the type, so RFC-0232's mapping to the callable
+aspects and RFC-0166's lowering of written slots see an explicit `()`, as if it had been written.
+
+**With effect rows and anchor parameters** (depends on RFC-0245 and RFC-0303). A row attaches to the nearest `fun`, so in
+`fun(): fun() effects .{ .Log }` the row is the inner callable's; the outer one's is written in a grouped result,
+`(fun(): fun()) effects .{ .Log }`, as RFC-0245 must state. RFC-0245 rule 4b's omitted *row* and this RFC's omitted
+*result* are separate: `fun(i64)` has a Unit result and, unless written, the row rule 4b gives it. If RFC-0303 lands,
+the production is `fun AnchorParams? "(" TypeList? ")" ( ":" Type )?`; `for<'s> Call<Args, Ret>` keeps its explicit
+aspect arguments.
 
 A nested result reads right to left as today: in `fun(A): fun(B)`, the inner `fun(B)` has no result, so it is
 `fun(B): ()`.
@@ -80,7 +99,10 @@ A nested result reads right to left as today: in `fun(A): fun(B)`, the inner `fu
 
 ## Integration
 
-- **`functions/callable-types.md`:** the production, and one sentence: an omitted result type is `()`.
+- **`functions/callable-types.md`, `legality-1`:** the production, and one sentence: an omitted result type is `()`.
+- **`functions/first-class-functions.md`, `legality-1`,** which says "the colon and a result type are required,
+  including `()` for a unit result": it becomes optional.
+- **The parser's order:** the retired-arrow check before the optional result.
 - **RFC-0240's table** keeps `fun(i64): ()` as a valid spelling; the spec examples that write `: ()` may drop it.
 - **`grammar.md`** is generated from the parser; a "Pending" note until the parser changes, as in RFC-0306.
 
