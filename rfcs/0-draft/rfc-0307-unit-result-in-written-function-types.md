@@ -87,7 +87,8 @@ fun(): fun() effects .{ .Log }              // the row is the inner callable's
 fun(): (fun()) effects .{ .Log }            // the outer callable's: the inner result is grouped
 ```
 
-A declaration that returns a function type with its own row groups its whole return type (RFC-0306 section 3).
+In a declaration's return annotation, an ungrouped trailing row belongs to the declaration, and a returned function
+type with its own row is grouped whole (RFC-0306 section 3). RFC-0245 sections 2 and 3 own the combined production.
 RFC-0245 rule 4b's omitted *row* and this RFC's omitted *result* are separate. A function-typed *parameter* such as
 `cb: fun(i64)` has a Unit result and the fresh row rule 4b gives it; a field such as `struct Bus { on_event: fun(i64) }`
 has a Unit result and no fresh row, as rule 4b covers parameters only. If RFC-0303 lands, the production is

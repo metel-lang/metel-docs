@@ -20,7 +20,8 @@ bucket: core
    `match` or a braced branch is written as a block body, so each body has one spelling.
 
 This amends RFC-0022 (its rule 5 is removed, and its other rules are read as instances of the general rule) and
-RFC-0154 (closure bodies are no longer block-only). It changes no semantics: every new form means what the braced form
+RFC-0154 (closure bodies are no longer block-only). Two programs accepted today become errors (section 4,
+Migration). Otherwise it changes no semantics: every new form means what the braced form
 means today.
 
 ---
@@ -153,23 +154,31 @@ branches may differ, braced and braceless, since each is just an expression.
 **Delimited.** The rules below ask what lies **outside delimiters**. A token is inside delimiters when it is within
 `( )`, `[ ]` (an array, an index or a capture list), `{ }` (a block, a `match`, a struct literal), `.{ }`, an argument
 list, or a string interpolation `${ }`. Each rule is a check on tokens, so it has no structure to miss (confirming
-review, 2026-12-24).
+review, 2026-12-24). The delimiters are those of the parse, not raw characters (third review, 2026-12-24): the parser
+first recognizes a closure's parameter list `|…|` and type arguments `::<…>` and `<…>` in a type, and those spans are
+delimited; a `<` or `>` elsewhere is a comparison and delimits nothing. So in
+`match () { _ => || |x: i64, y: i64| first::<i64, bool>(x, true), }` only the last comma ends the arm.
 
-**Dangling `else`: RFC-0022 rule 4, as a token rule.** A braceless `then` branch that an `else` follows may not contain
-an `if` outside delimiters:
+**Dangling `else`: RFC-0022 rule 4, as a token rule** (third review, 2026-12-24). RFC-0022 rule 4 says a braceless
+outer branch cannot contain an inner `if`-`else`. As a token rule: **a braceless `then` branch may not contain an `if`
+that has an `else`, outside delimiters**, whether or not the outer `if` has an `else` of its own. It is checked on the
+`then` branch's tokens, so how the `else` would attach plays no part:
 
 ```metel
 if (a) if (b) f() else g();                        // error, as RFC-0022 rule 4 says
-if (a) n = if (b) () else println("else");         // error: an if in the assignment's right-hand side
-let u := if (a) loop if (b) break else tick();     // error: an if in the loop body
-if (a) consume >-> |x| if (b) f(x) else g(x);      // error: an if in the closure body
+if (a) n = if (b) () else println("else");         // error: an if-else in the assignment's right-hand side
+if (a) return if (b) 1 else 2;                     // error: an if-else in `return`'s operand
+let u := if (a) loop if (b) break else tick();     // error: an if-else in the loop body
+if (a) consume >-> |x| if (b) f(x) else g(x);      // error: an if-else in the closure body
+if (a) if (b) f();                                 // allowed: no else, so nothing to attach
 if (a) { if (b) f() else g() } else h();           // braced: allowed
 if (a) n = (if (b) 1 else 2) else m();             // parenthesized: allowed
 if (a) x else if (b) y else z                      // an else-if chain is on the else side: allowed
+if (a) x else n = if (b) 1 else 2;                 // an if-else in an else branch: allowed
 ```
 
-The rule is conservative: it also rejects a few unambiguous forms, such as `if (a) n = if (b) 1 else 2 else m()`, and
-braces or parentheses fix each. In exchange, no reader or parser has to decide which `if` an `else` belongs to.
+The rule is conservative, as RFC-0022's is: it rejects some unambiguous forms, and braces or parentheses fix each. In
+exchange, no reader or parser has to decide which `if` an `else` belongs to.
 
 **Composition.** A closure is a primary expression, so it can be an operand of `>->`, and a braceless body would take
 the rest of the chain. That is not always a type error: with `choose(n: i64) -> fun(i64): i64` and a printing
@@ -181,9 +190,12 @@ let g := id >-> (|n: i64| choose(n)) >-> trace;   // trace runs on the callable 
 ```
 
 both type-check, and `f(0)` and `g(0)` print at different times. So it is an error (adversarial review, 2026-12-24;
-a token rule since the confirming review): **a braceless closure that is an operand of `>->` may not contain a `>->`
-outside delimiters in its body**, at any depth, through `if` branches and nested closures alike. So
-`id >-> |n: i64| if (c) choose(n) else choose(n) >-> trace` is an error too. Either the closure or its body is grouped:
+a token rule since the confirming review): **within an operand of `>->` that is not delimited, a braceless closure's
+body may not contain a `>->` outside delimiters**, at any depth, through `if` branches and nested closures alike. So
+`id >-> |n: i64| if (c) choose(n) else choose(n) >-> trace` is an error, and so is a closure in a conditional stage,
+`id >-> if (c) choose else |n: i64| choose(n) >-> trace` (third review, 2026-12-24). The left operand and `|>` need
+nothing more: a leading `|n: i64| choose(n) >-> trace` is one closure, grouped to be an operand, and a pipeline stage is
+a written call. Either the closure or its body is grouped:
 
 ```
 error: this closure's body takes the rest of the composition chain
@@ -240,8 +252,9 @@ inside one of these, which the check never looks into:
 
 Everything else is checked, at any depth: operands of every operator, unary and range included, casts, `?`, postfix
 receivers, `return` and `break` operands, `if` branches and loop and closure bodies. A `match` is a braced body at its
-own node. A parameter default is part of the signature, not of `FunBody`, and already may not be a closure
-(`functions.default-parameter-values.legality-1`).
+own node. A block is tested at its opening `{` and a `match` at its keyword, before their own braces are entered, so
+`:= { 2 };` is an error and `:= ({ 2 });` is allowed. The check reads `FunBody` only: a parameter default is part of the
+signature, and `fun run(cb: fun(): i64 := || { 1 }) -> i64 := cb();` is allowed.
 
 ```metel
 fun f() -> i64 := 1 + { 2 };                       // error: a block is an operand at the top level
@@ -299,11 +312,32 @@ fun serve(reqs: List<Request>) {
 - a native function has no body: `@native fun host() := ();` is an error, as is a native function with a block
   (`functions.native-declarations.legality-1`).
 
-**With effect rows** (depends on RFC-0245, which adds `effects` clauses; one rule with RFC-0307). A row after a
-declaration's return type belongs to the declaration: in `fun make() -> fun() effects .{ .Log } := callback;` the row is
-`make`'s. A return type that is a function type with its own row is grouped whole:
-`fun make() -> (fun() effects .{ .Log }) := callback;`. Inside a function type, a row follows the result of its `fun`,
-as RFC-0245 section 3 writes it (RFC-0307). RFC-0245 must state both when they integrate.
+**With effect rows** (depends on RFC-0245, which adds `effects` clauses; one rule with RFC-0307). **Where a declaration's
+return type stops** (third review, 2026-12-24): in a declaration's return annotation, an ungrouped trailing row belongs
+to the declaration, also when the return type is a function type whose own result is a function type:
+
+```metel
+fun make() -> fun() effects .{ .Log } := callback;              // the row is make's
+fun make() -> fun(): fun() effects .{ .Log } := callback;       // still make's
+fun make() -> (fun() effects .{ .Log }) := callback;            // grouped: the returned callable's
+```
+
+In every other type position a row belongs to the innermost `fun` (RFC-0307), with the result written or left out.
+RFC-0245 sections 2 and 3 own the combined production, and both RFCs refer to it when they integrate.
+
+---
+
+### 4. Migration
+
+Two programs accepted by the current parser become errors (third review, 2026-12-24):
+
+- **A braceless `if` statement without `;`** before another statement. RFC-0022's 2026-08-19 correction records that
+  the parser accepts `if (true) println("first")` followed on the next line by `println("second");`. Section 1's token
+  rule requires the `;`, since the statement does not end in `}`.
+- **An `if`-`else` in an operand of a braceless branch,** such as `if (a) return if (b) 1 else 2;`. The current parser
+  checks only an `if` directly in the branch; the token rule of section 2 checks every `if`-`else` outside delimiters.
+
+Both are fixed by adding `;` or braces, which a fix-it suggests.
 
 ---
 
@@ -356,7 +390,7 @@ Spec text, on integration:
   production and default methods; `native-declarations.legality-1` for `:=`.
 - **Fixtures:** the mixed-arm fixture that is rejected today becomes accepted; new rejections for the statement rule,
   dangling `else`, the `>->` operand rule, the braceless predicate, and the block-scope borrow above.
-- **Examples:** none need rewriting, since every old form stays valid.
+- **Examples and fixtures:** every old form stays valid except the two of section 4, whose fixtures are updated.
 
 Implementation is a separate step, tracked in metel-core.
 
