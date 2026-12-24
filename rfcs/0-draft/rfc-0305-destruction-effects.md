@@ -19,7 +19,7 @@ in the same clauses and order as what a drop uses for the borrow checker (`spec.
 A body's row includes the destruction rows of every value it drops, implicit drops included, so a row describes
 everything a call may do. A type parameter's destruction row is a row parameter of the function, joined into an
 unwritten row where its body may drop one, as RFC-0245 rule 4b joins a callback's row, and listed in a written row. A
-bound `T: drops .{ ..E }` limits it. An erased type's destruction row is markers only unless its `drops` clause says
+bound `T: drops .{ E }` limits it. An erased type's destruction row is markers only unless its `drops` clause says
 more, so no destruction row is unknown.
 
 ## Motivation
@@ -119,9 +119,9 @@ fun wrong<T: Discard>(x: T) effects .{} { }                    // error: droppin
 
 ### 4. Aspect objects and natives
 
-- **An erased type** carries a `drops` clause in its type, a form this RFC adds: `Dyn<A + drops .{ ..E }>`, and for a
+- **An erased type** carries a `drops` clause in its type, a form this RFC adds: `Dyn<A + drops .{ E }>`, and for a
   written function type, which is `Dyn<Call<..>>` behind a pointer (RFC-0274 sections 8 and 9), `Box<Dyn<Call<(), ()> +
-  drops .{ ..E }>>`. Packing a value into it checks the value's destruction row against the clause, or against the
+  drops .{ E }>>`. Packing a value into it checks the value's destruction row against the clause, or against the
   markers-only default when there is none (section 1, clause 7). Packing a `Guard<'d>` into a `Box<Dyn<A>>` is an error
   that names its `Mutate<'d>` and the clause to write.
 - **A native or opaque host type** declares the row of its host destructor, trusted as a native's row is (RFC-0245
@@ -167,7 +167,29 @@ the four is integrated, so neither a lend nor `collect` relies on this checker y
 
 ## Open questions
 
-1. **Spelling.** `T: drops .{ ..E }`, `drops(T)` in a row, and `+ drops ..` on an aspect object are candidates.
+1. **Spelling.** `T: drops .{ E }`, `drops(T)` in a row, and `+ drops ..` on an aspect object are candidates.
+   **Under discussion (language owner, 2026-12-24): no `drops` keyword.** One invented word in four roles (an operator,
+   a splice, a bound and an aspect-object clause) reads badly, and a third drop aspect beside `Deinit` and `Discard` is
+   not wanted. The direction under discussion puts the row on the existing lang item, as an associated row:
+   `@lang::discard aspect Discard { row Effects; }`. The compiler computes it by section 1's clauses, as it computes
+   `Discard` today (`spec.ownership.ownership-classes.legality-1`). `Deinit` stays the hook, whose method row feeds clause 2.
+   - **Forms**, each an existing construct:
+     - in a row, `effects .{ .Log, T::Effects }`;
+     - "performs nothing", `T: Discard<Effects = ..{}>`;
+     - "passed on", `T: Discard<Effects = E>` with a row binder `E`;
+     - an aspect object, `Dyn<Show + Discard<Effects = E>>`, with the markers-only default when unbound.
+   - **Needs:**
+     - associated rows: an aspect member that is a row, used bare like an RFC-0208 binder, with RFC-0082's
+       projection and binding rules;
+     - `Copy` entailing `Discard<Effects = ..{}>`;
+     - projection on a concrete type;
+     - aspect objects with a binding (RFC-0274);
+     - aspect aliases with bindings for a std `Quiet` (RFC-0039).
+   - **Spelling drift found on the way.** RFC-0208 as implemented uses a row binder bare (`.{ .id: i32, R }`), and `..R`
+     applied to a row is an error (`spec.types.generics.row-binders.legality-5`). `..` extracts a row from a type
+     (`row-extraction.legality-1`). This RFC's binder uses are respelled bare (`T: drops .{ E }`, 2026-12-24, with
+     RFC-0245 open question 3(c)). `..drops(T)` keeps its spelling until this question is decided, although it is also
+     extraction applied to a row.
 2. ~~**Aspect objects without a clause.**~~ Answered 2026-12-23 (pre-merge review): the markers-only row by default,
    checked at every pack (section 1, clause 7). An unknown row could not be represented in a function with no written
    row, since an operation is never implied.
@@ -175,6 +197,39 @@ the four is integrated, so neither a lend nor `collect` relies on this checker y
    panic useful, so that a destructor that logs on panic does not mark every caller?
 4. **`deinit` rows of private types.** Inferred from the body, as any non-`pub` function's (RFC-0245 rule 4), or always
    written, since the row is part of the type's interface?
+5. **"At most" for destruction (investigated 2026-12-24).** A closed bound on a row is exact (`spec.types.generics.row-bounds`),
+   and RFC-0245 keeps "at most" for `effects` clauses on callables only. Every use this RFC and RFC-0290 make fits:
+
+   | Use | Form |
+   |---|---|
+   | dropping performs nothing (section 3's `quiet`) | an exact binding to the empty row: its only subset is itself |
+   | dropping performs whatever, and the caller is told (`T: drops .{ E }`) | a binding to a row binder, which the function's row names |
+   | dropping does not write `'d` (RFC-0290's lends) | an absence bound on that binder, `E: !{ Write<'d> }`, which reads the expanded row as a lend needs |
+   | an aspect object with a clause (section 1, clause 7) | the object's row is exactly the clause; packing a value whose row is a subset is subsumption, as for callables |
+
+   **The gap:** a generic `T` whose drop performs at most a non-empty closed row has no form, and no draft needs it.
+   - **Workarounds:** pass the row on with absence bounds, or let a written row include destruction implicitly
+     (open question 7).
+   - **If a use appears:** the general fix is optional entries in a closed bound, `.{ .Log? }`, which would serve
+     records too. It is not proposed without a use case.
+6. **"Cannot panic" depends on RFC-0245 section 8.** "Quiet" also means that the drop cannot panic: section 3's `quiet`,
+   `Arc`'s `.{}` row, and the release summary of RFC-0143 section 6.4 (proposed in metel-docs#951) all rely on it.
+   - **Under position B** (`.Panic` tracked), an empty destruction row implies it, and nothing more is needed.
+   - **Under position A** (ambient, the working position), an empty row says nothing about panicking. "Quiet" then
+     needs a second construct:
+     - a positive marker, section 8's candidate 1, which would have to apply to a type's destruction and not only to
+       a callable;
+     - or `!.Panic`, which, being a negative entry, needs an open bound and so cannot be combined with the exact empty
+       binding.
+   This is an argument for section 8 to weigh, not a decision here. Until it is decided, this RFC states no-panic in
+   prose (RFC-0300 section 2).
+7. **Whether a written row lists destruction** (under discussion, 2026-12-24). Section 3 makes a written row complete,
+   so a function that drops a `T` and writes a row must list `T`'s destruction. The alternative under discussion joins
+   the destruction rows of what a function drops to every row, written or not, as RFC-0245 rule 4b joins a callback's
+   row to an unwritten one.
+   - **For:** no destruction term in any signature, and no need to name an elided allocator (RFC-0143 open question 12).
+   - **Against:** a written `effects .{}` on generic code then means "performs nothing beyond dropping its inputs", and a
+     stronger promise is made by bounding the inputs (`T: Quiet`).
 
 ## Decision
 
