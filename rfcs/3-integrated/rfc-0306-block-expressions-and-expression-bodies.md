@@ -2,10 +2,17 @@
 id: rfc-0306
 title: "Block Expressions and Expression Bodies"
 date: '2026-12-24'
-status: accepted
+coverage:
+  "1": { spec: "spec.expressions.control-flow.blocks.legality-1" }
+  "2": { spec: "spec.expressions.control-flow.bodies.legality-1" }
+  "3": { spec: "spec.functions.named-function-declarations.legality-3" }
+  "4": { spec: "spec.expressions.control-flow.if-else.legality-4" }
+status: integrated
 bucket: core
 updated: '2026-12-24'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2585'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2586'
+impl_status: not-started
 ---
 
 > **Draft (2026-12-24, language owner).** The design choices below were made by the language owner in discussion on
@@ -15,6 +22,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2585'
 > **Status — under review (2026-12-24).** Design choices made by the language owner, 2026-12-24; three adversarial review rounds applied
 
 > **Status — accepted (2026-12-24).** Accepted by the language owner, 2026-12-24
+
+> **Status — integrated (2026-12-24).** Spec text landed in the control-flow, assignment, composition, closure and declaration chapters; the parser work is metel-core#2586
 
 ## Summary
 

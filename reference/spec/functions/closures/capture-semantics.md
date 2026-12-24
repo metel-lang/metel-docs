@@ -4,6 +4,8 @@ sidebar_position: 7
 
 # Capture semantics
 
+> **Pending** metel-core#2586 the current parser requires a block as every closure body.
+
 [By-value capture of a non-`Copy` binding moves it into the closure at creation, consuming
 the outer binding; a `Copy` binding is copied; the captured environment is built once and
 not re-cloned per call](#spec.functions.closures.dynamics-5).
@@ -44,8 +46,9 @@ aggregate rule over its captures](#spec.functions.closures.legality-14).
 ##### Legality Rule {#spec.functions.closures.legality-1}
 
 An anonymous function is written as an optional capture list `[…]`, optional `once` and/or
-`var` qualifiers, a pipe-delimited parameter list `|…|`, an optional `-> ReturnType`
-annotation, and a body block. It may appear wherever an expression is accepted. The `|…|` parameter list
+`var` qualifiers, a pipe-delimited parameter list `|…|`, and either a `-> ReturnType`
+annotation and a block, or a [body](../../expressions/control-flow/index.md#spec.expressions.control-flow.bodies.legality-1)
+without one: `|x| x * 2`, `|| count += 1`. It may appear wherever an expression is accepted. The `|…|` parameter list
 self-disambiguates, so `->` appears only with a return type.
 
 A parameter's type annotation is optional. An unannotated parameter takes its type from the
@@ -54,11 +57,17 @@ function type) or, failing that, from the body, exactly as an omitted return typ
 closure whose parameter stays fully generic is polymorphic (`let id := |x| { x }`). A parameter
 that nothing determines is [T0002](../../../error-codes.md#t0002--annotation-required).
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=36e680c2a4ab -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2586" reason="Block expressions and expression bodies are not yet implemented in the parser." -->
+
+<!-- rfc.py:last_reviewed bf77d73d6c06ca4c90693d8c4b7229b340353485 text=4e28503bbe25 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
 <!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2586: Block expressions and expression bodies are not yet implemented in the parser._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
@@ -107,13 +116,20 @@ bare block `{ … }` with no preceding `|…|` is a block expression, not a clos
 
 ##### Legality Rule {#spec.functions.closures.legality-3}
 
-A zero-argument closure is written `|| { body }`. A bare block `{ … }` is not an anonymous function.
+A zero-argument closure is written `|| body`, as `|| { … }` or `|| .{}`. A bare block `{ … }` is not an anonymous
+function.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=25116f61c6e5 -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2586" reason="Block expressions and expression bodies are not yet implemented in the parser." -->
+
+<!-- rfc.py:last_reviewed bf77d73d6c06ca4c90693d8c4b7229b340353485 text=3cf5f26e253a -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md)_</span>
 <!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2586: Block expressions and expression bodies are not yet implemented in the parser._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

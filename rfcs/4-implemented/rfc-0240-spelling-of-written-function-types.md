@@ -19,6 +19,9 @@ impl_status: implemented
 
 > **Status — implemented (2026-12-02).** The compiler parses colon-delimited function types, diagnoses retired spellings, and passes spec-anchored fixtures for grouping, tuple parameters, and closure annotations.
 
+> **Amended by RFC-0307 (2026-12-24).** The result of a written function type may be left out, and an omitted result
+> is `()`: `fun(i64)` is `fun(i64): ()`. The colon spelling, the retired arrow diagnostic and grouping stand.
+
 ## Summary
 
 Write a function type as `fun(P0, ..., Pn): R`. The colon introduces the

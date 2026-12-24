@@ -95,13 +95,20 @@ or index has an object that is not a target, is a syntax error
 
 ##### Legality Rule {#spec.expressions.assignment.legality-3}
 
-An assignment, plain or compound, is a statement. It appears as a block statement ending in `;`, as the body
-of a match arm, and in the init and update clauses of a `for` header. It is not an operand, an argument, an
-initializer, a condition, a closure's expression body or the tail expression of a block, so `f(x = 1)` is a
-keyword argument and never an assignment, `if (x = 1)` is a syntax error, and a closure that assigns is written
-with a block, `|v| { total = v; }`.
+An assignment, plain or compound, is a statement. It appears as a block statement ending in `;`, as a
+[body](control-flow/index.md#spec.expressions.control-flow.bodies.legality-1) (a match arm, a loop body, an `if`
+branch, a closure's expression body, `|v| total = v`, and a function's `:=` body), and in the init and update
+clauses of a `for` header. As a body it is the block `{ a = v; }`, whose value is `()`. It is not an operand, an
+argument, an initializer, a condition or the tail expression of a block, so `f(x = 1)` is a keyword argument and
+never an assignment, and `if (x = 1)` is a syntax error.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=13488281dbba -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2586" reason="Block expressions and expression bodies are not yet implemented in the parser." -->
+
+<!-- rfc.py:last_reviewed bf77d73d6c06ca4c90693d8c4b7229b340353485 text=3e5fe092c108 -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2586: Block expressions and expression bodies are not yet implemented in the parser._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

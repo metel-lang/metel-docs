@@ -2,10 +2,14 @@
 id: rfc-0307
 title: "Unit Result in Written Function Types"
 date: '2026-12-24'
-status: accepted
+coverage:
+  "1": { spec: "spec.functions.first-class-functions.legality-1" }
+status: integrated
 bucket: core
 updated: '2026-12-24'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2587'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2588'
+impl_status: not-started
 ---
 
 > **Draft (2026-12-24, language owner).**
@@ -13,6 +17,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2587'
 > **Status — under review (2026-12-24).** Design choice made by the language owner, 2026-12-24; three adversarial review rounds applied
 
 > **Status — accepted (2026-12-24).** Accepted by the language owner, 2026-12-24
+
+> **Status — integrated (2026-12-24).** Spec text landed in the first-class functions and callable types chapters; the parser work is metel-core#2588
 
 ## Summary
 
@@ -44,7 +50,7 @@ Probed on the current interpreter (2026-12-24): `fun call(f: fun(i64))` is a par
 
 ---
 
-## Design
+## 1. Design
 
 ```
 FunType → FunTypeQualifier* "fun" "(" TypeList? ")" ( ":" Type )?

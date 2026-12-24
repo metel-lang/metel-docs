@@ -4,6 +4,8 @@ sidebar_position: 13
 
 # Function composition
 
+> **Pending** metel-core#2586 the rule for a braceless closure in an operand of `>->` is not yet checked.
+
 `f >-> g` builds a function that calls `f` and passes its result to `g`. A chain
 [is one closure](#spec.expressions.composition.legality-1), so it has no typing
 rules of its own: inference, ownership, borrowing, effects, capabilities and the
@@ -228,6 +230,20 @@ A diagnostic arising from a stage's call is reported at that stage's operand.
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDAxIiwiY29sIjoiMzAiLCJjb250YWlucyI6ImNhbm5vdCB1bmlmeSBpNjQgd2l0aCBTdHJpbmciLCJsaW5lIjoiNyIsInN0YXR1cyI6InR5cGVjaGVja19lcnJvciJ9LCJmaWxlcyI6W3sibmFtZSI6InYwXzE3XzBfbmVnX2NvbXBvc2VfZXJyb3JfaXNfcmVwb3J0ZWRfYXRfdGhlX3N0YWdlX29wZXJhbmQubXRsIiwic291cmNlIjoiLy8gQSBkaWFnbm9zdGljIGZyb20gYSBzdGFnZSdzIGNhbGwgaXMgcmVwb3J0ZWQgYXQgdGhhdCBzdGFnZSdzIG9wZXJhbmQ6IGhlcmUgYXQgYHNob3V0YCwgdGhlIHRoaXJkIHN0YWdlLCB3aG9zZVxuLy8gcGFyYW1ldGVyIGRvZXMgbm90IHRha2Ugd2hhdCB0aGUgc3RhZ2UgYmVmb3JlIGl0IHJldHVybnMuXG5mdW4gaW5jKHg6IGk2NCkgLT4gaTY0IHsgeCArIDEgfVxuZnVuIHNob3V0KHM6IFN0cmluZykgLT4gU3RyaW5nIHsgcyB9XG5cbmZ1biBtYWluKCkge1xuICAgIGxldCBmIDo9IGluYyA+LT4gaW5jID4tPiBzaG91dDtcbn1cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvdHlwZWNoZWNraW5nL2NvbXBvc2l0aW9uL3YwXzE3XzBfbmVnX2NvbXBvc2VfZXJyb3JfaXNfcmVwb3J0ZWRfYXRfdGhlX3N0YWdlX29wZXJhbmQubXRsIiwibmFtZSI6InYwXzE3XzBfbmVnX2NvbXBvc2VfZXJyb3JfaXNfcmVwb3J0ZWRfYXRfdGhlX3N0YWdlX29wZXJhbmQubXRsIn0="></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.expressions.composition.legality-7}
+
+Within an operand of `>->` that is not delimited, a braceless closure's body may not contain a `>->` outside
+[delimiters](control-flow/index.md#spec.expressions.control-flow.bodies.legality-3), at any depth. A braceless body
+would take the rest of the chain, which can type-check with a different meaning:
+`id >-> |n: i64| choose(n) >-> trace` and `id >-> if (c) choose else |n: i64| choose(n) >-> trace` are errors. The
+closure is grouped, `id >-> (|n: i64| choose(n)) >-> trace`, or its body, `id >-> |n: i64| (choose(n) >-> trace)`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2586" reason="Block expressions and expression bodies are not yet implemented in the parser." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2586: Block expressions and expression bodies are not yet implemented in the parser._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 ##### Dynamic Semantics {#spec.expressions.composition.dynamics-1}
 

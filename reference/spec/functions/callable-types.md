@@ -42,13 +42,20 @@ The [parameters are one record](#spec.functions.callable-types.legality-2), so [
 
 `fun(P₀, …, Pₙ): R` is `dyn A<.{ .0: P₀, …, .n: Pₙ }, R>`, where `A` is `Call` for the bare form, `CallMut` for
 `var`, and `CallOnce` for `once` and `once var`. `copy` adds `+ Copy`. `Call` requires `CallMut` at the same
-arguments, and `CallMut` requires `CallOnce`. A misused qualifier is a diagnostic about a missing aspect.
+arguments, and `CallMut` requires `CallOnce`. A misused qualifier is a diagnostic about a missing aspect. An omitted
+result is `()` before this mapping applies, so `fun(i64)` is `dyn Call<.{ .0: i64 }, ()>`.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=0cb48e9a5e51 -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2588" reason="An omitted result in a written function type is not yet implemented in the parser." -->
+
+<!-- rfc.py:last_reviewed bf77d73d6c06ca4c90693d8c4b7229b340353485 text=1ff76b97ec1d -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>
 <!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2588: An omitted result in a written function type is not yet implemented in the parser._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

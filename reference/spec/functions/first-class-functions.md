@@ -4,6 +4,8 @@ sidebar_position: 3
 
 # First-Class Functions
 
+> **Pending** metel-core#2588 the current parser requires the result type of a written function type.
+
 [Functions are first-class values and can be assigned, passed, and returned](#spec.functions.first-class-functions.legality-2):
 
 ```metel
@@ -62,18 +64,25 @@ function type and keeps the resolved value's own capability.
 
 A written function type has the form `fun(P0, ..., Pn): R`, preceded by any
 applicable function type qualifiers. The parenthesized list has zero or more
-parameter types. The colon and a result type are required, including `()` for a
-unit result. The result is a full type. For example, `fun(i64): copy fun(i64): i64`
+parameter types. The colon and a result type may be left out, and an omitted result
+is `()`: `fun(i64)` is `fun(i64): ()`. After the parameter list, a `:` always begins the
+result. The result is a full type. For example, `fun(i64): copy fun(i64): i64`
 returns a copyable callable. Grouping and tuples follow the ordinary type rules.
 Each prefix qualifier applies to the function type whose `fun` it precedes.
 Function declarations and explicit closure return annotations use `->`. The
 pipe spelling and `fun(P0, ..., Pn) -> R` are syntax errors in type position.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=68c73faf77f0 -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2588" reason="An omitted result in a written function type is not yet implemented in the parser." -->
+
+<!-- rfc.py:last_reviewed bf77d73d6c06ca4c90693d8c4b7229b340353485 text=4a53ff0bbbf1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md), [rfc-0240](../../../rfcs/4-implemented/rfc-0240-spelling-of-written-function-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md), [rfc-0240](../../../rfcs/4-implemented/rfc-0240-spelling-of-written-function-types.md), [rfc-0307](../../../rfcs/3-integrated/rfc-0307-unit-result-in-written-function-types.md)_</span>
 <!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2588: An omitted result in a written function type is not yet implemented in the parser._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

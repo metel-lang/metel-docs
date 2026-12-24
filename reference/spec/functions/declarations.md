@@ -4,6 +4,8 @@ sidebar_position: 2
 
 # Function Declarations
 
+> **Pending** metel-core#2586 the current parser does not accept a `:=` body.
+
 ## Named Function Declarations
 
 [Every parameter of a named function is written with its type](#spec.functions.named-function-declarations.legality-2) (a receiver excepted), and the checker never infers a named declaration's signature from its body or its callers. The return type follows `->`; [a function with no return annotation and no `return expr;` returns `()`](#spec.functions.named-function-declarations.dynamics-1). `return expr;` and bare `return;` are both valid. A parameter may also declare a default value, `port: i64 := 5432`, which a call uses only through a final `..` ([Default Parameter Values](calls.md#default-parameter-values)). A closure, by contrast, infers its parameter and return types ([Closures](closures/index.md)).
@@ -62,6 +64,39 @@ closure's parameter and return types are not subject to this rule.
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InYwXzE3XzBfdHlwZV9wYXRoc19hbmRfb25lX2Z1bmN0aW9uX3Blcl9uYW1lX21lZXRfY2FsbHNfcGlwZWxpbmVzX2FuZF9hc3BlY3RzLm10bCIsInNvdXJjZSI6Ii8vIHYwLjE3LjAgaW50ZWdyYXRpb246IGEgdHlwZSBwYXRoIG5hbWVzIG9ubHkgYW4gYXNzb2NpYXRlZCBmdW5jdGlvbiAobWV0ZWwtY29yZSMyMzU2KSBhbmQgZnJlZSBmdW5jdGlvbnNcbi8vIGFyZSBub3Qgb3ZlcmxvYWRlZCAobWV0ZWwtY29yZSMyMzQ0KSB4IGRlZmF1bHQgYW5kIGtleXdvcmQgYXJndW1lbnRzLCBTZWxmOjogY2FsbHMsIHR1cmJvZmlzaCwgcGlwZWxpbmVzLFxuLy8gY29tcG9zaXRpb24gd2l0aCA/LCB3cml0dGVuIGZ1bmN0aW9uIHR5cGVzLCBjbG9zdXJlcywgbG9jYWwgZnVuY3Rpb25zLCBhbiBhc3BlY3Qgd2l0aCB0eXBlIGFyZ3VtZW50cywgYVxuLy8gZGVyaXZlZCBDbG9uZSwgYW5kIGEgYnktdmFsdWUgZHluIG9iamVjdCBvZiBhIERlaW5pdCB0eXBlLiBPbmUgZnJlZSBmdW5jdGlvbiBwZXIgbmFtZTogdGhlIHBlci10eXBlXG4vLyBiZWhhdmlvdXIgbGl2ZXMgaW4gYW4gYXNwZWN0IGJlaGluZCBvbmUgZ2VuZXJpYyBmdW5jdGlvbiwgYW5kIGEgZnJlZSBmdW5jdGlvbiwgYSBsb2NhbCBmdW5jdGlvbiBhbmQgYVxuLy8gbWV0aG9kIG1heSBzaGFyZSBhIG5hbWUgYmVjYXVzZSB0aGV5IGFyZSBub3QgdHdvIGZ1bmN0aW9ucyBvZiBvbmUgYmxvY2suIEEgbG9jYWwgZnVuY3Rpb24gaW4gYW5vdGhlclxuLy8gYmxvY2sgc2hhZG93cyBhIG1vZHVsZS1sZXZlbCBvbmUgb2YgdGhlIHNhbWUgbmFtZS5cblxuYXNwZWN0IE1lYXN1cmUgeyBmdW4gc2l6ZSgmc2VsZikgLT4gaTY0OyB9XG5hc3BlY3QgQ29udmVydDxUPiB7IGZ1biBjb252ZXJ0KHNlbGYpIC0+IFQ7IH1cbmFzcGVjdCBEZXNjcmliZSB7IGZ1biBkZXNjcmliZShzZWxmKSAtPiBTdHJpbmc7IH1cblxuc3RydWN0IE1ldGVyIGRlcml2ZXMgQ2xvbmUgeyBwdWIgbjogaTY0IH1cbmV4dGVuZCBNZXRlciB7XG4gICAgZnVuIG5ldyhuOiBpNjQsIHNjYWxlOiBpNjQgOj0gMSkgLT4gTWV0ZXIgeyBNZXRlcihuID0gbiAqIHNjYWxlKSB9XG4gICAgZnVuIG9mPFQ6IE1lYXN1cmU+KHQ6IFQpIC0+IE1ldGVyIHsgTWV0ZXIobiA9IHQuc2l6ZSgpKSB9XG4gICAgZnVuIHBhcnNlKG46IGk2NCkgLT4gT3B0aW9uPE1ldGVyPiB7IGlmIChuID4gMCkgeyBTb21lKHZhbHVlID0gTWV0ZXIobiA9IG4pKSB9IGVsc2UgeyBOb25lIH0gfVxuICAgIGZ1biB0d2ljZShuOiBpNjQpIC0+IE1ldGVyIHsgU2VsZjo6bmV3KG4sIHNjYWxlID0gMikgfVxuICAgIGZ1biBkb3VibGUoc2VsZikgLT4gTWV0ZXIgeyBNZXRlcihuID0gc2VsZi5uICogMikgfVxufVxuZXh0ZW5kIE1ldGVyOiBNZWFzdXJlIHsgZnVuIHNpemUoJnNlbGYpIC0+IGk2NCB7IHNlbGYubiB9IH1cbmV4dGVuZCBNZXRlcjogQ29udmVydDxpNjQ+IHsgZnVuIGNvbnZlcnQoc2VsZikgLT4gaTY0IHsgc2VsZi5uIH0gfVxuZXh0ZW5kIE1ldGVyOiBDb252ZXJ0PFN0cmluZz4geyBmdW4gY29udmVydChzZWxmKSAtPiBTdHJpbmcgeyBcIm1cIiB9IH1cbmV4dGVuZCBNZXRlcjogRGVzY3JpYmUgeyBmdW4gZGVzY3JpYmUoc2VsZikgLT4gU3RyaW5nIHsgXCJtZXRlclwiIH0gfVxuXG5zdHJ1Y3QgSGFuZGxlIHsgbjogaTY0IH1cbmV4dGVuZCBIYW5kbGU6IERlaW5pdCB7IGZ1biBkZWluaXQoc2VsZikgeyB9IH1cbmV4dGVuZCBIYW5kbGU6IERlc2NyaWJlIHsgZnVuIGRlc2NyaWJlKHNlbGYpIC0+IFN0cmluZyB7IFwiaGFuZGxlXCIgfSB9XG5cbmZ1biBuZXcobjogaTY0KSAtPiBpNjQgeyBuIH1cbmZ1biBwYWQodGV4dDogU3RyaW5nLCB3aWR0aDogaTY0IDo9IDgpIC0+IGk2NCB7IHdpZHRoIH1cbmZ1biBzaGFkb3dlZCgpIC0+IGk2NCB7XG4gICAgZnVuIHBhZCh0ZXh0OiBTdHJpbmcpIC0+IGk2NCB7IDEgfVxuICAgIHBhZChcInhcIilcbn1cbmZ1biBkZXNjcmliZTxUOiBEZXNjcmliZT4odmFsdWU6IFQpIC0+IFN0cmluZyB7IHZhbHVlLmRlc2NyaWJlKCkgfVxuZnVuIGRlc2NyaWJlX29iamVjdCh2YWx1ZTogZHluIERlc2NyaWJlKSAtPiBTdHJpbmcgeyB2YWx1ZS5kZXNjcmliZSgpIH1cbmZ1biB0b19pNjQ8VDogQ29udmVydDxpNjQ+Pih2YWx1ZTogVCkgLT4gaTY0IHsgdmFsdWUuY29udmVydCgpIH1cbmZ1biB0b190ZXh0PFQ6IENvbnZlcnQ8U3RyaW5nPj4odmFsdWU6IFQpIC0+IFN0cmluZyB7IHZhbHVlLmNvbnZlcnQoKSB9XG5mdW4gYXBwbHkoZjogZnVuKGk2NCk6IE1ldGVyLCBuOiBpNjQpIC0+IGk2NCB7IGYobikubiB9XG5mdW4gdG90YWwoYTogaTY0LCBiOiBpNjQpIC0+IE9wdGlvbjxpNjQ+IHtcbiAgICBsZXQgeCA6PSBNZXRlcjo6cGFyc2UoYSk/O1xuICAgIGxldCB5IDo9IGIgfD4gTWV0ZXI6OnBhcnNlKCk/O1xuICAgIFNvbWUodmFsdWUgPSB4Lm4gKyB5Lm4pXG59XG5cbmZ1biBtYWluKCkge1xuICAgIGZ1biBkb3VibGUobjogaTY0KSAtPiBpNjQgeyBuICogMiB9XG4gICAgYXNzZXJ0KGRvdWJsZSgzKSA9PSA2KTtcbiAgICBhc3NlcnQoTWV0ZXIobiA9IDMpLmRvdWJsZSgpLm4gPT0gNik7XG4gICAgYXNzZXJ0KG5ldyg0KSA9PSA0KTtcbiAgICBhc3NlcnQocGFkKFwieFwiLCAuLikgPT0gOCk7XG4gICAgYXNzZXJ0KHNoYWRvd2VkKCkgPT0gMSk7XG4gICAgYXNzZXJ0KE1ldGVyOjpuZXcoNCwgLi4pLm4gPT0gNCk7XG4gICAgYXNzZXJ0KE1ldGVyOjpuZXcoNCwgc2NhbGUgPSAzKS5uID09IDEyKTtcbiAgICBhc3NlcnQoKDQgfD4gTWV0ZXI6Om5ldyguLikpLm4gPT0gNCk7XG4gICAgYXNzZXJ0KE1ldGVyOjp0d2ljZSg1KS5uID09IDEwKTtcbiAgICBhc3NlcnQoTWV0ZXI6Om9mOjo8TWV0ZXI+KE1ldGVyKG4gPSA3KSkubiA9PSA3KTtcbiAgICBsZXQgcGFyc2U6IGZ1bihpNjQpOiBPcHRpb248TWV0ZXI+IDo9IE1ldGVyOjpwYXJzZTtcbiAgICBhc3NlcnQocGFyc2UoMikudW53cmFwX29yKE1ldGVyKG4gPSAwKSkubiA9PSAyKTtcbiAgICBsZXQgY2hhaW4gOj0gTWV0ZXI6OnBhcnNlPyA+LT4gfG06IE1ldGVyfCB7IFNvbWUodmFsdWUgPSBtLm4gKyAxKSB9O1xuICAgIGFzc2VydChjaGFpbigzKS51bndyYXBfb3IoMCkgPT0gNCk7XG4gICAgYXNzZXJ0KGNoYWluKC0zKS51bndyYXBfb3IoMCkgPT0gMCk7XG4gICAgYXNzZXJ0KGFwcGx5KHxuOiBpNjR8IHsgTWV0ZXI6Om5ldyhuLCBzY2FsZSA9IDEwKSB9LCAyKSA9PSAyMCk7XG4gICAgYXNzZXJ0KHRvdGFsKDEsIDIpLnVud3JhcF9vcigwKSA9PSAzKTtcbiAgICBhc3NlcnQodG90YWwoMSwgLTIpLnVud3JhcF9vcigwKSA9PSAwKTtcbiAgICBhc3NlcnQodG9faTY0KE1ldGVyKG4gPSA5KSkgPT0gOSk7XG4gICAgYXNzZXJ0KHRvX3RleHQoTWV0ZXIobiA9IDEpKSA9PSBcIm1cIik7XG4gICAgYXNzZXJ0KGRlc2NyaWJlKE1ldGVyKG4gPSAxKSkgPT0gXCJtZXRlclwiKTtcbiAgICBhc3NlcnQoZGVzY3JpYmUoSGFuZGxlKG4gPSAxKSkgPT0gXCJoYW5kbGVcIik7XG4gICAgYXNzZXJ0KGRlc2NyaWJlX29iamVjdChIYW5kbGUobiA9IDIpKSA9PSBcImhhbmRsZVwiKTtcbiAgICBwcmludGxuKFwib2tcIik7XG59XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL2V2YWx1YXRvci9pbnRlZ3JhdGlvbi92MF8xN18wX3R5cGVfcGF0aHNfYW5kX29uZV9mdW5jdGlvbl9wZXJfbmFtZV9tZWV0X2NhbGxzX3BpcGVsaW5lc19hbmRfYXNwZWN0cy5tdGwiLCJuYW1lIjoidjBfMTdfMF90eXBlX3BhdGhzX2FuZF9vbmVfZnVuY3Rpb25fcGVyX25hbWVfbWVldF9jYWxsc19waXBlbGluZXNfYW5kX2FzcGVjdHMubXRsIn0="></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.functions.named-function-declarations.legality-3}
+
+A function's body is a block, `:=` followed by a braceless expression and `;`, or `;` where a declaration has no body.
+This holds for free functions, methods, aspect methods (a `:=` body is a default body) and local functions:
+`fun double(x: i64) -> i64 := x * 2;`. A `:=` body changes only how the body is written: the signature is written as
+legality-2 requires, so an omitted return type is `()` with a `:=` body too, and a local function still captures
+nothing. A native function has no body, so `@native fun host() := ();` is an error.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2586" reason="Block expressions and expression bodies are not yet implemented in the parser." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0306](../../../rfcs/3-integrated/rfc-0306-block-expressions-and-expression-bodies.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2586: Block expressions and expression bodies are not yet implemented in the parser._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.functions.named-function-declarations.legality-4}
+
+A `:=` body may not contain a braced body: a block, a `match`, or an `if`, `else`, loop or closure whose body is a
+block. A block is tested at its opening `{` and a `match` at its keyword. The check reads every operand, receiver,
+`return` and `break` operand, branch and body, and does not look inside parentheses, brackets (a capture list
+included), an argument list, the entries of a struct or record literal (spreads included), or a string interpolation.
+So `:= 1 + { 2 };` and `:= |x| { x + 1 };` are errors, and `:= ({ 2 });`, `:= Point { x = { 0 }, y = 0 };` and
+`:= xs.fold(0, |a, b| { a + b });` are not. A body with a braced body is written as a block body.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2586" reason="Block expressions and expression bodies are not yet implemented in the parser." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2586: Block expressions and expression bodies are not yet implemented in the parser._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 ##### Dynamic Semantics {#spec.functions.named-function-declarations.dynamics-1}
 

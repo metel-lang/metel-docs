@@ -10,6 +10,10 @@ coverage:
   "5": { spec: "spec.expressions.control-flow.if-else.legality-5" }
 ---
 
+> **Amended by RFC-0306 (2026-12-24).** Rule 5 is removed: the two branches of an `if`-`else` may use different body
+> styles. Rule 4 is restated as a token rule: a braceless `then` branch may not contain an `if`-`else` outside
+> delimiters, at any depth. The other rules stand. The body of this RFC is kept as the record of its decision.
+
 ## Summary
 
 Allow `if` expressions to accept a single expression as the body without requiring braces, e.g. `if (condition) expr;`.

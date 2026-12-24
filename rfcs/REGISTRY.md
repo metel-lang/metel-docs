@@ -13,7 +13,7 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**303 RFCs total.** 79 draft, 28 under review, 2 accepted, 15 integrated (124 live), 112 implemented, 38 superseded, 29 refused (179 settled).
+**303 RFCs total.** 79 draft, 28 under review, 0 accepted, 17 integrated (124 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
 Open RFCs by bucket: 32 core, 36 extended, 21 addition, 18 undecided.
 
@@ -130,12 +130,11 @@ Open RFCs by bucket: 32 core, 36 extended, 21 addition, 18 undecided.
 - **RFC-0298** — Library Attributes and Metadata (`1-under-review` ; rfcs/1-under-review/rfc-0298-library-attributes-and-metadata.md ; bucket extended ; date 2026-12-17)
 - **RFC-0303** — Anchor-Generic Callable Types (`1-under-review` ; rfcs/1-under-review/rfc-0303-anchor-generic-callable-types.md ; bucket core ; date 2026-12-22)
 
-## Accepted (2)
+## Accepted (0)
 
-- **RFC-0306** — Block Expressions and Expression Bodies (`2-accepted` ; rfcs/2-accepted/rfc-0306-block-expressions-and-expression-bodies.md ; date 2026-12-24 ; updated 2026-12-24)
-- **RFC-0307** — Unit Result in Written Function Types (`2-accepted` ; rfcs/2-accepted/rfc-0307-unit-result-in-written-function-types.md ; date 2026-12-24 ; updated 2026-12-24)
+*(none)*
 
-## Integrated (15)
+## Integrated (17)
 
 - **RFC-0067** — Lifetime Anchors (`3-integrated` ; rfcs/3-integrated/rfc-0067-lifetime-anchors.md ; date 2026-06-28 ; updated 2026-12-23 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/848)
 - **RFC-0071** — Ownership and Move Semantics (`3-integrated` ; rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md ; date 2026-06-28 ; updated 2026-11-02 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/795)
@@ -152,6 +151,8 @@ Open RFCs by bucket: 32 core, 36 extended, 21 addition, 18 undecided.
 - **RFC-0282** — Calls through Self and type parameters (`3-integrated` ; rfcs/3-integrated/rfc-0282-calls-through-self-and-type-parameters.md ; date 2026-12-06 ; updated 2026-12-11 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2498)
 - **RFC-0294** — Cyclic Imports, Acyclic Evaluation (`3-integrated` ; rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md ; date 2026-12-16 ; updated 2026-12-17 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2567)
 - **RFC-0297** — Module-Level Declarations (`3-integrated` ; rfcs/3-integrated/rfc-0297-module-level-declarations.md ; date 2026-12-17 ; updated 2026-12-17 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2568)
+- **RFC-0306** — Block Expressions and Expression Bodies (`3-integrated` ; rfcs/3-integrated/rfc-0306-block-expressions-and-expression-bodies.md ; date 2026-12-24 ; updated 2026-12-24 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2586)
+- **RFC-0307** — Unit Result in Written Function Types (`3-integrated` ; rfcs/3-integrated/rfc-0307-unit-result-in-written-function-types.md ; date 2026-12-24 ; updated 2026-12-24 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2588)
 
 ## Implemented (112)
 
