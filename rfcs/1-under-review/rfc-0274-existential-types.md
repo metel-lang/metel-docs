@@ -145,11 +145,11 @@ slot, since there is none. A container that can be written through shared access
 invariant in its parameter, so `&Cell<Box<Dyn<A + B>>>` does not convert to `&Cell<Box<Dyn<A>>>`: through the weaker
 view a value without `B` could be stored and then read through the stronger one.
 
-*(Amended 2026-12-25, RFC-0172 review.)* An existential does not convert inside a container. Behind a pointer, dropping
-a fact builds a table for the smaller bound, so it converts the pointer value and is one pointer deep (RFC-0172 section
-5f): `Box<Dyn<A + B>>` converts to `Box<Dyn<A>>`, and `List<Box<Dyn<A + B>>>` does not convert to
-`List<Box<Dyn<A>>>`; a program maps the elements. A sized existential holds its evidence in the value, so the same
-holds for it. `spec.functions.callable-types.legality-6`'s widening of a function type given as a type argument
+*(Amended 2026-12-25, RFC-0172 review.)* Inside a container, an existential converts only where the representation is
+kept: forgetting a marker or `Copy` (RFC-0286 section 8) and replacing an outlives bound by a larger one, as described
+above. Dropping an aspect with methods, or replacing one by a super-aspect, builds a table for the smaller bound, so it
+converts the pointer value and is one pointer deep (RFC-0172 section 5f): `Box<Dyn<A + B>>` converts to
+`Box<Dyn<A>>`, and `List<Box<Dyn<A + B>>>` does not convert to `List<Box<Dyn<A>>>`; a program maps the elements. `spec.functions.callable-types.legality-6`'s widening of a function type given as a type argument
 changes with section 9 accordingly.
 
 Where `dyn` coerces today, packing stays implicit. Whether packing is implicit in any other place is open.
@@ -177,7 +177,8 @@ does not: `Dyn<A>` is its one spelling (section 8).
 `[T]` has none (RFC-0172), and it is used behind a pointer.
 
 **2. The pointer carries the evidence.** A pointer to an unsized existential is the address of the hidden value and a
-table: the evidence for each bound, and the hidden type's size, alignment and destructor. This is the metadata of
+table: the evidence for each bound, taken from the hidden type, and the size, alignment, drop glue and destruction
+effects of the whole packed body (RFC-0172 section 5a). This is the metadata of
 RFC-0172, as a slice pointer's metadata is its length. For every pointer type `P` whose pointee may be unsized, a type
 that implements `CoerceUnsized` (RFC-0172 section 3a: `Ref`, `RefVar`, `RefOwn` of RFC-0301, `Box`, `Rc`, an arena box):
 
@@ -188,7 +189,8 @@ P<exists<T: B> Body>   is   exists<T: B> P<Body>
 with the same representation. `&(exists<T: A> T)` is `exists<T: A> &T` (section 5), `Box<exists<T: A> T>` is an owned
 object, and no pointer type needs a rule of its own.
 
-**3. Packing is the unsizing coercion.** `W<C>` converts to `W<exists<T: B> Body>` when `C` satisfies `B`, by RFC-0172's
+**3. Packing is the unsizing coercion.** `W<S>` converts to `W<exists<T: B> Body>` when `S` is `Body` with a sized `C`
+for `T` and `C` satisfies `B`, by RFC-0172's
 general unsizing coercion, at the positions where `dyn` coerces today (`spec.declarations.aspects.dyn-aspect.legality-6`):
 a binding, an argument, a return value, a field, an array element. `let s: &Dyn<Shape> := &circle;` borrows `circle` in
 place; nothing is moved or allocated.

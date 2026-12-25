@@ -203,18 +203,22 @@ The metadata is not a type a program names, and no operation reads it except tho
   destructor in the table, and dropping a `Box<str>` drops nothing before the storage is released (RFC-0289 section 4).
 
 It may not be read, copied or moved as a whole, or assigned as a whole (`*p = v`), since none of these has a size to
-use. An element of a `[T]` behind `&var` may be assigned: `(*p)[i] = v`, which drops the old element. Nothing may be
+use. An element of a `[T]` behind `&var` may be assigned, `(*p)[i] = v`, when `T: Discard`
+(`spec.ownership.ownership-classes`): the new value is written first and the old one is dropped after, so the element
+is initialized throughout. A linear element is exchanged instead, `swap` or `replace`, which return the old value. Nothing may be
 moved out of an element, or out of a place under one, even through an owning pointer: `let x := (*b)[i]` for
 `b: Box<[String]>` is an error, as moving out of an array element is (RFC-0137), so a `Box<[T]>`'s elements are
 always all initialized. A `Copy` element may be read.
 
 **Handing over the whole target.** `&own *b` (RFC-0301) moves the target out of an owning pointer without moving it in
-memory. The holder ends it exactly once, by dropping it or passing it on; when the handover ends, `b` releases its
-storage, using the original metadata, without dropping the target again, and `b` is empty until it is dropped. An empty
-pointer to an unsized target cannot be refilled, since that needs a whole assignment.
+memory. The holder ends it exactly once, by dropping it or passing it on, and frees no storage. `b` is empty from the
+handover on. Its storage is released once, when `b` is dropped, by RFC-0301's `deinit_emptied`, which reads the
+length or the table from `b`'s metadata and drops nothing. An empty pointer to an unsized target cannot be refilled,
+since that needs a whole assignment.
 
-**A panicking element destructor.** If dropping one element of a `[T]` panics, the remaining elements are still dropped,
-as RFC-0143 section 6.4 states for buffers, and then the storage is released. A size or alignment query on an unsized
+**A panicking element destructor.** When an owned `[T]` is destroyed, by its owning pointer's drop, and dropping one
+element panics, the remaining elements are still dropped, as RFC-0143 section 6.4 states for buffers, and then the
+storage is released. A panic in the drop of an element replaced by assignment leaves the new element in place. A size or alignment query on an unsized
 type is an error; on a value through a pointer it is open question 4.
 
 Drop checking is unchanged: dropping a `[T]` uses what dropping a `T` uses
@@ -229,9 +233,10 @@ whose destruction is not known (clause 6).
 - `U` is an unsized `exists<T: B> Body`, and there is a sized witness `C` such that `S` is exactly `Body` with `C` for
   `T`, `C` satisfies `B`, and RFC-0274's packing judgment holds in full: the existential's own anchor holds the anchors
   of what it hides (RFC-0303 section 4), the opened anchors stay hidden, a quantified anchor does not escape its call,
-  a linear `C` needs a linear existential (RFC-0274 section 4), and the hidden type's destruction effects fit the
-  existential's (RFC-0305 section 4). The metadata is the table built from `C` and the evidence for `B`, after the
-  judgment holds. `Dyn<Shape>` from `Circle`, and `Dyn<Show>` from `[i64; 3]`. When `Body` is not `T` and the witness
+  a linear `C` needs a linear existential when ownership moves into it, and the destruction effects of the whole
+  `Body` with `C` for `T` fit the existential's (RFC-0305 section 4). The metadata is built after the judgment holds:
+  the evidence for `B` comes from `C`, and the size, alignment, drop glue and destruction effects from the whole
+  packed body, so packing `.{ .state: C, .guard: Guard }` keeps `Guard`'s destructor. `Dyn<Shape>` from `Circle`, and `Dyn<Show>` from `[i64; 3]`. When `Body` is not `T` and the witness
   is not determined by `S`, the packing is written explicitly (RFC-0274 section 3). A sized existential, such as
   `exists<T: A> &T`, is not a target of unsizing: it is packed as a value, as RFC-0274 section 3 says.
 
@@ -271,22 +276,33 @@ that took `[i64]` takes `&[i64]`, and a caller passes `&a`.
 RFC-0277 open question 2), not unsizing: the target is a different value, not the same value seen with less type
 information. Adding an aspect to an object's bound is RFC-0286's.
 
-**5f. Dropping a fact from an object.** An existential converts to one with fewer facts (RFC-0274 section 6). Behind a
-pointer this builds new metadata, a table for the smaller bound, so it is a conversion of the pointer value, as unsizing
-is, and only one pointer deep (section 5c): `Box<Dyn<A + B>>` converts to `Box<Dyn<A>>`, and `List<Box<Dyn<A + B>>>`
-does not convert to `List<Box<Dyn<A>>>`. RFC-0274 section 6 is amended so. A sized existential holds its evidence in
-the value and converts as a value does.
+**5f. Dropping a fact from an object.** An existential converts to one with fewer facts (RFC-0274 section 6). Two kinds
+of fact differ:
 
-**5g. Obligations.** Unsizing changes what the type says, not what the value owes. A `[T]` is linear when `T` is, an
-existential packs a linear value only as RFC-0274 section 4 allows, and an owning pointer to a linear target keeps the
-obligation. Until a consuming operation over the elements of a `[T]` is specified, an owning pointer to `[T; N]` with a
-linear `T` does not convert to one to `[T]`; borrowing conversions (`Ref`, `RefVar`) are allowed, since they move no
-ownership.
+- **The table is kept.** Forgetting a marker or `Copy` (RFC-0286 section 8 keeps both apart from the table of
+  methods), and replacing an outlives bound by a larger one, change no representation. These convert as RFC-0286
+  section 7 says, inside a container too: `List<Box<Dyn<P + Send>>>` converts to `List<Box<Dyn<P>>>`.
+- **A new table.** Dropping an aspect with methods, or replacing one by a super-aspect, needs a table for the smaller
+  bound. It is a conversion of the pointer value, as unsizing is, and one pointer deep (section 5c):
+  `Box<Dyn<A + B>>` converts to `Box<Dyn<A>>`, and `List<Box<Dyn<A + B>>>` does not convert to `List<Box<Dyn<A>>>`.
+
+RFC-0274 section 6 is amended so. Today's objects have one aspect with methods (RFC-0286 section 2), so only the first
+kind arises before RFC-0274 lifts that limit.
+
+**5g. Obligations.** Unsizing changes what the type says, not what the value owes. A `[T]` is linear when `T` is, and an
+owning pointer (`Box`, `RefOwn`) to a linear target keeps the obligation: packing a linear value into one needs a
+linear existential (RFC-0274 section 4), and until a consuming operation over the elements of a `[T]` is specified, an
+owning pointer to `[T; N]` with a linear `T` does not convert to one to `[T]`. A borrowing conversion (`Ref`, `RefVar`)
+moves no ownership, so the lender keeps the obligation: `let view: &Dyn<Display> := &tx` is allowed for a linear `tx`
+(RFC-0089).
 
 **5h. Not through callables.** Unsizing applies to a value at the positions of section 5b, never to the parameters or
 result of a callable: a `fun(&[i64])` does not become a `fun(&[i64; 3])`, since no adapter supplies the length. A
-program writes the adapter, `|a| read(a)`, where the argument converts at the call. RFC-0303's instantiation of
-quantified anchors and RFC-0232's widening are the callable conversions, and they change no representation.
+program writes the adapter, `|a| read(a)`, where the argument converts at the call. The callable conversions are RFC-0303's
+instantiation of quantified anchors, which changes no representation, and RFC-0232's widening. Of the widening,
+forgetting `Copy` or a marker keeps the table (section 5f), and upcasting the principal from `Call` to `CallMut` to
+`CallOnce` keeps it too, since a callable's table holds an entry for each call form its principal allows, as Rust's
+vtable for `Fn` holds `call_mut` and `call_once`.
 
 ## 6. What changes in programs
 
@@ -294,8 +310,9 @@ quantified anchors and RFC-0232's widening are the callable conversions, and the
   tool rewrites the corpus by type: a parameter, local or field of type `[T]` becomes `&[T]`, an argument of type
   `[T; N]` becomes `&a`, and an argument from a `List<T>` keeps `.as_slice()`, migrated to return `&[T]`, unless
   RFC-0277 open question 2 makes `Deref` conversion implicit. A field of type `[T]` gains an anchor parameter on its
-  struct, as a reference field does (RFC-0067). A result of type `[T]` whose slice borrows a local cannot become
-  `&[T]` (`T0020`); the tool reports it for an ownership decision, `List<T>` or `Box<[T]>`, and does not rewrite it.
+  struct, as a reference field does (RFC-0067). A result of type `[T]` becomes `&[T]` when its slice borrows a
+  parameter, its origin then following elision (`fun same(s: &[i64]) -> &[i64] { s }`); one whose slice borrows a local
+  cannot (`T0020`), and the tool reports it for an ownership decision, `List<T>` or `Box<[T]>`, and does not rewrite it.
 - **Texts.** `str` follows RFC-0277.
 - **Aspect objects.** `dyn A` by value becomes `Box<Dyn<A>>` (RFC-0274 section 8 rule 4, RFC-0289 section 6).
 - **Generic code.** Unchanged unless it wants unsized arguments.
@@ -362,7 +379,13 @@ Integration changes these spec rules, each tested by fixtures for the cases abov
 - `spec.declarations.aspects.dyn-aspect` (`legality-1`, `legality-6`): owned objects by value end with RFC-0274
   section 8; until RFC-0274 is integrated, unsizing applies to `[T]` and `str` only.
 - `spec.functions.callable-types` (`legality-6`, `legality-10`): with RFC-0274 section 9, an `&var` of a function type is
-  a view, not a slot (section 4).
+  a view, not a slot (section 4). Until RFC-0274 is integrated, `legality-10`'s slot rule and RFC-0286's invariance of
+  a callable's `&var` stand.
+- `spec.types.list`: `as_slice` returns `&[T]`.
+- `spec.types.primitives` and `spec.types.arrays`: indices are `u64`, and a range of `u64` indexes a `[T]` or `str`
+  place (section 4).
+- `spec.declarations.aspects.implementing-an-aspect`: an implementation provides every method of the aspect except the
+  sized-only ones, which an implementation for an unsized type omits (section 2d).
 
 ## Interactions
 
