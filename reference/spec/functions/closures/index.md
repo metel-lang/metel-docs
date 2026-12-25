@@ -73,7 +73,10 @@ argument in a capture is an outlives error. A written parameter annotation is ch
 with those anchors rigid. Inference under the binder may use them; nothing chosen outside it may: the closure's result
 type as the callee fixes it, a capture's type, a variable declared outside the closure, or stored state.
 Without an expected type, a reference type written in a parameter is quantified by
-[elision](../../types/anchors.md#spec.types.anchors.elision.legality-3), and a parameter whose reference type is
+[elision](../../types/anchors.md#spec.types.anchors.elision.legality-3), and an unwritten result that carries an
+anchor follows the same rule: `let id := |p: &i64| { p };` is `fun<'s>(&('s) i64): &('s) i64`. This quantification is
+declared by the written type, so legality-26's rule that unresolved types are not quantified does not apply to it. A
+parameter whose reference type is
 inferred only from the body gets one anchor that the literal's uses fix, as legality-26 fixes an unresolved type.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->

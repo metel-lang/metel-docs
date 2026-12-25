@@ -500,7 +500,9 @@ No fiber handles. Simple but makes accidental resource leaks undetectable at com
 
 6. **Projecting a `Mutex` guard.** RFC-0242 section 1a uses `g.map(|c| &var c.count)` on a `Guard<'m, T>` as its
    projection example, and RFC-0303 gives its callback a type, `once fun(&var T): &var U`, generic over the anchor it is
-   lent. The guard API is not specified: whether `Mutex<T>` (and `RwLock<T>`) offer `map`, what `MappedGuard<'m, T, U>`
+   lent. The guard API is not specified: whether the guards that `Mutex<T>::lock` (and `RwLock<T>`'s locks) return offer `map`
+   (see the projection paragraph of `reference/spec/ownership/dereference.md` and
+   `spec.functions.callable-types.legality-15`), what `MappedGuard<'m, T, U>`
    is, and how it meets `Condvar` waiting, which needs the whole guard. `map` cannot be written in checked Metel, since
    it moves the guard while the callback's result borrows from it, so it is a standard-library primitive with a trusted
    body whose obligations this RFC must state: the mapped guard keeps the lock and the target together, gives access to

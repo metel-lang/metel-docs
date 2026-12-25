@@ -173,12 +173,12 @@ ordinary `dyn` coercion. A generic parameter `F: CallMut<Args, Ret>` keeps the a
 
 A callable object widens by upcasting from `Call` to `CallMut` to `CallOnce` at the same signature, and by dropping
 `Copy`. An owned value and a shared reference widen; `&var` is invariant. No other object converts to another
-object. Widening preserves any linear use obligation: a linear callable never widens to a type whose caller may
+object, except by instantiating quantified anchors (legality-18). Widening preserves any linear use obligation: a linear callable never widens to a type whose caller may
 discard it, so `linear fun(): ()` does not widen to `once fun(): ()`. A callable type given as a type
 argument widens only where the generic type holds that parameter by value; where the type also uses it as a
 function parameter, the argument does not widen.
 
-<!-- rfc.py:last_reviewed 1516c9dbd3e5c1d0e4d7ec8ec002df6e8b6ba388 text=c7cfc150dfd2 -->
+<!-- rfc.py:last_reviewed 25e0d5602283fb781521991a9fbfbd024afd70d0 text=fa1066e22041 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>
@@ -471,9 +471,10 @@ quantified over the aspect. Only anchors are quantified: a type parameter in `fo
 
 `for<'s, ..> A<..>` in a bound or an aspect object holds for a type when the type implements `A` at every choice of
 the quantified anchors. An implementation generic over the anchor, or one that does not mention it, satisfies it; one
-for a fixed anchor does not. The implementation is checked once with each quantified anchor rigid: its `where` clauses
-and the well-formedness of its types must follow from the quantified application's implied bounds and the facts in
-scope. The same check is made when such a bound is proved from another and when a value is packed into an object with
+for a fixed anchor does not. The implementation is checked once with each quantified anchor rigid: a rigid anchor is
+distinct from every other anchor and is never solved as one, so its `where` clauses and the well-formedness of its
+types must follow from the quantified application's implied bounds (legality-17) and the facts in scope. An
+implementation that needs `where 's: 'a` therefore does not satisfy `for<'s> ..`. The same check is made when such a bound is proved from another and when a value is packed into an object with
 a quantified aspect. Two quantified applications are the same when they are equal up to renaming of their binders;
 implementations are written at the aspect's arguments, never for a quantified application, and are matched by exact
 type identity. For overlap, a quantified bound entails each of its instances.
@@ -491,12 +492,17 @@ type identity. For overlap, a quantified bound entails each of its instances.
 ##### Legality Rule {#spec.functions.callable-types.legality-17}
 
 A quantified anchor must appear in the aspect's arguments other than a result, for the callable aspects in the
-parameter record. Its bounds are those implied by the well-formedness of those arguments, and no `where` is written on
-a quantifier; a result whose well-formedness needs a bound they do not imply is an error. A method called through a
+parameter record. Its bounds are those implied by the well-formedness of those arguments: a type `&('s) U` is
+well-formed when every anchor in `U` outlives `'s`, so `for<'s> Call<.{ .0: &('s) &('a) T }, ()>` ranges over the
+`'s` with `'a: 's`. No `where` is written on a quantifier; a result whose well-formedness needs a bound they do not imply is an error. A method called through a
 quantified bound chooses the anchors for that call, from its arguments or by ordinary inference from the uses of its
 result; an instance left unresolved is an error, and nothing is looked up in reverse through a projection. An
-associated type is read at the instance a call chooses, or named through an equality bound
-(`F: for<'s> Parse<'s, Output = O>`) whose type is chosen outside the quantifier.
+associated type is read at the instance a call chooses; outside a call a bare `F::Output` names no instance. An
+equality bound in a quantified application, `F: for<'s> Parse<'s, Output = O>`, requires the same `O`, chosen outside
+the quantifier, at every instance. Through an aspect object, `dyn for<'s> Factory<'s>`, packing proves the bound for
+every anchor (legality-16) and each method call chooses its instance, which is the instance
+[dyn-aspect dynamics-1](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.dynamics-1) dispatches
+on; the object-safety rules are unchanged.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
@@ -509,8 +515,10 @@ associated type is read at the instance a call chooses, or named through an equa
 A quantified callable type converts to each instance whose anchors meet its implied bounds: `fun(&T): U` is usable
 where `fun(&('a) T): U` is expected. The reverse is an error. Nested callables convert by the position rules of
 legality-8 with instantiation as one more step, so the direction reverses where a callable is a parameter, and a
-callable in an `&var` slot is invariant (legality-10). Instantiating anchors changes no representation; the other steps
-of a conversion keep their adapters, and the converted value keeps the original's environment loans.
+callable in an `&var` slot is invariant (legality-10). Instantiation composes with widening (legality-6) in either order, so
+`var fun(&i64)` converts to `once fun(&('a) i64)`. Instantiating anchors changes no representation; the other steps
+of a conversion keep their adapters, and the converted value keeps the original's environment loans, live until its
+last use or its drop.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 

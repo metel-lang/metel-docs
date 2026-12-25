@@ -509,8 +509,9 @@ this metadata.
 
 - **RFC-0303 (integrated 2026-12-25).** The spec has no effect rows yet, so RFC-0303's rules about them are stated in
   RFC-0303 section 4 and not in the spec. Integrating this RFC adds them: an `effects` entry written in a function type
-  is under that type's anchor binder and is checked after substitution, so it may mention a quantified anchor
-  (`spec.ownership.borrow-checking.outlives.legality-3`); a row parameter, written or given by rule 4b, is outside the
+  is under that type's anchor binder and is checked after substitution and the expansion of rule 7a, so it may mention
+  a quantified anchor (`spec.ownership.borrow-checking.outlives.legality-3`); packing into an object with a quantified
+  aspect checks the row with the anchors rigid (`spec.functions.callable-types.legality-16`); a row parameter, written or given by rule 4b, is outside the
   binder, fixed for the whole call, and cannot mention one, and that holds for a closure's row as the callee fixes it
   (`spec.functions.closures.legality-38`); and a conversion between quantified and instantiated callables keeps the
   value's row (`spec.functions.callable-types.legality-18`).

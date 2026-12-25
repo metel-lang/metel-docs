@@ -712,7 +712,8 @@ carried over (metel-core#2576).
 
 - **RFC-0303 (integrated 2026-12-25).** The call-scoped anchor of a lend is stated in RFC-0303 section 4 but not in the
   spec, since the spec has no native lend, no `Cell` and no opened anchors yet. Integrating this RFC adds it to
-  `spec.ownership.borrow-checking` (Outlives): a native caller may instantiate a quantified anchor with an anchor fresh
+  `spec.ownership.borrow-checking.outlives.legality-3`, as the native caller's choice, with
+  `outlives.legality-1` for the flows that keep its identity: a native caller may instantiate a quantified anchor with an anchor fresh
   for the call, rigid under the quantifier and outlived by every anchor live across the call, which is an identity in
   origins through reborrows, unions, captures, packing and captured continuations (section 3, rule 4), and cannot flow
   into anything chosen outside the call. Its `c.with(|p| p)` and `c.with(|p| *p)` examples go with it.

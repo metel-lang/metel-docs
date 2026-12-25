@@ -179,7 +179,9 @@ before its type parameters are instantiated. The first of these clauses that app
    returned, stored or converted, its environment is hidden and clause 6 applies.
 5. For a type with no drop glue: nothing.
 6. For a type whose destruction is not known (a type parameter, an aspect object, an existential, a function type, an
-   opaque or native type with a host destructor): every anchor in the type, its bounds' anchors included. A type has
+   opaque or native type with a host destructor): every free anchor in the type, its bounds' anchors included; an
+   anchor quantified by a function type or `for<..>` within it is not free
+   ([anchors](../types/anchors.md#spec.types.anchors.what-an-anchor-means.legality-2)). A type has
 drop glue when its destruction does anything: it has a `deinit`, it is a native owner that releases storage, a field
 has drop glue, or it holds by value a hidden type whose destruction is not known.
 
@@ -498,11 +500,15 @@ Returning a loan of a local, a temporary or a by-value parameter is rejected wit
 
 ##### Legality Rule {#spec.ownership.borrow-checking.outlives.legality-3}
 
-A call of a value whose type quantifies anchors chooses them for that call; the argument's loans fit the chosen
-anchors and the result holds them. The caller proves the quantifier's implied bounds for the anchors it chooses. A
+A call of a value whose type quantifies anchors chooses them for that call, and is then checked as a call of the
+instantiated signature: the arguments' loans fit the chosen anchors, and the result holds the loans its instantiated
+type names, narrowed as [reborrows.legality-3](#spec.ownership.borrow-checking.reborrows.legality-3) says, so a call
+through `fun(&String): i64` keeps no loan in its result. The caller proves the quantifier's implied bounds for the anchors it chooses. A
 type parameter or result written outside the quantifier is chosen for the whole call of the function that takes the
 callable, before the quantifier is instantiated, and cannot mention a quantified anchor; a flow that would make it do
-so is an error, through an aspect object or a captured closure alike.
+so is an error, through an aspect object or a captured closure alike: packing a closure keeps the loans of its
+environment in its own anchor, so a boxed closure that captures the argument does not fit an outer `R`, while a
+result type that names the chosen anchor may return it.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 

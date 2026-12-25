@@ -320,8 +320,11 @@ Copying a `copy fun(T): U` value duplicates its environment. Every capture is `C
 A named function or method used as a value is quantified over its anchor parameters that appear in its parameter types
 and that no declared bound mentions, whether written inline, in a `where` clause or on an enclosing `extend`. Bounds implied by the parameter types are not declared bounds. Every other anchor parameter is fixed
 where the function is named, and its bounds are proved there. A method's owner is fixed first: the enclosing type's
-anchors, or the selected aspect instance's; a receiver's anchor is a parameter anchor. The quantified signature's result
-must be well-formed from the parameters' implied bounds, or the anchors it needs are fixed at the naming.
+anchors, or the selected aspect instance's; a receiver's anchor is a parameter anchor. An anchor whose use in the result
+needs a bound the parameters do not imply is mentioned by a declared bound, so it is fixed at the naming; a declaration
+whose types need a bound it does not declare is an error at the declaration. Legality-2's requirement of a concrete
+instantiation concerns type parameters: a function generic only over anchors is a value, and its quantified anchors stay
+quantified.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 

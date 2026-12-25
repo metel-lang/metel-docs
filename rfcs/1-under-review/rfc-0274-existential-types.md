@@ -270,7 +270,10 @@ Each of these needs a clear answer before acceptance:
 
 - **RFC-0303 (integrated 2026-12-25).** `spec.types.anchors.elision.legality-3` gives the own anchor of an aspect
   object or function type in a function type's result the union of what the parameters hold. Integrating this RFC
-  extends it to every existential in that position, `Dyn<T>` included, as RFC-0303 section 3 says.
+  extends it to every existential in that position, `Dyn<T>` included, as RFC-0303 section 3 says. It also states
+  that opened anchors are never quantified, since no caller chooses them, and that packing into an existential with a
+  quantified bound proves the bound for every anchor and keeps it universal
+  (`spec.functions.callable-types.legality-16` and `-17`, `spec.ownership.borrow-checking.outlives.legality-3`).
 - **RFC-0008, RFC-0266, RFC-0232.** Section 7. Their accepted rules stay until this RFC is accepted.
 - **RFC-0252** (opaque types). An opaque type has one representation for the whole program, chosen by its module. An
   existential can have a different one in each value. Both check stated facts about a hidden type.
