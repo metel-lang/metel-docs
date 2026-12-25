@@ -333,6 +333,15 @@ Downcasts, reflection on a hidden type, implicit opening at any generic call, an
 8. **The parameter rule of section 9.** A written function type as a parameter's type is generic; should a written
    `Dyn<A>` as a parameter's type be generic too (Rust's `impl A` in argument position), or only function types?
 9. **Migration from `dyn`.** One release where `dyn A` is accepted with a fix-it, or the tool alone?
+10. **Methods with a pointer receiver, called through an object.** *(Added 2026-12-25, RFC-0172 review.)* Section 8
+    rule 5 calls a method through the evidence when its receiver is `&self`, `&var self` or `self`, the last through an
+    owning pointer. A method whose receiver is a pointer to `Self`, `fun share(self: Rc<Self>)` or
+    `fun finish(self: Box<Self>)`, needs more: called on an `Rc<Dyn<A>>`, the call passes the pointer with its table
+    removed, `Rc<C>` for the hidden `C`, which is sound only for a pointer type whose value is the target's address
+    and its metadata and nothing that depends on the target's type. Rust states this with a second marker trait,
+    `DispatchFromDyn`, beside `CoerceUnsized`. Proposed: such a method is callable through an object when its receiver
+    type implements RFC-0172's marker for it (RFC-0172 open question 8), and is otherwise sized-only. The receiver form
+    `self: P<Self>` itself is not specified by any RFC yet; the spec allows only `self`, `&self` and `&var self`.
 
 ## Decision
 

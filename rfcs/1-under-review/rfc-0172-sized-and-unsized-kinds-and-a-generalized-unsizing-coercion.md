@@ -362,6 +362,14 @@ struct, layout rules and construction through unsafe code. No RFC needs it yet (
    whole initializer.
 7. **Consuming a linear `[T]`.** Section 5g rejects owning unsizing of linear elements until an operation that ends
    each element of a `Box<[T]>` is specified.
+8. **A marker for pointer receivers.** *(Added 2026-12-25.)* Calling `fun share(self: Rc<Self>)` through an
+   `Rc<Dyn<A>>` (RFC-0274 open question 10) converts the receiver the other way, from `Rc<Dyn<A>>` to `Rc<C>`, by
+   dropping the table. That is sound for a pointer whose value is the address and the metadata alone; `CoerceUnsized`
+   (section 3a) also admits pointers with other fields, such as a box with a wide allocator handle, for which the
+   reverse direction must keep those fields. Rust separates the two as `CoerceUnsized` and `DispatchFromDyn`.
+   Proposed: a second std-only marker aspect, `DispatchFromDyn` or a lang key of that meaning, for pointer types whose
+   value is the target's address and metadata; `Ref`, `RefVar`, `Box` over the global heap and `Rc` implement it.
+   This waits on the receiver form `self: P<Self>`, which no RFC specifies yet.
 
 ---
 
