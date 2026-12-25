@@ -207,7 +207,8 @@ are not affected.
 Where an anchor is left out, [it is filled by position](#spec.types.anchors.elision.legality-1):
 
 1. **In a body,** every anchor is inferred from the loans the borrow checker issues.
-2. **In a parameter's type,** each left-out anchor is a fresh anchor parameter of the function.
+2. **In a parameter's type,** each left-out anchor is a fresh anchor parameter of the function, outside any function
+   type written in it.
 3. **In the result type,** a left-out anchor is the receiver's when the function has a `&self` or `&var self`
    receiver; otherwise it is the one parameter's whose type carries anchors, when exactly one does. Otherwise it is an
    error that lists the parameters the result could borrow from.
@@ -224,6 +225,12 @@ type keeps the union of rule 4. A result that must keep another exclusive argume
 names the union, `&var(self, token) T`, and [the compiler warns](#spec.types.anchors.elision.legality-2) when a
 function with a receiver takes another exclusive reference and returns an exclusive one with its anchor left out.
 
+[Inside a function type, left-out anchors follow these rules at the function type's own
+level](#spec.types.anchors.elision.legality-3): one in its parameters is quantified by it, so `fun(&T): ()` is
+`fun<'s>(&('s) T): ()`, a callback that accepts a reference of any anchor and cannot keep it, and one in its result
+is the one anchor of its parameters, so `fun(&var T): &var U` is `fun<'s>(&var('s) T): &var('s) U`. What the function
+value's captures borrow still follows the position it is written in.
+
 <!-- doc-example: skip reason="pending: metel-core#848 anchors are not yet implemented" -->
 ```metel
 fun first<T>(items: &List<T>) -> &T { &items[0] }                 // rule 3: from `items`
@@ -238,9 +245,9 @@ fun adder(base: &i64) -> Box<fun(i64): i64> {                      // rule 4: ma
 
 ##### Legality Rule {#spec.types.anchors.elision.legality-1}
 
-A left-out anchor is inferred in a body; is a fresh anchor parameter in a parameter type or an `extend` header; in a
-result type is the receiver's, else that of the only parameter that carries anchors, else an error; for an aspect
-object or function type in a result is the union of all parameters' anchors; and in a field borrows from nothing.
+A left-out anchor is inferred in a body; is a fresh anchor parameter in a parameter type or an `extend` header; in a result type is the receiver's, else that of the only parameter that carries anchors, else an error; for an aspect
+object or function type in a result is the union of all parameters' anchors; and in a field borrows from nothing. Inside a function type written in any of these positions, legality-3
+decides instead, except for that function value's own anchor.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
@@ -258,6 +265,30 @@ A function with a `&self` or `&var self` receiver that takes another `&var` para
 its anchor left out is warned about.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.anchors.elision.legality-3}
+
+Inside a function type, left-out anchors follow the rules of a signature at that function type's own level. In its
+parameter types each is a fresh anchor quantified by that function type; a function type written inside a parameter
+type binds its own. In its result type, every left-out anchor, of a reference or of a type argument, is the one anchor
+of its parameter types at its own level, else an error that lists the candidates: the count is made on the written
+signature, a type parameter fixed outside contributes none, a nested function type's quantified anchors are not
+counted, and a nested callable's own anchor is. The own anchor of an aspect object or function type in the result is
+still the union of what the parameters hold, type parameters included. The function value's own anchor, what its captures
+borrow, follows the position the function type is written in, as legality-1 says; in a type alias, elision applies after the alias is
+expanded at its use, so each function type inside it keeps the position it has in the expansion. Elision never quantifies an anchor written in an enclosing signature:
+`fun(&('a) T): ()` takes references of `'a`. The anchors a function type declares, `fun<'s>(..)`, are quantified by
+it. Inside a written aspect application left-out anchors follow the enclosing position.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
+<!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
@@ -297,7 +328,10 @@ for a parameter, the anchors of its type, and a list the union of its entries.
 
 ##### Legality Rule {#spec.types.anchors.what-an-anchor-means.legality-2}
 
-Every anchor in the type of a live value is live at that point. A value live only because its drop is ahead keeps live
+Every free anchor in the type of a live value is live at that point. An anchor quantified by a function type or a
+`for<..>` within the type is not free: it stands for no loans of its own. The anchors a call instantiates it with are
+free anchors of that call's arguments and result, and ordinary liveness follows them, so after `let r := id(&x)` the
+loan of `x` stays live while `r` is. A value live only because its drop is ahead keeps live
 only the anchors its drop uses ([liveness](../ownership/borrow-checking.md#spec.ownership.borrow-checking.liveness.legality-1)).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
@@ -321,4 +355,11 @@ GenericParam     → ANCHOR | ...
 TypeArg          → ANCHOR | "'" AnchorList | ...     // "'('" + IDENTIFIER is split here (legality-3)
 BoundArg         → ANCHOR | "'" AnchorList | ...     // the same split
 WhereConstraint  → ( ANCHOR | Type ) ":" ANCHOR | ...
+FunType          → FunTypeQualifier* "fun" AnchorParams? "(" TypeList? ")" ( ":" Type )?
+AnchorParams     → "<" ANCHOR ( "," ANCHOR )* ">"
+Bound            → "for" AnchorParams TypePath ( "<" BoundArg ( "," BoundArg )* ","? ">" )? | ...
+DynType          → "dyn" ( "for" AnchorParams )? NamedType ( "+" NamedType )*
 ```
+
+The anchor list after `fun` or `for` is a delimited span, and the retired `fun(..) -> R` stays an error with
+`AnchorParams` written, as without.

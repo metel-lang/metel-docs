@@ -1882,7 +1882,7 @@ generated file as the exact source of truth.
   (metel-core#2576): returned and stored borrows of cell content, `p in 'd`, and their conflicts with effects; lends
   that are content loans; continuations that carry a lend across a suspension (lifting RFC-0290 section 3, rule 4,
   GAP-OWNERSHIP-005); views of a private domain; brand disjointness `'d # 'e` after RFC-0270. Only accepts more.
-- **RFC-0303** *(draft 2026-12-22, core)* — Anchor-generic callable types. A function type may declare anchor
+- **RFC-0303** *(integrated 2026-12-24, implementation metel-core#848; accepted 2026-12-24; draft 2026-12-22, core)* — Anchor-generic callable types. A function type may declare anchor
   parameters, `fun<'s>(&var('s) T): &var('s) U`, chosen at each call; the general form is an anchor-quantified aspect,
   `for<'s> Call<..>`, in bounds and aspect objects. Left-out anchors in a function type's own parameters are its own,
   so `fun(&T): ()` takes a reference of any anchor and cannot keep it, which lending callbacks (RFC-0067 section 6,

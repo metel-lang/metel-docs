@@ -163,9 +163,11 @@ extend<'d, T> Cell<'d, T> {
 ```
 
 - **The lent reference cannot leave the call.** `f`'s parameter type leaves its anchor out, so it is the function type's
-  own (RFC-0303): `fun(&T): R` is `fun<'s>(&('s) T): R`. Each call of `with` or `with_var` **opens a fresh anchor**
-  for the call (RFC-0067 section 3), lends `&('lend) T` and instantiates `'s` with it. An opened anchor holds no loans,
-  is distinct from every other anchor, and cannot leave the call that opened it. `R` and `E` are fixed outside `f`'s
+  own (RFC-0303): `fun(&T): R` is `fun<'s>(&('s) T): R`. Each call of `with` or `with_var` **creates a fresh
+  call-scoped anchor** (RFC-0303 section 4), lends `&('lend) T` and instantiates `'s` with it. Unlike the domain's
+  opened anchor `'d`, it may be outlived by the anchors live across the call, so `c.with(|p| *p)` reads a
+  `Cell<'d, &('a) String>` whose `'a` borrows a local. It is distinct from every other anchor, and cannot leave the call
+  that created it. `R` and `E` are fixed outside `f`'s
   quantifier (RFC-0303 section 4), so they cannot mention it, and a store of the reference into anything outside the
   closure is an outlives error. The lent reference is never a reference with no origin: one would outlive everything.
 - **`with` and `with_var` are primitive.** They are operations of the native handler, not methods over a public borrow.
@@ -220,7 +222,11 @@ closure's **effective row**: there is no count at run time and no panic, which i
    handler is outside the lend must be `fun` or `final ctl` (RFC-0245, control classification). A `ctl` entry in the
    closure's expanded row is rejected unless the closure handles it itself. A `ctl` handler may store its continuation
    and return; code after its `handle` then runs while the lend is suspended, in no row the lend checks. This is a
-   limit of this stage, recorded as GAP-OWNERSHIP-005; "Lends across a suspension" below gives the end state.
+   limit of this stage, recorded as GAP-OWNERSHIP-005; "Lends across a suspension" below gives the end state. A `ctl`
+   the closure handles itself may capture a continuation; that continuation's origin holds the origins of the frames
+   it captured (RFC-0140 section 4), the lend's call-scoped anchor among them when a frame holds the lent reference, so
+   storing it in anything chosen outside the lend, such as a captured `parked` slot, is an outlives error (RFC-0303
+   section 4).
 
 Two requirements hold whatever is performed. **Unwinding comes before release:** a continuation that is abandoned
 unwinds its frames first, running the closure's drops while the lend is active (rule 3), and only then does `with` or
@@ -243,7 +249,7 @@ c.with(|l| ask() + l.len())                                // rejected (rule 4),
 
 **Lends across a suspension: the end state.** The design this stage leads to, recorded so the rule above can be lifted
 without breaking a program; RFC-0304 owns it. A lend becomes a loan of the cell's content in its domain, the content
-loans that metel-core#2576 defers: `with` instantiates `'s` with the loan `'(c in 'd)` instead of a fresh opened
+loans that metel-core#2576 defers: `with` instantiates `'s` with the loan `'(c in 'd)` instead of a fresh call-scoped
 anchor, so the closure's body is checked as now and only what a caller can hold changes. A continuation is a value whose origin holds the loans of the frames it captured, as
 RFC-0140 section 4 already says for a captured `&var` ("the borrow is outstanding"). The ordinary conflict rule then
 decides every case: a write to `'d` conflicts with a live loan of `'d` content, wherever the loan is held.
@@ -704,6 +710,13 @@ carried over (metel-core#2576).
 
 ## Interactions
 
+- **RFC-0303 (integrated 2026-12-25).** The call-scoped anchor of a lend is stated in RFC-0303 section 4 but not in the
+  spec, since the spec has no native lend, no `Cell` and no opened anchors yet. Integrating this RFC adds it to
+  `spec.ownership.borrow-checking.outlives.legality-3`, as the native caller's choice, with
+  `outlives.legality-1` for the flows that keep its identity: a native caller may instantiate a quantified anchor with an anchor fresh
+  for the call, rigid under the quantifier and outlived by every anchor live across the call, which is an identity in
+  origins through reborrows, unions, captures, packing and captured continuations (section 3, rule 4), and cannot flow
+  into anything chosen outside the call. Its `c.with(|p| p)` and `c.with(|p| *p)` examples go with it.
 - **RFC-0281.** Section 7 decides between them.
 - **RFC-0067.** Domains are opened anchors (its section 3). No anchor covers a cell's content, which only a lend reaches
   (its section 4, section 3 here); returned content borrows, `p in 'd`, are deferred (metel-core#2576).

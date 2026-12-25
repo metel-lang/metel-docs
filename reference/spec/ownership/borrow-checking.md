@@ -179,7 +179,9 @@ before its type parameters are instantiated. The first of these clauses that app
    returned, stored or converted, its environment is hidden and clause 6 applies.
 5. For a type with no drop glue: nothing.
 6. For a type whose destruction is not known (a type parameter, an aspect object, an existential, a function type, an
-   opaque or native type with a host destructor): every anchor in the type, its bounds' anchors included. A type has
+   opaque or native type with a host destructor): every free anchor in the type, its bounds' anchors included; an
+   anchor quantified by a function type or `for<..>` within it is not free
+   ([anchors](../types/anchors.md#spec.types.anchors.what-an-anchor-means.legality-2)). A type has
 drop glue when its destruction does anything: it has a `deinit`, it is a native owner that releases storage, a field
 has drop glue, or it holds by value a hidden type whose destruction is not known.
 
@@ -459,6 +461,12 @@ loan of a place rooted at `p` under one of those paths, together with `p`'s own 
 Within a body every origin is inferred. At a function's boundary its anchor parameters are universal: the body may
 assume only the bounds it declares.
 
+[A call of an anchor-generic callable chooses its anchors for that call](#spec.ownership.borrow-checking.outlives.legality-3),
+as a call of a generic function does, and what is chosen outside the callable's quantifier, such as a result type `R`
+of the function that takes it, cannot mention them. With `fun apply<R>(s: &String, f: fun(&String): R) -> R`,
+`apply(&name, |s| s.len())` is accepted, and `apply(&name, |s| s)` is rejected: `R` would be `&('s) String` for every
+`'s`.
+
 <details>
 <summary>Formal rules</summary>
 
@@ -485,6 +493,28 @@ reference parameter that it names, and a returned value's loans must be among th
 Returning a loan of a local, a temporary or a by-value parameter is rejected with `T0020`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.borrow-checking.outlives.legality-3}
+
+A call of a value whose type quantifies anchors chooses them for that call, and is then checked as a call of the
+instantiated signature: the arguments' loans fit the chosen anchors, and the result holds the loans its instantiated
+type names, narrowed as [reborrows.legality-3](#spec.ownership.borrow-checking.reborrows.legality-3) says, so a call
+through `fun(&String): i64` keeps no loan in its result. The caller proves the quantifier's implied bounds for the anchors it chooses. A
+type parameter or result written outside the quantifier is chosen for the whole call of the function that takes the
+callable, before the quantifier is instantiated, and cannot mention a quantified anchor; a flow that would make it do
+so is an error, through an aspect object or a captured closure alike: packing a closure keeps the loans of its
+environment in its own anchor, so a boxed closure that captures the argument does not fit an outer `R`, while a
+result type that names the chosen anchor may return it.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
+<!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>

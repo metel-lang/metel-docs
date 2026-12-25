@@ -2,9 +2,21 @@
 id: rfc-0303
 title: "Anchor-Generic Callable Types"
 date: '2026-12-22'
-status: under-review
+coverage:
+  "1": { spec: "spec.functions.callable-types.legality-16" }
+  "2": { spec: "spec.functions.callable-types.legality-15" }
+  "3": { spec: "spec.types.anchors.elision.legality-3" }
+  "4": { spec: "spec.ownership.borrow-checking.outlives.legality-3" }
+  "5": { spec: "spec.functions.closures.legality-38" }
+  "6": { spec: "spec.functions.callable-types.legality-18" }
+  "7": { kind: untestable, reason: "Anchors are erased: that a quantified callable has the representation of the same callable without the quantifier is not observable by a program." }
+  "8": { spec: "spec.functions.first-class-functions.legality-1" }
+status: integrated
 bucket: core
 tracking: 'https://github.com/metel-lang/metel-core/issues/2582'
+updated: '2026-12-24'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/848'
+impl_status: not-started
 ---
 
 > **Opened 2026-12-22 (language owner, Memory model settlement).** The review of metel-docs#941 found that RFC-0242
@@ -12,6 +24,16 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2582'
 > generic over an anchor, which no RFC defines, and the owner chose to take it out of the specification until one does.
 > The same gap breaks every callback that takes a reference its callee lends, so this RFC also corrects RFC-0067's
 > elision for function types.
+
+> **Review, 2026-12-24 (language owner chose the resolutions).** A named function's type quantifies only the anchors no
+> `where` bound mentions (section 5); a native lend's anchor is call-scoped, not opened, so its implied bounds hold
+> (section 4, with RFC-0290 section 3); the grammar takes RFC-0307's optional result (section 8); associated types are
+> read at a call's instance or through an equality bound (section 1); elision counts on the written signature (section
+> 3); inference under the binder is scoped (sections 4 and 5); and conversions keep the callable's contract (section 6).
+
+> **Status — accepted (2026-12-24).** Accepted by the language owner, 2026-12-24, after three bounded review rounds (metel-docs#955)
+
+> **Status — integrated (2026-12-24).** Spec text landed in callable types, first-class functions, anchors, closures, borrow checking and dereference; the checker work is metel-core#848, with the rest of anchors
 
 ## Summary
 
@@ -26,7 +48,8 @@ so the usual callback needs no annotation:
 ```metel
 extend<T> List<T> {
     fun each(&self, f: var fun(&T): ()) {         // f: var fun<'s>(&('s) T): ()
-        for (i in 0..self.len()) { f(&self[i]); }   // lends an element for one call
+        var g := f;                                 // a `var fun` is called through a place it can borrow exclusively
+        for (i in 0..self.len()) { g(&self[i]); }   // lends an element for one call
     }
     fun sort_by(&var self, less: fun(&T, &T): boolean) { .. }
 }
@@ -96,9 +119,17 @@ let g: Box<dyn for<'s> Call<.{ .0: &('s) String }, i64>> := Box::new(|s: &String
   Parse<'s>` and `extend<'a, F> Wrap<'a, F>: Tag where F: Parse<'a>` overlap, since a type with a generic `Parse`
   implementation satisfies both, and are rejected.
 - **Using a quantified bound.** A method of the aspect called through `F: for<'s> Parse<'s>`, such as `f.parse(s)`,
-  chooses `'s` for that call from its arguments, as a call of a quantified callable does (section 4). An associated
-  type is projected at a chosen instance, `<F as Parse<'x>>::Output` with `'x` an anchor in scope; it is not named at
-  the quantified anchor outside the quantifier, by section 4's rule.
+  chooses `'s` for that call, as a call of a quantified callable does (section 4): from its arguments, and when no
+  argument determines it, as for `f.make()` with `fun make(&self) -> Ticket<'s>` in `aspect Factory<'s>`, by ordinary
+  inference from the uses of the result, as an anchor parameter of a generic call is inferred:
+  `let t: Ticket<'a> := f.make();` chooses `'a`. An instance that inference leaves unresolved is an error, as an
+  unresolved type argument is (RFC-0228 section 2); nothing is looked up in reverse through a projection, so an
+  expected `F::Output` shared by several instances identifies none. This does not conflict with the occurrence rule below:
+  `'s` is an argument of `Factory` and need not appear in `make`'s parameters. For the callable aspects, whose
+  arguments are the parameter record, it must appear there. An associated type is read at the instance a
+  call chooses: `f.parse(s)` has type `F::Output` at that `'s`. Outside a call it is named through an equality bound in
+  the quantified application, `F: for<'s> Parse<'s, Output = O>`, whose `O` is chosen outside the quantifier and so
+  cannot mention `'s` (section 4). No projection names an instance directly.
 - **Only anchors are quantified.** `for<T> ..` is an error: a value generic over a type is an aspect with a generic
   method, and it would need a representation per instantiation.
 - **A quantified anchor must appear in the aspect's arguments other than a result.** For the callable aspects, it must
@@ -140,7 +171,17 @@ own level:
    could borrow from, as rule 3: `fun(& &T): &T` has two and asks for one to be written. A function type has no
    receiver, so rule 3's receiver case does not apply. A function type in the result of another follows this rule at
    its own level: in `fun make(x: &i64, y: &i64) -> Box<fun(&i64): &i64>`, the inner `&i64` result borrows from the
-   inner parameter.
+   inner parameter. The count is made on the written signature, before any type parameter is substituted, and counts
+   the anchors of the function type's own level: those written in its parameter types and those rule 1 gives them. A
+   type parameter fixed outside the function type contributes none, whatever it is later instantiated with, so
+   `fun(&var T): &var U` has one anchor in a `Guard<'m, &('a) i64>` as in any other. An anchor quantified by a function
+   type nested in a parameter is bound there and not counted, but that nested callable's own anchor (rule 3) is an
+   anchor of the outer level: in `fun(fun(&i64): ()): &i64`, the result borrows from what the callback captures. This count replaces RFC-0067
+   section 7 rule 3 for every left-out anchor in a function type's result, of a reference or of a nominal type
+   argument alike: `fun(T, &List<i64>): Iter<i64>` gives `Iter` the one anchor of `&List<i64>`. It does not replace rule 3a: the own anchor of an
+   existential in the result, a `Box<Dyn<Show>>`, a `Box<dyn A>` or a nested callable, is still the union of what the
+   parameters hold, what a type parameter such as `T` holds included, so `fun(T, &i64): Box<Dyn<Show>>` may return a
+   value that borrows from either.
 3. **The function value's own anchor,** what its captures borrow, is not one of these: it follows the position the
    function type is written in, rules 2, 3a and 4 of RFC-0067, unchanged. `f: fun(&T): ()` in a parameter list is a
    value whose captures borrow from a fresh anchor parameter of the enclosing function, and that accepts a reference
@@ -169,14 +210,26 @@ equal to `&('s) T` for every `'s`, and is rejected as not general enough (Rust's
 then instantiates `'s` with. A native caller, such as RFC-0290's `with`, instantiates it as any caller does; what it
 passes is its own rule (RFC-0290 section 3).
 
-**An instance must meet the quantifier's implied bounds.** The caller proves them for the anchor it chooses. A fresh
-anchor that a call opens for its own duration, as `with` opens its lend's anchor, is outlived by every anchor live for
-the whole call, the anchors of the callee's parameters included. So for `c: Cell<'d, &('a) String>`, `c.with(|p| *p)`
-instantiates `'s` with the lend's anchor, `'a: 'lend` holds, and the closure copies out the `&('a) String`: `R` is
-`&('a) String`, which does not mention the quantified anchor.
+**An instance must meet the quantifier's implied bounds.** The caller proves them for the anchor it chooses. A native
+caller may instead create a **call-scoped anchor** for its own duration, as `with` does for its lend. It is fresh: it
+equals only itself and is rigid under the quantifier, so nothing chosen outside the call can name it. It is not an
+opened anchor (RFC-0067 section 3), which holds no loans: every anchor live for the whole call, the callee's parameter
+anchors included, outlives it, and their loans may flow into it. So for `c: Cell<'d, &('a) String>` with `'a` holding
+a loan of a local, `c.with(|p| *p)` instantiates `'s` with the lend's anchor, `'a: 'lend` holds, and the closure copies
+out the `&('a) String`: `R` is `&('a) String`, which does not mention the quantified anchor. What keeps the lent
+reference in the call is that `R`, `E` and every capture are fixed outside the quantifier, not an absence of loans.
+A call-scoped anchor is an identity in origins, as an opened anchor is (RFC-0067 section 8): an origin that holds it
+keeps it through every reborrow, union, capture and packing, beside any loans and any opened anchor such as `'d` the
+value also needs. So `c.with(|p| { let q := &*p; Box::new([q] || q.len()) })` is rejected as the direct capture is:
+`q`'s origin holds `'lend`, the box's anchor then holds it, and `R` cannot. It differs from an opened anchor only in
+what may flow into it, never in what it lets out. A continuation captured inside the call holds it the same way
+(RFC-0290 section 3, rule 4).
 
-**A quantified anchor never leaves through inference or erasure.** It does not enter anything chosen outside the
-quantifier: `R` or `E`, a type parameter of another call inferred from the body, a variable's type, or stored state.
+**A quantified anchor never leaves through inference or erasure.** This is a rule of scope. Inference under the
+binder may use the rigid anchor: in a closure body, `let q := keep(p);` instantiates `keep`'s `X` with `&('s) i64`,
+since that call and `q` are under the binder. What is chosen outside the quantifier may not mention it: `R` or `E`, a
+type parameter of a call outside the closure that the closure's result flows into, the type of a capture or of a
+variable declared outside the closure, and stored state.
 Packing keeps the anchors of what it hides (RFC-0067 section 3, RFC-0274 section 2), so a packed closure that captures
 `p` has the quantified anchor in its own anchor. With `fun keep<X>(x: X) -> X`, `c.with(|p| keep(Box::new([p] || p.len())))`
 needs `R = Box<fun(): i64>` whose own anchor holds `'s`, and is rejected, through `dyn` and `Dyn` alike. A quantified
@@ -214,8 +267,27 @@ written parameter types:
 - **A parameter whose reference type is inferred only from the body** is not quantified: it gets one anchor that the
   literal's uses fix, as `spec.functions.closures.legality-26` fixes an unresolved type.
 - **A named function used as a value** has its own type (RFC-0275 section 3), quantified over the anchor parameters that
-  appear in its parameters. It converts to a quantified function type as a quantified callable does (section 6).
-  `spec.functions.first-class-functions.legality-2` concerns type parameters, which are never quantified.
+  appear in its parameters and that no declared bound mentions, Rust's late-bound lifetimes. The declared bounds are
+  all of them after normalization (RFC-0040 section 3, RFC-0228 section 2): inline ones (`T: Save<'s>`), `where`
+  clauses (`'s: 'a`, `T: 's`), and those of an enclosing `extend`. An anchor parameter that a declared bound mentions,
+  or that appears only in the result, is fixed where the function is named, as a type
+  parameter is, and the bound is checked there, so no bound is lost: `fun save<'s, 'a, 'b>(p: &('s) i64, slot:
+  &var('b) Option<&('a) i64>) where 's: 'a` named as a value is `fun<'b>(&('x) i64, &var('b) Option<&('y) i64>): ()`
+  for anchors `'x: 'y` chosen at the naming, and does not convert to `fun<'s, 'a, 'b>(..)`. Bounds implied by the
+  parameter types are not declared bounds and fix nothing.
+- **A method used as a value** follows the same rule after its owner is fixed. Naming `Slot<'env>::echo` fixes the
+  enclosing type's anchors (`'env`), or the selected aspect instance's for an aspect method named as a value (RFC-0228
+  section 3.4); a receiver's anchor is a parameter anchor like any other. The method's own anchors are then classified
+  as above, and the quantified signature's result must be well-formed from the parameters' implied bounds (section 1):
+  `fun echo<'s>(p: &('s) i64) -> &('env) &('s) i64 where 's: 'env` declares the bound its result needs, which no
+  parameter implies, so `'s` is fixed at the naming, and the naming proves `'s: 'env` for the anchor it fixes, as a
+  direct call proves it for the anchor it chooses. A declaration whose types need a bound it does not declare is an
+  error at the declaration, as today. The quantified type converts to a quantified function type as
+  a quantified callable does (section 6). `spec.functions.first-class-functions.legality-2` concerns type parameters,
+  which are never quantified.
+- **Written annotations are checked against the expected signature.** With an expected type that quantifies anchors, a
+  parameter annotation is checked with the anchors rigid: `|p: &i64|` matches `fun(&i64): ()`, and `|p: &('a) i64|`
+  does not. This holds for a braceless body, `|p| p` (RFC-0306), and for a closure returned by a `:=` body.
 
 Storing the argument into a capture is then an outlives error (RFC-0122 section 5):
 
@@ -238,8 +310,13 @@ instantiation as one more step at each position, so the direction reverses where
 `fun(fun(&('a) T): ()): ()` converts to `fun(fun(&T): ()): ()`, since a callee that accepts a callback for `'a`
 accepts one for every anchor. A callable in an `&var` slot is invariant: through a specialized view, a caller could
 store a fixed callable where a universal one is expected. Qualifier widening (`spec.functions.callable-types.legality-6`)
-composes with instantiation in either order. A conversion is a check, not a change of representation, since anchors
-are erased.
+composes with instantiation in either order. Instantiating quantified anchors is a check, not a change of
+representation, since anchors are erased. The other steps of a composed conversion are unchanged: widening and the
+nested conversions of `spec.functions.callable-types.legality-8` may call through an adapter, and a conversion keeps
+the value's contract. The environment's loans stay live until the converted value's last use or drop, so a `var
+fun(&i64)` capturing `[&var state]` specialized to `once fun(&('a) i64)` keeps `state` borrowed. A packing checks the
+value's row (RFC-0245) and destruction effects (RFC-0305) as any packing does, and a projected destructor (RFC-0147
+section 5) counts the free anchors of the selected fields' types, never the placeholders a call binds.
 
 ### 7. Erasure and implementation
 
@@ -252,15 +329,18 @@ parameters.
 ### 8. Grammar
 
 ```text
-FunType           → FunTypeQualifier* "fun" AnchorParams? "(" TypeList? ")" ":" Type
+FunType           → FunTypeQualifier* "fun" AnchorParams? "(" TypeList? ")" ( ":" Type )?
 AnchorParams      → "<" ANCHOR ( "," ANCHOR )* ">"
 QuantifiedAspect  → "for" AnchorParams AspectApplication
 Bound             → QuantifiedAspect | ...
 AspectObject      → "dyn" ( QuantifiedAspect | AspectApplication ) ( "+" ... )*
 ```
 
-`fun<` cannot begin anything else in a type position, and `for<` cannot begin a bound today, so neither form makes an
-existing program ambiguous. A function declaration's own generic parameters (`fun name<..>`) are unaffected.
+The result follows RFC-0307: a `:` after the parameter list always begins it, an omitted one is `()`, and the retired
+`fun(..) -> R` is still diagnosed before the optional result is read. `fun<` cannot begin anything else in a type
+position, and `for<` cannot begin a bound today, so neither form makes an existing program ambiguous. The anchor list is
+a delimited span for RFC-0306's token rules, and nests inside a turbofish: in `use_it::<Box<fun<'s>(&('s) i64)>>(cb)`
+the inner list belongs to the type and the outer `::<..>` to the call. A function declaration's own generic parameters (`fun name<..>`) are unaffected.
 
 ---
 
@@ -287,9 +367,17 @@ existing program ambiguous. A function declaration's own generic parameters (`fu
   `exists<F: for<'s> Call<..> where F: 'a> F`.
 - **RFC-0122.** A call through an anchor-quantified callable is checked as a call of a function with anchor parameters
   (sections 4 and 5); a closure body checked against one treats the anchors as universal.
-- **RFC-0242.** Section 1a's `map` is written `f: once fun(&var T): &var U`, and enters the specification with this RFC.
+- **RFC-0242.** Section 1a's `map` is written `f: once fun(&var T): &var U`; this RFC gives that callback its type.
+  The guard API itself, `Mutex`'s `map` and `MappedGuard` with the obligations of its trusted body (section 4), is not
+  specified here: it is RFC-0003's open question 6. Integration (2026-12-25) states no rule for `map` in the spec.
+- **Parts that wait for other RFCs.** Integration (2026-12-25) left out of the spec what needs a feature the spec does
+  not have yet, and recorded each in the owning RFC's Interactions: the call-scoped anchor of a native lend (section 4)
+  in RFC-0290, effect rows under the binder (sections 4 to 6) in RFC-0245, destruction effects through a conversion
+  (section 6) in RFC-0305, and `Dyn<T>` in elision (section 3) in RFC-0274.
 - **RFC-0232, RFC-0161.** The callable aspects are unchanged; `fun<'s>(..)` elaborates over them as `fun(..)` does.
 - **RFC-0269.** A result determined by the arguments is determined at each choice of the quantified anchors.
+- **RFC-0290.** Section 3's lend is a call-scoped anchor (section 4), not an opened one, so a payload that borrows can be
+  read in a lend.
 - **RFC-0274.** An aspect object with a quantified aspect is an existential whose bound is quantified; opened anchors
   are not quantified, since they are not chosen by a caller.
 - **What it is checked against.** This RFC is stated against the integrated texts: under RFC-0232, a written function

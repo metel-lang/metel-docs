@@ -4,6 +4,8 @@ sidebar_position: 13
 
 # Dereference and library references
 
+> **Pending** metel-core#848 anchors are not yet implemented, so no callable is generic over the anchor it is lent.
+
 > **Pending** metel-core#2571 `Deref`, `DerefVar`, `Reborrow` and `CoerceShared` are not yet declared or used by the compiler.
 
 A library type that holds a reference, such as a smart pointer, a guard or a view, is read and written through by
@@ -78,8 +80,12 @@ rules, so a live shared view suspends writes through the source's exclusive fiel
 with a destructor, such as a guard, cannot be marked: the reborrowed copy would release what the original still
 holds. A guard is lent through its target, `bump(&var *g)`.
 
-Projection is a `map` method of each type, which lends the target to a function and returns the same kind of value
-over the reference that function returns.
+A type that should be projected, such as a lock's guard, can offer projection as a `map` method, which lends the
+target to a function and returns the same kind of value over the reference that function returns. The function's
+type is a [callable generic over the anchor it is lent](../functions/callable-types.md#spec.functions.callable-types.legality-15),
+`once fun(&var T): &var U`, so the reference it returns borrows through the target it was lent and from nothing else; `U` may carry anchors of its
+own.
+This is an illustration of what the callable type allows; the spec declares no guard type with `map`.
 
 <details>
 <summary>Formal rules</summary>
