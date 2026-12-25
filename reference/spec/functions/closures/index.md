@@ -71,7 +71,7 @@ A closure literal checked against an expected type that quantifies anchors takes
 treats the quantified anchors as universal: it may assume only that a reference is valid for the call, so storing the
 argument in a capture is an outlives error. A written parameter annotation is checked against the expected signature
 with those anchors rigid. Inference under the binder may use them; nothing chosen outside it may: the closure's result
-type and row as the callee fixes them, a capture's type, a variable declared outside the closure, or stored state.
+type as the callee fixes it, a capture's type, a variable declared outside the closure, or stored state.
 Without an expected type, a reference type written in a parameter is quantified by
 [elision](../../types/anchors.md#spec.types.anchors.elision.legality-3), and a parameter whose reference type is
 inferred only from the body gets one anchor that the literal's uses fix, as legality-26 fixes an unresolved type.

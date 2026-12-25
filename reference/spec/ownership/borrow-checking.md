@@ -461,9 +461,9 @@ assume only the bounds it declares.
 
 [A call of an anchor-generic callable chooses its anchors for that call](#spec.ownership.borrow-checking.outlives.legality-3),
 as a call of a generic function does, and what is chosen outside the callable's quantifier, such as a result type `R`
-of the function that takes it, cannot mention them: `c.with(|p| p)` is rejected. [A call may lend a reference under a
-call-scoped anchor](#spec.ownership.borrow-checking.outlives.legality-4), which anchors live across the call outlive
-but which never leaves it.
+of the function that takes it, cannot mention them. With `fun apply<R>(s: &String, f: fun(&String): R) -> R`,
+`apply(&name, |s| s.len())` is accepted, and `apply(&name, |s| s)` is rejected: `R` would be `&('s) String` for every
+`'s`.
 
 <details>
 <summary>Formal rules</summary>
@@ -500,30 +500,15 @@ Returning a loan of a local, a temporary or a by-value parameter is rejected wit
 
 A call of a value whose type quantifies anchors chooses them for that call; the argument's loans fit the chosen
 anchors and the result holds them. The caller proves the quantifier's implied bounds for the anchors it chooses. A
-type parameter, row or result written outside the quantifier is chosen for the whole call of the function that takes
-the callable, before the quantifier is instantiated, and cannot mention a quantified anchor; a flow that would make it
-do so is an error, through an aspect object or a captured closure alike. An `effects` entry written in the function
-type is under its binder and is checked after substitution.
+type parameter or result written outside the quantifier is chosen for the whole call of the function that takes the
+callable, before the quantifier is instantiated, and cannot mention a quantified anchor; a flow that would make it do
+so is an error, through an aspect object or a captured closure alike.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
 <!-- rfc.py:origins:end -->
-
-<!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
-<!-- rfc.py:exemption:rendered:end -->
-
-##### Legality Rule {#spec.ownership.borrow-checking.outlives.legality-4}
-
-A native caller may instantiate a quantified anchor with a call-scoped anchor, fresh for the call. It equals only
-itself and is rigid under the quantifier; every anchor live for the whole call outlives it, and their loans may flow
-into it. It is an identity in origins, as an opened anchor is: an origin that holds it keeps it through every reborrow,
-union, capture, packing and captured continuation, and such an origin cannot flow into anything chosen outside the
-call.
-
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>

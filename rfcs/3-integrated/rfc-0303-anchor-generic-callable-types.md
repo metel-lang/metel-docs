@@ -370,6 +370,10 @@ the inner list belongs to the type and the outer `::<..>` to the call. A functio
 - **RFC-0242.** Section 1a's `map` is written `f: once fun(&var T): &var U`; this RFC gives that callback its type.
   The guard API itself, `Mutex`'s `map` and `MappedGuard` with the obligations of its trusted body (section 4), is not
   specified here: it is RFC-0003's open question 6. Integration (2026-12-25) states no rule for `map` in the spec.
+- **Parts that wait for other RFCs.** Integration (2026-12-25) left out of the spec what needs a feature the spec does
+  not have yet, and recorded each in the owning RFC's Interactions: the call-scoped anchor of a native lend (section 4)
+  in RFC-0290, effect rows under the binder (sections 4 to 6) in RFC-0245, destruction effects through a conversion
+  (section 6) in RFC-0305, and `Dyn<T>` in elision (section 3) in RFC-0274.
 - **RFC-0232, RFC-0161.** The callable aspects are unchanged; `fun<'s>(..)` elaborates over them as `fun(..)` does.
 - **RFC-0269.** A result determined by the arguments is determined at each choice of the quantified anchors.
 - **RFC-0290.** Section 3's lend is a call-scoped anchor (section 4), not an opened one, so a payload that borrows can be

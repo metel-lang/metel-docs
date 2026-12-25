@@ -510,8 +510,7 @@ A quantified callable type converts to each instance whose anchors meet its impl
 where `fun(&('a) T): U` is expected. The reverse is an error. Nested callables convert by the position rules of
 legality-8 with instantiation as one more step, so the direction reverses where a callable is a parameter, and a
 callable in an `&var` slot is invariant (legality-10). Instantiating anchors changes no representation; the other steps
-of a conversion keep their adapters, and the converted value keeps the original's environment loans, row and
-destruction effects.
+of a conversion keep their adapters, and the converted value keeps the original's environment loans.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 

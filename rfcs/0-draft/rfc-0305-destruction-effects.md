@@ -158,6 +158,10 @@ the four is integrated, so neither a lend nor `collect` relies on this checker y
 
 ## Interactions
 
+- **RFC-0303 (integrated 2026-12-25).** A conversion between a quantified callable and its instances keeps the value's
+  destruction effects, and a packing checks them as any packing does (RFC-0303 section 6). The spec has no destruction
+  effects yet, so `spec.functions.callable-types.legality-18` states only that environment loans are kept; integrating
+  this RFC adds the destruction effects to that rule.
 - **RFC-0245.** Rows, rules 4 to 4b, natives' trusted rows (section 9); section 10 and open question 8 are answered here.
 - **RFC-0122.** Section 1 follows `liveness.legality-2` clause for clause.
 - **RFC-0290, RFC-0300, RFC-0139.** Rely on it (section 5).

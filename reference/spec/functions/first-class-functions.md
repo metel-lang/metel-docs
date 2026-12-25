@@ -318,8 +318,7 @@ Copying a `copy fun(T): U` value duplicates its environment. Every capture is `C
 ##### Legality Rule {#spec.functions.first-class-functions.legality-11}
 
 A named function or method used as a value is quantified over its anchor parameters that appear in its parameter types
-and that no declared bound mentions: inline bounds, `where` clauses and the bounds of an enclosing `extend`, after
-normalization. Bounds implied by the parameter types are not declared bounds. Every other anchor parameter is fixed
+and that no declared bound mentions, whether written inline, in a `where` clause or on an enclosing `extend`. Bounds implied by the parameter types are not declared bounds. Every other anchor parameter is fixed
 where the function is named, and its bounds are proved there. A method's owner is fixed first: the enclosing type's
 anchors, or the selected aspect instance's; a receiver's anchor is a parameter anchor. The quantified signature's result
 must be well-formed from the parameters' implied bounds, or the anchors it needs are fixed at the naming.

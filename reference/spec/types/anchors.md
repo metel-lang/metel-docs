@@ -277,8 +277,8 @@ parameter types each is a fresh anchor quantified by that function type; a funct
 type binds its own. In its result type, every left-out anchor, of a reference or of a type argument, is the one anchor
 of its parameter types at its own level, else an error that lists the candidates: the count is made on the written
 signature, a type parameter fixed outside contributes none, a nested function type's quantified anchors are not
-counted, and a nested callable's own anchor is. The own anchor of an existential or callable in the result is still the
-union of what the parameters hold, type parameters included. The function value's own anchor, what its captures
+counted, and a nested callable's own anchor is. The own anchor of an aspect object or function type in the result is
+still the union of what the parameters hold, type parameters included. The function value's own anchor, what its captures
 borrow, follows the position the function type is written in, as legality-1 says. A written anchor is never
 quantified. Inside a written aspect application left-out anchors follow the enclosing position.
 
@@ -352,7 +352,7 @@ BoundArg         → ANCHOR | "'" AnchorList | ...     // the same split
 WhereConstraint  → ( ANCHOR | Type ) ":" ANCHOR | ...
 FunType          → FunTypeQualifier* "fun" AnchorParams? "(" TypeList? ")" ( ":" Type )?
 AnchorParams     → "<" ANCHOR ( "," ANCHOR )* ">"
-QuantifiedAspect → "for" AnchorParams AspectApplication
-Bound            → QuantifiedAspect | ...
-AspectObject     → "dyn" ( QuantifiedAspect | AspectApplication ) ( "+" ... )*
+QuantifiedBound  → "for" AnchorParams NamedType
+Bound            → QuantifiedBound | ...
+DynType          → "dyn" ( QuantifiedBound | NamedType ) ( "+" NamedType )*
 ```
