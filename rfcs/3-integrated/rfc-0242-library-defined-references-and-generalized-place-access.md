@@ -126,7 +126,7 @@ proposal to make each part a first-class value checked by the compiler.
 
 ```metel
 aspect Deref {
-    unsized type Target;
+    type Target: ~Sized;
     fun deref(&self) -> &Self::Target;
 }
 
@@ -135,7 +135,7 @@ aspect DerefVar requires Deref {
 }
 ```
 
-`unsized type` (RFC-0172 section 2c, 2026-12-25) lets the target be `[T]`, `str` or an existential.
+`~Sized` (RFC-0172 section 2c, 2026-12-25) lets the target be `[T]`, `str` or an existential.
 
 - **Origins.** With elided origins (RFC-0067), the result borrows from `self`: `*rc` is valid while `rc` is borrowed, and
   `*b` exclusively borrows `b` while it is used.

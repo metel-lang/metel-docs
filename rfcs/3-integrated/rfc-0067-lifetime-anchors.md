@@ -135,15 +135,15 @@ anchor parameter (section 5).
   | `&[T]`, `&str` | `Ref<[T]>`, `Ref<str>` |
 
   ```metel
-  @lang::ref     pub copy struct Ref<'a, unsized T> { ptr: *const T }   // Copy for every T, granted in the declaration (RFC-0206)
-  @lang::ref_var pub struct RefVar<'a, unsized T>             { ptr: *mut T }
+  @lang::ref     pub copy struct Ref<'a, T: ~Sized> { ptr: *const T }   // Copy for every T, granted in the declaration (RFC-0206)
+  @lang::ref_var pub struct RefVar<'a, T: ~Sized>             { ptr: *mut T }
 
-  extend<'a, unsized T> Ref<'a, T>: Deref<Target = T> { .. }
-  extend<'a, unsized T> RefVar<'a, T>: DerefVar<Target = T> + Reborrow + CoerceShared<Ref<'a, T>> { .. }
-  extend<'a, unsized T: Show> Ref<'a, T>: Show { .. }          // and Eq, Ord, Hash, ..
+  extend<'a, T: ~Sized> Ref<'a, T>: Deref<Target = T> { .. }
+  extend<'a, T: ~Sized> RefVar<'a, T>: DerefVar<Target = T> + Reborrow + CoerceShared<Ref<'a, T>> { .. }
+  extend<'a, T: Show + ~Sized> Ref<'a, T>: Show { .. }          // and Eq, Ord, Hash, ..
   ```
 
-  `unsized T` (RFC-0172 section 2b) was written `T: ?Sized` until RFC-0172's rewrite, 2026-12-25.
+  `T: ~Sized` (RFC-0172 section 2b) was written `T: ?Sized` until RFC-0172's rewrite, 2026-12-25.
 
   References are the model case of RFC-0242's library pointers: they implement the same aspects any library type would.
   Declaring them over raw pointers needs no marker field for `'a`, because every anchor in a live value's type is live

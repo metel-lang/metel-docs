@@ -19,8 +19,13 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2452'
 > 1. RFC-0124's open question 2 takes option (a): `[T]` is unsized, and a slice is `&[T]` or `&var [T]`.
 > 2. The unsized types are a closed built-in list, `[T]`, `str` and the existentials of RFC-0274 section 8, stated as
 >    one kind so that the list can grow.
-> 3. Generic parameters are sized unless declared `unsized T`.
+> 3. Generic parameters are sized by default and opt out with a bound, `T: ~Sized` (the spelling was revised the same
+>    day from a prefix word, `unsized T`). `~` suppresses a default aspect, so later default aspects opt out the same
+>    way.
 > 4. Which pointer types may point to an unsized value, and convert to one, is a std aspect, not a list of types.
+>
+> On the same day, metel-core#1123's question was answered with option (a): `[T]` is shorthand for the lang item
+> `Slice<T>`, and `[T; N]` for `Array<T, N>` (section 1d).
 >
 > The rest follows from these: one unsizing conversion with two cases, the rules for unsized places, and pointer
 > metadata kept internal. The implementation analysis of the first version (`unify()` and the guard that rejects a
@@ -47,7 +52,7 @@ whose length a value carries; `str`, a text (RFC-0277); and an existential that 
 as `Dyn<A>` (RFC-0274 section 8). An unsized type is used behind a pointer: `&[T]`, `&var [T]`, `&str`, `Box<str>`,
 `Box<Dyn<Shape>>`. The pointer carries what the type leaves out, the length or the evidence.
 
-Generic parameters are sized by default; `unsized T` lets a parameter be instantiated with an unsized type. A std
+Generic parameters are sized by default; `T: ~Sized` lets a parameter be instantiated with an unsized type. A std
 pointer type that may point to an unsized value implements the marker aspect `CoerceUnsized`, and one conversion,
 **unsizing**, turns `P<[T; N]>` into `P<[T]>` and `P<C>` into `P<exists<T: A> T>` for every such pointer type `P`.
 
@@ -84,17 +89,35 @@ A written function type is one of these existentials: RFC-0274 section 9 makes `
 aspect, unsized except as a parameter's type, where it is generic over the closure. A closure's own type is sized.
 
 Every other type is sized when its parts are: a primitive, a reference or other pointer, a struct, enum, tuple or
-record whose fields are sized, `[T; N]` for a sized `T`, and a type parameter not declared `unsized` (section 2).
+record whose fields are sized, `[T; N]` for a sized `T`, and a type parameter not bounded `~Sized` (section 2).
 
 **1b. No other unsized type.** A struct, enum, tuple, record or array that holds an unsized type by value is an error at
 its declaration, so `struct Packet { id: u64, body: [u8] }` is rejected. Holding one behind a pointer is allowed:
 `struct Packet { id: u64, body: Box<[u8]> }`. A user-defined unsized type, a struct whose last field is unsized, is
 not part of this RFC (open question 3).
 
-**1c. Where an unsized type may be written.** An unsized type, or an `unsized` parameter, may be written:
+**1d. Names.** Each built-in form is shorthand for a nominal std type with a lang key (RFC-0249), as `&T` is for
+`Ref<'a, T>` (RFC-0067 section 1). This answers metel-core#1123: the array types have no special form in the type
+system.
+
+| Written | Is | Key | Kind |
+|---|---|---|---|
+| `[T]` | `Slice<T>` | `slice` | unsized |
+| `[T; N]` | `Array<T, N>` | `array` | sized |
+| `str` | `str` | `str` | unsized |
+| `&[T]`, `&('a) [T]` | `Ref<'a, Slice<T>>` | `ref` | sized |
+| `Box<[T]>` | `Box<Slice<T>>` | `box` | sized |
+
+`Slice<T>` has no anchor: it is the run of values, and the pointer to it carries the anchor (`Ref<'a, Slice<T>>`) or
+none (`Box<Slice<T>>`). `Array` names the owned fixed array, as in Rust, so the spec's present long name `Array<T>` for
+the view `[T]` is retired; `Array<T, N>` needs a compile-time `N`, which RFC-0132 provides (metel-core#726), and until
+then `[T; N]` stays a form of its own. `[T]` and `[T; N]` stay the preferred spellings; an `extend<T> [T]: A` and an
+`extend<T> Slice<T>: A` are one implementation.
+
+**1c. Where an unsized type may be written.** An unsized type, or a parameter bounded `~Sized`, may be written:
 
 - as the target of a pointer type: `&[T]`, `&var str`, `Box<Dyn<A>>`, `Ref<'a, U>` with `U` unsized;
-- as the argument of a type parameter declared `unsized` (section 2), and as an associated type declared `unsized`;
+- as the argument of a type parameter bounded `~Sized` (section 2), and as an associated type bounded `~Sized`;
 - in a type alias, which is expanded where it is used (`type Dyn<A> := exists<T: A> T`);
 - as the type of a place reached through a pointer (section 4);
 - as the target of an `extend` and the subject of a bound (`extend str: Show`, `where S: Shape`).
@@ -108,28 +131,34 @@ expression. Each is an error where the type is written.
 value of that type may be held, passed, returned and moved. This is every parameter written today, so no program
 changes.
 
-**2b. `unsized T`.** A parameter declared `unsized` may also be instantiated with an unsized type:
+**2b. `T: ~Sized`.** `Sized` is a **default aspect**: std declares it with a lang key, the compiler implements it for
+every sized type, no program implements it (`T0045`), and every type parameter and associated type has it as an
+implied bound. A bound `~A` suppresses the implied bound of a default aspect `A`, so a parameter bounded `~Sized` may
+also be instantiated with an unsized type:
 
 ```metel
-@lang::ref pub copy struct Ref<'a, unsized T> { ptr: *const T }
-fun area_of<unsized S: Shape>(s: &S) -> f64 { s.area() }
+@lang::sized aspect Sized { }                  // in std::lang
+
+@lang::ref pub copy struct Ref<'a, T: ~Sized> { ptr: *const T }
+fun area_of<S: Shape + ~Sized>(s: &S) -> f64 { s.area() }
 ```
 
-In the body, `T` follows section 1c: it may be written only where an unsized type may be, so `fun f<unsized T>(x: T)`
-is an error at `x`. The word extends the existing prefix of a generic parameter:
+In the body, `T` follows section 1c: it may be written only where an unsized type may be, so `fun f<T: ~Sized>(x: T)`
+is an error at `x`. `~` applies only to a default aspect; `T: ~Shape` is an error, and so is `T: Sized + ~Sized`.
+Writing `T: Sized` is allowed and changes nothing. `Sized` is the only default aspect today; one added later is
+suppressed the same way, with no new syntax. The bound is a new form of `Bound`:
 
 ```text
-GenericParam  → ( ".." | "record" | "row" | "unsized" )? IDENTIFIER ( ":" BoundList )?
-AssocTypeDecl → "unsized"? "type" IDENTIFIER ( ":" BoundList )? ";"
+Bound → "~" TypePath | ...
 ```
 
-`unsized` is a keyword only in these two positions.
+It is written wherever a bound is: in a parameter list, a `where` clause and an associated type's bounds.
 
-**2c. Associated types.** An associated type is sized unless declared `unsized type`. `Deref` declares
-`unsized type Target;` (RFC-0242), so `List<T>` dereferences to `[T]` and `String` to `str`, and `&*list` is a
+**2c. Associated types.** An associated type is sized unless bounded `~Sized`. `Deref` declares
+`type Target: ~Sized;` (RFC-0242), so `List<T>` dereferences to `[T]` and `String` to `str`, and `&*list` is a
 `&[T]`.
 
-**2d. `Self`.** In an aspect, `Self` is an `unsized` parameter, so `str` and `[T]` may implement an aspect such as
+**2d. `Self`.** In an aspect, `Self` is bounded `~Sized`, so `str` and `[T]` may implement an aspect such as
 `Show`, and `Dyn<A>` implements `A` (RFC-0274 section 8 rule 6).
 
 - **Sized-only methods.** A method whose signature holds `Self` by value (`fun into(self)`, `fun make() -> Self`) is
@@ -142,7 +171,7 @@ AssocTypeDecl → "unsized"? "type" IDENTIFIER ( ":" BoundList )? ";"
 - **`Deinit`.** `[T]` and `str` have no `Deinit` of their own; their destruction is section 4's. An existential is
   destroyed as its hidden value is, through the table. A `Deinit` implementation for an unsized type is an error.
 
-**2e. Declared kind and inferred argument.** Whether a parameter is `unsized` is declared, never inferred: a parameter
+**2e. Declared kind and inferred argument.** Whether a parameter is `~Sized` is declared, never inferred: a parameter
 used only behind pointers is still sized unless it says so. Its argument is inferred as any argument is, and may be
 unsized where the parameter allows it: `area_of(&*slice)` instantiates `S` with `[i64]`. The kind is checked at every
 application: an explicit or inferred argument, an associated-type binding, and a type alias after its expansion, so
@@ -157,13 +186,13 @@ argument, and the result then converts (section 5b).
 ```metel
 @lang::coerce_unsized aspect CoerceUnsized { }     // in std::lang
 
-extend<'a, unsized T> Ref<'a, T>: CoerceUnsized;
-extend<'a, unsized T> RefVar<'a, T>: CoerceUnsized;
-extend<'a, unsized T> RefOwn<'a, T>: CoerceUnsized;    // RFC-0301
-extend<unsized T> Box<T>: CoerceUnsized;                // RFC-0289
+extend<'a, T: ~Sized> Ref<'a, T>: CoerceUnsized;
+extend<'a, T: ~Sized> RefVar<'a, T>: CoerceUnsized;
+extend<'a, T: ~Sized> RefOwn<'a, T>: CoerceUnsized;    // RFC-0301
+extend<T: ~Sized> Box<T>: CoerceUnsized;                // RFC-0289
 ```
 
-A type implementing it has exactly one `unsized` type parameter, its **target**, wherever it stands among the
+A type implementing it has exactly one type parameter bounded `~Sized`, its **target**, wherever it stands among the
 parameters: `T` in `Box<T, A>`. Its value holds a pointer to the target with the target's metadata (section 3b), and
 may hold other fields, such as an allocator handle that makes a box wider (RFC-0289 section 10.1). The conversion of
 section 5b keeps the address and provenance, every other argument and field, and the allocation's custody; the value is
@@ -329,14 +358,18 @@ the local exception this rewrite removes.
 **A closed list of pointer kinds** (the first version). `Box`, `RefOwn`, `Rc` and an arena box are all std types, and
 each would extend the list. A marker aspect names the property instead, as `OwnsTarget` and `Reborrow` do.
 
-**Rust's `T: ?Sized`.** It removes a bound that is not written, and is the only bound of its kind. The corpus used it
-(RFC-0067, RFC-0274, RFC-0301), and those uses read as `unsized T`. A word in the parameter's existing prefix
-(`record`, `row`) says what the parameter is, as those do. `T: !Sized` would mean "never sized", which is wrong.
+**Rust's `T: ?Sized`.** It removes a bound that is not written, and Rust has no other bound of that kind, though
+Rust's later work on sizedness adds more default bounds that need opting out of. The corpus used it (RFC-0067,
+RFC-0274, RFC-0301); those uses read as `T: ~Sized`. `T: !Sized` would mean "never sized", which is wrong.
+
+**A prefix word, `unsized T`.** The first spelling of this rewrite, beside `record` and `row`. It reads well for one
+default, but each later default aspect would need a word of its own. `~A` is Swift's spelling for suppressing a
+default conformance (`~Copyable`, `~Escapable`), chosen there for the same reason.
 
 **Unsized by default, with a `Sized` bound.** Every generic body that holds a `T` would need the bound. Sized is the
 common case.
 
-**Inferring `unsized` from use.** A parameter used only behind pointers could be taken as unsized. Then a body change,
+**Inferring `~Sized` from use.** A parameter used only behind pointers could be taken as unsized. Then a body change,
 holding a `T` in a local, would change which callers type-check, and the signature would stop saying it.
 
 **User-defined unsized types now.** A struct with an unsized last field (Rust's custom DSTs) needs metadata for the
@@ -348,7 +381,7 @@ struct, layout rules and construction through unsafe code. No RFC needs it yet (
 
 1. *(Answered by section 2d, review 2026-12-25: sized-only methods, which an unsized implementation omits.)* **By-value
    `Self` methods of an unsized implementation.** Rust requires the method unless `where Self: Sized` is written on it.
-2. **User pointer types.** A struct whose one pointer field converts (`struct Shared<unsized T> { inner: Rc<T> }`) could
+2. **User pointer types.** A struct whose one pointer field converts (`struct Shared<T: ~Sized> { inner: Rc<T> }`) could
    convert as its field does, as Rust's `CoerceUnsized` allows for such structs. It waits for unsafe code (RFC-0026),
    since a user pointer type over raw storage is the main case.
 3. **User-defined unsized types.** A struct with an unsized last field. Not needed by any RFC yet.
@@ -377,13 +410,14 @@ struct, layout rules and construction through unsafe code. No RFC needs it yet (
 
 Integration changes these spec rules, each tested by fixtures for the cases above:
 
-- `spec.grammar`: `GenericParam` gains `unsized`, and `AssocTypeDecl` gains `unsized type`.
+- `spec.grammar`: `Bound` gains `"~" TypePath` (section 2b); `[T]` and `[T; N]` desugar to `Slice<T>` and
+  `Array<T, N>` (section 1d).
 - `spec.types.arrays`: `[T]` is unsized, not a `Copy` view; the bare `[T; N]` to `[T]` conversion becomes `&[T; N]` to
-  `&[T]` (section 5d); `Array<T>`'s description follows.
+  `&[T]` (section 5d); the long name `Array<T>` for the view is retired (section 1d).
 - `spec.ownership.borrow-checking`: the loan for "a coercion of a place to a view `[T]`" becomes the loan of the
   borrow that section 5b converts; range borrows (section 4).
-- `spec.ownership.dereference` and `spec.attributes.lang-items`: `Deref` declares `unsized type Target`; the lang key
-  table gains `coerce_unsized`.
+- `spec.ownership.dereference` and `spec.attributes.lang-items`: `Deref` declares `type Target: ~Sized`; the lang key
+  table gains `sized`, `slice`, `array` and `coerce_unsized`.
 - `spec.declarations.aspects.dyn-aspect` (`legality-1`, `legality-6`): owned objects by value end with RFC-0274
   section 8; until RFC-0274 is integrated, unsizing applies to `[T]` and `str` only.
 - `spec.functions.callable-types` (`legality-6`, `legality-10`): with RFC-0274 section 9, an `&var` of a function type is
@@ -400,20 +434,23 @@ Integration changes these spec rules, each tested by fixtures for the cases abov
 - **RFC-0124.** Answers its open question 2 with option (a). Its open question 7 (composing `[T]` with a pointer type)
   is answered by sections 3 and 5, with `Box` in place of the refused `@a T`; dynamic-size allocation stays with
   RFC-0143.
-- **RFC-0067.** `Ref` and `RefVar` declare `unsized T`; the desugaring of `&[T]` and `&str` is unchanged.
-- **RFC-0242.** `Deref` and its relatives declare `unsized type Target`. Places through a pointer to an unsized target
+- **RFC-0067.** `Ref` and `RefVar` declare `T: ~Sized`; the desugaring of `&[T]` and `&str` is unchanged.
+- **RFC-0242.** `Deref` and its relatives declare `type Target: ~Sized`. Places through a pointer to an unsized target
   follow section 4. Integration changes the spec's declarations of `Deref` (`spec.ownership.dereference`,
   `spec.attributes.lang-items`) and its description of `[T]` as a `Copy` view (`spec.types.arrays`).
 - **RFC-0274.** Its section 8 is the third unsized type, and its packing is section 5a's second case. Its rule 6's
-  `S: Shape + ?Sized` is `unsized S: Shape`. Its section 6 no longer converts existentials inside containers (section
+  `S: Shape + ?Sized` is `S: Shape + ~Sized`. Its section 6 no longer converts existentials inside containers (section
   5f), and its section 9's function types make `&var fun(..)` a view (section 4).
 - **RFC-0286.** Its section 6's read of `*r` through an erased `+ Copy` borrow becomes an explicit copy into new storage
   (section 2d).
 - **RFC-0277.** `str` is the second unsized type; `&str` and `Box<str>` follow sections 3 to 5.
-- **RFC-0289.** `Box` declares `unsized T` and implements `CoerceUnsized`; its section 6 conversion is section 5b.
-- **RFC-0301.** `RefOwn` declares `unsized T` and implements `CoerceUnsized`.
+- **RFC-0289.** `Box` declares `T: ~Sized` and implements `CoerceUnsized`; its section 6 conversion is section 5b.
+- **RFC-0301.** `RefOwn` declares `T: ~Sized` and implements `CoerceUnsized`.
 - **RFC-0122.** Drop checking for unsized targets is section 4's last paragraph; no rule changes.
-- **RFC-0249.** `coerce_unsized` is a new lang key.
+- **RFC-0249.** The keys `sized`, `slice`, `array` and `coerce_unsized` are new; the planned `unsized` key is not
+  needed.
+- **metel-core#1123.** Answered by section 1d.
+- **RFC-0132.** `Array<T, N>` waits for its compile-time `N` (metel-core#726).
 
 ---
 

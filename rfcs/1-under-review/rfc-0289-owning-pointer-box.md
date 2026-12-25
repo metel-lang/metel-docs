@@ -182,7 +182,7 @@ partial move the `Owned`'s drop uses and performs what dropping the residual of 
 RFC-0172's unsized types (the Storage contract stage) and RFC-0274's owned existentials, whose section 8 already chose
 option B below; what remains is migrating the corpus from owned `dyn A` by value (`dyn-aspect` legality-6).
 
-With RFC-0172, `T` may be unsized: `Box` is declared `Box<unsized T>` and implements `CoerceUnsized` (RFC-0172
+With RFC-0172, `T` may be unsized: `Box` is declared `Box<T: ~Sized>` and implements `CoerceUnsized` (RFC-0172
 section 3a), so its target may be `[T]`, `str` or an existential. RFC-0274 section 8 (2026-12-21) spells an aspect object `Dyn<A>` and makes it
 unsized, so option B below is its rule rather than a choice: an owned object is `Box<Dyn<A>>`, and `Box<dyn A>` in this
 section reads as that.

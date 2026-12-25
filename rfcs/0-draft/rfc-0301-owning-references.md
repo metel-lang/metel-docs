@@ -58,7 +58,7 @@ It desugars to std's `RefOwn<'a, T>` with the lang key `ref_own` (RFC-0249), as 
 | `&own(a) T` | `RefOwn<'a, T>` | yes | no; borrowed from `a` | no |
 
 ```metel
-@lang::ref_own pub struct RefOwn<'a, unsized T> { ptr: *mut T }
+@lang::ref_own pub struct RefOwn<'a, T: ~Sized> { ptr: *mut T }
 ```
 
 `own` after `&` is a mode as `var` is, and `&own(` starts an anchor list by the rule of RFC-0067 section 1. With the
@@ -109,7 +109,7 @@ pub aspect DerefOwn requires DerefVar {
     fun deref_own(&var self) -> &own(self) Self::Target;   // the target leaves; the container keeps its storage
     fun deinit_emptied(self);                               // drops the container whose target was moved out
 }
-extend<unsized T, A: Dealloc> Box<T, A>: DerefOwn<Target = T>;
+extend<T: ~Sized, A: Dealloc> Box<T, A>: DerefOwn<Target = T>;
 ```
 
 `&own *b` calls `deref_own`. From then on the move checker treats `*b` as a moved-out place inside `b`: `b` may be
