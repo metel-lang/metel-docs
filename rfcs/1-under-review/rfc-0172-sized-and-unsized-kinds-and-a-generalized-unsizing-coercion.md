@@ -154,6 +154,24 @@ Bound → "~" TypePath | ...
 
 It is written wherever a bound is: in a parameter list, a `where` clause and an associated type's bounds.
 
+**Default aspects in general.** `Sized` is the first default aspect, and the rule is stated for any:
+
+- **Declaration.** A default aspect is a lang item that std declares as one; no program declares one. Its declaration
+  says which positions it is implied in. `Sized` is implied for type parameters, associated types and existential
+  hidden types, and not for an aspect's `Self` (section 2d).
+- **Default, not auto.** A default aspect is implied as a bound and suppressed with `~`. An *auto* aspect, implemented
+  for every type whose parts implement it, as `Send` would be (RFC-0080), is not implied as a bound: generic code
+  writes `T: Send`, and a type opts out with a negative implementation, `extend Type: !Send;`
+  (`spec.declarations.aspects.negative-impls`). `~` applies only to default aspects.
+- **Levels.** A default aspect may require a weaker one, as a split of sizedness would (open question 9). Suppressing an
+  aspect keeps those it requires: `T: ~Sized` would keep a weaker level, and suppressing that is written separately.
+- **Suppressing is a promise of less.** A body with `T: ~A` may use only what holds without `A`, and a caller may pass
+  more. Adding a default aspect to the language is a change for every generic declaration, which keeps `A` implied
+  until it writes `~A`; so a new default aspect breaks no program, and std's types adopt `~A` one at a time, as Swift's
+  generalized its containers over `~Copyable`.
+- **Existentials.** An existential's hidden type has the default aspects unless the existential suppresses them:
+  `exists<T: Shape> T` hides a sized type, and packing a `[i64]` into it is an error (section 5a).
+
 **2c. Associated types.** An associated type is sized unless bounded `~Sized`. `Deref` declares
 `type Target: ~Sized;` (RFC-0242), so `List<T>` dereferences to `[T]` and `String` to `str`, and `&*list` is a
 `&[T]`.
@@ -403,6 +421,22 @@ struct, layout rules and construction through unsafe code. No RFC needs it yet (
    Proposed: a second std-only marker aspect, `DispatchFromDyn` or a lang key of that meaning, for pointer types whose
    value is the target's address and metadata; `Ref`, `RefVar`, `Box` over the global heap and `Rc` implement it.
    This waits on the receiver form `self: P<Self>`, which no RFC specifies yet.
+9. **A split of sizedness.** Rust's later work divides sizedness into levels: a size known statically, a size known
+   from the pointer's metadata (`[T]`, `dyn`), and no size at all (an opaque foreign type). Metel's C interop
+   (RFC-0027) would need the third level for opaque C types. Proposed: when it is needed, `Sized` requires a weaker
+   default aspect for the second level, `~Sized` keeps it, and an opaque type suppresses both (section 2b).
+10. **`Discard` as a default aspect.** *(Added 2026-12-25.)* Today a bare type parameter is possibly linear, and a
+    generic body that drops a value writes `T: Discard` (`spec.ownership.ownership-classes` legality-2 and -3), while a
+    generic type's parameters admit linear arguments by default (legality-7). With `~`, the alternative is `Discard` as
+    a default aspect: every parameter may be dropped, and code that accepts linear values writes `T: ~Discard`. Swift
+    chose that shape for `~Copyable`, and Rust's designs for linear types use a default `Leak` or `Forget` bound with
+    an opt-out. The trade-off is where the burden falls: on every generic body that drops a value (today), or on the
+    generic code that accepts linear values (the default). Linear types are not in the current release; this question
+    is for the release that brings them back (RFC-0089, RFC-0194).
+11. **Immovable values.** Every type is moved by copying its bytes, which RFC-0289 relies on. Self-referential values
+    (RFC-0067 open question 7) and some foreign types need values that do not move, or move through a hook. Rust's
+    `Pin` and `Unpin` serve this; its rejected `?Move` would have been a default aspect. If Metel wants immovable
+    types, a default `Move` with `T: ~Move` is the direct spelling (section 2b).
 
 ---
 
