@@ -128,7 +128,8 @@ copies only the pointer (RFC-0274 section 4). No user code runs, as for every co
 not a copy of its pointer-sized representation: it may allocate, and the compiler may elide it like any other copy.
 For a callable, copies of owned mutable captures hold independent state (RFC-0232 design resolution 1).
 
-Reading `*r` through `&dyn P + Copy` or `&var dyn P + Copy` copies the hidden value out, into an owned `dyn P + Copy`.
+*(Amended 2026-12-25: with RFC-0274 section 8 an object is unsized and `*r` cannot be read as a whole (RFC-0172
+section 4); the copy below is an explicit operation into new storage, such as a `Box`.)* Reading `*r` through `&dyn P + Copy` or `&var dyn P + Copy` copies the hidden value out, into an owned `dyn P + Copy`.
 This is what an addition behind a borrow guarantees: without `Copy`, `*r` is a move out of a reference and is rejected
 (`spec.declarations.aspects.dyn-aspect`).
 

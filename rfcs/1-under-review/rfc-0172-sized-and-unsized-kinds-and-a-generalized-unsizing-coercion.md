@@ -26,6 +26,20 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2452'
 > metadata kept internal. The implementation analysis of the first version (`unify()` and the guard that rejects a
 > dynamic array where a sized one is expected) is dropped: the rewrite pipeline replaces that code.
 
+> **Review, 2026-12-25.** A bounded review found five highs and eight mediums, all fixed here:
+> - packing names its witness and runs RFC-0274's full judgment (section 5a);
+> - dropping a fact from an object is one pointer deep (section 5f, with RFC-0274 section 6 amended);
+> - unsizing keeps obligations (section 5g);
+> - `&var` of an object or function type is a view, not a slot (section 4);
+> - written function types are unsized (section 1a);
+> - sized-only methods answer open question 1;
+> - `CoerceUnsized`'s contract covers wide pointers (section 3a);
+> - section 4 adds the moves, handovers and range borrows of owned places;
+> - kinds are checked at each application (section 2e);
+> - `&var str` exists (RFC-0277 amended);
+> - the migration is type-directed;
+> - the Integration list is added.
+
 ## Summary
 
 A type is **sized** when its size is known from the type. Three kinds of type are **unsized**: `[T]`, a run of `T`s
@@ -66,9 +80,11 @@ Nothing here is accepted or implemented. Syntax not already in the spec is illus
 - `exists<T: B> Body` when `Body` holds `T` by value, directly or in a field (RFC-0274 section 8 rule 1), and so
   `Dyn<A>`.
 
-Every other type is sized when its parts are: a primitive, a reference or other pointer, a function type, a struct,
-enum, tuple or record whose fields are sized, `[T; N]` for a sized `T`, and a type parameter not declared `unsized`
-(section 2).
+A written function type is one of these existentials: RFC-0274 section 9 makes `fun(X): Y` a `Dyn` of a callable
+aspect, unsized except as a parameter's type, where it is generic over the closure. A closure's own type is sized.
+
+Every other type is sized when its parts are: a primitive, a reference or other pointer, a struct, enum, tuple or
+record whose fields are sized, `[T; N]` for a sized `T`, and a type parameter not declared `unsized` (section 2).
 
 **1b. No other unsized type.** A struct, enum, tuple, record or array that holds an unsized type by value is an error at
 its declaration, so `struct Packet { id: u64, body: [u8] }` is rejected. Holding one behind a pointer is allowed:
@@ -80,7 +96,8 @@ not part of this RFC (open question 3).
 - as the target of a pointer type: `&[T]`, `&var str`, `Box<Dyn<A>>`, `Ref<'a, U>` with `U` unsized;
 - as the argument of a type parameter declared `unsized` (section 2), and as an associated type declared `unsized`;
 - in a type alias, which is expanded where it is used (`type Dyn<A> := exists<T: A> T`);
-- as the type of a place reached through a pointer (section 4).
+- as the type of a place reached through a pointer (section 4);
+- as the target of an `extend` and the subject of a bound (`extend str: Show`, `where S: Shape`).
 
 It may not be the type of a local, a parameter, a result, a field, an element, a capture by value or a value
 expression. Each is an error where the type is written.
@@ -112,13 +129,26 @@ AssocTypeDecl → "unsized"? "type" IDENTIFIER ( ":" BoundList )? ";"
 `unsized type Target;` (RFC-0242), so `List<T>` dereferences to `[T]` and `String` to `str`, and `&*list` is a
 `&[T]`.
 
-**2d. `Self`.** In an aspect, `Self` is an `unsized` parameter, so `str` and `[T]` may implement an
-aspect such as `Show`, and `Dyn<A>` implements `A` (RFC-0274 section 8 rule 6). A method whose signature holds `Self` by value (`fun into(self)`,
-`fun make() -> Self`) is not callable on an unsized `Self` except where RFC-0274 section 8 rule 5 calls it through an
-owning pointer. Whether an unsized type's implementation must still provide such a method is open question 1.
+**2d. `Self`.** In an aspect, `Self` is an `unsized` parameter, so `str` and `[T]` may implement an aspect such as
+`Show`, and `Dyn<A>` implements `A` (RFC-0274 section 8 rule 6).
 
-**2e. Implied sizedness.** Nothing is inferred: a parameter used only behind pointers is still sized unless it says
-`unsized`. A generic function that should accept `&[T]` and `&str` as `&S` declares `unsized S`.
+- **Sized-only methods.** A method whose signature holds `Self` by value (`fun into(self)`, `fun make() -> Self`) is
+  *sized-only*: it is declared and checked as if `Self` were sized, and a default body may hold `Self` by value. An
+  implementation for an unsized type omits it, and it is not callable on an unsized `Self`, except that RFC-0274
+  section 8 rule 5 calls it through an owning pointer on the sized hidden value.
+- **`Copy`.** An unsized type is never `Copy`: its place cannot be read as a whole (section 4). A `Copy` bound of an
+  existential is a fact about the hidden value, used by an explicit operation that copies it into new storage
+  (RFC-0286 section 6, as amended).
+- **`Deinit`.** `[T]` and `str` have no `Deinit` of their own; their destruction is section 4's. An existential is
+  destroyed as its hidden value is, through the table. A `Deinit` implementation for an unsized type is an error.
+
+**2e. Declared kind and inferred argument.** Whether a parameter is `unsized` is declared, never inferred: a parameter
+used only behind pointers is still sized unless it says so. Its argument is inferred as any argument is, and may be
+unsized where the parameter allows it: `area_of(&*slice)` instantiates `S` with `[i64]`. The kind is checked at every
+application: an explicit or inferred argument, an associated-type binding, and a type alias after its expansion, so
+`type R<T> := Box<T>` makes `R<[i64]>` an error because `T` is sized. An expected type does not instantiate a sized
+parameter with an unsized type: with `Box<[i64]>` expected, `Box::new([1, 2, 3])` infers `T = [i64; 3]` from its
+argument, and the result then converts (section 5b).
 
 ## 3. Pointers to unsized values
 
@@ -133,8 +163,12 @@ extend<'a, unsized T> RefOwn<'a, T>: CoerceUnsized;    // RFC-0301
 extend<unsized T> Box<T>: CoerceUnsized;                // RFC-0289
 ```
 
-A type implementing it is a pointer to its last `unsized` type parameter: its value is a pointer to that target, with
-the target's metadata (section 3b). The compiler relies on that layout, and cannot check it from the declaration, so
+A type implementing it has exactly one `unsized` type parameter, its **target**, wherever it stands among the
+parameters: `T` in `Box<T, A>`. Its value holds a pointer to the target with the target's metadata (section 3b), and
+may hold other fields, such as an allocator handle that makes a box wider (RFC-0289 section 10.1). The conversion of
+section 5b keeps the address and provenance, every other argument and field, and the allocation's custody; the value is
+later released by the same protocol, which reads the length or the table it needs from the metadata, a length of zero
+included. The compiler relies on that contract, and cannot check it from the declaration, so
 **only the standard library may implement `CoerceUnsized`** (`T0045` elsewhere), as with `OwnsTarget` (RFC-0289
 section 2a). `Rc`, `Arc`, arena boxes and raw pointers (RFC-0026) get the rules by implementing it, not by their names.
 A user type that holds a `Box<T>` field is a struct, not a pointer, and does not convert (open question 2).
@@ -155,15 +189,32 @@ The metadata is not a type a program names, and no operation reads it except tho
 
 `*p`, for a pointer `p` to an unsized target, is a place (RFC-0242). It may be:
 
-- **borrowed or reborrowed**: `&*p`, `&var *p`, and the auto-borrow of a method call, which pass the metadata on;
-- **indexed and sliced**: `(*p)[i]` is a sized element place of a `[T]`; `&(*p)[a..b]` is a `&[T]` with a new length,
-  and the same holds for byte ranges of `str` (RFC-0277);
+- **borrowed or reborrowed**: `&*p`, `&var *p`, and the auto-borrow of a method call, which pass the metadata on.
+  `&var str` is such a borrow; std offers no method that changes a `str`'s bytes in the first version (RFC-0277). An
+  `&var Dyn<A>` is an exclusive view of one hidden value, through which its methods may change it; it is not a slot,
+  and the value cannot be replaced through it. Replacing a stored object goes through `&var Box<Dyn<A>>`, which is
+  invariant in its target;
+- **indexed and sliced**: `(*p)[i]` is a sized element place of a `[T]`; `(*p)[a..b]` is a place of type `[T]`, borrowed
+  as `&(*p)[a..b]` with a new length, and a byte range of `str` is a place of type `str`, with RFC-0277's check that
+  both ends fall on character boundaries. A borrow of a range borrows the whole indexed place, as an index does
+  (`spec.ownership.borrow-checking.places-and-loans.legality-2`);
 - **opened**, for an existential, as RFC-0274 section 3 says;
 - **dropped** by its owner: dropping a `Box<[T]>` drops its `len` elements in order, dropping a `Box<Dyn<A>>` runs the
   destructor in the table, and dropping a `Box<str>` drops nothing before the storage is released (RFC-0289 section 4).
 
 It may not be read, copied or moved as a whole, or assigned as a whole (`*p = v`), since none of these has a size to
-use. An element of a `[T]` behind `&var` may be assigned: `(*p)[i] = v`. A size or alignment query on an unsized
+use. An element of a `[T]` behind `&var` may be assigned: `(*p)[i] = v`, which drops the old element. Nothing may be
+moved out of an element, or out of a place under one, even through an owning pointer: `let x := (*b)[i]` for
+`b: Box<[String]>` is an error, as moving out of an array element is (RFC-0137), so a `Box<[T]>`'s elements are
+always all initialized. A `Copy` element may be read.
+
+**Handing over the whole target.** `&own *b` (RFC-0301) moves the target out of an owning pointer without moving it in
+memory. The holder ends it exactly once, by dropping it or passing it on; when the handover ends, `b` releases its
+storage, using the original metadata, without dropping the target again, and `b` is empty until it is dropped. An empty
+pointer to an unsized target cannot be refilled, since that needs a whole assignment.
+
+**A panicking element destructor.** If dropping one element of a `[T]` panics, the remaining elements are still dropped,
+as RFC-0143 section 6.4 states for buffers, and then the storage is released. A size or alignment query on an unsized
 type is an error; on a value through a pointer it is open question 4.
 
 Drop checking is unchanged: dropping a `[T]` uses what dropping a `T` uses
@@ -175,8 +226,14 @@ whose destruction is not known (clause 6).
 **5a. Unsizing.** A type `S` **unsizes to** `U` when:
 
 - `S` is `[T; N]` and `U` is `[T]`; the metadata is `N`.
-- `S` is sized, `U` is `exists<T: B> Body`, and `S` satisfies the existential (RFC-0274 section 8 rule 3); the metadata
-  is `S`'s table. `Dyn<Shape>` from `Circle`, and `Dyn<Show>` from `[i64; 3]`.
+- `U` is an unsized `exists<T: B> Body`, and there is a sized witness `C` such that `S` is exactly `Body` with `C` for
+  `T`, `C` satisfies `B`, and RFC-0274's packing judgment holds in full: the existential's own anchor holds the anchors
+  of what it hides (RFC-0303 section 4), the opened anchors stay hidden, a quantified anchor does not escape its call,
+  a linear `C` needs a linear existential (RFC-0274 section 4), and the hidden type's destruction effects fit the
+  existential's (RFC-0305 section 4). The metadata is the table built from `C` and the evidence for `B`, after the
+  judgment holds. `Dyn<Shape>` from `Circle`, and `Dyn<Show>` from `[i64; 3]`. When `Body` is not `T` and the witness
+  is not determined by `S`, the packing is written explicitly (RFC-0274 section 3). A sized existential, such as
+  `exists<T: A> &T`, is not a target of unsizing: it is packed as a value, as RFC-0274 section 3 says.
 
 An unsized `S` does not unsize further: `[T]` does not become `Dyn<A>`, since its table would need a size.
 
@@ -192,8 +249,12 @@ let d: &Dyn<Shape> := &circle;               // packing, RFC-0274 section 8 rule
 
 It applies implicitly at the positions where a concrete value becomes an aspect object today
 (`spec.declarations.aspects.dyn-aspect.legality-6`): a binding, a `var` reassignment, an argument, a return value, a
-`break` value, an ascription, a struct-literal field and an array-literal element. The target is not moved, and the
-anchors of `P` are kept, so `&('a) [T; N]` becomes `&('a) [T]`. The reverse is rejected: a `&[T]` is not a `&[T; N]`,
+`break` value, an ascription, a struct-literal field and an array-literal element. The target is not moved. The
+anchors of `P` are kept, so `&('a) [T; N]` becomes `&('a) [T]`, and so are the anchors of the target, which an
+existential keeps in its own anchor (section 5a). An exclusive reference converts as a reborrow: `&var a` converted to
+`&var [i64]` holds the exclusive loan of `a` while the converted reference is live. The positions are those of that rule
+with its limits: a heterogeneous array literal converts its elements only where it is bound with a declared element
+type. The reverse is rejected: a `&[T]` is not a `&[T; N]`,
 since no length in the type can match a length known only at run time.
 
 **5c. One pointer deep.** Only the target of the outermost pointer changes. `&Box<[i64; 3]>` does not become
@@ -202,20 +263,39 @@ metadata in memory that the outer one does not own. A program converts the inner
 `match` or inside a `map` whose closure states the result type.
 
 **5d. No bare `[T; N]` to `[T]`.** `[T]` has no values, so the conversion the spec states today for bare arrays
-(`spec.types.arrays`) becomes the case `P = Ref`: `let nums: &[i64] := &[1, 2, 3];`. A function that took `[i64]`
-takes `&[i64]`, and a caller passes `&a`.
+(`spec.types.arrays`) becomes the case `P = Ref`: `let a := [1, 2, 3]; let nums: &[i64] := &a;`. How long a
+temporary borrowed in a `let` initializer lives, as in `let nums: &[i64] := &[1, 2, 3];`, is open question 6. A function
+that took `[i64]` takes `&[i64]`, and a caller passes `&a`.
 
 **5e. Not a conversion of this RFC.** `&String` to `&str` and `&List<T>` to `&[T]` go through `Deref` (section 2c,
 RFC-0277 open question 2), not unsizing: the target is a different value, not the same value seen with less type
-information. Adding an aspect to an object's bound (RFC-0286) and dropping one are conversions between existentials,
-specified there.
+information. Adding an aspect to an object's bound is RFC-0286's.
+
+**5f. Dropping a fact from an object.** An existential converts to one with fewer facts (RFC-0274 section 6). Behind a
+pointer this builds new metadata, a table for the smaller bound, so it is a conversion of the pointer value, as unsizing
+is, and only one pointer deep (section 5c): `Box<Dyn<A + B>>` converts to `Box<Dyn<A>>`, and `List<Box<Dyn<A + B>>>`
+does not convert to `List<Box<Dyn<A>>>`. RFC-0274 section 6 is amended so. A sized existential holds its evidence in
+the value and converts as a value does.
+
+**5g. Obligations.** Unsizing changes what the type says, not what the value owes. A `[T]` is linear when `T` is, an
+existential packs a linear value only as RFC-0274 section 4 allows, and an owning pointer to a linear target keeps the
+obligation. Until a consuming operation over the elements of a `[T]` is specified, an owning pointer to `[T; N]` with a
+linear `T` does not convert to one to `[T]`; borrowing conversions (`Ref`, `RefVar`) are allowed, since they move no
+ownership.
+
+**5h. Not through callables.** Unsizing applies to a value at the positions of section 5b, never to the parameters or
+result of a callable: a `fun(&[i64])` does not become a `fun(&[i64; 3])`, since no adapter supplies the length. A
+program writes the adapter, `|a| read(a)`, where the argument converts at the call. RFC-0303's instantiation of
+quantified anchors and RFC-0232's widening are the callable conversions, and they change no representation.
 
 ## 6. What changes in programs
 
 - **Slices.** `[T]` written as a type becomes `&[T]`, and `&var [T]` is a mutable slice (RFC-0124 open question 1). A
-  tool rewrites the corpus: a parameter, local, field or result of type `[T]` becomes `&[T]`, and an argument `a` of type
-  `[T; N]` or `List<T>` becomes `&a`. A field of type `[T]` gains an anchor parameter on its struct, as a reference field
-  does (RFC-0067).
+  tool rewrites the corpus by type: a parameter, local or field of type `[T]` becomes `&[T]`, an argument of type
+  `[T; N]` becomes `&a`, and an argument from a `List<T>` keeps `.as_slice()`, migrated to return `&[T]`, unless
+  RFC-0277 open question 2 makes `Deref` conversion implicit. A field of type `[T]` gains an anchor parameter on its
+  struct, as a reference field does (RFC-0067). A result of type `[T]` whose slice borrows a local cannot become
+  `&[T]` (`T0020`); the tool reports it for an ownership decision, `List<T>` or `Box<[T]>`, and does not rewrite it.
 - **Texts.** `str` follows RFC-0277.
 - **Aspect objects.** `dyn A` by value becomes `Box<Dyn<A>>` (RFC-0274 section 8 rule 4, RFC-0289 section 6).
 - **Generic code.** Unchanged unless it wants unsized arguments.
@@ -249,10 +329,8 @@ struct, layout rules and construction through unsafe code. No RFC needs it yet (
 
 ## Open Questions
 
-1. **By-value `Self` methods of an unsized implementation.** When `str` implements an aspect with `fun into(self)`, must
-   it provide the method, which nothing can call, or is the method left out? Rust requires it unless `where Self: Sized`
-   is written on the method. Proposed: a method whose signature holds `Self` by value is implemented only for sized
-   types, and an unsized implementation omits it.
+1. *(Answered by section 2d, review 2026-12-25: sized-only methods, which an unsized implementation omits.)* **By-value
+   `Self` methods of an unsized implementation.** Rust requires the method unless `where Self: Sized` is written on it.
 2. **User pointer types.** A struct whose one pointer field converts (`struct Shared<unsized T> { inner: Rc<T> }`) could
    convert as its field does, as Rust's `CoerceUnsized` allows for such structs. It waits for unsafe code (RFC-0026),
    since a user pointer type over raw storage is the main case.
@@ -261,8 +339,30 @@ struct, layout rules and construction through unsafe code. No RFC needs it yet (
    layout rules, which have no RFC.
 5. **Exposing metadata.** Rust's unstable `Pointee::Metadata` lets a program split and rebuild a pointer. Not proposed;
    it needs raw pointers.
+6. **Temporaries borrowed by a `let`.** `let nums: &[i64] := &[1, 2, 3];` borrows a temporary. The spec ends a
+   temporary's loans at the end of its statement unless a rule extends it, and states no such rule. Rust extends the
+   temporary to the binding's scope. Proposed: the same extension, stated in borrow checking, for a borrow that is the
+   whole initializer.
+7. **Consuming a linear `[T]`.** Section 5g rejects owning unsizing of linear elements until an operation that ends
+   each element of a `Box<[T]>` is specified.
 
 ---
+
+## Integration
+
+Integration changes these spec rules, each tested by fixtures for the cases above:
+
+- `spec.grammar`: `GenericParam` gains `unsized`, and `AssocTypeDecl` gains `unsized type`.
+- `spec.types.arrays`: `[T]` is unsized, not a `Copy` view; the bare `[T; N]` to `[T]` conversion becomes `&[T; N]` to
+  `&[T]` (section 5d); `Array<T>`'s description follows.
+- `spec.ownership.borrow-checking`: the loan for "a coercion of a place to a view `[T]`" becomes the loan of the
+  borrow that section 5b converts; range borrows (section 4).
+- `spec.ownership.dereference` and `spec.attributes.lang-items`: `Deref` declares `unsized type Target`; the lang key
+  table gains `coerce_unsized`.
+- `spec.declarations.aspects.dyn-aspect` (`legality-1`, `legality-6`): owned objects by value end with RFC-0274
+  section 8; until RFC-0274 is integrated, unsizing applies to `[T]` and `str` only.
+- `spec.functions.callable-types` (`legality-6`, `legality-10`): with RFC-0274 section 9, an `&var` of a function type is
+  a view, not a slot (section 4).
 
 ## Interactions
 
@@ -274,7 +374,10 @@ struct, layout rules and construction through unsafe code. No RFC needs it yet (
   follow section 4. Integration changes the spec's declarations of `Deref` (`spec.ownership.dereference`,
   `spec.attributes.lang-items`) and its description of `[T]` as a `Copy` view (`spec.types.arrays`).
 - **RFC-0274.** Its section 8 is the third unsized type, and its packing is section 5a's second case. Its rule 6's
-  `S: Shape + ?Sized` is `unsized S: Shape`.
+  `S: Shape + ?Sized` is `unsized S: Shape`. Its section 6 no longer converts existentials inside containers (section
+  5f), and its section 9's function types make `&var fun(..)` a view (section 4).
+- **RFC-0286.** Its section 6's read of `*r` through an erased `+ Copy` borrow becomes an explicit copy into new storage
+  (section 2d).
 - **RFC-0277.** `str` is the second unsized type; `&str` and `Box<str>` follow sections 3 to 5.
 - **RFC-0289.** `Box` declares `unsized T` and implements `CoerceUnsized`; its section 6 conversion is section 5b.
 - **RFC-0301.** `RefOwn` declares `unsized T` and implements `CoerceUnsized`.

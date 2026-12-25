@@ -145,11 +145,12 @@ slot, since there is none. A container that can be written through shared access
 invariant in its parameter, so `&Cell<Box<Dyn<A + B>>>` does not convert to `&Cell<Box<Dyn<A>>>`: through the weaker
 view a value without `B` could be stored and then read through the stronger one.
 
-An existential given as a type argument converts the same way where the generic type holds that parameter by value
-and does not also use it as a function parameter: `List<exists<T: A + B> T>` converts to `List<exists<T: A> T>`. The
-representation does not change, so no element is touched. An owned value and a shared reference convert; an exclusive
-reference does not. This is the rule `spec.functions.callable-types.legality-6` already gives function types, stated for
-every existential (RFC-0286).
+*(Amended 2026-12-25, RFC-0172 review.)* An existential does not convert inside a container. Behind a pointer, dropping
+a fact builds a table for the smaller bound, so it converts the pointer value and is one pointer deep (RFC-0172 section
+5f): `Box<Dyn<A + B>>` converts to `Box<Dyn<A>>`, and `List<Box<Dyn<A + B>>>` does not convert to
+`List<Box<Dyn<A>>>`; a program maps the elements. A sized existential holds its evidence in the value, so the same
+holds for it. `spec.functions.callable-types.legality-6`'s widening of a function type given as a type argument
+changes with section 9 accordingly.
 
 Where `dyn` coerces today, packing stays implicit. Whether packing is implicit in any other place is open.
 
@@ -247,6 +248,10 @@ allocates nothing. Elsewhere the function type is the unsized existential, behin
 | a parameter that takes ownership, unsized | `g: &own once fun(A): B` | a consuming handover with no allocation (RFC-0301) |
 | a field, a collection element, a result | `Box<fun(A): B>` | an owned closure; the allocation is visible |
 | a `let` holding one closure | `let f := inc;` | the closure's own type (RFC-0275 section 3) |
+
+An `&var` of a function type is an exclusive view of one closure, through which it may be called, not a slot that
+can be replaced; replacing a stored closure goes through `&var Box<fun(A): B>` (RFC-0172 section 4), and
+`spec.functions.callable-types.legality-10` changes so at integration.
 
 The rule covers a function type written directly as the parameter's type. `&fun(A): B`, `Box<fun(A): B>` and a function
 type inside another type argument keep the meaning of their position.

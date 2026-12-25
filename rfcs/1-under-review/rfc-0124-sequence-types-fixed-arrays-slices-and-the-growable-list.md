@@ -91,14 +91,14 @@ as `[T; N]`). What that RFC left open, and what this one is now scoped to:
 
 | open question | status here |
 |---|---|
-| Is there a mutable slice, and how is it spelled? | open — §Open Questions 1 |
-| Exact dependency on RFC-0067's lifetime anchors | open — §Open Questions 2 |
+| Is there a mutable slice, and how is it spelled? | **follows from OQ2, 2026-12-25**: `&var [T]` — §Open Questions 1 |
+| Exact dependency on RFC-0067's lifetime anchors | **decided 2026-12-25**: option (a), `&[T]` over an unsized `[T]` (RFC-0172) — §Open Questions 2 |
 | Does `[T; N]: Copy` need const generics to leave the typechecker's hardcoded case (#263)? | **answered 2026-08-13 by RFC-0132 §3** — §Open Questions 3 |
 | `Value::Array`'s evaluator representation | open — §Open Questions 4 |
 | Release sequencing against #579 and #267 | open — §Open Questions 5 |
 | Can `List<T>` ever be built from `[T; N]`/`T[]` alone, or is native backing structurally permanent? | tracked by metel-core#276, not a question of this RFC — §Open Questions 6 |
-| Does `T[]` need a sigil, or gain lifetime-checking while staying bare? | **added 2026-09-28; staged 2026-09-29** — interim (now) answered: bare, Zig-model, unchecked; final choice (later, Rust-model) still open — sub-question of §Open Questions 2 |
-| What would `@a [T]` (Metel's `Box<[T]>` analogue) additionally require? | **added 2026-09-28** — open — §Open Questions 7, deliberately not a near-term priority |
+| Does `T[]` need a sigil, or gain lifetime-checking while staying bare? | **added 2026-09-28; staged 2026-09-29** — interim answered: bare, Zig-model, unchecked; **final choice decided 2026-12-25**: option (a), `&[T]` — sub-question of §Open Questions 2 |
+| What would `@a [T]` (Metel's `Box<[T]>` analogue) additionally require? | **answered 2026-12-25** by RFC-0172 sections 3 and 5, as `Box<[T]>` — §Open Questions 7 |
 
 ---
 
