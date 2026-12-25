@@ -498,6 +498,15 @@ No fiber handles. Simple but makes accidental resource leaks undetectable at com
 4. Fiber names and observability — deferred to a tooling RFC. No syntax change proposed here.
 5. `Sync`'s relationship to `&T`/`&var T` concurrent access beyond "references are unsafe by default" is not fully worked out — RFC-0067's own liveness/NLL interaction (still under review) likely bears on this and hasn't been checked against it.
 
+6. **Projecting a `Mutex` guard.** RFC-0242 section 1a uses `g.map(|c| &var c.count)` on a `Guard<'m, T>` as its
+   projection example, and RFC-0303 gives its callback a type, `once fun(&var T): &var U`, generic over the anchor it is
+   lent. The guard API is not specified: whether `Mutex<T>` (and `RwLock<T>`) offer `map`, what `MappedGuard<'m, T, U>`
+   is, and how it meets `Condvar` waiting, which needs the whole guard. `map` cannot be written in checked Metel, since
+   it moves the guard while the callback's result borrows from it, so it is a standard-library primitive with a trusted
+   body whose obligations this RFC must state: the mapped guard keeps the lock and the target together, gives access to
+   the target only through itself, and releases the lock exactly once. Fallible forms (`try_map`, returning the guard)
+   are part of the same question. (Recorded 2026-12-25, from the integration of RFC-0303.)
+
 ---
 
 ## References

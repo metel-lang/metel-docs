@@ -367,7 +367,9 @@ the inner list belongs to the type and the outer `::<..>` to the call. A functio
   `exists<F: for<'s> Call<..> where F: 'a> F`.
 - **RFC-0122.** A call through an anchor-quantified callable is checked as a call of a function with anchor parameters
   (sections 4 and 5); a closure body checked against one treats the anchors as universal.
-- **RFC-0242.** Section 1a's `map` is written `f: once fun(&var T): &var U`, and enters the specification with this RFC.
+- **RFC-0242.** Section 1a's `map` is written `f: once fun(&var T): &var U`; this RFC gives that callback its type.
+  The guard API itself, `Mutex`'s `map` and `MappedGuard` with the obligations of its trusted body (section 4), is not
+  specified here: it is RFC-0003's open question 6. Integration (2026-12-25) states no rule for `map` in the spec.
 - **RFC-0232, RFC-0161.** The callable aspects are unchanged; `fun<'s>(..)` elaborates over them as `fun(..)` does.
 - **RFC-0269.** A result determined by the arguments is determined at each choice of the quantified anchors.
 - **RFC-0290.** Section 3's lend is a call-scoped anchor (section 4), not an opened one, so a payload that borrows can be
