@@ -279,8 +279,8 @@ of its parameter types at its own level, else an error that lists the candidates
 signature, a type parameter fixed outside contributes none, a nested function type's quantified anchors are not
 counted, and a nested callable's own anchor is. The own anchor of an aspect object or function type in the result is
 still the union of what the parameters hold, type parameters included. The function value's own anchor, what its captures
-borrow, follows the position the function type is written in, as legality-1 says; in a type alias it follows the
-position where the alias is used. Elision never quantifies an anchor written in an enclosing signature:
+borrow, follows the position the function type is written in, as legality-1 says; in a type alias, elision applies after the alias is
+expanded at its use, so each function type inside it keeps the position it has in the expansion. Elision never quantifies an anchor written in an enclosing signature:
 `fun(&('a) T): ()` takes references of `'a`. The anchors a function type declares, `fun<'s>(..)`, are quantified by
 it. Inside a written aspect application left-out anchors follow the enclosing position.
 
@@ -329,7 +329,9 @@ for a parameter, the anchors of its type, and a list the union of its entries.
 ##### Legality Rule {#spec.types.anchors.what-an-anchor-means.legality-2}
 
 Every free anchor in the type of a live value is live at that point. An anchor quantified by a function type or a
-`for<..>` within the type is not free: it is chosen at each call, and is live only for that call. A value live only because its drop is ahead keeps live
+`for<..>` within the type is not free: it stands for no loans of its own. The anchors a call instantiates it with are
+free anchors of that call's arguments and result, and ordinary liveness follows them, so after `let r := id(&x)` the
+loan of `x` stays live while `r` is. A value live only because its drop is ahead keeps live
 only the anchors its drop uses ([liveness](../ownership/borrow-checking.md#spec.ownership.borrow-checking.liveness.legality-1)).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
@@ -355,7 +357,7 @@ BoundArg         → ANCHOR | "'" AnchorList | ...     // the same split
 WhereConstraint  → ( ANCHOR | Type ) ":" ANCHOR | ...
 FunType          → FunTypeQualifier* "fun" AnchorParams? "(" TypeList? ")" ( ":" Type )?
 AnchorParams     → "<" ANCHOR ( "," ANCHOR )* ">"
-Bound            → "for" AnchorParams BoundHead | ...
+Bound            → "for" AnchorParams TypePath ( "<" BoundArg ( "," BoundArg )* ","? ">" )? | ...
 DynType          → "dyn" ( "for" AnchorParams )? NamedType ( "+" NamedType )*
 ```
 

@@ -83,7 +83,8 @@ holds. A guard is lent through its target, `bump(&var *g)`.
 A type that should be projected, such as a lock's guard, can offer projection as a `map` method, which lends the
 target to a function and returns the same kind of value over the reference that function returns. The function's
 type is a [callable generic over the anchor it is lent](../functions/callable-types.md#spec.functions.callable-types.legality-15),
-`once fun(&var T): &var U`, so its result borrows through the target it was lent and cannot borrow from anything else.
+`once fun(&var T): &var U`, so the reference it returns borrows through the target it was lent and from nothing else; `U` may carry anchors of its
+own.
 This is an illustration of what the callable type allows; the spec declares no guard type with `map`.
 
 <details>

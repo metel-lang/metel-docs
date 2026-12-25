@@ -474,7 +474,8 @@ the quantified anchors. An implementation generic over the anchor, or one that d
 for a fixed anchor does not. The implementation is checked once with each quantified anchor rigid: a rigid anchor is
 distinct from every other anchor and is never solved as one, so its `where` clauses and the well-formedness of its
 types must follow from the quantified application's implied bounds (legality-17) and the facts in scope. An
-implementation that needs `where 's: 'a` therefore does not satisfy `for<'s> ..`. The same check is made when such a bound is proved from another and when a value is packed into an object with
+implementation with a `where 's: 'a` that those bounds and facts do not prove therefore does not satisfy
+`for<'s> ..`. The same check is made when such a bound is proved from another and when a value is packed into an object with
 a quantified aspect. Two quantified applications are the same when they are equal up to renaming of their binders;
 implementations are written at the aspect's arguments, never for a quantified application, and are matched by exact
 type identity. For overlap, a quantified bound entails each of its instances.
@@ -493,16 +494,18 @@ type identity. For overlap, a quantified bound entails each of its instances.
 
 A quantified anchor must appear in the aspect's arguments other than a result, for the callable aspects in the
 parameter record. Its bounds are those implied by the well-formedness of those arguments: a type `&('s) U` is
-well-formed when every anchor in `U` outlives `'s`, so `for<'s> Call<.{ .0: &('s) &('a) T }, ()>` ranges over the
+well-formed when every free anchor in `U` outlives `'s`, the own anchor of a callable in `U` included and the anchors
+that callable quantifies excluded, so `for<'s> Call<.{ .0: &('s) &('a) T }, ()>` ranges over the
 `'s` with `'a: 's`. No `where` is written on a quantifier; a result whose well-formedness needs a bound they do not imply is an error. A method called through a
 quantified bound chooses the anchors for that call, from its arguments or by ordinary inference from the uses of its
 result; an instance left unresolved is an error, and nothing is looked up in reverse through a projection. An
 associated type is read at the instance a call chooses; outside a call a bare `F::Output` names no instance. An
 equality bound in a quantified application, `F: for<'s> Parse<'s, Output = O>`, requires the same `O`, chosen outside
 the quantifier, at every instance. Through an aspect object, `dyn for<'s> Factory<'s>`, packing proves the bound for
-every anchor (legality-16) and each method call chooses its instance, which is the instance
-[dyn-aspect dynamics-1](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.dynamics-1) dispatches
-on; the object-safety rules are unchanged.
+every anchor (legality-16), and each method call instantiates the method's signature at the anchors it chooses, checked
+statically, and dispatches through the evidence retained at packing
+([dyn-aspect dynamics-1](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.dynamics-1)); the
+anchors select no evidence, and the object-safety rules are unchanged.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
