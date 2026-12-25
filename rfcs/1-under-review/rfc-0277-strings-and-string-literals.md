@@ -66,11 +66,9 @@ A text is always valid UTF-8. No safe operation produces a `str` that is not.
 There is no `&var str` in the first version: changing a character can change its number of bytes, and the operations
 that keep the length (ASCII case changes) do not justify a type.
 
-**Spelling follows the slices.** RFC-0124's open question 2 decides between two models for `[T]`: an unsized type used
-behind `&` (its option a, which needs RFC-0172), or a view value that is `Copy` and carries its own borrow, as `T[]` is
-today (RFC-0126, option b). Text takes the same answer. This RFC is written for option a, as `&str`; under option b the
-borrowed text is one type, `str`, with the same rules, and `Box<str>` waits for an owned slice in the same way. Nothing
-below depends on the choice except the spelling.
+**Spelling follows the slices.** RFC-0124's open question 2 chose, on 2026-12-25, an unsized `[T]` used behind `&` (its
+option a). Text takes the same answer: `str` is unsized (RFC-0172 section 1a), a borrowed text is `&str`, and
+`&String` and `Box<str>` follow RFC-0172 sections 3 to 5.
 
 ## 2. Conversions
 

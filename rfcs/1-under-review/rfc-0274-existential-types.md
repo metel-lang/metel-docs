@@ -177,8 +177,8 @@ does not: `Dyn<A>` is its one spelling (section 8).
 
 **2. The pointer carries the evidence.** A pointer to an unsized existential is the address of the hidden value and a
 table: the evidence for each bound, and the hidden type's size, alignment and destructor. This is the metadata of
-RFC-0172, as a slice pointer's metadata is its length. For every pointer type `P` whose pointee may be unsized (`Ref`,
-`RefVar`, `RefOwn` of RFC-0301, `Box`, `Rc`, an arena box):
+RFC-0172, as a slice pointer's metadata is its length. For every pointer type `P` whose pointee may be unsized, a type
+that implements `CoerceUnsized` (RFC-0172 section 3a: `Ref`, `RefVar`, `RefOwn` of RFC-0301, `Box`, `Rc`, an arena box):
 
 ```text
 P<exists<T: B> Body>   is   exists<T: B> P<Body>
@@ -211,7 +211,7 @@ explicitly (section 3), or the method must be generic only over rows (open quest
 value is called through an owning pointer: `Box<Dyn<A>>`, or `&own Dyn<A>` (RFC-0301).
 
 **6. `Dyn<A>` implements `A`.** `extend<A: Aspect> Dyn<A>: A` for every aspect whose methods are callable through the
-evidence (rule 5), so `fun area_of<S: Shape + ?Sized>(s: &S)` accepts a `&Dyn<Shape>`. This answers open question 4:
+evidence (rule 5), so `fun area_of<unsized S: Shape>(s: &S)` (RFC-0172 section 2b) accepts a `&Dyn<Shape>`. This answers open question 4:
 the implementation is for the unsized existential, and it does not overlap `extend<T: Shape> T` because `Dyn<A>` is
 one type, not every `T`. std writes it once RFC-0237 exists; until then the compiler provides it.
 

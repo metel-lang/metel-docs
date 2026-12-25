@@ -143,7 +143,9 @@ allocation, never the batch/geometric-growth allocation this table shows every c
 
 ## Open Questions
 
-1. **Is there a mutable slice, and how is it spelled?** `&var`-flavoured, or does mutation
+1. **Is there a mutable slice, and how is it spelled?** *(Follows from open question 2's answer, 2026-12-25: with `[T]`
+   unsized, `&var [T]` is a `RefVar<'a, [T]>` like any exclusive reference, so the mutable slice exists and is spelled
+   so. What stays open here is only `split_at_mut` and its kin, below.)* `&var`-flavoured, or does mutation
    require going through `List<T>`? RFC-0045's `&var`-on-field-paths and RFC-0110's explicit
    dereference are the neighbouring decisions. RFC-0126 makes `T[]` immutable outright; this
    question is only about whether a *separate* mutable-view type is worth adding, not about
@@ -172,7 +174,10 @@ allocation, never the batch/geometric-growth allocation this table shows every c
    common enough that whole-slice exclusivity alone won't serve it; Metel would want an
    equivalent eventually, but it is downstream of `&var [T]` existing at all, not a blocker
    for this question.
-2. **What is the relationship to RFC-0067's lifetime anchors?** *(Origin part answered 2026-12-21, Memory model
+2. **What is the relationship to RFC-0067's lifetime anchors?** *(Spelling sub-question decided 2026-12-25 (language
+   owner): option (a). `[T]` is unsized, as RFC-0172 (rewritten 2026-12-25) specifies, and a slice is `&[T]` or
+   `&var [T]`; the bare `T[]` view of the interim model below ends when RFC-0172 is integrated, and a tool rewrites
+   the corpus (RFC-0172 section 6).)* *(Origin part answered 2026-12-21, Memory model
    settlement: a slice reference is `&('a) [T]`, std's `Ref<'a, [T]>` with `[T]` unsized (RFC-0172), and its origin is
    its anchor like any reference's (RFC-0067 sections 1 and 8); `T[]` is checked as a `Copy` shared reference
    (RFC-0122 section 8). The spelling sub-question below stays with this RFC.)* A slice is the first type
@@ -272,7 +277,9 @@ allocation, never the batch/geometric-growth allocation this table shows every c
    Rust (`RawVec<T, A>`), Zig (`ArrayList` with an explicit allocator) and C++ (`vector<T, Allocator>`) all keep the growth of
    storage in a separate allocator abstraction. Staying native for good is a legitimate answer too, and nobody has
    decided it.
-7. **Added 2026-09-28 — what would composability with a pointer/allocator type need,
+7. *(Answered 2026-12-25 by RFC-0172's rewrite: `Box<[T]>` through `CoerceUnsized` and the unsizing conversion, its
+   sections 3 and 5; dynamic-size allocation stays with RFC-0143. The text below is kept as history.)*
+   **Added 2026-09-28 — what would composability with a pointer/allocator type need,
    the way Rust's `[T]` composes under `&[T]`, `Box<[T]>`, `Rc<[T]>`, and `Arc<[T]>`?**
    Metel has no `Box<T>` generic; the nearest analogue is `@a T` (RFC-0063), a built-in
    allocator-tagged pointer type, so the concrete target would be `@a [T]` rather than a
