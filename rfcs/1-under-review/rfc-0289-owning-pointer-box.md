@@ -415,23 +415,23 @@ When this RFC is accepted, the spec gains:
 1. **A chapter `types/box.md`**: the type, `Box::new` and `into_inner`, the computed class, places through a box,
    writing, moving out, drop and the release, aspects, the owning `CoerceUnsized` contract and the `Box<[T; N]>` to
    `Box<[T]>` conversion, `Box<[T]>` places and drop, zero-sized targets and representation.
-1a. **`ownership/partial-moves/`**: the two states (definite and maybe initialized), replacement of a partially or
+2. **`ownership/partial-moves/`**: the two states (definite and maybe initialized), replacement of a partially or
    conditionally initialized place, no `Deinit` on the path, and residuals that do not escape below the binding
    (section 3).
-2. **`attributes/lang-items.md`**: the keys `box` and `owns_target`, and their declarations,
+3. **`attributes/lang-items.md`**: the keys `box` and `owns_target`, and their declarations,
    `@lang::box struct Box<_T: ~Sized> { .. }` and `@lang::owns_target aspect OwnsTarget requires DerefVar { }`.
-3. **`ownership/dereference.md`**: the precedence of the `OwnsTarget` place over the `deref` lowering (section 2a).
-4. **`ownership/partial-moves/narrowing.md`**: narrowing of nested place paths (section 3), replacing its exclusion.
-5. **`ownership/classes.md`**: `Box`'s class computed from its target (section 1), by the existing rule for generic
+4. **`ownership/dereference.md`**: the precedence of the `OwnsTarget` place over the `deref` lowering (section 2a).
+5. **`ownership/partial-moves/narrowing.md`**: narrowing of nested place paths (section 3), replacing its exclusion.
+6. **`ownership/classes.md`**: `Box`'s class computed from its target (section 1), by the existing rule for generic
    types; the class of a recursive generic type through an indirection (section 7); and the two exceptions of section 3,
    whole-target extraction out of a box not being a partial move under `legality-6`, and a box with no target needing no
    `Discard` to drop.
-6. **`ownership/borrow-checking.md`**: the three cases of the drop fact in `liveness.legality-4` (section 4).
-7. **`types/sized.md`**: `Box` among the `CoerceUnsized` implementations (`pointers-to-unsized-values.legality-1`).
-8. **`modules/module-graph.md`**: an `OwnsTarget` type as an indirection for `T0064`
+7. **`ownership/borrow-checking.md`**: the three cases of the drop fact in `liveness.legality-4` (section 4).
+8. **`types/sized.md`**: `Box` among the `CoerceUnsized` implementations (`pointers-to-unsized-values.legality-1`).
+9. **`modules/module-graph.md`**: an `OwnsTarget` type as an indirection for `T0064`
    (`spec.modules.checking-order.legality-4`, section 7), and that a class cycle through an indirection is not a
    checking-order cycle.
-9. **`runtime.md`**: allocation failure in `Box::new` (section 8). The unwinding cleanup of section 4 enters with RFC-0283.
+10. **`runtime.md`**: allocation failure in `Box::new` (section 8). The unwinding cleanup of section 4 enters with RFC-0283.
 
 Each new rule gets a `blocked` exemption on the implementation issue, a Pending marker where the interpreter differs, and
 a `pending:` fixture. Then the single-owner uses of `@a T` in RFC-0067, 0076, 0113, 0122, 0124, 0139 and 0172 are
