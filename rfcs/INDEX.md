@@ -1866,6 +1866,12 @@ generated file as the exact source of truth.
   destruction can be observed; not on `Arc::clone` or exclusive access. A row without it, `.Private` and `Write<#d>`
   sees no change by anyone else, completing RFC-0290 section 4's promise of `&T`. Never discharged; part of option A
   of metel-core#2518 (chosen 2026-12-20).
+- **RFC-0308** *(draft 2026-12-26, core)* — Self-referential values and the `Move` aspect. A field may borrow another
+  field of the same value through a relative anchor, `&(self.arena) Node`, whose loan moves with the value; a stable
+  owner (`Box`, `String`, `List`, arenas: `StableTarget`) keeps the value movable, an inline owner makes it immovable.
+  `Move` is a default aspect (`T: ~Move`, `extend T: !Move;`); owners are frozen, literals build dependents from earlier
+  fields, values without `Move` are built in their result location, dependents drop first. Owns RFC-0067 question 7 and
+  the custody part of metel-core#2116.
 - **RFC-0307** *(integrated 2026-12-24, implementation metel-core#2588; accepted 2026-12-24; under review 2026-12-24, tracking metel-core#2587; draft 2026-12-24, core)* — Unit result in written function types. `fun(i64)` means `fun(i64): ()`,
   as an omitted result already means `()` in declarations (RFC-0193) and is inferred in closures. Amends RFC-0240,
   which requires the result type. No new ambiguity: `:=`, `,`, `)`, `effects` and `where` end the type as before.
