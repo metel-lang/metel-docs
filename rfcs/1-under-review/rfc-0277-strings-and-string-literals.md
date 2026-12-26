@@ -16,10 +16,12 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2113'
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 > **Revised 2026-12-26 (adversarial review against the integrated RFC-0172, RFC-0289, RFC-0242 and anchors; 14
-> findings).** The language owner decided four questions the review raised: a literal's text is written `&() str`, an
-> empty anchor list meaning "borrows from nothing" (section 3a); `FromStringLiteral` is implemented by std only until
-> comptime (section 3); `&String` reaches `&str` through a general conversion by `Deref`, for every `Deref` type
-> (section 2, open question 2); and `&str + &str` gives a `String` (section 5). The other findings are fixed in place:
+> findings).** The language owner decided four questions the review raised, after a second discussion the same day:
+> a literal borrows from nothing, an empty origin that satisfies every anchor, and a function returns one through an
+> anchor its caller chooses, with no new syntax (section 3a); `FromStringLiteral` is open to every type, with a
+> constructor that cannot fail (section 3); `&String` reaches `&str` through a general conversion by `Deref`, for every
+> `Deref` type (section 2, open question 2); and `+` on text follows operand modes proposed to RFC-0011: a `String` on
+> the left is consumed and reused, the right operand is borrowed, and `&str + &str` gives a `String` (section 5). The other findings are fixed in place:
 > the storage of `Box<str>` (section 1), unsized places under a box (section 1), inference and constants for literals,
 > escapes and patterns (section 3), the range rule and `u64` positions (section 4), comparisons, `Display`,
 > interpolation and changing methods (section 5), what each checker stage allows (section 6), and the change list
@@ -158,7 +160,8 @@ with `[T]`; this RFC adds `str` to it:
 amendment to the dereference chapter (spec `ownership/dereference.md`, RFC-0242) for every `Deref` type.
 
 - **Where.** At the positions where the unsizing conversion applies (`spec.types.sized.unsizing.legality-1`: an
-  argument, an annotated binding, a returned value, a field of a constructor, an element of a literal), an expression
+  argument, an operand of an operator, which is an argument of its aspect's method, an annotated binding, a returned
+  value, a field of a constructor, an element of a literal), an expression
   of type `&P` where `&U` is expected, and `P` is not `U` and implements `Deref<Target = U>`, is `p.deref()`; `&var P`
   where `&var U` is expected is `p.deref_var()`, which needs `DerefVar`, and `&var P` where `&U` is expected is
   `(&*p).deref()`. The steps repeat while the types differ, by the shortest chain of `Target`s, and stop at the first
@@ -191,24 +194,31 @@ types outside `std::core`. Swift's `ExpressibleByStringLiteral` works this way.
 ```metel
 @lang::from_string_literal
 aspect FromStringLiteral requires Sized {
-    fun from_literal(text: &() str) -> Self;   // `&() str`: a text that borrows from nothing (section 3a)
+    fun from_literal(text: &str) -> Self;      // total: no failure path
 }
 ```
 
-`String`, `Box<str>` and `&() str` implement it in `std::core`.
+`String`, `Box<str>` and `&str` implement it in `std::core`, and any type may.
 
-**Only std implements it, until comptime** *(decided 2026-12-26, language owner; review finding 2)*. An implementation
-outside the standard library is `T0045`, as for other std-only aspects. For the three std types the compiler builds the
-value directly instead of calling `from_literal`: a `&() str` points at static data, and a `String` or `Box<str>` is a
-new allocation holding a copy, made each time the literal is evaluated. So a literal of any of them is a constant
-operation, and `let TEXT: String := "a constant";` stays valid (spec `declarations/variables/constants.md`). A literal
-of a generic type `T: FromStringLiteral` is `T::from_literal(text)` through `T`'s evidence; since every implementation
-is std's and none rejects a text, a generic body never needs to check one. A user type gets literals when comptime
-(RFC-0132) can run its check when the program is compiled; opening the aspect is then a change to this rule alone.
+**Open, with a constructor that cannot fail** *(decided 2026-12-26, language owner; review finding 2)*. `from_literal`
+returns a `Self` for every text; it has no failure path, and a panic in it is a bug of its implementation. A type that
+must reject some texts (a C string must not hold a zero byte) does not implement it, and gets literals when comptime
+(RFC-0132) can check a text when the program is compiled. Then:
+
+- **Constants.** For the three std types the compiler builds the value directly instead of calling `from_literal`: a
+  `&str` points at static data, and a `String` or `Box<str>` is a new allocation holding a copy, made each time the
+  literal is evaluated. So their literals are constant operations, and `let TEXT: String := "a constant";` stays valid
+  (spec `declarations/variables/constants.md`). A literal of any other type is a call of `from_literal`, which a
+  constant rejects with `T0055`, as for any call.
+- **Generic code.** A literal of a type `T: FromStringLiteral` is `T::from_literal(text)` through `T`'s evidence, and
+  needs no check, since no implementation rejects a text.
+- **What `text` borrows.** `text`'s anchor is the method's own parameter anchor, so an implementation cannot keep it in
+  its result: a library's rope or interned text copies what it needs. Only std's `&str` returns the literal's own
+  bytes, which the compiler builds directly.
 
 **Inference** *(review finding 7)*. A string literal is typed as an unsuffixed number literal is
 (`spec.types.sized-numeric-types.legality-3`): its type is the one the context supplies, by unification within the declaration,
-among the types that implement `FromStringLiteral`, and `&() str` when nothing chooses. The bound is checked after the
+among the types that implement `FromStringLiteral`, and `&str` when nothing chooses. The bound is checked after the
 type is chosen. The result has the class of its type: in generic code a `T` literal that is dropped needs `T: Discard`
 once linear types are checked.
 
@@ -217,7 +227,8 @@ decoded (spec `lexical.md`): `"\${name}"` is a plain literal whose text is `${na
 interpolation, not a literal of this section (below).
 
 **Patterns.** A string literal pattern matches a scrutinee of type `String`, `&str` or `Box<str>` when their bytes are
-equal, as `==` does (section 5). No other type has string literal patterns while only std implements the aspect. The conversion applies to the literal itself, and not to a
+equal, as `==` does (section 5). A type that only implements `FromStringLiteral` has no string literal patterns: a
+pattern needs equality, which the aspect does not give. The conversion applies to the literal itself, and not to a
 variable that holds one. So an allocation happens only where a literal is written and an owning type is expected:
 
 ```metel
@@ -228,29 +239,32 @@ let greeting := "hello";              // &str
 let v := User(name = greeting);       // error: expected String, found &str; write String::from(greeting)
 ```
 
-Where two types are possible and nothing chooses, the literal is a `&() str`, as an integer literal is an `i64`. A type
-that needs its text checked (a C string must not contain a zero byte) gets literals with comptime, as above.
+Where two types are possible and nothing chooses, the literal is a `&str` that borrows from nothing (section 3a), as an
+integer literal is an `i64`. A type that needs its text checked gets literals with comptime, as above.
 
 An interpolated literal, `"hi ${name}"`, is a `String`. It is built by appending each fragment and the `Display` text of
 each placeholder in order, left to right, as today (spec `lexical.md`, interpolation).
 
-### 3a. A text that borrows from nothing: `&() T`
+### 3a. A text that borrows from nothing
 
-The text of a literal lives as long as the program, in static storage (RFC-0145). Its borrow is written with an empty
-anchor list, `&() str`: **a reference whose anchor list is empty borrows from nothing**, and holds only values that are
-never freed *(decided 2026-12-26, language owner; review finding 1)*. This is the meaning a left-out anchor in a field
-already has (spec `types/anchors.md`, elision 5), now written, so it is available in any position:
+The text of a literal lives as long as the program, in static storage (RFC-0145). *(Decided 2026-12-26, language
+owner; review finding 1.)* Its borrow has an **empty origin**: it holds no loan, so no loan's end invalidates it, and an
+empty origin satisfies every anchor. This follows from the anchor model, where an anchor is a set of loans
+(`spec.types.anchors`, RFC-0067 section 8), and it is the meaning a left-out anchor in a field already has (elision 5).
+It needs no new syntax:
 
 ```metel
-fun banner() -> &() str { "ready" }            // a literal borrows from nothing
-struct Banner { title: &str }                  // a field's left-out anchor borrows from nothing, as before
-let b := Banner(title = "hello");              // accepted
-fun first(s: &str) -> &() str { s }            // error: `s` borrows from the caller, not from nothing
+struct Banner { title: &str }                      // a field's left-out anchor borrows from nothing, as before
+let b := Banner(title = "hello");                  // accepted
+fun banner<'a>() -> &('a) str { "ready" }          // the caller chooses 'a; only a literal satisfies every 'a
+fun first<'a>(s: &str) -> &('a) str { s }          // error: `s`'s loan does not satisfy an anchor the caller chooses
 ```
 
-`&() T` is a subtype of `&('a) T` for every `'a`: a borrow from nothing outlives every anchor. Result elision is
-unchanged, so `fun banner() -> &str` is still an error that lists no parameter to borrow from, and its diagnostic
-suggests `&() str`. The rule is an amendment to `types/anchors.md`, for every reference type, not for text alone.
+A function's anchor parameters are universal at its boundary (`spec.ownership.borrow-checking.outlives`), so a body that
+returns a `&('a) str` for an `'a` no parameter mentions can return only a borrow from nothing, and each caller chooses
+the anchor it needs. Result elision is unchanged: `fun banner() -> &str` is still an error, and its diagnostic suggests
+`fun banner<'a>() -> &('a) str`. A written spelling of "borrows from nothing" in a signature, an empty list `&() T`, a
+reserved `'static`, or a `static` anchor, is left to the stored-references work, when a field or a bound needs one.
 
 ## 4. Length and positions
 
@@ -306,14 +320,25 @@ growing the `String` while it lives.
 
 **Operators.**
 
-- **`+`** *(decided 2026-12-26, language owner)*. `a + b` takes a `String`, `&str` or `Box<str>` on the left and any
-  text on the right, which it borrows, and gives a new `String`. A `String` on the left is consumed and its allocation
-  reused; any other left operand is copied. So `"a" + "b"` stays valid (two `&() str` give a `String`), as does
-  `s1 + s2` for two `String`s, which consumes `s1` only. Both operands are evaluated left to right.
+- **`+`** *(decided 2026-12-26, language owner)*. `+` on text is stated as implementations of RFC-0011's `Add`, under
+  the operand modes this RFC proposes there (RFC-0011, operand modes): an operator's operands follow the declared modes
+  of the implementation's method.
+  - `extend String: Add<&str>` consumes its left operand and appends to its buffer, so `acc = acc + x` in a loop
+    reuses one allocation.
+  - `extend &str: Add<&str>` and `extend Box<str>: Add<&str>` borrow the left operand and allocate a new `String`.
+    So `"a" + "b"` stays valid.
+  - The right operand is declared borrowed in every implementation, so `s1 + s2` with two `String`s borrows `s2`,
+    reaching `&str` by section 2's conversion, and consumes `s1` only. Today's programs keep compiling.
+  - Both operands are evaluated left to right. `a + b + c` may be compiled as one allocation of the total size, and
+    `+` on texts known when the program is compiled may be folded into one literal: the intermediate values cannot be
+    observed. A form that never allocates (a value that displays `a` then `b`) is a library function, not `+`.
+  - Until RFC-0011 is integrated, `+` on text stays built in, as `==` is, with exactly this behaviour.
+- **`+=`** is `push_str`: `extend String: AddAssign<&str>`, `fun add_assign(&var self, rhs: &str)`, appending in place.
+  RFC-0011's compound assignment is a separate aspect for this reason.
 - **Comparisons are built in, as `==` on `String` is today** (spec `lexical.md`). `==`, `!=`, `<`, `<=`, `>` and `>=`
   accept any two operands of the text types `String`, `&str` and `Box<str>`, in any combination, and compare their bytes,
-  ordering them lexicographically; a literal operand takes the type of the other operand's text view, `&() str`, with no
-  allocation. When the aspects of RFC-0062 and RFC-0168 exist, these become their implementations for the three types.
+  ordering them lexicographically; a literal operand is a `&str`, with no allocation. They borrow both operands, as
+  RFC-0168's `eq(&self, other: &Self)` and RFC-0062's `cmp` are declared to. When the aspects of RFC-0062 and RFC-0168 exist, these become their implementations for the three types.
 - **Hashing, and looking up a `String` key by a `&str`,** wait for RFC-0176 and a borrowed-key aspect; until then a map
   with `String` keys is searched with a `String`. The law they must keep is stated now: equal texts of any of the three
   types hash equally.
@@ -340,9 +365,9 @@ the integrated anchors chapter, which already allows `struct View<'a> { text: &(
 parameter; the stages say only when the checker accepts them. At B1 no function returns a reference (RFC-0067 section
 10), so every method of this RFC that returns a borrow, `deref` and the conversion of section 2, `as_bytes`, `get`, the
 borrowed `trim` and `split`, and an iteration that holds its receiver, is available from B2, or earlier only as a
-native method of std that the checker trusts. `&() str` needs no origin from the caller, so B1 could already give a
-literal kept in a local the type `&() str`; the table keeps `String` until B2 so that a literal stored in a field, which
-B1 cannot do with a reference, keeps working.
+native method of std that the checker trusts. A literal's empty origin needs nothing from the caller, so B1 could
+already give a literal kept in a local the type `&str`; the table keeps `String` until B2 so that a literal stored in a
+field, which B1 cannot do with a reference, keeps working.
 
 A struct field holds a `String` or a `Box<str>` until stored references exist.
 
@@ -432,8 +457,9 @@ platforms, and positions by scalar value walk the text, as today's `len` does.
 
 ## Open questions
 
-1. Sections 3 and 4: the proposed options D and A. *Partly decided 2026-12-26:* the check of a literal's text waits for
-   comptime, and until then only std implements the aspect (section 3). D and A themselves are proposed, for acceptance.
+1. Sections 3 and 4: the proposed options D and A. *Partly decided 2026-12-26:* the aspect is open with a constructor
+   that cannot fail, and checking a literal's text waits for comptime (section 3). D and A themselves are proposed, for
+   acceptance.
 2. *Decided 2026-12-26 (language owner):* the general conversion through `Deref`, at the unsizing positions, for every
    `Deref` type, `&List<T>` to `&[T]` included (section 2).
 3. *Decided 2026-12-26:* `u64`, the type of array indices and slice ranges; `len` returns `u64` (section 4).
