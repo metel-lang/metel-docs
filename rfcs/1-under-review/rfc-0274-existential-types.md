@@ -217,7 +217,7 @@ value is called through an owning pointer: `Box<Dyn<A>>`, or `&own Dyn<A>` (RFC-
 
 **6. `Dyn<A>` implements `A`.** `extend<A: Aspect> Dyn<A>: A` for every aspect whose methods are callable through the
 evidence (rule 5) and that an unsized type can implement, so not for a default aspect such as `Sized`, nor for an
-aspect that requires one (RFC-0172 section 2b), so `fun area_of<S: Shape + ~Sized>(s: &S)` (RFC-0172 section 2b) accepts a `&Dyn<Shape>`. This answers open question 4:
+aspect that requires one (RFC-0172 section 2b), so `fun area_of<S: Shape + ~Sized>(s: &S)` accepts a `&Dyn<Shape>`. This answers open question 4:
 the implementation is for the unsized existential, and it does not overlap `extend<T: Shape> T` because `Dyn<A>` is
 one type, not every `T`. std writes it once RFC-0237 exists; until then the compiler provides it.
 
@@ -286,7 +286,7 @@ them are this RFC's, and enter the spec with it:
    not a metadata word and a table.
 4. **Metadata.** The table of section 8 rule 2 is the metadata (RFC-0172 section 3b) of a pointer to an unsized
    existential: the evidence for each bound, and the hidden type's size, alignment and destructor. Dispatching a method
-   is the only operation that reads it.
+   and destroying the value (item 7) read it; no program names or reads it.
 5. **Packing is a case of unsizing.** RFC-0172 section 5a gains a second case: `S` unsizes to an unsized
    `exists<T: B> Body` when there is a sized witness `C` such that `S` is exactly `Body` with `C` for `T`, `C` satisfies
    `B`, and the packing judgment of this RFC holds in full: the existential's own anchor holds the anchors of what it
@@ -296,7 +296,7 @@ them are this RFC's, and enter the spec with it:
    the evidence for `B` comes from `C`, and the size, alignment, drop glue and destruction effects from the whole
    packed body, so packing `.{ .state: C, .guard: Guard }` keeps `Guard`'s destructor. `Dyn<Shape>` from `Circle`, and
    `Dyn<Show>` from `[i64; 3]`: `let d: &Dyn<Shape> := &circle;`. When `Body` is not `T` and the witness is not
-   determined by `S`, the packing is written explicitly (section 3). A sized existential, such as `exists<T: A> &T`, is
+   determined by `S`, the packing is written explicitly (section 2). A sized existential, such as `exists<T: A> &T`, is
    not a target of unsizing: it is packed as a value. An unsized `S` does not unsize further: `[T]` does not become
    `Dyn<A>`, since its table would need a size.
 6. **`Self` and sized-only methods.** `Dyn<A>` implements `A` by section 8 rule 6 because an aspect's `Self` starts

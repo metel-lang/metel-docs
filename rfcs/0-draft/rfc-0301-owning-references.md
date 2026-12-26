@@ -110,7 +110,11 @@ The holder ends it exactly once, by dropping it or passing it on, and frees no s
 on. Its storage is released once, when `b` is dropped, by `deinit_emptied` (section 5), which reads the length or the
 table from `b`'s metadata and drops nothing. An empty pointer to an unsized target cannot be refilled, since that needs
 a whole assignment (RFC-0172 section 4). An owning reference to a linear target keeps the obligation, as RFC-0289
-section 6 states for `Box`.
+section 6 states for `Box`: packing a linear value into an `&own Dyn<A>` needs a linear existential, and an
+`&own [T; N]` with a linear `T` does not convert to an `&own [T]` until an operation that consumes each element is
+specified (RFC-0289 open question 9). When the holder drops an `&own [T]` and dropping one element panics, the
+remaining elements are still dropped (RFC-0143 section 6.4); the storage stays the lender's, released by the owning
+pointer's `deinit_emptied`.
 
 ### 5. Owning pointers provide one
 

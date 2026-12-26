@@ -98,7 +98,7 @@ as `[T; N]`). What that RFC left open, and what this one is now scoped to:
 | Release sequencing against #579 and #267 | open — §Open Questions 5 |
 | Can `List<T>` ever be built from `[T; N]`/`T[]` alone, or is native backing structurally permanent? | tracked by metel-core#276, not a question of this RFC — §Open Questions 6 |
 | Does `T[]` need a sigil, or gain lifetime-checking while staying bare? | **added 2026-09-28; staged 2026-09-29** — interim answered: bare, Zig-model, unchecked; **final choice decided 2026-12-25**: option (a), `&[T]` — sub-question of §Open Questions 2 |
-| What would `@a [T]` (Metel's `Box<[T]>` analogue) additionally require? | **answered 2026-12-25** by RFC-0172 sections 3 and 5, as `Box<[T]>` — §Open Questions 7 |
+| What would `@a [T]` (Metel's `Box<[T]>` analogue) additionally require? | **answered 2026-12-25** by RFC-0172 sections 3 and 5, as `Box<[T]>`, whose rules are RFC-0289 section 6 since 2026-12-26 — §Open Questions 7 |
 
 ---
 
@@ -278,7 +278,8 @@ allocation, never the batch/geometric-growth allocation this table shows every c
    storage in a separate allocator abstraction. Staying native for good is a legitimate answer too, and nobody has
    decided it.
 7. *(Answered 2026-12-25 by RFC-0172's rewrite: `Box<[T]>` through `CoerceUnsized` and the unsizing conversion, its
-   sections 3 and 5; dynamic-size allocation stays with RFC-0143. The text below is kept as history.)*
+   sections 3 and 5; dynamic-size allocation stays with RFC-0143. Since 2026-12-26 the rules for `Box<[T]>` are
+   RFC-0289 section 6. The text below is kept as history.)*
    **Added 2026-09-28 — what would composability with a pointer/allocator type need,
    the way Rust's `[T]` composes under `&[T]`, `Box<[T]>`, `Rc<[T]>`, and `Arc<[T]>`?**
    Metel has no `Box<T>` generic; the nearest analogue is `@a T` (RFC-0063), a built-in

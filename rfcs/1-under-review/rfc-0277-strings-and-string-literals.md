@@ -87,13 +87,15 @@ with `[T]`; this RFC adds `str` to it:
   1c there), and it is the lang item `str` (RFC-0249).
 - A pointer to a `str` carries the number of bytes, a `u64`, as its metadata (RFC-0172 section 3b); `len()` reads it.
 - `*p`, for a pointer `p` to a `str`, is a place: it may be borrowed, `&*p`, `&var *p`, and sliced: a byte range of a
-  `str` place is a place of type `str`, with section 4's check that both ends fall on character boundaries.
+  `str` place is a place of type `str`, with section 4's check below that both ends fall on character boundaries. A
+  borrow of a byte range borrows the whole indexed place, as an index does
+  (`spec.ownership.borrow-checking.places-and-loans.legality-2`).
 - `str` has no `Deinit` of its own, and a `Deinit` for it is an error; dropping a `Box<str>` drops nothing before the
   storage is released (RFC-0289 section 6).
 - An aspect may be implemented for `str` (`extend str: Show`), since an aspect's `Self` starts without `Sized`
   (RFC-0172 section 2d); its sized-only methods are omitted.
-- `&String` to `&str` is not an unsizing conversion but a `Deref` (`String: Deref<Target = str>`, RFC-0172 section 5f
-  and open question 2 below): the target is a different value.
+- `&String` to `&str` is not an unsizing conversion: the target is a different value (RFC-0172 section 5f). Whether it
+  is a rule of its own or the general conversion through `Deref` is open question 2.
 - Integration adds `str` to RFC-0172's lang keys and the `str` metadata row, and `spec.types.primitives`' `u64` ranges
   index a `str` place as they index a `[T]` place.
 
@@ -292,7 +294,8 @@ platforms, and positions by scalar value walk the text, as today's `len` does.
 1. Sections 3 and 4: the proposed options D and A. Is the literal aspect's check of its text (section 3) done at compile
    time from the start, or only once comptime exists?
 2. Is the conversion from `&String` to `&str` its own rule, or the general one through `Deref` (RFC-0080)? The same
-   question exists for `&List<T>` and `&[T]`.
+   question exists for `&List<T>` and `&[T]`: RFC-0172 adds no implicit conversion there, and its section 6 migration
+   keeps `.as_slice()` calls, which an implicit conversion through `Deref` would let a tool drop.
 3. Is a position a `u64`, as array indices are, or the type that RFC-0124 chooses for positions? `len` returns an `i64`
    today.
 4. Which types hold file names and data from outside that may not be UTF-8? Proposed: `List<u8>` and a library type.

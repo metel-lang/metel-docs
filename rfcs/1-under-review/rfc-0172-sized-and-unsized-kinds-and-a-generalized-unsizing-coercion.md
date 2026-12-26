@@ -45,6 +45,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2452'
 > - the migration is type-directed;
 > - the Integration list is added.
 
+> Section and question numbers in the notes above refer to the revision of their date.
+
 > **Split, 2026-12-26 (language owner).** Before acceptance, every part that relied on or mentioned a feature not yet
 > integrated moved to the RFC that owns that feature, so that this RFC rests on the integrated spec alone:
 >
@@ -150,7 +152,7 @@ also be instantiated with an unsized type:
 ```metel
 @lang::sized aspect Sized { }                  // in std::lang
 
-@lang::ref pub copy struct Ref<'a, T: ~Sized> { ptr: *const T }
+@lang::ref pub copy struct Ref<'a, T: ~Sized> { .. }
 fun total<S: Sum + ~Sized>(s: &S) -> i64 { s.sum() }
 ```
 
@@ -203,7 +205,8 @@ It is written wherever a bound is: in a parameter list, a `where` clause and an 
   generalized its containers over `~Copyable`.
 
 **2c. Associated types.** An associated type is sized unless bounded `~Sized`. `Deref` declares
-`type Target: ~Sized;` (RFC-0242), so `List<T>` dereferences to `[T]`, and `&*list` is a `&[T]`.
+`type Target: ~Sized;` (RFC-0242), so std's `List<T>` implements `Deref<Target = [T]>`, and the explicit `&*list` is a
+`&[T]`, as is a method call's receiver access through it (`spec.ownership.dereference`).
 
 **2d. `Self`.** In an aspect, `Self` starts without `Sized` (section 2b), so `[T]` may implement an aspect such as
 `Show`.
@@ -263,7 +266,8 @@ except those of the target: `len()` on `[T]`. A pointer's metadata never changes
 It may not be read, copied or moved as a whole, or assigned as a whole (`*p = v`), since none of these has a size to
 use. An element of a `[T]` behind `&var` may be assigned, `(*p)[i] = v`, when `T: Discard`
 (`spec.ownership.ownership-classes`): the new value is written first and the old one is dropped after, so the element
-is initialized throughout. A linear element is exchanged instead, `swap` or `replace`, which return the old value.
+is initialized throughout. A linear element cannot be assigned; exchanging it needs an operation that returns the old value, which this RFC does
+not add (open question 5).
 Nothing may be moved out of an element, or out of a place under one, through any pointer, as moving out of an array
 element is not allowed (RFC-0137). A `Copy` element may be read. A panic in the drop of an element replaced by
 assignment leaves the new element in place. A size or alignment query on an unsized type is an error; on a value
@@ -309,8 +313,9 @@ RFC-0303's instantiation of quantified anchors and RFC-0232's widening; neither 
 borrowed in a `let` initializer lives, as in `let nums: &[i64] := &[1, 2, 3];`, is open question 4. A function that
 took `[i64]` takes `&[i64]`, and a caller passes `&a`.
 
-**5f. `Deref` is not unsizing.** `&List<T>` to `&[T]` goes through `Deref` (section 2c), not unsizing: the target is a
-different value, not the same value seen with less type information.
+**5f. `Deref` is not unsizing.** `&*list` reaches a `[T]` through `Deref` (section 2c), not unsizing: the target is a
+different value, not the same value seen with less type information. This RFC adds no implicit conversion from
+`&List<T>` to `&[T]`; a program writes `&*list` or `list.as_slice()`.
 
 **5g. Obligations.** Unsizing changes what the type says, not what the value owes. A `[T]` is linear when `T` is. A
 borrowing conversion moves no ownership, so the lender keeps the obligation: `let view: &[Ticket] := &tickets` is
@@ -336,7 +341,7 @@ written as one, with its own borrow rules beside `&T`, and every later type whos
 the same exception. A model for slices alone is the local exception this rewrite removes.
 
 **A closed list of pointer kinds** (the first version). Each new std pointer type would extend the list. A marker aspect
-names the property instead, as `OwnsTarget` and `Reborrow` do.
+names the property instead, as `Reborrow` does.
 
 **Rust's `T: ?Sized`.** It removes a bound that is not written, and Rust has no other bound of that kind, though
 Rust's later work on sizedness adds more default bounds that need opting out of. RFC-0067 used it; that use reads as
@@ -368,6 +373,9 @@ struct, layout rules and construction through unsafe code. No RFC needs it yet (
    temporary's loans at the end of its statement unless a rule extends it, and states no such rule. Rust extends the
    temporary to the binding's scope. Proposed: the same extension, stated in borrow checking, for a borrow that is the
    whole initializer.
+5. **Exchanging a linear element.** `(*p)[i] = v` needs `T: Discard` (section 4). A linear element can be exchanged only
+   by an operation that returns the old value, such as Rust's `mem::swap` and `mem::replace`; the spec has none for
+   element places yet.
 
 ---
 
@@ -389,7 +397,8 @@ Integration changes these spec rules, each tested by fixtures for the cases abov
   `CoerceUnsized`), and `Ref` and `RefVar` declare `T: ~Sized` and implement `CoerceUnsized`.
 - `spec.declarations.aspects.dyn-aspect`: unchanged; `dyn A` keeps its present meaning until RFC-0274, and a
   `[dyn A]` becomes a `&[dyn A]` like any slice.
-- `spec.types.list`: `as_slice` returns `&[T]`.
+- `spec.types.list`: `as_slice` returns `&[T]`, `List::from` takes a `&[T]` and copies its elements, and `List<T>`
+  implements `Deref<Target = [T]>` (section 2c).
 - `spec.types.primitives` and `spec.types.arrays`: indices are `u64`, and a range of `u64` indexes a `[T]` place
   (section 4).
 - `spec.declarations.aspects.implementing-an-aspect`: an implementation provides every method of the aspect except the

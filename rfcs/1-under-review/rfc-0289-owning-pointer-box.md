@@ -195,7 +195,7 @@ section reads as that.
 | `Box<dyn A>` | a value of a type known only to its creator | a pointer and a table of methods |
 
 `Box<[T; N]>` converts to `Box<[T]>`, and `Box<C>` to `Box<dyn A>` where `C` implements `A`, by RFC-0172's general
-unsizing conversion. The value is not moved.
+unsizing conversion, the second in the case RFC-0274 section 9a item 5 adds. The value is not moved.
 
 *(Moved from RFC-0172, 2026-12-26, language owner.)* RFC-0172 states unsizing for `Ref` and `RefVar`; the rules for an
 owning pointer to an unsized target are this section's:

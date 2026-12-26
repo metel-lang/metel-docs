@@ -980,8 +980,9 @@ The architectural boundary is proposed as settled **within this replacement**, b
     primitives are checked by their fields, and code built directly on `RawStorage` gets no trusted fact.
 
 11. **Left to other RFCs by section 6.4 (adversarial review, 2026-12-24).**
-    - **Unsized payloads** (RFC-0172 sections 1 and 2): `Owned<[T], A>`'s metadata carries the length, which both the
-      element drops and the release use.
+    - **Unsized payloads** (RFC-0172 section 3b for the length metadata, RFC-0289 section 6 for the release contract of
+      an owning pointer): `Owned<[T], A>`'s metadata carries the length, which both the element drops and the release
+      use.
     - **Erasure** (RFC-0274 sections 6 and 8, RFC-0305 clause 7 and section 4): packing a `Box<T, A>` into
       `Box<Dyn<P>, A>` keeps the concrete destructor, the layout, the payload's anchors and drop bound, and `A` with
       its `dealloc` row. A conversion cannot shed them, so a boxed `Guard<'d>` whose drop performs `Mutate<'d>` fails a
