@@ -163,7 +163,11 @@ aspect Iterable<T> {
 }
 ```
 
-[`[T]` (array), `List<T>`, and `Range` (from `..` / `..=`) implement `Iterable<T>`](#spec.runtime.built-in-aspects.iterable-t.legality-1). User-defined types may implement it to be usable in `for-in`.
+[`[T]` (array), `List<T>`, and `Range` (from `..` / `..=`) implement `Iterable<T>`](#spec.runtime.built-in-aspects.iterable-t.legality-1).
+
+> **Pending** metel-core#2594 with unsized `[T]`, the array entry is `[T; N]`, and a loop over a slice `&[T]` is the
+> built-in case of [`for-in`](expressions/control-flow/for-loops.md), which binds elements in place rather than
+> returning owned ones from `next`. User-defined types may implement it to be usable in `for-in`.
 
 <details>
 <summary>Formal rules</summary>

@@ -120,7 +120,8 @@ fun main() {
 }
 ```
 
-Indexing and `for-in` work on `[T; N]` as on a slice. Array patterns match sized arrays:
+Indexing by a `u64` and `for-in` work on `[T; N]` as on a slice; range indexing applies only to a slice place, so a
+fixed array is borrowed and unsized first, `&(*(&a : &[i64]))[1..3]`. Array patterns match sized arrays:
 
 ```metel
 fun sum(xs: [i64; 3]) -> i64 {

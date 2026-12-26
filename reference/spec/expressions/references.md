@@ -383,10 +383,10 @@ another, the two reference types do not substitute for each other.
 
 ##### Dynamic Semantics {#spec.expressions.references.dynamics-7}
 
-Evaluating `*reference` reads its referent. Explicit dereference is available in every
+`*reference` denotes its referent as a place; using that place as a value reads the referent. Explicit dereference is available in every
 expression position, while selector operations retain their ordinary auto-dereference.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=71b932a8b870 -->
+<!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=9a837a978b24 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>

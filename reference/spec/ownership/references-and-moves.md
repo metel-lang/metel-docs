@@ -39,9 +39,10 @@ one.
 
 A non-`Copy` value may not be moved out through either kind of reference; a shared reference
 itself is `Copy`, while an exclusive reference is moved except for an argument-position
-reborrow to an `&var` parameter.
+reborrow to an `&var` parameter and the reborrow of an
+[unsizing conversion](#spec.ownership.references-and-moves.legality-2).
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=395731c15473 -->
+<!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=2cda23e9331c -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>

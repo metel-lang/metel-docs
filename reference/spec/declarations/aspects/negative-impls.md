@@ -28,8 +28,10 @@ extend Handle: Copy2, !Send;
 
 A methodless aspect declaration may itself be written bodylessly as `aspect Name;`, as in the `Copy2` example above.
 
-`extend Type: Aspect;` is valid only when every method of `Aspect` already has a
-default body and the aspect declares no associated types. `extend Type: !Aspect;` is
+`extend Type: Aspect;` is valid exactly when the empty braced implementation
+`extend Type: Aspect { }` is: every method of `Aspect` has a default body or, for an unsized `Type`, is
+[sized-only](implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-19), and the
+aspect declares no associated types. `extend Type: !Aspect;` is
 valid for every aspect except `Sized` ([the exception](#spec.declarations.aspects.negative-impls.legality-8)), and the
 braced negative form is retired in favor of the bodyless one.
 
