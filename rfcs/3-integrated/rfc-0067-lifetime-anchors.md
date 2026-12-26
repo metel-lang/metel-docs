@@ -708,6 +708,13 @@ be settled.
    keeps the reference valid; so does moving an anchor whose dependents live on (question 5, RFC-0242 question 2). It is
    out of this RFC's scope.
 
+   *(Added 2026-12-26, from RFC-0172's rewrite.)* Every type is moved today by copying its bytes, which RFC-0289
+   relies on for `Box`. A value whose fields borrow from each other, some foreign types and suspended computations
+   need values that do not move, or move only through a hook. Rust serves this with `Pin` and the auto trait
+   `Unpin`; its rejected `?Move` would have been a default bound. With RFC-0172 section 2b's default aspects, the
+   direct spelling is a default `Move` that such code suppresses, `T: ~Move`. The later RFC chooses between that,
+   `Pin`, and storing interior references as offsets.
+
 Not blocking: 7, with 5 folded into it, is settled in a later RFC on self-referential values.
 
 ---

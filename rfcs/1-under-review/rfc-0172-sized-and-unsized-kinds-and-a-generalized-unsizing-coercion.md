@@ -169,6 +169,9 @@ It is written wherever a bound is: in a parameter list, a `where` clause and an 
   more. Adding a default aspect to the language is a change for every generic declaration, which keeps `A` implied
   until it writes `~A`; so a new default aspect breaks no program, and std's types adopt `~A` one at a time, as Swift's
   generalized its containers over `~Copyable`.
+- **Candidates.** Two other aspects may become default ones, each recorded with the RFC that owns it: `Discard`, so
+  that code accepting linear values writes `T: ~Discard` (RFC-0089 open question 1), and `Move`, for values that
+  must not be moved (RFC-0067 open question 7).
 - **Existentials.** An existential's hidden type has the default aspects unless the existential suppresses them:
   `exists<T: Shape> T` hides a sized type, and packing a `[i64]` into it is an error (section 5a).
 
@@ -425,18 +428,6 @@ struct, layout rules and construction through unsafe code. No RFC needs it yet (
    from the pointer's metadata (`[T]`, `dyn`), and no size at all (an opaque foreign type). Metel's C interop
    (RFC-0027) would need the third level for opaque C types. Proposed: when it is needed, `Sized` requires a weaker
    default aspect for the second level, `~Sized` keeps it, and an opaque type suppresses both (section 2b).
-10. **`Discard` as a default aspect.** *(Added 2026-12-25.)* Today a bare type parameter is possibly linear, and a
-    generic body that drops a value writes `T: Discard` (`spec.ownership.ownership-classes` legality-2 and -3), while a
-    generic type's parameters admit linear arguments by default (legality-7). With `~`, the alternative is `Discard` as
-    a default aspect: every parameter may be dropped, and code that accepts linear values writes `T: ~Discard`. Swift
-    chose that shape for `~Copyable`, and Rust's designs for linear types use a default `Leak` or `Forget` bound with
-    an opt-out. The trade-off is where the burden falls: on every generic body that drops a value (today), or on the
-    generic code that accepts linear values (the default). Linear types are not in the current release; this question
-    is for the release that brings them back (RFC-0089, RFC-0194).
-11. **Immovable values.** Every type is moved by copying its bytes, which RFC-0289 relies on. Self-referential values
-    (RFC-0067 open question 7) and some foreign types need values that do not move, or move through a hook. Rust's
-    `Pin` and `Unpin` serve this; its rejected `?Move` would have been a default aspect. If Metel wants immovable
-    types, a default `Move` with `T: ~Move` is the direct spelling (section 2b).
 
 ---
 
