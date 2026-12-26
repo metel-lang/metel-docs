@@ -21,7 +21,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2113'
 > anchor its caller chooses, with no new syntax (section 3a); `FromStringLiteral` is open to every type, with a
 > constructor that cannot fail (section 3); `&String` reaches `&str` through a general conversion by `Deref`, for every
 > `Deref` type (section 2, open question 2); and `+` on text follows operand modes proposed to RFC-0011: a `String` on
-> the left is consumed and reused, the right operand is borrowed, and `&str + &str` gives a `String` (section 5). The other findings are fixed in place:
+> the left is consumed and reused, the right operand is borrowed, and `&str + &str` gives a `String` (section 5).
+> *(2026-12-27.)* Open question 4 now sets out two designs for text the platform does not promise is UTF-8: valid text
+> by default, with `OsStr` and `Path` for platform text (design 1), or any bytes by default, with valid UTF-8 as a
+> refinement (design 2b). Both use RFC-0202's refinement types; the choice is left open (section 7a). The other findings are fixed in place:
 > the storage of `Box<str>` (section 1), unsized places under a box (section 1), inference and constants for literals,
 > escapes and patterns (section 3), the range rule and `u64` positions (section 4), comparisons, `Display`,
 > interpolation and changing methods (section 5), what each checker stage allows (section 6), and the change list
@@ -375,7 +378,8 @@ A struct field holds a `String` or a `Box<str>` until stored references exist.
 
 `String` can be a struct of the standard library that holds a `List<u8>` and keeps it valid UTF-8, which a sealed type can
 express (RFC-0202). `Box<str>` is then a `Box<[u8]>` with the same guarantee. Only `str`, literals and the slicing
-check need the compiler. Proposed as the goal. It changes nothing for users and can wait for a `List` written in Metel
+check need the compiler. Proposed as the goal. Under either design of section 7a, UTF-8 validity can be
+stated by a refinement (RFC-0202) instead of being known to the compiler beyond literals. It changes nothing for users and can wait for a `List` written in Metel
 (RFC-0124).
 
 Until then, `String` and `str` are language items (RFC-0249) provided natively, as `List` is. A `Box<str>` has the
@@ -383,6 +387,98 @@ representation of a `Box<[u8]>`, a pointer and a byte length, with the UTF-8 gua
 opaque type today, and a lang item is matched against every part of its declaration (spec `attributes/lang-items.md`),
 so moving `String` to a struct of the library changes that key's declaration in the same step. New keys: `str` and
 `from_string_literal`.
+
+## 7a. Text from the platform *(open question 4)*
+
+The operating system does not promise valid UTF-8 where Metel's `str` does. On Unix, file names, environment variables
+and arguments are any bytes except zero; on Windows they are 16-bit units that may hold unpaired surrogates; macOS
+requires valid UTF-8 for file names only. A `str` cannot hold all of them without losing information.
+
+Two designs are considered. Both state UTF-8 validity as a refinement (RFC-0202), a distinct type whose only way in
+is a checked construction; they differ in which side of it is the everyday text.
+
+### Design 1: valid text by default, platform text beside it
+
+Once refinement types can express it, `str` is
+
+```metel
+type str := [u8] satisfying (is_utf8(self))     // illustrative; the refinement RFC-0202 defines
+```
+
+and text from the platform is the unrefined side:
+
+- **`OsStr`**, unsized, and its owner **`OsString`**: bytes with the platform's conventions. On Unix they are the bytes
+  the system gave; on Windows they are the 16-bit units stored as WTF-8 (UTF-8 extended to unpaired surrogates), so
+  converting back is exact. `OsStr` is a newtype over `[u8]`, not a refinement, since it promises nothing more than bytes.
+- **`Path`**, unsized, and its owner **`PathBuf`**: a thin wrapper over `OsStr` with path operations (`join`, `parent`,
+  `file_name`, `extension`).
+- **Converting.** `&str` to `&OsStr`, `&Path` or `&[u8]` costs nothing, since a valid text is a valid platform text and
+  a refinement converts to its base. `&OsStr` to `&str` is the refinement's checked entry,
+  `fun to_str(&self) -> Result<&str, Utf8Error>`, and `to_string_lossy() -> String` replaces bad bytes. Nothing is lost
+  in either direction except by the lossy form, which says so in its name.
+- **Data from outside** (file contents, network data, a process's output) is `List<u8>` or `&[u8]`, and becomes text
+  through `String::from_utf8(bytes) -> Result<String, Utf8Error>` (section 2) or a lossy form.
+
+**Its staging.** `Path` and `PathBuf` come first, because paths are where non-UTF-8 names cause real failures: a directory
+listing returns a name that a `String` cannot hold, so the file could be neither opened, renamed nor deleted. `std::fs`
+takes `&Path`; with section 2's conversion, `fs::read(&name)` for `name: String` still works once `String` converts to
+`&Path` (`String: Deref<Target = str>` and `str` to `Path` as a free conversion; the exact rule is settled with the host
+libraries). Environment variables and arguments stay `String`, with a form that returns a `Result` instead of failing,
+until the host libraries are designed; `OsStr` arrives then, as the type under `Path`. Until RFC-0202 exists, `str` is
+the native type of section 1, and its checked entry is `String::from_utf8`.
+
+This is Rust's model (`String`, `OsString`, `PathBuf`), with the relation between the types stated by a refinement
+instead of by written conversions. Swift's `FilePath`, Haskell's `OsPath` and C++'s `std::filesystem::path` are the same
+answer, added after those languages began with plain strings.
+
+### Design 2b: any bytes by default, valid UTF-8 as a refinement
+
+`str` is a newtype over `[u8]` that means "text" and promises nothing beyond bytes; `String` owns one. Valid UTF-8 is a
+refinement of it:
+
+```metel
+type Utf8 := str satisfying (is_utf8(self))     // illustrative; the refinement RFC-0202 defines
+```
+
+This is Go's model, where `string` holds any bytes, with what Go leaves to convention (`utf8.ValidString`) carried by a
+type. It keeps a text type distinct from `[u8]`, unlike Zig's `[]const u8` (variant 2a), so that `Display`, the text
+methods and a signature still say "text" and not "bytes".
+
+- **Platform text needs no type of its own.** File names, environment variables, arguments, file contents and a
+  process's output are `String` and `&str`; on Windows the 16-bit names are stored as WTF-8, so converting back is exact.
+  `Path` is optional sugar for path operations.
+- **Slicing** (section 4) needs only `a <= b <= len`: the character-boundary panic leaves `str`, and `get` returns
+  `None` only out of bounds. The boundary check belongs to the operations of `Utf8`.
+- **Changing methods** (section 5) do not check boundaries on `String`; `push(c: Char)` still writes valid UTF-8.
+- **Comparing, hashing, searching, splitting and `+`** are by bytes, as in section 5.
+- **Literals** are always valid, so a literal has the type `Utf8` where one is expected and `&str` by default, and a
+  `&Utf8` converts to `&str` for free.
+- **Decoding** is where validity matters: on a `&Utf8`, `chars()` yields `Char`; on a plain `&str` it either yields U+FFFD
+  for each malformed sequence, as Go does, or an explicit `Result` per item. Which of the two is part of this design's
+  open question.
+- **Its staging.** The first version needs no refined type, as Go has none; `Utf8` arrives with RFC-0202. That is less
+  than design 1's first version, which needs `Path` and its owner.
+
+### Comparing the two
+
+| | Design 1 (Rust) | Design 2b (Go, with a typed opt-in) |
+|---|---|---|
+| A function taking `&str` | may assume valid text | may not; it takes `&Utf8` to require it |
+| Where the second type appears | every signature of the file system and the environment (`&Path`, `&OsStr`) | the signatures that decode, change case, normalize, render, or hand text to UTF-16 or JSON (`&Utf8`) |
+| A file name that is not UTF-8 | an `OsStr`; converting to `str` is checked | an ordinary `String` |
+| Slicing | at character boundaries, or a panic | anywhere |
+| `chars()` on any `&str` | always clean | replacement characters, or a `Result` per item |
+| Writing text to a terminal or a JSON document | always valid | may pass malformed bytes on unless converted to `Utf8` first |
+| Exchange with JavaScript, the JVM or UTF-16 APIs | already valid | fallible where the text crosses |
+| Before RFC-0202 exists | `str` is native and valid | nothing marks a text as valid |
+
+### What either design needs from RFC-0202
+
+A refinement over an unsized base (`[u8]` or `str`, not a sized type), and operations that keep the predicate: RFC-0202
+reasons by construction and without a solver, so slicing at a character boundary, concatenation, `trim` and the other
+operations that return valid text are trusted std operations whose results have the refined type. That is the trusted
+code a native valid `str` needs today, moved into the library. Neither design changes what a program writes when the
+refinement arrives.
 
 ## 8. Change to today's programs
 
@@ -463,7 +559,10 @@ platforms, and positions by scalar value walk the text, as today's `len` does.
 2. *Decided 2026-12-26 (language owner):* the general conversion through `Deref`, at the unsizing positions, for every
    `Deref` type, `&List<T>` to `&[T]` included (section 2).
 3. *Decided 2026-12-26:* `u64`, the type of array indices and slice ranges; `len` returns `u64` (section 4).
-4. Which types hold file names and data from outside that may not be UTF-8? Proposed: `List<u8>` and a library type.
+4. Which types hold file names and data from outside that may not be UTF-8? Section 7a sets out design 1 (valid `str`
+   by default, `OsStr` and `Path` for platform text) and design 2b (`str` over any bytes, `Utf8` as a refinement), and
+   leaves the choice open; within 2b, what `chars()` does with malformed bytes is also open. Data from outside is
+   `List<u8>` under both.
 5. Does `Char` stay a Unicode scalar value, and is iteration by grapheme left to a library? *The first half is already
    the spec (`types/primitives.md`, `Char` is a Unicode scalar value); proposed: graphemes in a library.*
 
