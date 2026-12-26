@@ -307,8 +307,10 @@ read. Drop checking a `[T]` uses what dropping a `T` uses.
 
 ## Unsizing
 
-[`[T; N]` unsizes to `[T]`](#spec.types.sized.unsizing.legality-1), with the metadata `N`. A value of `P<.., [T; N]>`
-converts to `P<.., [T]>` for a pointer type `P` that implements `CoerceUnsized`, at the positions where a concrete value
+[A type `S` unsizes to an unsized type `U`](#spec.types.sized.unsizing.legality-3) when a pointer to an `S` can be
+viewed as a pointer to a `U` by adding metadata; the one case is `[T; N]`, which unsizes to `[T]` with the metadata
+`N`. [A value of `P<.., S>` converts to `P<.., U>`](#spec.types.sized.unsizing.legality-1) for a pointer type `P` that
+implements `CoerceUnsized` and an `S` that unsizes to `U`, at the positions where a concrete value
 becomes an [aspect object](../declarations/aspects/dyn-aspect.md): `let s: &[i64] := &a;`. The target does not move,
 and the anchors are kept. [Only the outermost pointer converts](#spec.types.sized.unsizing.legality-2): `&&[i64; 3]`
 does not become `&&[i64]`, and a callable's parameters or result never convert.
@@ -318,15 +320,15 @@ does not become `&&[i64]`, and a callable's parameters or result never convert.
 
 ##### Legality Rule {#spec.types.sized.unsizing.legality-1}
 
-A value of `P<.., S>` converts to `P<.., U>`, for a type `P` that implements `CoerceUnsized`, when `S` is `[T; N]` and
-`U` is `[T]` and every other argument of `P` is the same. The conversion applies implicitly at a binding, a `var`
+A value of `P<.., S>` converts to `P<.., U>`, for a type `P` that implements `CoerceUnsized`, when `S`
+[unsizes to](#spec.types.sized.unsizing.legality-3) `U` and every other argument of `P` is the same. The conversion applies implicitly at a binding, a `var`
 reassignment, an argument, a return value, a `break` value, an ascription, a struct-literal field and an
 array-literal element, the positions and limits of the
 [aspect-object coercion](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-6), so a
 heterogeneous array literal converts its elements only where it is bound with a declared element type. The pointer's metadata becomes
-`N`, its address, provenance and anchors are kept, and the target is not moved. An exclusive reference converts as a reborrow: the
+the metadata of the unsizing, its address, provenance and anchors are kept, and the target is not moved. An exclusive reference converts as a reborrow: the
 converted `&var [T]` holds the exclusive loan of the original place while it is live. A `&[T]` does not convert to a
-`&[T; N]`. An unsized type does not unsize further.
+`&[T; N]`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The unsizing conversion is not yet implemented." -->
 
@@ -344,6 +346,21 @@ Only the target of the outermost pointer converts: `&&[i64; 3]` does not convert
 `Option<&[i64; 3]>` to `Option<&[i64]>`. Unsizing never applies to the parameters or result of a callable: a
 `fun(&[i64])` does not convert to a `fun(&[i64; 3])`. Unsizing changes the type, not what the value owes: a `[T]` is
 linear when `T` is, and a borrow that converts leaves the obligation with the lender.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The unsizing conversion is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2594: The unsizing conversion is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.sized.unsizing.legality-3}
+
+A type `S` unsizes to a type `U` exactly in these cases, each with the metadata a pointer to `U` then carries:
+
+1. `[T; N]` unsizes to `[T]`, for every `T` and `N`, with the metadata `N`.
+
+No other pair unsizes: an unsized `S` does not unsize further, and the relation is not reflexive or transitive. The
+relation is used only by the [unsizing conversion](#spec.types.sized.unsizing.legality-1).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The unsizing conversion is not yet implemented." -->
 
