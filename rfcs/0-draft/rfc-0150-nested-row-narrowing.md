@@ -25,8 +25,8 @@ bucket: extended
 > a move out of a place of any depth (`s.b.left`) is tracked in place, with definite initialization for the checks and
 > maybe-initialization (a run-time flag where paths differ) for cleanup; a whole use of a place needs every place under
 > it initialized; an assignment refills a moved-out place; no aggregate on the moved path may have a `Deinit`; and a
-> partially moved place below the binding has no narrowed type, so it is not passed, returned, stored or moved until it
-> is whole again. This RFC keeps what goes beyond that base: the residual types that let a partially consumed nested
+> place that holds a partially moved place deeper down has no narrowed type, so it is not passed, returned, stored or
+> moved until it is whole again (a one-level residual, such as `*b` after `b.left`, moves out at its narrowed type). This RFC keeps what goes beyond that base: the residual types that let a partially consumed nested
 > value escape (`o : Outer.{ inner: Inner.{ .b }, .tag }`), tuple residuals, and recursive `Drop` receiver shapes. Its
 > rules extend RFC-0289's rather than replace them, and the spec text RFC-0289 adds to
 > `ownership/partial-moves/narrowing.md` is the base this RFC amends.
