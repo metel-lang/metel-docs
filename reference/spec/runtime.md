@@ -220,6 +220,8 @@ implementations make their target type available for `as` casts and `?` error co
 </details>
 
 ## String Methods
+
+> **Pending** metel-core#2594 `.split` and `.chars` still return a `[T]` by value; with unsized `[T]` they return a `List`.
 > All index-based operations count **Unicode scalar
 > values** (matching `.len()`), and [are total](#spec.runtime.string-methods.dynamics-1) — out-of-range indices clamp or
 > return `None` rather than panicking.
@@ -275,6 +277,8 @@ rather than panicking.
 
 
 ## Array Methods
+
+> **Pending** metel-core#2594 these methods are still declared on a by-value `[T]` view; with unsized `[T]` they take the slice as `&self`.
 
 `[T]` and `[T; N]` both expose the following methods (for example, [`.len()` returns the number of elements for either](#spec.runtime.array-methods.dynamics-1)):
 
@@ -384,6 +388,8 @@ is present.
 
 ## List\<T\>
 
+> **Pending** metel-core#2594 `List::from` still takes a `[T]` and `.as_slice()` still returns a `[T]` view; with unsized `[T]` they take and return `&[T]`, and `List<T>` implements `Deref<Target = [T]>`.
+
 `List<T>` is the growable collection type in `std::core`, available unqualified; [its collection and iteration methods are methods of `List<T>`](#spec.runtime.list-t.dynamics-2), not free functions.
 
 `.set(i, value)` exists because index assignment through an immutable
@@ -485,6 +491,8 @@ host-backed.
 
 ### std::env
 
+> **Pending** metel-core#2594 results written `[T]` here are still by-value views; with unsized `[T]` they are a `List`.
+
 [Read-only process environment inspection](#spec.runtime.standard-library-modules.std-env.dynamics-1).
 
 | Function     | Signature                       | Description                                   |
@@ -514,6 +522,8 @@ an explicitly imported host-backed module, not part of the automatic prelude.
 </details>
 
 ### std::fs
+
+> **Pending** metel-core#2594 results written `[T]` here are still by-value views; with unsized `[T]` they are a `List`.
 
 [Text-oriented file operations](#spec.runtime.standard-library-modules.std-fs.dynamics-1). Fallible operations return `Result<_, OsError>`.
 
@@ -552,6 +562,8 @@ have the signatures listed above and report fallible outcomes as `Result<_, OsEr
 </details>
 
 ### std::process
+
+> **Pending** metel-core#2594 results written `[T]` here are still by-value views; with unsized `[T]` they are a `List`.
 
 Command-line arguments and shell-free synchronous subprocess execution.
 

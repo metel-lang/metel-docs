@@ -438,6 +438,18 @@ reference binding is rebound, a later dereference writes the new referent.
 </details>
 <!-- rfc.py:fixtures:end -->
 
+##### Legality Rule {#spec.expressions.references.legality-4}
+
+A dereference of a pointer to an unsized target is a place that is not read or written as a whole: `*p` for a
+`p: &[T]` may be borrowed, indexed or sliced, and `let x := *p` and `*p = v` are errors
+([unsized places](../types/sized.md#spec.types.sized.unsized-places.legality-2)).
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="Unsized types are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2594: Unsized types are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 ##### Dynamic Semantics {#spec.expressions.references.dynamics-10}
 
 Field and index assignment through a reference remains implicit because those targets

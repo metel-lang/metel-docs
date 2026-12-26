@@ -145,6 +145,9 @@ enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 @lang::deref    aspect Deref { type Target: ~Sized; fun deref(&self) -> &Self::Target; }
 @lang::deref_var aspect DerefVar requires Deref { fun deref_var(&var self) -> &var Self::Target; }
 @lang::reborrow aspect Reborrow { }
+@lang::sized    aspect Sized { }                            // a default aspect: implied, suppressed with ~Sized
+@lang::slice    struct Slice<_T> { .. }                     // the unsized [T]
+@lang::coerce_unsized aspect CoerceUnsized { }
 @lang::coerce_shared aspect CoerceShared<_S> { }
 ```
 

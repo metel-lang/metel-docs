@@ -21,7 +21,8 @@ fun main() -> i64 {
 }
 ```
 
-Index access uses `[]` with a `u64` index. Out-of-bounds access causes a panic.
+Index access uses `[]` with a `u64` index; [a slice place may also be indexed by a half-open range of
+`u64`](#spec.types.arrays.legality-3), `&(*s)[1..3]`. Out-of-bounds access causes a panic.
 
 ```metel
 fun main() -> i64 {
@@ -47,11 +48,12 @@ The three-way split between `[T]`, `[T; N]`, and `List<T>` below reflects the cu
 
 ##### Legality Rule {#spec.types.arrays.legality-1}
 
-`[T]` is the unsized type `Slice<T>` of [Sized and unsized types](sized.md), used only behind a pointer; `&[T]` is
+`[T]` is the unsized type `Slice<T>` of [Sized and unsized types](sized.md), never held by value and written only in the
+[positions an unsized type may take](sized.md#spec.types.sized.unsized-types.legality-3); `&[T]` is
 `Copy`, and `[T]` has no `Deinit`. The long name `Array<T>` for it is retired. Reading through a `&[T]` does not move
 the elements out.
 
-<!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=6f7b4cfad4d5 -->
+<!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=6c1eab27cca7 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md), [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md), [rfc-0171](../../../rfcs/4-implemented/rfc-0171-prefix-array-type-syntax-t-and-t-n.md)_</span>
@@ -83,6 +85,18 @@ An array index expression must have type `u64`.
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6ImFycmF5IGluZGV4IG11c3QgYmUgdTY0IiwibGluZSI6bnVsbCwic3RhdHVzIjoidHlwZWNoZWNrX2Vycm9yIn0sImZpbGVzIjpbeyJuYW1lIjoibmVnXzA0X2FycmF5X25lZ2F0aXZlX2luZGV4Lm10bCIsInNvdXJjZSI6Ii8vIFRZUEVDSEVDS19FUlJPUlthcnJheSBpbmRleCBtdXN0IGJlIHU2NF1cbmZ1biBtYWluKCkge1xuICAgIGxldCBhcnIgOj0gWzEsIDIsIDNdO1xuICAgIGxldCBfeCA6PSBhcnJbLTFdO1xufVxuIn1dLCJocmVmIjoiaHR0cHM6Ly9naXRodWIuY29tL21ldGVsLWxhbmcvbWV0ZWwtY29yZS9ibG9iL3YwLjE3LjAvbWV0ZWwtaW50ZXJwcmV0ZXIvdGVzdHMvaW50ZWdyYXRpb24vc291cmNlcy9ldmFsdWF0b3IvdHlwZXMvbmVnXzA0X2FycmF5X25lZ2F0aXZlX2luZGV4Lm10bCIsIm5hbWUiOiJuZWdfMDRfYXJyYXlfbmVnYXRpdmVfaW5kZXgubXRsIn0="></details>
 <!-- rfc.py:fixtures:end -->
 
+##### Legality Rule {#spec.types.arrays.legality-3}
+
+A slice place, `*p` for a pointer `p` to a `[T]`, may also be indexed by a half-open range `a..b` of `u64`; the result
+is a place of type `[T]` ([unsized places](sized.md#spec.types.sized.unsized-places.legality-1)). This is the only
+index that is not a `u64`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="Range indexing of slices is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2594: Range indexing of slices is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 </details>
 
 ## Fixed-size arrays
@@ -106,7 +120,7 @@ fun main() {
 }
 ```
 
-Indexing and `for-in` work identically to `[T]`. Array patterns match sized arrays:
+Indexing and `for-in` work on `[T; N]` as on a slice. Array patterns match sized arrays:
 
 ```metel
 fun sum(xs: [i64; 3]) -> i64 {
@@ -118,8 +132,8 @@ fun sum(xs: [i64; 3]) -> i64 {
 
 An unannotated literal such as `[1, 2, 3]` has type `[i64; 3]`: its length is statically
 known and it owns its elements. Slices arise only from borrowing, never from a literal. The
-`&[T; N]` → `&[T]` conversion applies wherever a `&[T]` is expected: a `let`/`var` target, a
-function argument, a return value.
+`&[T; N]` → `&[T]` conversion applies at the coercion positions where a `&[T]` is expected, such as a `let`/`var`
+target, a function argument and a return value.
 
 See the note under "Arrays" above — this split is not considered final.
 
@@ -163,11 +177,11 @@ element count.
 
 ##### Legality Rule {#spec.types.fixed-size-arrays.legality-2}
 
-A `&[T; N]` or `&var [T; N]` implicitly converts to `&[T]` or `&var [T]` wherever one is expected, by the
-[unsizing conversion](sized.md#spec.types.sized.unsizing.legality-1). A bare `[T; N]` does not convert to `[T]`, which
+A `&[T; N]` or `&var [T; N]` implicitly converts to `&[T]` or `&var [T]` at the positions of the
+[unsizing conversion](sized.md#spec.types.sized.unsizing.legality-1), and only there. A bare `[T; N]` does not convert to `[T]`, which
 has no values, and the reverse conversion is not permitted.
 
-<!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=4478c9f6f9b1 -->
+<!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=869512f5ee5d -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md)_</span>

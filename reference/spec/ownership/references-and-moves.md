@@ -61,6 +61,17 @@ reborrow to an `&var` parameter.
 </details>
 <!-- rfc.py:fixtures:end -->
 
+##### Legality Rule {#spec.ownership.references-and-moves.legality-2}
+
+An exclusive reference converted by unsizing, `&var [T; N]` to `&var [T]`, is reborrowed, not moved, at every position
+the conversion applies ([unsizing](../types/sized.md#spec.types.sized.unsizing.legality-1)).
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The unsizing conversion is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2594: The unsizing conversion is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 </details>
 
 The reborrow's *duration* is not tracked — tracking it is the borrow checker's job. The rule

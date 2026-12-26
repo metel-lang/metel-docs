@@ -30,7 +30,8 @@ A methodless aspect declaration may itself be written bodylessly as `aspect Name
 
 `extend Type: Aspect;` is valid only when every method of `Aspect` already has a
 default body and the aspect declares no associated types. `extend Type: !Aspect;` is
-always valid, and the braced negative form is retired in favor of the bodyless one.
+valid for every aspect except `Sized` ([the exception](#spec.declarations.aspects.negative-impls.legality-8)), and the
+braced negative form is retired in favor of the bodyless one.
 
 **Why this needs its own mechanism, not just the absence of a positive impl.** A
 blanket impl can inadvertently grant an aspect to a type that must not have it — `Rc<T>`

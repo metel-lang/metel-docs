@@ -15,7 +15,8 @@ fun move_out<T: !Deinit>(value: T) -> T { ... }
 
 **Satisfaction.** For a concrete type, `T: !Aspect` is satisfied exactly when no
 implementation of `Aspect` for `T` is reachable — the same lookup used for a positive
-bound, inverted. In a generic context, absence of a bound does not imply satisfaction:
+bound, inverted. For `Sized` the lookup is the compiler's own predicate
+([`!Sized`](../../types/sized.md#spec.types.sized.the-sized-aspect.legality-4)). In a generic context, absence of a bound does not imply satisfaction:
 a function requiring `T: !Deinit` must declare it, since the type parameter could still be
 instantiated with a `Deinit`-implementing type otherwise.
 

@@ -19,7 +19,7 @@ a consequence of its fields.
 | `String`, `Option<T>`, `Result<T, E>`, `List<T>` | the standard-library impls, element-wise through each element's `clone` |
 | `&T` | for every `T`: another reference |
 | `&var T` | never |
-| `[T]`, `[T; N]`, records | a view or array copy, and field-wise for records |
+| `[T; N]`, records | an array copy, and field-wise for records; a slice `&[T]` is the `&T` row, and `[T]` itself is unsized and has no `clone` |
 | tuples | when every part is, each part through its own `clone`, left to right |
 | closures | when `Copy` |
 | written function types | never (they are move-only), except a callable object written with `+ Copy` |

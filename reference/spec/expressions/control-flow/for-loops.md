@@ -42,10 +42,11 @@ binding may be reassigned by the loop body or step expression.
 ## For-In
 
 [`for-in` works on any type implementing the `Iterable<T>` aspect](../../runtime.md#spec.runtime.built-in-aspects.iterable-t.legality-1). The loop variable
-receives type `T`. `[T]`, `[T; N]` (array and fixed-size array), and `Range` (produced by
-`..` and `..=`) implement `Iterable<T>` by default. A `[T]` loop binding denotes an
-element of an immutable borrowed view: with move checking enabled, a non-`Copy` binding
-may be read or borrowed but not consumed. User-defined types can be made iterable by
+receives type `T`. `[T; N]`, a slice `&[T]`, and `Range` (produced by `..` and `..=`) implement `Iterable<T>` by
+default. A loop over a `&[T]` binds each element in place, in the borrowed slice: with move checking enabled, a
+non-`Copy` binding may be read or borrowed but not consumed.
+
+> **Pending** metel-core#2594 a loop still iterates a by-value `[T]` view. User-defined types can be made iterable by
 implementing `Iterable<T>`. The loop binding is immutable by default and [may be made
 loop-locally mutable with `var`](#spec.expressions.control-flow.for-in.legality-1):
 

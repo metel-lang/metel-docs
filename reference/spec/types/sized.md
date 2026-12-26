@@ -90,13 +90,13 @@ says otherwise, so every parameter written without `~Sized` keeps its meaning.
 
 <!-- doc-example: skip reason="pending: metel-core#2594 the ~ bound is not yet implemented" -->
 ```metel
-aspect Count { fun count(&self) -> u64; }
+aspect Count { fun count(&self) -> i64; }
 
 extend [i64]: Count {
-    fun count(&self) -> u64 { self.len() }
+    fun count(&self) -> i64 { self.len() }
 }
 
-fun count_of<S: Count + ~Sized>(s: &S) -> u64 { s.count() }
+fun count_of<S: Count + ~Sized>(s: &S) -> i64 { s.count() }
 
 fun main() {
     let a := [1, 2, 3];
@@ -119,8 +119,9 @@ it.
 
 ##### Legality Rule {#spec.types.sized.the-sized-aspect.legality-1}
 
-`Sized` is the lang item `sized`, declared `aspect Sized { }` in `std::lang`. The compiler implements it for every sized
-type and for no unsized type. An implementation of `Sized` written in a program, positive (`extend S: Sized;`) or
+`Sized` is the aspect with the lang key `sized`, `@lang::sized aspect Sized { }`, declared by the standard library. It
+is a default aspect, which only the standard library declares; no program declares one. The compiler implements it
+for every sized type and for no unsized type. An implementation of `Sized` written in a program, positive (`extend S: Sized;`) or
 negative (`extend S: !Sized;`), is [`T0045`](../../error-codes.md#t0045--misused-std-only-attribute-or-aspect-property).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The Sized aspect is not yet implemented." -->
@@ -132,11 +133,11 @@ negative (`extend S: !Sized;`), is [`T0045`](../../error-codes.md#t0045--misused
 ##### Legality Rule {#spec.types.sized.the-sized-aspect.legality-2}
 
 Every type parameter and every associated type has the implied bound `Sized`. A bound `~A` suppresses the implied bound
-of a default aspect `A`, and is written where the binder's bounds are: for a type parameter, its parameter list or a
+of a default aspect `A` and keeps every aspect that `A` requires, and is written where the binder's bounds are: for a type parameter, its parameter list or a
 `where` clause of its declaration, whose opt-outs are collected from both before any bound is checked; for an
 associated type, the bound list of its declaration, `type Target: ~Sized;`. `~A` for an aspect that is not a default
 aspect is an error, and so are `T: Sized + ~Sized`, wherever the two are written, and an opt-out on a row or record
-binder, which has no default aspects. Writing `T: Sized` is allowed and changes nothing.
+binder, which has no default aspects, including the field-wise form `where ..T: ~Sized`. Writing `T: Sized` is allowed and changes nothing.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The ~ bound is not yet implemented." -->
 
@@ -200,6 +201,19 @@ and a `Deinit` implementation for an unsized type is an error.
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2594: The Sized aspect is not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
+##### Legality Rule {#spec.types.sized.the-sized-aspect.legality-7}
+
+Whether a type parameter's bounds prove it sized is decided from its effective bounds: its written bounds and the
+implied `Sized` after its opt-outs, together with every aspect they require, transitively. This is the bound set a
+generic body is checked against for `Sized`, in place of membership in the environment alone
+([rigid type parameters](generics/rigid-type-parameters.md)).
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The Sized aspect is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2594: The Sized aspect is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 </details>
 
 ## Pointers to unsized values
@@ -215,9 +229,10 @@ implements: `Ref` and `RefVar`, the types of `&T` and `&var T`.
 
 ##### Legality Rule {#spec.types.sized.pointers-to-unsized-values.legality-1}
 
-`CoerceUnsized` is the lang item `coerce_unsized`, a marker aspect declared in `std::lang`. A type implementing it has
-exactly one type parameter bounded `~Sized`, its target, and its value holds a pointer to the target with the target's
-metadata. `Ref<'a, T: ~Sized>` and `RefVar<'a, T: ~Sized>` implement it. An implementation outside the standard library
+`CoerceUnsized` is the marker aspect with the lang key `coerce_unsized`, declared by the standard library. A type
+implementing it has exactly one type parameter bounded `~Sized`, its target, wherever it stands among the parameters,
+and its value holds a pointer to the target with the target's metadata. Its conversion (section Unsizing) keeps the
+address, the provenance and every other argument of the type. `Ref<'a, T: ~Sized>` and `RefVar<'a, T: ~Sized>` implement it. An implementation outside the standard library
 is [`T0045`](../../error-codes.md#t0045--misused-std-only-attribute-or-aspect-property).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="CoerceUnsized is not yet implemented." -->
@@ -257,10 +272,12 @@ out of an element.
 
 ##### Legality Rule {#spec.types.sized.unsized-places.legality-1}
 
-For a pointer `p` to a `[T]`, `*p` is a place of type `[T]`. It may be borrowed and reborrowed, `&*p` and `&var *p`,
+For a pointer `p` to an unsized target, `*p` is a place of the target's type. A size or alignment query on an unsized
+type is an error. For a pointer to a `[T]`, the place may be borrowed and reborrowed, `&*p` and `&var *p`,
 and auto-borrowed by a method call, each passing the metadata on. `(*p)[i]` is a place of type `T`; `(*p)[a..b]`, for a
-range of `u64`, is a place of type `[T]`, borrowed as `&(*p)[a..b]` with the length `b - a`. A borrow of a range borrows
-the whole indexed place, as an index does ([Borrow checking](../ownership/borrow-checking.md)).
+half-open range of `u64` ([index rule](arrays.md#spec.types.arrays.legality-3)), is a place of type `[T]`, borrowed as `&(*p)[a..b]` with the length `b - a`. A borrow of a range borrows
+the whole indexed place, as an index does
+([places and loans](../ownership/borrow-checking.md#spec.ownership.borrow-checking.places-and-loans.legality-2)).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="Unsized [T] is not yet implemented." -->
 
@@ -304,8 +321,10 @@ does not become `&&[i64]`, and a callable's parameters or result never convert.
 A value of `P<.., S>` converts to `P<.., U>`, for a type `P` that implements `CoerceUnsized`, when `S` is `[T; N]` and
 `U` is `[T]` and every other argument of `P` is the same. The conversion applies implicitly at a binding, a `var`
 reassignment, an argument, a return value, a `break` value, an ascription, a struct-literal field and an
-array-literal element, with the limits of the aspect-object coercion at those positions. The pointer's metadata becomes
-`N`, its address and anchors are kept, and the target is not moved. An exclusive reference converts as a reborrow: the
+array-literal element, the positions and limits of the
+[aspect-object coercion](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-6), so a
+heterogeneous array literal converts its elements only where it is bound with a declared element type. The pointer's metadata becomes
+`N`, its address, provenance and anchors are kept, and the target is not moved. An exclusive reference converts as a reborrow: the
 converted `&var [T]` holds the exclusive loan of the original place while it is live. A `&[T]` does not convert to a
 `&[T; N]`. An unsized type does not unsize further.
 
