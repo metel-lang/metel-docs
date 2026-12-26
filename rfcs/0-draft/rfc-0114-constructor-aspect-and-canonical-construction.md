@@ -247,6 +247,32 @@ written and it follows from the rule rather than being independent of it.
 
 ---
 
+### 1.2 A worked case: `Box(v)` *(added 2026-12-26, RFC-0289 open question 4)*
+
+`Box<T>` (RFC-0289) is the first std type that needs the custom interface of section 1: its fields are private (a
+pointer and its metadata), and what a program supplies is the value to put in the box, not those fields. Its interface
+takes one parameter, `value: T`, and its `construct` derives the private fields by allocating on the global heap and
+moving `value` in, so `Box(v)` is what `Box::new(v)` is today:
+
+```metel
+let b := Box(42);                       // Box<i64>
+let t := Box(Tree::Leaf);
+let nodes := list.map(Box);             // `Box` as a value is the constructor
+```
+
+- **Fallibility.** Allocation failure panics (RFC-0289 section 8), so `Error = !` and `Box(v)` is a bare `Box<T>`
+  (section 5). A fallible form belongs with allocators (RFC-0143).
+- **Privilege.** `construct` here does more than complete a row: it allocates. Allocation is an operation of the
+  standard library's trusted implementation of `Box` (RFC-0289 section 10), reached from `construct`'s body as any call
+  is; section 1.1's privileged site is the building of `Self` from the derived fields.
+- **One spelling.** When this RFC is integrated, `Box(v)` replaces `Box::new(v)`, which is retired (RFC-0289 open
+  question 4, decided by the language owner 2026-12-26).
+- **Sized only.** `value: T` is a by-value parameter, so the interface is for a sized `T`; an unsized box comes from the
+  unsizing conversion (RFC-0289 section 6).
+
+What this needs from section 1's open syntax: a declared interface whose parameters are not the type's fields, and a
+`construct` that derives every private field from them.
+
 ## 2. Canonical construction: all construction is `Self::construct(row)`
 
 **Rewritten 2026-07-24 (third revision): this section no longer depends on RFC-0100, or

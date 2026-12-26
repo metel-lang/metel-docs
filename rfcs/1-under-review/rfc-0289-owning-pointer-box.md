@@ -72,7 +72,8 @@ let t := Box::new(Tree::Leaf);
 ```
 
 - `Box<T>` is declared in `std::core` and is in the prelude.
-- `Box::new(value: T) -> Box<T>` allocates, moves `value` into the allocation, and returns its owner. When the
+- `Box::new(value: T) -> Box<T>` allocates, moves `value` into the allocation, and returns its owner. `Box(v)`, through
+  a custom construction interface, comes with RFC-0114 (its section 1.2), and then replaces `Box::new` (open question 4). When the
   allocation fails, `new` panics (section 8) and `value`, which it still owns, ends with the unwinding as an owned
   argument does (RFC-0283).
 - A box is never null and holds an initialized value whenever it is used as a whole (section 3). There is no empty box.
@@ -168,7 +169,8 @@ let p := *b;              // moves the whole value out; `b` holds no value
 **Nested places (an amendment to RFC-0137's narrowing).** The partial-move rules apply to a place path of any depth,
 through fields and through `*b` of an `OwnsTarget` type, for every aggregate and not for boxes alone. They are the
 in-place narrowing of a field of a field that `ownership/partial-moves/narrowing.md` leaves out, and their spec text
-replaces that exclusion:
+replaces that exclusion. They are the non-escaping base of RFC-0150 (nested row narrowing), which keeps the residual
+types that let a partially consumed nested value escape, and extends these rules:
 
 - Moving `s.b.left` out leaves `s`, `s.b` and `*s.b` partially moved. Two states are tracked for each place:
   whether it is **definitely initialized**, which the checks below use (after a join, only if it is on every incoming
@@ -350,7 +352,7 @@ and destruction, which drops each node's boxes and then releases it (section 4),
 | **B. Marked** | accepted when the variant or enum is marked, as Swift's `indirect Node` | The allocation is still visible, written once at the declaration instead of in every constructor and pattern | A second spelling of a box, for enums only; the marked payload is not a `Box` that can be moved out or borrowed as one |
 | **C. Automatic** | the compiler inserts the indirection | No change to programs | An allocation nobody wrote; the size of a type depends on a hidden choice |
 
-Proposed: A, with B a close second. A keeps one mechanism; B reads better in programs that build and match trees, which is
+Decided: A (language owner, 2026-12-26, open question 2), with B a close second. A keeps one mechanism; B reads better in programs that build and match trees, which is
 most programs with recursive types. B can be added later on top of A, as a spelling that lowers to a `Box` field, so
 choosing A first loses nothing. The interpreter accepts recursive types today, so either is a change, and the fixture
 corpus has to be searched for them before the rule lands.
@@ -374,7 +376,10 @@ and the value passed to `new` ends with it (section 1). A failure of the runtime
 - The address of the value does not change while the box is moved. A program cannot observe this until raw pointers
   exist (RFC-0026), and it is what owning custody (metel-core#2116) and C interop (RFC-0027) need.
 
-These are guarantees, not hints. The general layout rules that they belong to have no RFC yet.
+These are guarantees, not hints, made now (language owner, 2026-12-26, open question 5): self-referential values
+(RFC-0308), owning custody and C interop build on the stable address. The cost is accepted: a box is never moved by a
+collector and never stored inline (RFC-0143 section 9.4, rule 7). A zero-sized target's address is stable too, though
+it may be shared (above). The general layout rules that these guarantees belong to have no RFC yet.
 
 ### 10. Built in or library
 
@@ -530,22 +535,34 @@ The allocator parameter's prior art, where it goes past shipped precedent, moved
 
 1. ~~Moving out through `*b`.~~ Decided 2026-12-23 (language owner): allowed, as an ordinary partial move through
    `OwnsTarget` (sections 2a and 3); `Box::into_inner` stays.
-2. Recursive types (section 7): the proposed option A, or B (`indirect`) now rather than later?
+2. ~~Recursive types.~~ Decided 2026-12-26 (language owner): option A, `Box<Tree>`; `indirect` (option B) may come
+   later as a spelling that lowers to a `Box` field (section 7).
 3. ~~Owned `dyn A`.~~ Moved to RFC-0274 section 8 (2026-12-26), which chose option B.
-4. Is `Box::new(v)` the only form, or does construction syntax (RFC-0100) give `Box(v)`?
-5. Should the address-stability guarantee of section 9 be made now, or wait for raw pointers and custody?
-6. Is the name `Box` right, or does `Own<T>` match Core's `own T` better?
+4. ~~`Box::new(v)` or `Box(v)`.~~ Decided 2026-12-26 (language owner): `Box::new(v)` now. `Box(v)` comes with the
+   constructor aspect, RFC-0114 section 1.2, as `Box`'s custom construction interface, which takes `value: T` and
+   allocates; `Box::new` is then retired, so construction has one spelling, and `Box` as a value is the constructor
+   (`map(Box)`).
+5. ~~Address stability.~~ Decided 2026-12-26 (language owner): guaranteed now (section 9).
+6. ~~The name.~~ Decided 2026-12-26 (language owner): `Box`. `Own<T>` beside `&own T` (RFC-0301) would read as the
+   same thing, while one owns its storage and the other borrows it.
 7. ~~The elided allocator in the result.~~ Moved with section 10.1 to RFC-0143 section 9.4 (2026-12-26).
-8. **The owning reference `&own(a) T`, RFC-0301.** `Box` would provide one (`&own *b`) rather than be one. It bears on
-   open question 1 (moving out through `*b` by a general rule), open question 6 (an `&own` in the language favours the
-   name `Box`) and RFC-0143 section 9.4 (whether arena allocation returns `&own(arena) T`, RFC-0301 section 6).
+8. ~~The owning reference `&own(a) T`, RFC-0301.~~ Answered 2026-12-26: `Box` provides one rather than being one,
+   through `&own *b` and, by RFC-0301 section 6 option C (the language owner's direction), the `CoerceOwn` conversion;
+   arenas keep returning `Box<T, ArenaRef<..>>`. Nothing in this RFC waits for RFC-0301.
 9. **Consuming a linear `[T]`.** *(Moved from RFC-0172 open question 7, 2026-12-26.)* A `Box<[T]>` of a linear `T` can
    be made by the unsizing conversion, which keeps the obligation (section 6), but no operation yet ends each of its
-   elements, so such a box cannot be ended. Which operation, with the linear release?
+   elements, so such a box cannot be ended. Which operation, with the linear release? *Deferred to the Linear types
+   milestone (2026-12-26); it does not block acceptance, since the conversion keeps the obligation and the worst case is
+   an error where the box would be dropped.*
 
 ## Decision
 
 **Outcome:** *(pending)*
+
+Decided 2026-12-26 (language owner), with the adversarial review: the class of `Box<T>` is computed from `T`
+(section 1); partial moves extend to nested places (section 3); parts owned elsewhere moved to RFC-0143, RFC-0277 and
+RFC-0274 (section 6); open questions 2, 4, 5 and 6 as recorded there; open question 8 answered by RFC-0301 option C;
+open question 9 deferred to the linear release.
 
 Decided 2026-12-23 (language owner), before acceptance: places through a box come from the `OwnsTarget` marker aspect
 (section 2a); moving out through `*b` is allowed as a partial move (section 3); `Box` stays in the Memory model
