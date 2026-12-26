@@ -23,6 +23,8 @@ repeat counts ([Constants](declarations/variables/constants.md)), and `@native` 
 
 > **Pending** metel-core#2588 the parser still requires the result of a written function type.
 
+> **Pending** metel-core#2594 the parser does not yet accept the bound `~Sized` (`Bound → "~" TypePath`).
+
 ```
 Program → ( ImportDecl | ExportDecl )* Declaration* "EOF"
 

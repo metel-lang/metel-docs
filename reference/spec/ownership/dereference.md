@@ -16,7 +16,7 @@ holds those and borrows through them, so its origins are checked as any value's.
 
 ```text
 aspect Deref {
-    type Target;
+    type Target: ~Sized;
     fun deref(&self) -> &Self::Target;
 }
 

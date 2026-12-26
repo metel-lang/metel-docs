@@ -140,11 +140,14 @@ representation is the compiler's.
 enum _<_T> { @lang::some _ { pub _: _T }, @lang::none _, .. }
 enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 @lang::range    struct Range<_T> { _start: _T, _end: _T }   // and range_inclusive
-@lang::ref      copy struct Ref<'_a, _T> { .. }             // Copy for every _T, with no bound on _T
-@lang::ref_var  struct RefVar<'_a, _T> { .. }
-@lang::deref    aspect Deref { type Target; fun deref(&self) -> &Self::Target; }
+@lang::ref      copy struct Ref<'_a, _T: ~Sized> { .. }             // Copy for every _T, with no bound on _T
+@lang::ref_var  struct RefVar<'_a, _T: ~Sized> { .. }
+@lang::deref    aspect Deref { type Target: ~Sized; fun deref(&self) -> &Self::Target; }
 @lang::deref_var aspect DerefVar requires Deref { fun deref_var(&var self) -> &var Self::Target; }
 @lang::reborrow aspect Reborrow { }
+@lang::sized    aspect Sized { }                            // a default aspect: implied, suppressed with ~Sized
+@lang::slice    struct Slice<_T> { .. }                     // the unsized [T]
+@lang::coerce_unsized aspect CoerceUnsized { }
 @lang::coerce_shared aspect CoerceShared<_S> { }
 ```
 
@@ -165,6 +168,9 @@ enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 | `range`, `range_inclusive` | `Range`, `RangeInclusive` | Range syntax |
 | `ref`, `ref_var` | `Ref`, `RefVar` | `&T` and `&var T`, borrows and the borrow rules ([Anchors](../types/anchors.md#spec.types.anchors.reference-types.legality-1)) |
 | `deref`, `deref_var` | `Deref`, `DerefVar` | Auto-dereference of library types ([Dereference](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-1)) |
+| `sized` | `Sized` | The default aspect of sized types, implied for type parameters and associated types ([Sized and unsized types](../types/sized.md)) |
+| `slice` | `Slice<T>` | The unsized type `[T]` ([Sized and unsized types](../types/sized.md)) |
+| `coerce_unsized` | `CoerceUnsized` | The pointer types that convert to an unsized target ([Sized and unsized types](../types/sized.md#spec.types.sized.pointers-to-unsized-values.legality-1)) |
 | `reborrow`, `coerce_shared` | `Reborrow`, `CoerceShared` | Reborrowing and sharing library references ([Dereference](../ownership/dereference.md#spec.ownership.dereference.acting-like-a-reference.legality-1)) |
 
 A scalar key also fixes its type's host representation kind ([opaque host

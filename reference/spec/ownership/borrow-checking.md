@@ -24,7 +24,7 @@ records the place and a mode:
 |---|---|
 | `&p`, a `&self` receiver, a `[&p]` capture | shared |
 | `&var p`, a `&var self` receiver, a `[&var p]` capture | exclusive |
-| a coercion of a place to a view `[T]` ([Arrays](../types/arrays.md)) | shared |
+| a borrow of a place converted to `&[T]` or `&var [T]` ([Sized and unsized types](../types/sized.md)) | the mode of the borrow |
 | a library reference built on these ([Dereference](dereference.md)) | the mode of the reference it holds |
 
 [A statically named field or tuple position is its own place](#spec.ownership.borrow-checking.places-and-loans.legality-2),
@@ -116,7 +116,7 @@ A value whose drop uses an anchor therefore keeps those loans live until it is d
 the end of its scope, though it is not used again; a type with no drop glue, such as `&T`, is dead at its last use.
 
 **Copies share a loan.** [Copying a value copies the loans it holds](#spec.ownership.borrow-checking.liveness.legality-3):
-a copied `&T` or `[T]` holds the same loan as the original, which stays live while any copy is.
+a copied `&T`, a `&[T]` included, holds the same loan as the original, which stays live while any copy is.
 
 **Storage drops its elements.** [The standard library's storage types are trusted to drop only their
 elements](#spec.ownership.borrow-checking.liveness.legality-4): dropping a `Box<T>` or a `List<T>`'s element buffer,

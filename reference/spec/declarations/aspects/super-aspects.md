@@ -104,6 +104,18 @@ An explicit `extend T: A` requires a coherent impl of every direct and transitiv
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDEyIiwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoidHlwZWNoZWNrX2Vycm9yIn0sImZpbGVzIjpbeyJuYW1lIjoibmVnX3N1cGVyX2FzcGVjdF9pbXBsX3dpdGhfc3Ryb25nZXJfY29uZGl0aW9ucy5tdGwiLCJzb3VyY2UiOiIvLyBtZXRlbC1jb3JlIzIzMTg6IGBBYCBpcyBvbmx5IGltcGxlbWVudGVkIGZvciBgVDogQ29weWAsIHNvIGBCYCBjYW5ub3QgYmUgaW1wbGVtZW50ZWQgZm9yIGV2ZXJ5IGBUYC5cbmFzcGVjdCBBIHsgZnVuIGEoJnNlbGYpIC0+IGk2NDsgfVxuYXNwZWN0IEIgcmVxdWlyZXMgQSB7fVxuc3RydWN0IFc8VD4geyB0OiBUIH1cbmV4dGVuZDxUPiBXPFQ+OiBCIHt9XG5leHRlbmQ8VDogQ29weT4gVzxUPjogQSB7IGZ1biBhKCZzZWxmKSAtPiBpNjQgeyAxIH0gfVxuc3RydWN0IE4ge31cbmZ1biBmPFg6IEI+KHg6ICZYKSAtPiBpNjQgeyB4LmEoKSB9XG5mdW4gbWFpbigpIHsgZigmVyh0ID0gTigpKSk7IH1cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvZXZhbHVhdG9yL2FzcGVjdHMvbmVnX3N1cGVyX2FzcGVjdF9pbXBsX3dpdGhfc3Ryb25nZXJfY29uZGl0aW9ucy5tdGwiLCJuYW1lIjoibmVnX3N1cGVyX2FzcGVjdF9pbXBsX3dpdGhfc3Ryb25nZXJfY29uZGl0aW9ucy5tdGwifQ=="></details>
 <!-- rfc.py:fixtures:end -->
 
+##### Legality Rule {#spec.declarations.aspects.super-aspects.legality-8}
+
+For the super-aspect `Sized`, the impl that an explicit `extend T: A` requires is the compiler's own, which exists
+exactly for a sized `T` ([Sized and unsized types](../../types/sized.md#spec.types.sized.the-sized-aspect.legality-1)):
+`extend [i64]: A` is an error when `A` requires `Sized`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The Sized aspect is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2594: The Sized aspect is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 ##### Legality Rule {#spec.declarations.aspects.super-aspects.legality-4}
 
 If an aspect lists a negative entry `!C`, no type may be granted both that aspect and `C`. A grant of the second is a coherence error at that grant, naming both aspects. The exclusion is symmetric and need be declared on one side only. It is checked at the grant only: it does not make two conditional impls disjoint, and `T: !A` does not imply `T: !B` for a super-aspect `B` of `A`.

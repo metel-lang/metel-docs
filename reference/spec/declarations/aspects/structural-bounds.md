@@ -4,11 +4,12 @@ sidebar_position: 15
 
 # Structural Aspect Bounds
 
-Arrays (`[T]`), tuples (`(A, B)`, …), and function types (`fun(A): B`) are
+Fixed arrays (`[T; N]`), tuples (`(A, B)`, …), and function types (`fun(A): B`) are
 **structural types** — built into the language rather than declared by a user, with no
 name that can serve as an impl target the ordinary way. For the orphan rule (above),
-structural type constructors are treated as belonging to `std::core`: a user module
-may write `extend [T]: Aspect` only when `Aspect` itself is local to that module.
+structural type constructors are treated as belonging to `std::core`. A slice `[T]` is the standard nominal type
+`Slice<T>` ([Sized and unsized types](../../types/sized.md)), which also belongs to the standard library: a user
+module may write `extend [T]: Aspect` only when `Aspect` itself is local to that module.
 
 **Blanket impls for structural constructors.** `std::core` declares aspect impls for
 structural constructors using the conditional `extend` syntax (above):
@@ -20,8 +21,9 @@ extend<T: Display> [T]: Display {
 }
 ```
 
-This is what makes `println([1, 2, 3])` compile: `[1, 2, 3]` has type `[i64; 3]`;
-`i64: Display`; [the conditional extend block applies](#spec.declarations.structural-aspect-bounds.legality-2). Coherence for structural impl
+A fixed array has the same impls through its own conditional blocks, which is what makes `println([1, 2, 3])` compile:
+`[1, 2, 3]` has type `[i64; 3]`; `i64: Display`; [the conditional extend block for `[T; N]`
+applies](#spec.declarations.structural-aspect-bounds.legality-2). Coherence for structural impl
 targets follows the same rules as any other conditional block (above) — two impls of
 the same aspect for `[T]` conflict (`T0015`) unless one directly negates a bound the
 other requires.
@@ -30,7 +32,10 @@ Structural aspect lookup is coercion-aware: when the expression's intrinsic type
 not match a structural target directly, lookup may consider a finite path of legal
 implicit coercions, retain the selected path, and insert it at the use site. This does
 not merge the source and target types for identity or coherence, and coercion remains
-directional (`[T; N]` to `[T]`, never the reverse).
+directional. A bare `[T; N]` does not convert to `[T]`; a `&[T; N]` converts to `&[T]` only by the
+[unsizing conversion](../../types/sized.md#spec.types.sized.unsizing.legality-1), at its positions.
+
+> **Pending** metel-core#2594 lookup still converts a bare `[T; N]` to the `[T]` view.
 
 **Without a matching impl**, a structural type fails an aspect bound with a diagnostic naming the constructor:
 
@@ -49,10 +54,10 @@ impls.
 
 > **Gap** GAP-DECLARATIONS-003
 
-Once `[T]` owns nothing, an element-wise clone into new backing storage is impossible:
-`Clone::clone(&self) -> Self` must produce a `[T]`, which can borrow only from storage that
-already exists and outlives it, not from a buffer the implementation just allocated.
-`Display` and `Eq` are unaffected because they return `String` and `boolean`, not `Self`.
+`[T]` is unsized, so `Clone::clone(&self) -> Self` is a
+[sized-only method](../../types/sized.md#spec.types.sized.the-sized-aspect.legality-6) and an implementation for `[T]`
+omits it: a slice is not cloned, while a `[T; N]` clones element-wise and a `&[T]` is copied. `Display` and `Eq` are
+unaffected because they return `String` and `boolean`, not `Self`.
 
 A tuple is a row ([Tuples](../../types/tuples.md#spec.types.tuples.legality-4)), so it satisfies an aspect bound through the row impls of `Display`, `Clone` and `Copy`: `(i64, i64)` is all three, `(i64, String)` is `Display` and `Clone` but not `Copy`, and a bound it does not meet is a `T0012` error. A tuple has no `Eq`, `Ord` or `Hash` until operators dispatch through aspects.
 

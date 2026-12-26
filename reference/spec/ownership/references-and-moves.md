@@ -39,9 +39,10 @@ one.
 
 A non-`Copy` value may not be moved out through either kind of reference; a shared reference
 itself is `Copy`, while an exclusive reference is moved except for an argument-position
-reborrow to an `&var` parameter.
+reborrow to an `&var` parameter and the reborrow of an
+[unsizing conversion](#spec.ownership.references-and-moves.legality-2).
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=395731c15473 -->
+<!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=2cda23e9331c -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
@@ -60,6 +61,17 @@ reborrow to an `&var` parameter.
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDE5IiwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6IjgiLCJzdGF0dXMiOiJ0eXBlY2hlY2tfZXJyb3IifSwiZmlsZXMiOlt7Im5hbWUiOiJuZWdfdjBfMTdfMF9hX2J5X3ZhbHVlX21ldGhvZF90aHJvdWdoX2FfYm9ycm93ZWRfb2JqZWN0X2lzX2FfbW92ZV9vdXRfb2ZfYV9yZWZlcmVuY2UubXRsIiwic291cmNlIjoiLy8gdjAuMTcuMCBpbnRlZ3JhdGlvbjogYnktdmFsdWUgcmVjZWl2ZXJzIG9uIGFzcGVjdCBvYmplY3RzIChSRkMtMDI4NSkgeCBEZWluaXQgKFJGQy0wMjg0KS4gVGhyb3VnaFxuLy8gYCZkeW4gQ29uc3VtZXJgIGEgYnktdmFsdWUgbWV0aG9kIHdvdWxkIG1vdmUgdGhlIERlaW5pdCBwYXlsb2FkIG91dCBvZiBhIHJlZmVyZW5jZSwgd2hpY2ggaXMgcmVqZWN0ZWQuXG5cbmFzcGVjdCBDb25zdW1lciB7IGZ1biBjb25zdW1lKHNlbGYpIC0+IGk2NDsgZnVuIHBlZWsoJnNlbGYpIC0+IGk2NDsgfVxuc3RydWN0IEhhbmRsZSB7IG46IGk2NCB9XG5leHRlbmQgSGFuZGxlOiBEZWluaXQgeyBmdW4gZGVpbml0KHNlbGYpIHsgfSB9XG5leHRlbmQgSGFuZGxlOiBDb25zdW1lciB7IGZ1biBjb25zdW1lKHNlbGYpIC0+IGk2NCB7IHNlbGYubiB9IGZ1biBwZWVrKCZzZWxmKSAtPiBpNjQgeyBzZWxmLm4gfSB9XG5mdW4gc3BlbmRfYm9ycm93ZWQoYzogJmR5biBDb25zdW1lcikgLT4gaTY0IHsgYy5jb25zdW1lKCkgfVxuZnVuIG1haW4oKSB7IGxldCBoOiBkeW4gQ29uc3VtZXIgOj0gSGFuZGxlKG4gPSAxKTsgbGV0IHggOj0gc3BlbmRfYm9ycm93ZWQoJmgpOyB9XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL2V2YWx1YXRvci9pbnRlZ3JhdGlvbi9uZWdfdjBfMTdfMF9hX2J5X3ZhbHVlX21ldGhvZF90aHJvdWdoX2FfYm9ycm93ZWRfb2JqZWN0X2lzX2FfbW92ZV9vdXRfb2ZfYV9yZWZlcmVuY2UubXRsIiwibmFtZSI6Im5lZ192MF8xN18wX2FfYnlfdmFsdWVfbWV0aG9kX3Rocm91Z2hfYV9ib3Jyb3dlZF9vYmplY3RfaXNfYV9tb3ZlX291dF9vZl9hX3JlZmVyZW5jZS5tdGwifQ=="></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.ownership.references-and-moves.legality-2}
+
+An exclusive reference converted by unsizing, `&var [T; N]` to `&var [T]`, is reborrowed, not moved, at every position
+the conversion applies ([unsizing](../types/sized.md#spec.types.sized.unsizing.legality-1)).
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The unsizing conversion is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2594: The unsizing conversion is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 </details>
 

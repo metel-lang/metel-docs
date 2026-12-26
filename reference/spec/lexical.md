@@ -339,7 +339,7 @@ A character literal has type `Char`.
 | Error prop      | `?`                                           |
 | Type cast       | `as`                                          |
 | Path            | `::`                                          |
-| Range           | `..`  `..=`  (for use in `for-in` only)       |
+| Range           | `..`  `..=`  (in `for-in`; `..` also in slice indexing) |
 
 [`==` and `!=` compare two operands of one numeric, `boolean`, `String` or `char` type](#spec.lexical.operators.legality-1), or of one type parameter bounded by `Eq`, where they call its `eq` ([rigid type parameters](types/generics/rigid-type-parameters.md#spec.types.generics.rigid-type-parameters.legality-3)).
 
