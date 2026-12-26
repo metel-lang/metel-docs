@@ -150,14 +150,18 @@ anchor parameters, are unchanged by the move.
 ## 3. The owner's layout decides moves
 
 **3a. Stable targets.** std declares a marker aspect, `@lang::stable_target aspect StableTarget`. It is a trusted
-contract of its own, not a strengthening of `OwnsTarget` (RFC-0289 section 2a), whose rule that the storage is released
-only by the value's drop a growable buffer does not meet. A type implements it when every referent reachable through
+contract weaker than `OwnsTarget` (RFC-0289 section 2a): a growable buffer meets it without owning one target as a
+place. Every `OwnsTarget` type meets it, since an owned target does not move with its owner and stays valid while
+owned, so std states `extend<P: OwnsTarget> P: StableTarget;` and a type gets it from `OwnsTarget` rather than by a
+second promise *(2026-12-26)*. `StableTarget` is the bound for stable dependents; `OwnsTarget` adds the places and
+moves of RFC-0289. A type implements it when every referent reachable through
 its dereference stays live and at the same address while the value is moved whole and while the value is borrowed
 shared. As with `OwnsTarget`, only std implements it (`T0045` elsewhere): the compiler cannot check the promise. Rust's
 ecosystem states the same promise as `StableDeref`. Each implementation states the representation it relies on:
 
-- `Box<T>`: its target is a separate allocation that a move of the box leaves in place (RFC-0289 section 9, whose open
-  question 5 decides when this is guaranteed);
+- `Box<T>`, through `OwnsTarget`: its target is a separate allocation that a move of the box leaves in place
+  (RFC-0289 section 9, guaranteed since its open question 5 was decided, 2026-12-26), and the same for every other
+  `OwnsTarget` type, such as `&own(a) T` if RFC-0301 makes `RefOwn` one;
 - `List<T>` and `String`: their elements are in a heap buffer that only `&var self` operations (`push`, `pop`,
   `reserve`) reallocate, which a shared loan of the field forbids. RFC-0054 leaves an inline-buffer representation
   open; choosing it would remove these implementations;
@@ -325,8 +329,8 @@ yet, and the rules here are what such a library would need to have checked.
 4. **By-value `Self` methods.** A method that takes or returns `Self` by value needs `Self: Move` as well as `Sized`;
    RFC-0172 section 2d's sized-only methods would become "methods that need the default aspects", and an immovable
    type's implementation omits them.
-5. **Address stability of `Box`.** Section 3 relies on RFC-0289 section 9's guarantee that a box's target does not move,
-   which that RFC's open question 5 leaves undecided.
+5. ~~Address stability of `Box`.~~ Decided 2026-12-26 by RFC-0289's open question 5: section 9's guarantee is made now,
+   so section 3 can rely on it.
 6. **Linear owners.** RFC-0089 section 2.5 requires a linear value to be ended explicitly on normal paths, so an owner
    that needs an explicit `commit` cannot wait for the aggregate's drop. Proposed: an explicit teardown that ends the
    dependents first and then permits the owner's required ending, in place if it lacks `Move`. Until linear types are

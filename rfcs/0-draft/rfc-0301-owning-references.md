@@ -244,7 +244,11 @@ holding an `own` value; the formal model (RFC-0241) needs the moved-out state of
    allocator parameter and adds the `CoerceOwn` conversion; open within C: whether case 2 (the temporary for a heap box)
    is implicit, or heap boxes take an explicit `&own *b`.
 2. **Partial moves.** Is `&own (*r).field` allowed, leaving `*r` partially moved, so that `first(xs: &own [T]) -> T`
-   drops the other elements? This belongs to the Drop and partial moves stage.
+   drops the other elements? This belongs to the Drop and partial moves stage. *(2026-12-26.)* `RefOwn` meets
+   `OwnsTarget`'s contract (RFC-0289 section 2a, as relaxed that day): it owns its value alone, the value does not move
+   with the reference, and the lent storage stays valid while the reference lives. Implementing `OwnsTarget` would answer
+   this question by RFC-0289 section 3's partial-move rule for nested places, with no rule for `RefOwn`; moving an
+   element out of an `&own [T]` stays an error by the unsized-place rule, so `first` needs an operation of its own.
 3. The shape of `DerefOwn` (section 5): a pair of methods, or a container state the move checker tracks for any type?
 4. **The keyword.** `own` (Core's `own T`) or `move` (Rust's discussions)?
 5. **An uninitialized reference** (`&out T`, a place to be initialized) for placement: a fourth mode, or a separate RFC?
