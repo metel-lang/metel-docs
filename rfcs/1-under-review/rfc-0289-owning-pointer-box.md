@@ -169,7 +169,8 @@ let p := *b;              // moves the whole value out; `b` holds no value
 **Nested places (an amendment to RFC-0137's narrowing).** The partial-move rules apply to a place path of any depth,
 through fields and through `*b` of an `OwnsTarget` type, for every aggregate and not for boxes alone. They are the
 in-place narrowing of a field of a field that `ownership/partial-moves/narrowing.md` leaves out, and their spec text
-replaces that exclusion:
+replaces that exclusion. They are the non-escaping base of RFC-0150 (nested row narrowing), which keeps the residual
+types that let a partially consumed nested value escape, and extends these rules:
 
 - Moving `s.b.left` out leaves `s`, `s.b` and `*s.b` partially moved. Two states are tracked for each place:
   whether it is **definitely initialized**, which the checks below use (after a join, only if it is on every incoming
