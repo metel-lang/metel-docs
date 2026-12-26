@@ -861,6 +861,12 @@ What this needs before it can be specified:
   `fun pick(a: Box<i64>, b: Box<i64>) -> Box<i64> { a }`, valid while `Box` has only the global heap, becomes an error
   asking for one `A`. The parameter therefore needs a migration, written `A` or a tool, which this section owes before
   it is specified.
+- **A release that does nothing** *(added 2026-12-26, for RFC-0301 section 6 option C)*. A release capability whose
+  `dealloc` does nothing, because its allocator reclaims storage as a whole (an arena on reset), may implement the marker
+  aspect `@lang::releases_nothing aspect ReleasesNothing requires Dealloc { }`, which only std implements. `ArenaRef<'a>`
+  implements it; `Global`, pools and slabs do not. A box whose capability implements it converts to an owning reference
+  `&own('a) T` anchored by the capability's anchors (RFC-0301 section 6, option C, case 1), since nothing remains for the
+  box to do at its drop but drop the value.
 - **Reset needs no live box.** Rule 6 as revised: a reset while a box lives is an error, not an end to its anchor.
   `Box::leak` is specified with this section, not before.
 - **Unsizing keeps the allocator** *(moved from RFC-0289 section 6)*. `extend<T: ~Sized, A: Dealloc> Box<T, A>:
