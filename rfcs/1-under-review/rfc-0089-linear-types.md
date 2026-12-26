@@ -746,8 +746,12 @@ with two declarations, and it is the better choice when the two parts have indep
      public signatures, where stating the capability documents it. A default `Discard` makes every existing generic
      declaration reject linear arguments until it writes `~Discard`, so std would have to opt in type by type, as
      Swift did.
-   - Proposed: decide before the linear release gate, together with resolution 10's deferred `T: !Discard`, which a
-     default would replace.
+   - **Timing.** A default `Discard` must arrive with the linear release: added later, it would reject existing uses
+     such as `identity(ticket)` for a linear `ticket` in generic code that had not written `~Discard` (RFC-0172
+     section 2b).
+   - **Not a replacement for `!Discard`.** `~Discard` admits both linear and discardable arguments; resolution 10's
+     deferred `T: !Discard` requires a linear one. The default and the negative bound are separate decisions.
+   - Proposed: decide before the linear release gate.
 
 ---
 

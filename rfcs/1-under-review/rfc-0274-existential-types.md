@@ -186,7 +186,8 @@ that implements `CoerceUnsized` (RFC-0172 section 3a: `Ref`, `RefVar`, `RefOwn` 
 P<exists<T: B> Body>   is   exists<T: B> P<Body>
 ```
 
-with the same representation. `&(exists<T: A> T)` is `exists<T: A> &T` (section 5), `Box<exists<T: A> T>` is an owned
+with the same representation, for a sized hidden type `T` (RFC-0172 section 2b: an existential over `T: ~Sized` behind
+a pointer is packed as a value instead). `&(exists<T: A> T)` is `exists<T: A> &T` (section 5), `Box<exists<T: A> T>` is an owned
 object, and no pointer type needs a rule of its own.
 
 **3. Packing is the unsizing coercion.** `W<S>` converts to `W<exists<T: B> Body>` when `S` is `Body` with a sized `C`
@@ -214,7 +215,8 @@ explicitly (section 3), or the method must be generic only over rows (open quest
 value is called through an owning pointer: `Box<Dyn<A>>`, or `&own Dyn<A>` (RFC-0301).
 
 **6. `Dyn<A>` implements `A`.** `extend<A: Aspect> Dyn<A>: A` for every aspect whose methods are callable through the
-evidence (rule 5), so `fun area_of<S: Shape + ~Sized>(s: &S)` (RFC-0172 section 2b) accepts a `&Dyn<Shape>`. This answers open question 4:
+evidence (rule 5) and that an unsized type can implement, so not for a default aspect such as `Sized`, nor for an
+aspect that requires one (RFC-0172 section 2b), so `fun area_of<S: Shape + ~Sized>(s: &S)` (RFC-0172 section 2b) accepts a `&Dyn<Shape>`. This answers open question 4:
 the implementation is for the unsized existential, and it does not overlap `extend<T: Shape> T` because `Dyn<A>` is
 one type, not every `T`. std writes it once RFC-0237 exists; until then the compiler provides it.
 

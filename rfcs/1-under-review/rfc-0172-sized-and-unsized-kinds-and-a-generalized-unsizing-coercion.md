@@ -108,7 +108,8 @@ system.
 | `&[T]`, `&('a) [T]` | `Ref<'a, Slice<T>>` | `ref` | sized |
 | `Box<[T]>` | `Box<Slice<T>>` | `box` | sized |
 
-`Slice<T>` has no anchor: it is the run of values, and the pointer to it carries the anchor (`Ref<'a, Slice<T>>`) or
+`Slice<T>` has no anchor parameter of its own and keeps every anchor in `T` (`Box<Slice<&('a) i64>>` lives within
+`'a`): it is the run of values, and the pointer to it carries the borrow's anchor (`Ref<'a, Slice<T>>`) or
 none (`Box<Slice<T>>`). `Array` names the owned fixed array, as in Rust, so the spec's present long name `Array<T>` for
 the view `[T]` is retired; `Array<T, N>` needs a compile-time `N`, which RFC-0132 provides (metel-core#726), and until
 then `[T; N]` stays a form of its own. `[T]` and `[T; N]` stay the preferred spellings; an `extend<T> [T]: A` and an
@@ -143,9 +144,23 @@ also be instantiated with an unsized type:
 fun area_of<S: Shape + ~Sized>(s: &S) -> f64 { s.area() }
 ```
 
-In the body, `T` follows section 1c: it may be written only where an unsized type may be, so `fun f<T: ~Sized>(x: T)`
-is an error at `x`. `~` applies only to a default aspect; `T: ~Shape` is an error, and so is `T: Sized + ~Sized`.
-Writing `T: Sized` is allowed and changes nothing. `Sized` is the only default aspect today; one added later is
+In the body, `T` may be held by value only when its bounds prove it sized: the implied bound, or an aspect among its
+bounds that requires `Sized`. So `fun f<T: ~Sized>(x: T)` is an error at `x`, and `fun id<T: A + ~Sized>(x: T) -> T`
+is not when `A` requires `Sized`. `~` applies only to a default aspect; `T: ~Shape` is an error, and so is
+`T: Sized + ~Sized`. Writing `T: Sized` is allowed and changes nothing.
+
+`~Sized` and `!Sized` differ: `~Sized` removes the implied bound, so `T` may be sized or not, while `!Sized` is a
+negative bound (`spec.declarations.aspects.negative-bounds`) that requires `T` not to be sized. `!Sized` alone leaves
+the implied `Sized` in force and so cannot be satisfied; it is written with `~Sized`, `T: ~Sized + !Sized`, when a body
+accepts only unsized types. No program writes an implementation of `Sized`, positive or negative:
+`extend S: !Sized;` is `T0045` as `extend S: Sized;` is.
+
+**Where an opt-out applies.** `~A` modifies the implied bound of one binder: a type parameter of the declaration it is
+written in, or an associated type in its declaration. It may be written in the parameter list or in a `where` clause
+of that declaration; a parameter's opt-outs are collected from both before any bound is checked, so
+`<T: Sized> .. where T: ~Sized` is the error `T: Sized + ~Sized` wherever the two are written. A row or record binder
+has no default aspects, and `where ..T: ~Sized` is an error. In an associated-type binding, `Deref<Target = U>`, `U`
+is checked with its own declared bounds after the equality is substituted. `Sized` is the only default aspect today; one added later is
 suppressed the same way, with no new syntax. The bound is a new form of `Bound`:
 
 ```text
@@ -158,7 +173,8 @@ It is written wherever a bound is: in a parameter list, a `where` clause and an 
 
 - **Declaration.** A default aspect is a lang item that std declares as one; no program declares one. Its declaration
   says which positions it is implied in. `Sized` is implied for type parameters, associated types and existential
-  hidden types, and not for an aspect's `Self` (section 2d).
+  hidden types. An aspect's `Self` starts without it (section 2d): nothing is suppressed, and an aspect that needs a
+  sized `Self` says so, `aspect A requires Sized`.
 - **Default, not auto.** A default aspect is implied as a bound and suppressed with `~`. An *auto* aspect, implemented
   for every type whose parts implement it, as `Send` would be (RFC-0080), is not implied as a bound: generic code
   writes `T: Send`, and a type opts out with a negative implementation, `extend Type: !Send;`
@@ -166,20 +182,29 @@ It is written wherever a bound is: in a parameter list, a `where` clause and an 
 - **Levels.** A default aspect may require a weaker one, as a split of sizedness would (open question 9). Suppressing an
   aspect keeps those it requires: `T: ~Sized` would keep a weaker level, and suppressing that is written separately.
 - **Suppressing is a promise of less.** A body with `T: ~A` may use only what holds without `A`, and a caller may pass
-  more. Adding a default aspect to the language is a change for every generic declaration, which keeps `A` implied
-  until it writes `~A`; so a new default aspect breaks no program, and std's types adopt `~A` one at a time, as Swift's
-  generalized its containers over `~Copyable`.
+  more. Adding a default aspect implies it for every generic declaration that does not write `~A`. That breaks no
+  program when it comes with the types that lack `A`, since no such type was used before: `~Sized` arrives with the
+  unsized types. A default added after types without it are in use rejects their existing uses (`identity(ticket)` for
+  a linear `ticket` under a later default `Discard`), so a later default aspect must ship with the release that
+  brings its types. std's types adopt `~A` one at a time, as Swift's generalized its containers over `~Copyable`.
 - **Candidates.** Two other aspects may become default ones, each recorded with the RFC that owns it: `Discard`, so
   that code accepting linear values writes `T: ~Discard` (RFC-0089 open question 1), and `Move`, for values that
   must not be moved (RFC-0067 open question 7).
 - **Existentials.** An existential's hidden type has the default aspects unless the existential suppresses them:
-  `exists<T: Shape> T` hides a sized type, and packing a `[i64]` into it is an error (section 5a).
+  `exists<T: Shape> T` hides a sized type, and packing a `[i64]` into it is an error (section 5a). A default aspect is a
+  fact about the hidden type, never about the existential: `Dyn<A>` does not implement `Sized`, or any aspect that
+  requires it, through RFC-0274 section 8 rule 6.
+- **Hidden unsized types.** `exists<T: Show + ~Sized> &T` is a sized existential that holds a whole pointer, metadata
+  included: packing `&[i64]` keeps the length beside the evidence, and opening it gives back a `&[i64]`. It is packed
+  and opened as a value (RFC-0274 section 3). The equivalence of RFC-0274 section 8 rule 2, `P<exists<T: B> Body>` is
+  `exists<T: B> P<Body>`, holds only for a sized hidden type, since a pointer to an unsized existential has one
+  table, not a length and a table.
 
 **2c. Associated types.** An associated type is sized unless bounded `~Sized`. `Deref` declares
 `type Target: ~Sized;` (RFC-0242), so `List<T>` dereferences to `[T]` and `String` to `str`, and `&*list` is a
 `&[T]`.
 
-**2d. `Self`.** In an aspect, `Self` is bounded `~Sized`, so `str` and `[T]` may implement an aspect such as
+**2d. `Self`.** In an aspect, `Self` starts without `Sized` (section 2b), so `str` and `[T]` may implement an aspect such as
 `Show`, and `Dyn<A>` implements `A` (RFC-0274 section 8 rule 6).
 
 - **Sized-only methods.** A method whose signature holds `Self` by value (`fun into(self)`, `fun make() -> Self`) is
@@ -422,8 +447,10 @@ struct, layout rules and construction through unsafe code. No RFC needs it yet (
    (section 3a) also admits pointers with other fields, such as a box with a wide allocator handle, for which the
    reverse direction must keep those fields. Rust separates the two as `CoerceUnsized` and `DispatchFromDyn`.
    Proposed: a second std-only marker aspect, `DispatchFromDyn` or a lang key of that meaning, for pointer types whose
-   value is the target's address and metadata; `Ref`, `RefVar`, `Box` over the global heap and `Rc` implement it.
-   This waits on the receiver form `self: P<Self>`, which no RFC specifies yet.
+   value is the target's address and metadata; `Ref`, `RefVar`, `Box<T, Global>` and `Rc` implement it. A method with
+   another pointer receiver is not callable through an object, but it is not sized-only: `self: Box<Self, PoolFree>`
+   is a sized receiver, and an implementation for `str` still provides the method. This waits on the receiver form
+   `self: P<Self>`, which no RFC specifies yet.
 9. **A split of sizedness.** Rust's later work divides sizedness into levels: a size known statically, a size known
    from the pointer's metadata (`[T]`, `dyn`), and no size at all (an opaque foreign type). Metel's C interop
    (RFC-0027) would need the third level for opaque C types. Proposed: when it is needed, `Sized` requires a weaker
@@ -442,7 +469,11 @@ Integration changes these spec rules, each tested by fixtures for the cases abov
 - `spec.ownership.borrow-checking`: the loan for "a coercion of a place to a view `[T]`" becomes the loan of the
   borrow that section 5b converts; range borrows (section 4).
 - `spec.ownership.dereference` and `spec.attributes.lang-items`: `Deref` declares `type Target: ~Sized`; the lang key
-  table gains `sized`, `slice`, `array` and `coerce_unsized`.
+  table gains `sized`, `slice` and `coerce_unsized`, each with the declaration it requires (`Slice<T>`, `Sized`,
+  `CoerceUnsized`). The `array` key and the desugaring of `[T; N]` to `Array<T, N>` are added together, when RFC-0132
+  provides a compile-time `N` in a type argument: RFC-0132's first slice (metel-core#726) gives `N` only in the
+  bracket form, so `type Buffer<T, comptime N: u64> := Array<T, N>` needs that RFC to allow a non-type argument in the
+  nominal spelling as well.
 - `spec.declarations.aspects.dyn-aspect` (`legality-1`, `legality-6`): owned objects by value end with RFC-0274
   section 8; until RFC-0274 is integrated, unsizing applies to `[T]` and `str` only.
 - `spec.functions.callable-types` (`legality-6`, `legality-10`): with RFC-0274 section 9, an `&var` of a function type is
