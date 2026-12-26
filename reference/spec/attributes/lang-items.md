@@ -148,6 +148,8 @@ enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 @lang::sized    aspect Sized { }                            // a default aspect: implied, suppressed with ~Sized
 @lang::slice    struct Slice<_T> { .. }                     // the unsized [T]
 @lang::coerce_unsized aspect CoerceUnsized { }
+@lang::box      struct Box<_T: ~Sized> { .. }               // the owning heap pointer
+@lang::owns_target aspect OwnsTarget requires DerefVar { }   // the target is a place of the value
 @lang::coerce_shared aspect CoerceShared<_S> { }
 ```
 
@@ -171,6 +173,8 @@ enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 | `sized` | `Sized` | The default aspect of sized types, implied for type parameters and associated types ([Sized and unsized types](../types/sized.md)) |
 | `slice` | `Slice<T>` | The unsized type `[T]` ([Sized and unsized types](../types/sized.md)) |
 | `coerce_unsized` | `CoerceUnsized` | The pointer types that convert to an unsized target ([Sized and unsized types](../types/sized.md#spec.types.sized.pointers-to-unsized-values.legality-1)) |
+| `box` | `Box<T>` | The owning heap pointer, its class, drop and representation ([Box](../types/box.md#spec.types.box.the-type.legality-1)) |
+| `owns_target` | `OwnsTarget` | A value's target as a place of the value ([Box](../types/box.md#spec.types.box.places-through-a-box.legality-1)) |
 | `reborrow`, `coerce_shared` | `Reborrow`, `CoerceShared` | Reborrowing and sharing library references ([Dereference](../ownership/dereference.md#spec.ownership.dereference.acting-like-a-reference.legality-1)) |
 
 A scalar key also fixes its type's host representation kind ([opaque host

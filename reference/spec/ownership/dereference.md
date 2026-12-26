@@ -61,6 +61,11 @@ is exclusive. Through `&T` and `&var T` the dereference is a place projection.
 
 </details>
 
+A type that implements [`OwnsTarget`](../types/box.md#spec.types.box.places-through-a-box.legality-2), such as
+`Box<T>`, is the exception: its target is a place of the value, as a field is, and `*b` and selectors denote that place
+instead of a call of `deref`, so disjoint parts of the target can be borrowed at once. An explicit `b.deref_var()` stays
+a call and borrows the whole box.
+
 ## Acting like a reference
 
 A reference can do three more things than be read through, and a library type that should be used like one needs

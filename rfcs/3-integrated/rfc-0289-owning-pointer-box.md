@@ -2,10 +2,26 @@
 id: rfc-0289
 title: "Owning Pointer: Box"
 date: '2026-12-14'
-status: under-review
+coverage:
+  "1": { spec: "spec.types.box.the-type.legality-1" }
+  "2": { spec: "spec.types.box.places-through-a-box.legality-2" }
+  "2a": { spec: "spec.types.box.places-through-a-box.legality-1" }
+  "3": { spec: "spec.ownership.narrowing.legality-8" }
+  "4": { spec: "spec.types.box.drop.dynamics-1" }
+  "5": { spec: "spec.types.box.aspects.legality-1" }
+  "6": { spec: "spec.types.box.unsized-targets.legality-1" }
+  "7": { spec: "spec.ownership.ownership-classes.legality-8" }
+  "8": { spec: "spec.types.box.the-type.dynamics-1" }
+  "9": { spec: "spec.types.box.representation.legality-1" }
+  "10": { kind: untestable, reason: "Section 10 decides how std implements Box (native until RFC-0143 and RFC-0026), not a language rule." }
+  "11": { kind: untestable, reason: "Section 11 describes the Metel-Core lowering, an internal representation." }
+  "12": { kind: untestable, reason: "Section 12 is the integration list of this RFC." }
+status: integrated
 bucket: core
 updated: '2026-12-26'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2516'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2596'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 10.1
@@ -26,6 +42,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2516'
 > runtime-length `Box<[T]>` and the allocator parameter (section 10.1) to RFC-0143, `Box<str>` to RFC-0277, `Box<Dyn<A>>`
 > and the owned-`dyn` options to RFC-0274. Section 6 keeps the owning `CoerceUnsized` contract and `Box<[T; N]>` to
 > `Box<[T]>`, now that RFC-0172 is integrated.
+
+> **Status — accepted (2026-12-26).** Accepted by the language owner after two review rounds; open questions decided
+
+> **Status — integrated (2026-12-26).** Integrated into the spec: types/box.md and amendments
 
 ## Summary
 

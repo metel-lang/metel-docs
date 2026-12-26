@@ -204,7 +204,11 @@ these facts is rejected with `T0051`, unless it runs through field layouts alone
 > **Pending** metel-core#2567 the current interpreter accepts a type that contains itself by value.
 
 A type whose layout depends on its own layout, through the types of its fields held by value,
-directly or through other types, is rejected with `T0064`, naming the chain of fields.
+directly or through other types, is rejected with `T0064`, naming the chain of fields. A type implementing
+[`OwnsTarget`](../types/box.md#spec.types.box.places-through-a-box.legality-1), such as `Box<T>`, and `List<T>` hold
+their targets through an indirection and end the chain, so `enum Tree { Leaf, Node { left: Box<Tree> } }` is accepted;
+the diagnostic suggests `Box`. A cycle of ownership classes through an indirection is not a checking-order cycle
+([ownership classes](../ownership/classes.md#spec.ownership.ownership-classes.legality-8)).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The current interpreter computes no layouts and accepts such types; layout queries are part of the query-based checker." -->
 
