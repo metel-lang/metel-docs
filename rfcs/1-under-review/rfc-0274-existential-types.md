@@ -342,7 +342,9 @@ Downcasts, reflection on a hidden type, implicit opening at any generic call, an
     removed, `Rc<C>` for the hidden `C`, which is sound only for a pointer type whose value is the target's address
     and its metadata and nothing that depends on the target's type. Rust states this with a second marker trait,
     `DispatchFromDyn`, beside `CoerceUnsized`. Proposed: such a method is callable through an object when its receiver
-    type implements RFC-0172's marker for it (RFC-0172 open question 8), and is otherwise sized-only. The receiver form
+    type implements RFC-0172's marker for it (RFC-0172 open question 8). The marker governs only calls through an
+    object: a method with another pointer receiver is not sized-only, and an implementation for an unsized type still
+    provides it (`self: Box<Self, PoolFree>` for `str`). The receiver form
     `self: P<Self>` itself is not specified by any RFC yet; the spec allows only `self`, `&self` and `&var self`.
 
 ## Decision

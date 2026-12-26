@@ -89,7 +89,8 @@ A written function type is one of these existentials: RFC-0274 section 9 makes `
 aspect, unsized except as a parameter's type, where it is generic over the closure. A closure's own type is sized.
 
 Every other type is sized when its parts are: a primitive, a reference or other pointer, a struct, enum, tuple or
-record whose fields are sized, `[T; N]` for a sized `T`, and a type parameter not bounded `~Sized` (section 2).
+record whose fields are sized, `[T; N]` for a sized `T`, and a type parameter whose effective bounds prove it sized
+(section 2b).
 
 **1b. No other unsized type.** A struct, enum, tuple, record or array that holds an unsized type by value is an error at
 its declaration, so `struct Packet { id: u64, body: [u8] }` is rejected. Holding one behind a pointer is allowed:
@@ -115,7 +116,8 @@ the view `[T]` is retired; `Array<T, N>` needs a compile-time `N`, which RFC-013
 then `[T; N]` stays a form of its own. `[T]` and `[T; N]` stay the preferred spellings; an `extend<T> [T]: A` and an
 `extend<T> Slice<T>: A` are one implementation.
 
-**1c. Where an unsized type may be written.** An unsized type, or a parameter bounded `~Sized`, may be written:
+**1c. Where an unsized type may be written.** An unsized type, or a type parameter whose effective bounds do not prove
+it sized (section 2b), may be written:
 
 - as the target of a pointer type: `&[T]`, `&var str`, `Box<Dyn<A>>`, `Ref<'a, U>` with `U` unsized;
 - as the argument of a type parameter bounded `~Sized` (section 2), and as an associated type bounded `~Sized`;
@@ -155,12 +157,16 @@ the implied `Sized` in force and so cannot be satisfied; it is written with `~Si
 accepts only unsized types. No program writes an implementation of `Sized`, positive or negative:
 `extend S: !Sized;` is `T0045` as `extend S: Sized;` is.
 
-**Where an opt-out applies.** `~A` modifies the implied bound of one binder: a type parameter of the declaration it is
-written in, or an associated type in its declaration. It may be written in the parameter list or in a `where` clause
-of that declaration; a parameter's opt-outs are collected from both before any bound is checked, so
-`<T: Sized> .. where T: ~Sized` is the error `T: Sized + ~Sized` wherever the two are written. A row or record binder
-has no default aspects, and `where ..T: ~Sized` is an error. In an associated-type binding, `Deref<Target = U>`, `U`
-is checked with its own declared bounds after the equality is substituted. `Sized` is the only default aspect today; one added later is
+**Where an opt-out applies.** `~A` modifies the implied bound of one binder, written where that binder's bounds are:
+
+- a type parameter: its parameter list or a `where` clause of its declaration; the opt-outs are collected from both
+  before any bound is checked, so `<T: Sized> .. where T: ~Sized` is the error `T: Sized + ~Sized`;
+- an associated type: the bound list of its declaration, `type Target: ~Sized;`, the only place its bounds are written;
+- an existential's hidden type: its binder, `exists<T: Show + ~Sized> &T`.
+
+A row or record binder has no default aspects, and `where ..T: ~Sized` is an error. In an associated-type binding,
+`Deref<Target = U>`, `U` must satisfy both the associated type's declared bounds and its own: `A<Item = [i64]>` is an
+error when `A` declares `type Item;`, since `Item` is implied `Sized`. `Sized` is the only default aspect today; one added later is
 suppressed the same way, with no new syntax. The bound is a new form of `Bound`:
 
 ```text
@@ -192,13 +198,17 @@ It is written wherever a bound is: in a parameter list, a `where` clause and an 
   must not be moved (RFC-0067 open question 7).
 - **Existentials.** An existential's hidden type has the default aspects unless the existential suppresses them:
   `exists<T: Shape> T` hides a sized type, and packing a `[i64]` into it is an error (section 5a). A default aspect is a
-  fact about the hidden type, never about the existential: `Dyn<A>` does not implement `Sized`, or any aspect that
-  requires it, through RFC-0274 section 8 rule 6.
-- **Hidden unsized types.** `exists<T: Show + ~Sized> &T` is a sized existential that holds a whole pointer, metadata
-  included: packing `&[i64]` keeps the length beside the evidence, and opening it gives back a `&[i64]`. It is packed
-  and opened as a value (RFC-0274 section 3). The equivalence of RFC-0274 section 8 rule 2, `P<exists<T: B> Body>` is
-  `exists<T: B> P<Body>`, holds only for a sized hidden type, since a pointer to an unsized existential has one
-  table, not a length and a table.
+  fact about the hidden type and is not forwarded to the existential through RFC-0274 section 8 rule 6: `Dyn<A>`
+  does not implement `Sized`, or any aspect that requires it, by that rule. What an existential implements on its own
+  account follows from its body as for any type: `exists<T: ~Sized> &T` is sized because its body is a pointer.
+- **Hidden unsized types.** `exists<T: Show + ~Sized> &T` is a sized existential with one layout whatever is packed:
+  the evidence table, the address and one metadata word. Every unsized type of section 1a has exactly one word of
+  metadata, a length or a table, and a sized hidden type leaves the word unused; packing `&i64` and packing `&[i64]`
+  give values of the same layout. It is packed and opened as a value (RFC-0274 section 3): opening gives a `&T` for a
+  fresh `T: Show + ~Sized`, statically, and at run time the original address and metadata, so a body cannot use it as
+  a `&[i64]`. The equivalence of RFC-0274 section 8 rule 2, `P<exists<T: B> Body>` is `exists<T: B> P<Body>`, holds
+  only where `B` proves `T` sized, since a pointer to an unsized existential has one table, not a metadata word and a
+  table.
 
 **2c. Associated types.** An associated type is sized unless bounded `~Sized`. `Deref` declares
 `type Target: ~Sized;` (RFC-0242), so `List<T>` dereferences to `[T]` and `String` to `str`, and `&*list` is a
@@ -462,8 +472,12 @@ struct, layout rules and construction through unsafe code. No RFC needs it yet (
 
 Integration changes these spec rules, each tested by fixtures for the cases above:
 
-- `spec.grammar`: `Bound` gains `"~" TypePath` (section 2b); `[T]` and `[T; N]` desugar to `Slice<T>` and
-  `Array<T, N>` (section 1d).
+- `spec.grammar`: `Bound` gains `"~" TypePath` (section 2b); `[T]` desugars to `Slice<T>` (section 1d); `[T; N]`
+  stays a form of its own until the `array` key below.
+- `spec.declarations.aspects.super-aspects` and `spec.declarations.aspects.negative-impls`: checking `extend S: A`
+  for an `A` that requires `Sized` uses the compiler's own `Sized` (section 1a), as positive bound lookup does; a
+  negative bound `T: !Sized` is decided by the same predicate; and the bodyless `extend S: !Sized;` is `T0045`, an
+  exception to the negative-implementation chapter's rule that the bodyless form is always valid.
 - `spec.types.arrays`: `[T]` is unsized, not a `Copy` view; the bare `[T; N]` to `[T]` conversion becomes `&[T; N]` to
   `&[T]` (section 5d); the long name `Array<T>` for the view is retired (section 1d).
 - `spec.ownership.borrow-checking`: the loan for "a coercion of a place to a view `[T]`" becomes the loan of the
