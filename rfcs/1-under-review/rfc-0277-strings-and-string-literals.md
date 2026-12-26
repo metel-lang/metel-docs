@@ -71,6 +71,15 @@ that keep the length (ASCII case changes) can come later. *(Amended 2026-12-25, 
 option a). Text takes the same answer: `str` is unsized, a borrowed text is `&str`, and `&String` and `Box<str>` follow
 RFC-0172 sections 3 to 5.
 
+**The split is kept** *(decided 2026-12-26, language owner)*. After a look at Rust's experience (the `str`/`String`
+pair is a common beginner question, partly from RFC 0060's rename of `StrBuf` to `String`) and at the designs that
+avoid a split (Swift's copy-on-write `String`, which brought the split back as `Substring`; the immutable strings of
+Java, C# and Go; Zig's bytes), Metel keeps an owned `String` and a borrowed `&str`, as `List<T>` and `&[T]`. What makes
+Rust's split hard to use is softened by two rules of this RFC instead of a rename or a single type: a literal is a
+`String` where one is expected (sections 2 and 3), and `&String` converts to `&str` implicitly (section 2). Renaming the pair
+(`Text`, `StrBuf`) and a single value type with copy-on-write were considered and not taken: `String` is the name
+newcomers look for, and copy-on-write hides counting and allocation that Metel's ownership makes explicit.
+
 **`str` as an unsized type.** *(Moved from RFC-0172, 2026-12-26, language owner.)* RFC-0172 defines the unsized kind
 with `[T]`; this RFC adds `str` to it:
 
