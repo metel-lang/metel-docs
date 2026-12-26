@@ -139,10 +139,12 @@ parameters: `type Names<'a> := List<&('a) String>;`.
 Storing a borrow into a value gives the value's anchor parameter the loan: storing `&x` into a `Holder<'a>` makes it a
 `Holder<'(x)>`, which is then live only while the loan of `x` may be.
 
-[A field's anchor list names only anchors](#spec.types.anchors.anchors-in-other-types.legality-4): a field that
-borrows names an anchor parameter of its declaration, and a field cannot borrow from another field of the same value,
-`&(self.buf) T`. A buffer and views into it are held as an owner with indices, or with the owner kept outside the
-value and the value taking an anchor parameter.
+[A field's anchor list names only anchors](#spec.types.anchors.anchors-in-other-types.legality-4) in scope, such as
+an anchor parameter of its declaration or one a callable type declares, never a binding: a field cannot borrow from
+another field of the same value, `&(self.buf) T`, and a block-local `struct Local { r: &(p) i64 }` is written
+`struct Local<'a> { r: &('a) i64 }` and built from `&p`. A buffer and views into it are held as an owner with indices,
+borrowing from the owner on each access, or with the owner kept outside the value and the value taking an anchor
+parameter.
 
 **Bounds.** [`X: 'a`, where `X` is an anchor or a type](#spec.types.anchors.anchors-in-other-types.legality-2),
 means that `X` stays valid wherever `'a` is. `where 'long: 'short` lets a `&('long) T` be used as a `&('short) T`;
@@ -207,9 +209,12 @@ are not affected.
 
 ##### Legality Rule {#spec.types.anchors.anchors-in-other-types.legality-4}
 
-In the type of a field of a struct, enum variant or record type declaration, every entry of an anchor list is an
-anchor. A binding, `self`, and a field path are errors there: `struct Frame { buf: [u8; 256], head: &(self.buf) [u8] }`
-is rejected at `self.buf`.
+In the type of a field of a struct or of an enum variant, every entry of an anchor list is an anchor, including the
+lists nested in its type and anchor arguments, in an anonymous record type written there, and in a type alias it
+names, after expansion. A binding, `self` and a field path are errors there, also when the binding is in scope:
+`struct Frame { buf: [u8; 256], head: &(self.buf) [u8] }` is rejected at `self.buf`, and `List<&(self.buf) Node>` as
+a field type at the same place. An anonymous record type elsewhere, such as a result type, follows the rules of its
+position.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
