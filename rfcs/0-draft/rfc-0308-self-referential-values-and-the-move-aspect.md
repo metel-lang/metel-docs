@@ -4,6 +4,7 @@ title: "Self-Referential Values and the Move Aspect"
 date: '2026-12-26'
 status: draft
 bucket: core
+tracking: 'https://github.com/metel-lang/metel-core/issues/2592'
 ---
 
 > **Draft (2026-12-26).** Owns RFC-0067 open question 7 ("Interior references"), which absorbed its question 5 and
