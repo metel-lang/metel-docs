@@ -101,11 +101,12 @@ the type:
   non-`Copy` type moves it out (section 3).
 - **Paths through references.** The permission is the path's: `**r` for `r: &var Box<T>` may be reborrowed and
   written, a non-`Copy` target is not moved through it, and a shared reference anywhere on the path forbids writing.
-- **Writing.** `*b = v` evaluates `v` and the place `*b` first, then moves the old value out, stores `v` in the same
-  allocation, and drops the old value, so the box holds an initialized value throughout, as a slice element does
-  (`spec.types.sized.unsized-places.legality-2`); a panic in that drop leaves `v` in place. Dropping the old value needs
-  it to be `Discard`: a linear target is moved out first. When `*b` was moved out, the assignment refills it and drops
-  nothing (section 3).
+- **Writing.** `*b = v` evaluates `v` and the place `*b` first, then takes out what of the old value is still
+  initialized, stores `v` in the same allocation, and drops what it took out, so the box holds an initialized value
+  throughout, as a slice element does (`spec.types.sized.unsized-places.legality-2`); a panic in that drop leaves `v` in
+  place. What is still initialized is the state on the path taken (section 3): all of the old value, the fields not
+  moved out of it, or nothing, when `*b` was moved out, and then the assignment only refills. Dropping what was taken out
+  needs it to be `Discard`: a linear target is moved out first.
 - **Selectors auto-dereference.** Field access, field assignment, indexing and method calls reach through a box as they
   reach through a reference (RFC-0110). `b.x` is `(*b).x`.
 - **Borrowing.** A borrow of `*b` or of a place inside it is a loan of that place, a place of `b` (section 2a). While it
@@ -169,25 +170,36 @@ through fields and through `*b` of an `OwnsTarget` type, for every aggregate and
 in-place narrowing of a field of a field that `ownership/partial-moves/narrowing.md` leaves out, and their spec text
 replaces that exclusion:
 
-- Moving `s.b.left` out leaves `s`, `s.b` and `*s.b` partially moved. Which places of a path are initialized is tracked
-  on every path through the body: after a join, a place is initialized only if it is on every incoming path, and a loop
-  is checked as for a binding.
+- Moving `s.b.left` out leaves `s`, `s.b` and `*s.b` partially moved. Two states are tracked for each place:
+  whether it is **definitely initialized**, which the checks below use (after a join, only if it is on every incoming
+  path; a loop is checked as for a binding), and whether it is **maybe initialized**, which cleanup uses. A place that
+  is maybe but not definitely initialized, as `*b` after `if c { consume(*b); }`, is dropped or replaced according to
+  the path taken, by a flag kept at run time where the paths differ.
+- **No `Deinit` on the path.** Moving out a place under an aggregate needs every aggregate between the moved place and
+  the binding to have no `Deinit` (`spec.ownership.partial-moves.legality-2` applied at each level). `Box` has none of
+  its own. So no destructor is ever dispatched on a nested residual: GAP-OWNERSHIP-003's projected receivers stay out of
+  this rule.
 - A use of a place as a whole (a read, a move, a borrow, a method receiver, an argument) needs every place under it
   initialized. An initialized place under a partially moved one may still be used: `&s.b.right` after `s.b.left` was
   moved. An assignment to a moved-out place refills it, and drops nothing.
 - On every exit, normal or by unwinding, cleanup drops exactly the places still initialized on that path, then releases
   each box on the path whose storage it owns.
-- A struct residual can be passed at a narrowed type that lists its initialized fields (RFC-0137); a box has no such
-  type, since `Box<T>` names a whole `T`, so a partially moved box is passed only once it is whole again.
+- **Residuals do not escape below the binding.** A binding's own residual can be passed at a narrowed type that lists
+  its initialized fields (RFC-0137), as today. A partially moved place below it, a field of a field or a place under
+  `*b`, has no narrowed type: it is not passed, returned, stored or moved as a whole until it is whole again, so its
+  cleanup stays with the binding. A box has no narrowed type at all, since `Box<T>` names a whole `T`.
 
 **What may move.** The rules of the partial-moves chapter apply unchanged under a box:
 
 - A field of a `Deinit` type is not moved out (`spec.ownership.partial-moves.legality-2`), except as that chapter allows.
   A `deinit` with a projected receiver (GAP-OWNERSHIP-003) is not opened by this RFC.
 - A field of a target that is not known `Discard` is not moved out
-  (`spec.ownership.ownership-classes.legality-6`). The whole target `*b` always may be: the move transfers its
-  obligation, and the box is left with only its allocation.
-- `let x := *b` on a box whose target is linear is that whole move.
+  (`spec.ownership.ownership-classes.legality-6`).
+- **The whole target always may be moved out**, `let x := *b` on a box whose target is linear included. This is not a
+  partial move of a nominal aggregate in the sense of `ownership-classes.legality-6`: it transfers the target's whole
+  obligation to `x`. A box whose target is moved out, on every path, holds only its allocation, and dropping it releases
+  the allocation and needs no `Discard`, in generic code too: a generic body that moves `*b` out of a `Box<T>` and then
+  lets the box go needs no `T: Discard`. Other aggregates on the path keep their restrictions.
 
 **After a move.** Moving `*b` out leaves the allocation with the box: dropping it then releases the allocation and drops
 nothing, whatever the box's class, and assigning `*b` again refills it. `Box::into_inner(b: Box<T>) -> T` consumes the
@@ -228,7 +240,8 @@ A box in another allocator, `Box<T, A>` (RFC-0143 section 9.4), has no fact unti
 10, proposed in metel-docs#946); until then it is a type whose destruction is not known. RFC-0143 section 6.4 (proposed
 2026-12-24) replaces this fact with an instance of one rule: `Box<T, A>` holds an `Owned<T, A>` and has no `deinit`, so it
 is checked by its field, and the field's drop uses what dropping its `T` uses plus `A`'s anchors and release row. The
-cases above are unchanged: `*b` is the value `b.target` holds.
+cases above then give the target's part only: `*b` is the value `b.target` holds, and the release capability's anchors
+are used through the release in every case, case 3 included.
 
 **Unwinding.** The cleanup of a box during a panic is RFC-0283's and enters with it; until then a panic ends the program
 (the runtime panic rule), and nothing here runs. With RFC-0283: before user code runs in a box's drop, the target counts
@@ -274,8 +287,9 @@ The rules:
 - **The contract of `CoerceUnsized`.** `extend<T: ~Sized> Box<T>: CoerceUnsized;` for the global-heap box. The target is
   `T`. The box holds a pointer to the target with its metadata. The conversion keeps the address, the provenance, the
   anchors and the release authority; the box is later released by the same protocol, which reads the length it needs
-  from the metadata, a length of zero included. A box in another allocator (RFC-0143 section 9.4) and `Rc`, `Arc` and raw
-  pointers (RFC-0026) get the same rules by implementing `CoerceUnsized`, each in its own RFC.
+  from the metadata, a length of zero included. A box in another allocator, `Box<T, A>`, implements it in RFC-0143
+  section 9.4, keeping `A`; `Rc`, `Arc` and raw pointers (RFC-0026) get the same rules by implementing `CoerceUnsized`,
+  each in its own RFC.
 - **The conversion.** `Box<[T; N]>` converts to `Box<[T]>` by the unsizing conversion
   (`spec.types.sized.unsizing.legality-1`), with `[T; N]` unsizing to `[T]` (`spec.types.sized.unsizing.legality-3`),
   for every `T`. It applies at that rule's positions and limits only: a binding, a `var` reassignment, an argument, a
@@ -323,7 +337,11 @@ struct Node { value: i64, next: Option<Box<Node>> }
 A rejected type is reported at its declaration, naming the path that leads back to it, and the message suggests `Box`.
 
 `Tree` has no type parameters, so its class is declared (affine) and checked against its fields; `Box<Tree>`'s class is
-computed from that declared class (section 1), so the check needs no fixpoint. Construction, `Box::new(Tree::Leaf)`,
+computed from that declared class (section 1), so the check needs no fixpoint. A generic recursive type does: in
+`struct Node<T> { value: T, next: Option<Box<Node<T>>> }`, `Node<T>`'s class depends on `Box<Node<T>>`'s, which is
+`Node<T>`'s again. Its class is the least restrictive class consistent with its fields, with a recursive occurrence
+taking the class being computed, so `Node<T>` is linear exactly when `T` is. Only an indirection can close such a cycle
+(a recursion by value is `T0064`), and the class computation, unlike layout, does not reject it. Construction, `Box::new(Tree::Leaf)`,
 and destruction, which drops each node's boxes and then releases it (section 4), follow the ordinary rules.
 
 | Option | `Node { left: Tree, .. }` | For | Against |
@@ -397,14 +415,22 @@ When this RFC is accepted, the spec gains:
 1. **A chapter `types/box.md`**: the type, `Box::new` and `into_inner`, the computed class, places through a box,
    writing, moving out, drop and the release, aspects, the owning `CoerceUnsized` contract and the `Box<[T; N]>` to
    `Box<[T]>` conversion, `Box<[T]>` places and drop, zero-sized targets and representation.
+1a. **`ownership/partial-moves/`**: the two states (definite and maybe initialized), replacement of a partially or
+   conditionally initialized place, no `Deinit` on the path, and residuals that do not escape below the binding
+   (section 3).
 2. **`attributes/lang-items.md`**: the keys `box` and `owns_target`, and their declarations,
    `@lang::box struct Box<_T: ~Sized> { .. }` and `@lang::owns_target aspect OwnsTarget requires DerefVar { }`.
 3. **`ownership/dereference.md`**: the precedence of the `OwnsTarget` place over the `deref` lowering (section 2a).
 4. **`ownership/partial-moves/narrowing.md`**: narrowing of nested place paths (section 3), replacing its exclusion.
-5. **`ownership/classes.md`**: `Box`'s class computed from its target (section 1), by the existing rule for generic types.
+5. **`ownership/classes.md`**: `Box`'s class computed from its target (section 1), by the existing rule for generic
+   types; the class of a recursive generic type through an indirection (section 7); and the two exceptions of section 3,
+   whole-target extraction out of a box not being a partial move under `legality-6`, and a box with no target needing no
+   `Discard` to drop.
 6. **`ownership/borrow-checking.md`**: the three cases of the drop fact in `liveness.legality-4` (section 4).
 7. **`types/sized.md`**: `Box` among the `CoerceUnsized` implementations (`pointers-to-unsized-values.legality-1`).
-8. **`modules/checking-order.md`**: an `OwnsTarget` type as an indirection for `T0064` (`legality-4`, section 7).
+8. **`modules/module-graph.md`**: an `OwnsTarget` type as an indirection for `T0064`
+   (`spec.modules.checking-order.legality-4`, section 7), and that a class cycle through an indirection is not a
+   checking-order cycle.
 9. **`runtime.md`**: allocation failure in `Box::new` (section 8). The unwinding cleanup of section 4 enters with RFC-0283.
 
 Each new rule gets a `blocked` exemption on the implementation issue, a Pending marker where the interpreter differs, and

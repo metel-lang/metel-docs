@@ -838,8 +838,10 @@ allocation does: panic (the global heap's default, RFC-0289 section 8), abort, o
 `try` block turns into a `Result` for the whole computation. There are no `try_` forms of allocating functions. This
 needs the effect design to let an allocator end a scope.
 
-**6. Validity is an origin.** Resetting or dropping an arena needs `&var arena`, which by the ordinary borrow rule ends
-every `ArenaRef<'(arena)>` anchor. No box outlives its arena or survives a reset, and `Box::leak` returns a reference bounded by
+**6. Validity is an origin.** Resetting or dropping an arena needs `&var arena`, which by the ordinary borrow rule
+conflicts with every live `ArenaRef<'(arena)>` anchor, so it is rejected while any box of the arena lives, including a
+box whose target was moved out and that still releases through the arena (section 6.4). No box outlives its arena or
+survives a reset, and `Box::leak` returns a reference bounded by
 `A`'s origin. Forgetting an arena box is harmless, since its free does nothing. This is the argument RFC-0139's
 garbage-collected arenas use.
 
@@ -859,10 +861,15 @@ What this needs before it can be specified:
   `fun pick(a: Box<i64>, b: Box<i64>) -> Box<i64> { a }`, valid while `Box` has only the global heap, becomes an error
   asking for one `A`. The parameter therefore needs a migration, written `A` or a tool, which this section owes before
   it is specified.
-- **Reset needs no live box.** Resetting or dropping an arena needs `&var arena` (rule 6), which conflicts with the
-  shared loan every live `ArenaRef<'(arena)>` holds, including one whose box will still release through the arena
-  (section 6.4). A reset while a box lives is therefore an error, not an end to its anchor; `Box::leak` is specified with
-  this section, not before.
+- **Reset needs no live box.** Rule 6 as revised: a reset while a box lives is an error, not an end to its anchor.
+  `Box::leak` is specified with this section, not before.
+- **Unsizing keeps the allocator** *(moved from RFC-0289 section 6)*. `extend<T: ~Sized, A: Dealloc> Box<T, A>:
+  CoerceUnsized;`. The target is `T`, wherever it stands among the parameters. The conversion keeps `A`, the release
+  capability and every other field, as well as the address, provenance and anchors, so `Box<[T; N], A>` converts to
+  `Box<[T], A>` by the unsizing conversion of the spec (`spec.types.sized.unsizing.legality-1`), at its positions. A
+  wider box, one whose release capability is a handle (rule 2), stays wider. Release reads the element count from the
+  metadata to recover the layout it frees, `Layout::array<T>(len)`, a length of zero included, which is why a
+  run-time-length box (section 6.6) records its length exactly and never its capacity.
 
 **Where this section goes past shipped precedent.** No language ships an allocator parameter that is also an anchor, with
 elision making it generic. Rust's `Box<T, A = Global>` (`allocator_api`) has been unstable since 2016, for the reasons in
