@@ -35,8 +35,10 @@ the same literal, dependents are dropped before their owners, and a value with a
 
 ## Motivation
 
-1. **The spec has a hole.** The anchor grammar accepts `&(self.buf) T` in a field type (`AnchorPlace → ( IDENTIFIER
-   | "self" ) ..`, `spec.types.anchors`), and no rule says what it means or rejects it. A field's anchor is otherwise a
+1. **The spec had a hole.** The anchor grammar accepts `&(self.buf) T` in a field type (`AnchorPlace → ( IDENTIFIER
+   | "self" ) ..`, `spec.types.anchors`), while `anchor-lists.legality-1` requires a field path from a binding and a
+   field type has none in scope, so the form had no meaning. An interim rule (metel-docs#958,
+   `spec.types.anchors.anchors-in-other-types.legality-4`) rejects it until this RFC gives it one. A field's anchor is otherwise a
    parameter of the struct, `struct Holder<'a> { r: &('a) i64 }`, or nothing (elision rule 5).
 2. **The common case has no checked form.** A parser that owns its arena and the nodes allocated in it, a buffer and
    the tokens that slice it, a decoded document and the views into it: each needs an owner held together with
@@ -51,8 +53,8 @@ the same literal, dependents are dropped before their owners, and a value with a
    type that cannot be moved. Every type moves by copying its bytes today, which RFC-0289 relies on.
 5. **Metel does not need `Pin` for the reason Rust did.** Rust's `Pin` exists mainly because an `async fn` becomes a
    value that holds its locals and borrows of them and is moved before it runs. Metel's fibers (RFC-0003) and
-   continuations (RFC-0140) keep frames on the heap, and moving the handle does not move the frame. What remains is data,
-   and a type that cannot move.
+   continuations (RFC-0140) are planned to keep frames on the heap, so that moving the handle does not move the frame;
+   section 7 states this as a requirement on them. What remains is data, and a type that cannot move.
 
 ---
 
@@ -69,25 +71,39 @@ RFC-0172 section 2b: implied for every type parameter, associated type and exist
 - a type that opts out with a negative implementation, `extend Node: !Move;`, written beside its declaration;
 - a type parameter or hidden type bounded `~Move`, where it is not known.
 
-No program writes a positive implementation. Unlike `Sized`, whose implementation follows from layout alone, `Move`
-may be given up by a declaration; RFC-0172 section 2b's rule that no program writes an implementation of a default
-aspect is amended for `Move`'s negative implementation.
+No program writes a positive implementation. RFC-0172 section 2b forbids both implementations of `Sized`, whose
+implementation follows from layout alone; for `Move` this RFC makes the negative implementation the way a declaration
+gives it up (open question 2 keeps the spelling open). `Copy` requires `Move`, so a generic `T: Copy` is movable.
 
 **1c. What moving is.** A move copies a value's bytes to a new place and ends the old one: a by-value assignment, an
 argument, a return of a named value, a capture by value, a move out of a place, and a swap or replacement of a whole
-value. Each needs `Move`. A value of a type without it is created in its final place (section 5) and stays there until
-it is dropped.
+value. Each needs `Move`. A value of a type without it is created in its final place (section 5b) and stays there
+until it is dropped.
 
 **1d. What a value without `Move` can do.** It can be borrowed, shared and exclusively, and its fields can be changed in
 place through `&var`. It can be handed over without moving through an owning reference, `&own(a) T` (RFC-0301), which
-passes ownership and lends the storage. It can live in a `Box`, which never moves its target (RFC-0289 section 9), and
-`Box<T>` declares `T: ~Move`. It cannot be `Copy`, since a copy is a move that keeps the source, and a whole assignment
-`*p = v` of a named value is a move, while `*p = Node { .. }` builds in place (section 5).
+passes ownership and lends the storage. It can live in a `Box`: moving the box does not move its target (RFC-0289
+section 9), and taking the target out (`Box::into_inner`, `*b` by value) needs `Move`. It cannot be `Copy`, since a copy
+is a move that keeps the source. Assigning to a place that already holds a value, `*p = v` or `*p = Node { .. }`, is
+not construction in place: the right side is evaluated before the place (`spec.expressions.assignment`), so for a type
+without `Move` it is an error, and replacing an immovable value in place is left open (open question 8).
 
 **1e. Generic code.** A body with `T: ~Move` may borrow a `T`, pass `&T`, `&var T` and `&own T`, and drop one it owns;
-it may not move one. A container that moves its elements requires `Move`: `List<T>` reallocates and keeps the implied
-bound. `Option<T>` holds `T` inline, so an `Option` of an immovable `T` is immovable; its methods that move the payload
-out (`take`, `unwrap`) require `T: Move`. std's types adopt `~Move` one at a time, as Swift's adopted `~Copyable`.
+it may not move one. Because the bound is implied everywhere, the declarations an immovable value passes through must
+suppress it, and this RFC changes these:
+
+- the reference types `Ref`, `RefVar` and `RefOwn` (RFC-0067, RFC-0301) declare `T: ~Move`, and `Deref`,
+  `DerefVar` and `DerefOwn` declare `type Target: ~Move` (RFC-0242), so `&*b` works for a `Box<Frame>`;
+- `Box<T>` declares `T: ~Move`; `Box::emplace(make)` takes a producer whose result is built in the allocation
+  (section 5b), and `Box::into_inner` requires `T: Move`;
+- `Option<T>` declares `T: ~Move`; an `Option` of an immovable `T` is immovable, and `take` and `unwrap` require
+  `T: Move`;
+- the callable aspects' result parameter (`CallOnce<..Args, Ret>`) is `~Move`, since a call's result is built in its
+  result location.
+
+A container that moves its elements keeps the implied bound: `List<T>` reallocates. Other std types adopt `~Move` one at
+a time, as Swift's adopted `~Copyable`. `Deinit` runs in place, with the `&var self` receiver that metel-core#2414 gives
+it, so dropping an immovable value does not move it.
 
 **1f. Timing.** `Move` ships with the first types that lack it, which this RFC introduces (RFC-0172 section 2b): no
 existing program uses an immovable type, so implying `Move` everywhere breaks none.
@@ -120,17 +136,32 @@ has the anchor `'(s.owner)`. When the value moves from `p` to `q`, its relative 
 no anchor parameter for its relative anchors, so a `Parser` can be returned, stored and moved like any value of a type
 without anchors.
 
+Only loans held inside the value travel. A loan is re-rooted by a move only while every holder of it is a field of the
+moved value. Copying or reborrowing a dependent out of the value, `let r := s.view`, gives the new holder an ordinary
+loan of the original place, `'(s.owner)`, which then blocks moving, replacing or dropping `s` while `r` lives, as any
+loan does; `let r := s.view; let q := s; use(r);` is an error at `let q := s`. A value's other anchors, from its type's
+anchor parameters, are unchanged by the move.
+
 **2c. Reading a dependent.** A dependent read through a borrow of the value carries that borrow: through `p: &Parser`,
 `(*p).nodes` holds references with the anchor `'((*p).arena)`, which lives within `p`'s anchor. A method
 `fun first(&self) -> &Node` returns a reference that elision ties to `self`, as any method's.
 
 ## 3. The owner's layout decides moves
 
-**3a. Stable targets.** std declares a marker aspect, `@lang::stable_target aspect StableTarget requires OwnsTarget`.
-A type implements it when its target (RFC-0289 section 2a) is storage that does not move when the value moves, and
-does not move or shrink while the value is borrowed shared: `Box<T>`, `String`, `List<T>` (a shared borrow forbids the
-growth that would reallocate) and std's arenas, whose chunks never move. As with `OwnsTarget`, only std implements it
-(`T0045` elsewhere): the compiler cannot check the promise. Rust's ecosystem states the same promise as `StableDeref`.
+**3a. Stable targets.** std declares a marker aspect, `@lang::stable_target aspect StableTarget`. It is a trusted
+contract of its own, not a strengthening of `OwnsTarget` (RFC-0289 section 2a), whose rule that the storage is released
+only by the value's drop a growable buffer does not meet. A type implements it when every referent reachable through
+its dereference stays live and at the same address while the value is moved whole and while the value is borrowed
+shared. As with `OwnsTarget`, only std implements it (`T0045` elsewhere): the compiler cannot check the promise. Rust's
+ecosystem states the same promise as `StableDeref`. Each implementation states the representation it relies on:
+
+- `Box<T>`: its target is a separate allocation that a move of the box leaves in place (RFC-0289 section 9, whose open
+  question 5 decides when this is guaranteed);
+- `List<T>` and `String`: their elements are in a heap buffer that only `&var self` operations (`push`, `pop`,
+  `reserve`) reallocate, which a shared loan of the field forbids. RFC-0054 leaves an inline-buffer representation
+  open; choosing it would remove these implementations;
+- an arena that never moves a chunk, and whose invalidating operations (`reset`) take `&var self` (RFC-0242 sections
+  3 and 5, RFC-0143 section 7.3); a referent is eligible only when allocated by an operation that takes `&self`.
 
 **3b. Borrowing through a stable owner.** When the owner's type implements `StableTarget`, a reference with the anchor
 `self.owner` may borrow only places under its target, `*self.owner`, never the owner field itself. Moving the value
@@ -152,45 +183,83 @@ place and used where it is, through a `Box<Frame>` or a local that is never move
 
 ## 4. Owners are frozen
 
-From the end of a value's construction to the start of its drop, each owner field is under the value's own loan:
+Each owner field is under the value's own loan from the moment a dependent's initializer takes the loan (section 5a)
+until the last dependent that names it has been dropped, including the value's own `Deinit` body and unwinding:
 
 - **Shared** (`&(self.owner)`): the owner may be read through shared paths. It may not be borrowed `&var`, assigned,
   moved out or dropped early, and `&var self` methods may change every other field.
 - **Exclusive** (`&var(self.owner)`): the owner is not reachable by its path at all, only through its dependents, since
   a holder of `&var self` would otherwise have two writable paths to it.
 
-A dependent may be assigned a new borrow of its owner, `self.words.push(&self.text[0..3])`, since the borrow is taken
-under the value's own shared loan. Moving a dependent out, `let ws := s.words`, carries its loan of `s.text` to the new
-holder: `s` is partially moved, and `s.text` stays frozen while `ws` lives (RFC-0137). The owner cannot be moved out
-while a dependent that names it is initialized.
+So a `Deinit` of `Tokens` cannot call `self.text.clear()`, and a later initializer in the literal cannot reset
+`.arena` after `nodes` is initialized.
+
+**Changing a dependent.** Under the present rules a `&var self` receiver conflicts with the value's own shared loan of
+its owner, and a reference borrowed through the receiver carries the receiver's call-limited anchor, so
+`self.words.push(&self.text[0..3])` would be rejected twice. Proposed:
+
+- a `&var self` receiver of a value with frozen owners grants exclusive access to its other fields, shared access to
+  its shared owners and none to its exclusive ones; this access does not conflict with the value's own loans;
+- a borrow of this receiver's `self.owner`, taken through the receiver, may be stored in this receiver's dependent
+  with the relative anchor, `self.words.push(&self.text[0..3])`;
+- a dependent's type is invariant in its relative anchor, so `b.words.push(a.words[0])` stays an error: `a.words[0]`
+  has the anchor `'(a.text)`, not `'(b.text)`;
+- loans from outside conflict as before: `let r := &t; t.add_word(); use(r);` is an error.
+
+**Separating dependents from owners.** A move, projection or pattern that takes a dependent without its owner gives it
+an ordinary loan of the original owner place (section 2b): `let ws := s.words` leaves `s` partially moved and
+`s.text` frozen while `ws` lives. One that takes an owner while a dependent naming it is still in the value is an
+error, and so is one that would move both apart: a residual (RFC-0137) whose row keeps a dependent keeps its owners,
+and a by-value pattern that binds both an owner and a dependent of the same struct or variant is an error until its
+meaning is defined (open question 7). Chains and nested owner paths follow the same rule.
 
 ## 5. Construction
 
-**5a. Two phases in one literal.** A literal may initialize a dependent from an owner initialized earlier in the same
-literal, which it names `.owner`:
+**5a. Two phases in one literal.** In the direct construction form, the braces a type's own `extend` block may write
+(`spec.declarations.records`, privileged representation construction), a literal may initialize a dependent from an
+owner initialized earlier in the same literal, which it names `.owner`. Fields are initialized in the order written:
 
 ```metel
-let p := Parser { arena := Arena::new(), nodes := parse(&.arena, source) };
-let t := Tokens { text := read_file(path)?, words := split_words(&.text) };
+extend Parser {
+    fun new(source: &str) -> Parser := Parser { arena := Arena::new(), nodes := parse(&.arena, source) };
+}
+
+extend Tokens {
+    fun read(path: &str) -> Result<Tokens, IoError> {
+        Ok(Tokens { text := read_file(path)?, words := split_words(&.text) })
+    }
+}
 ```
 
-The owner is in the literal's storage when the dependent's initializer runs, and the dependent's anchor is `self.owner`
-from then on. A dependent initialized from anything else is checked as an ordinary borrow, and borrowing a value
-outside the literal under a relative anchor is an error.
+`.owner` must name a field already initialized in the unfinished value. The owner is in the value's storage when the
+dependent's initializer runs, and the dependent's anchor is `self.owner` from then on; the loan may not escape the
+value. If an initializer exits early with `?` or panics, only the fields already initialized are ended, in reverse order
+of evaluation (RFC-0283 section 1). The call form `Tokens(text = .., words = ..)` evaluates every argument before the
+value exists and cannot use `.owner`. An enum variant's braces follow the same rule. A dependent initialized from
+anything else is checked as an ordinary borrow, and borrowing a value outside the literal under a relative anchor is
+an error.
 
 **5b. Result locations.** A value is built directly in its **result location**, without a move, when the literal or
-call that makes it is the initializer of a `let`, the operand of a `return` or the result of a function or closure
-body: the callee's result is built in the caller's place. Zig's result locations and C++17's guaranteed copy elision
-are the precedent. A value without `Move` can be made only in such a position, or in a std operation that builds into
-storage, such as `Box::emplace(|| Frame { .. })`, whose closure's result is built in the box.
+call that makes it is the initializer of a `let`, the operand of a `return` or the final expression of a function or
+closure body; the location is forwarded through a call in such a position, so the callee's result is built in the
+caller's place. The location is always fresh storage, never a place that already holds a value (section 1d). Zig's
+result locations and C++17's guaranteed copy elision are the precedent. `let f := make_frame()` and
+`return make_frame()` build in place; `let f := make_frame(); return f;` moves `f` and needs `Move`. Forwarding
+through the branches of an `if` or `match` and into a field of an enclosing literal is proposed as well, each branch
+or field being such a position. A value without `Move` can be made only in such a position, or by a std operation that
+builds into storage, such as `Box::emplace(|| Frame::new())`, whose producer's result location is the allocation.
 
 A stable-owner value such as `Parser` implements `Move`, so its literal may also be built anywhere and moved. A value
 with an inline owner, such as `Frame`, may not.
 
 ## 6. Drop, copies and clones
 
-- **Drop order.** A dependent is dropped before every owner it names; the order of other fields is unchanged. A
-  `Deinit` of the value itself runs first, with every field alive.
+- **Drop order.** RFC-0071 section 5 drops fields in declaration order, which would drop an owner (declared first,
+  section 2a) before its dependents. For a type with relative anchors the order is changed: each dependent is dropped
+  before every owner it names, dependents of a chain from the last to the first, and the other fields keep
+  declaration order. A `Deinit` of the value itself runs first, with every field alive and the owners still frozen
+  (section 4). A residual's destruction follows its row (RFC-0137 section 5), and the row keeps owners with their
+  dependents (section 4).
 - **No `Copy`.** A type with a relative anchor is not `Copy`: the copy's dependents would borrow the source's owner.
 - **Clones are written.** `derives Clone` is an error for such a type; a written `clone` builds a new owner and new
   dependents, as Rust's `ouroboros` and `self_cell` require of their users.
@@ -198,8 +267,13 @@ with an inline owner, such as `Frame`, may not.
 ## 7. Suspended computations and other users
 
 - **Continuations and fibers.** A captured frame that holds a local and a borrow of it is a value with an inline
-  self-loan, and so without `Move`. It lives on the heap and the continuation or fiber handle points to it, as a `Box`
-  points to a `Frame`, so moving the handle is allowed and no `Pin` is needed (RFC-0140, RFC-0003).
+  self-loan, and so without `Move`. If it lives on the heap and the continuation or fiber handle points to it, as a
+  `Box` points to a `Frame`, moving the handle is allowed and no `Pin` is needed. RFC-0140 and RFC-0003 do not yet
+  state this, so this RFC places it on them as a requirement: a frame has a stable address from the first borrow of
+  one of its locals through suspension, resumption and unwinding, and a runtime that copies active frames into a heap
+  object at capture does not meet it. Cloning a continuation whose frames hold loans of their own locals is excluded
+  until a rule rebuilds those loans, even when every live value is `Copy` (RFC-0089 section 2.5's test would miss
+  it).
 - **Foreign types.** A C type whose address C code keeps is declared `extend CType: !Move;` and used through a pointer
   (RFC-0027).
 - **Registered addresses.** An intrusive list node, or a buffer lent to the operating system, opts out of `Move` the
@@ -238,11 +312,12 @@ yet, and the rules here are what such a library would need to have checked.
 
 ## Open Questions
 
-1. **The spelling of an earlier field in a literal.** `.arena` (section 5a) reads like RFC-0123's field selection in
-   rows. Alternatives: naming the field bare (`&arena`), which collides with locals, or `self.arena`, which is the
+1. **The spelling of an earlier field in a literal.** `.arena` (section 5a) follows RFC-0123 section 1's dotted row
+   labels. Alternatives: naming the field bare (`&arena`), which collides with locals, or `self.arena`, which is the
    receiver in a method.
 2. **Opting out of `Move`.** A negative implementation (section 1b) or a class keyword beside `copy` and `linear`
    (`immovable struct Node`). The keyword reads well at the declaration; the implementation reuses an existing form.
+   The rule itself, that `Move` is given up by a declaration, is section 1b's; only the spelling is open.
 3. **Which std types implement `StableTarget`.** `Box`, `String`, `List` and arenas are proposed. `Rc` keeps its target
    in place, but a borrow of `*rc` is already a shared loan of a value other holders may also reach. `List` relies on a
    shared loan forbidding growth.
@@ -251,11 +326,17 @@ yet, and the rules here are what such a library would need to have checked.
    type's implementation omits them.
 5. **Address stability of `Box`.** Section 3 relies on RFC-0289 section 9's guarantee that a box's target does not move,
    which that RFC's open question 5 leaves undecided.
-6. **Linear owners.** An owner field of a linear type is ended only by its value's drop, after its dependents. Whether
-   anything else is needed waits for linear types (RFC-0089).
-7. **Partial use of dependents in patterns.** Destructuring a value with relative anchors binds dependents whose
-   anchors name a field of the destructured value; the rule of section 4 for moving a dependent out applies, and
-   patterns need the same statement (RFC-0137, RFC-0109).
+6. **Linear owners.** RFC-0089 section 2.5 requires a linear value to be ended explicitly on normal paths, so an owner
+   that needs an explicit `commit` cannot wait for the aggregate's drop. Proposed: an explicit teardown that ends the
+   dependents first and then permits the owner's required ending, in place if it lacks `Move`. Until linear types are
+   decided, a linear owner is excluded.
+7. **Patterns that separate owners and dependents.** Section 4 rejects a by-value pattern that binds both an owner and
+   a dependent. A rule could let both bindings travel together as a new pair of holders, or end the dependent first;
+   RFC-0109 section 2.1's borrowed views and RFC-0302's by-value pattern moves are precedents, and neither supplies
+   the relative-anchor case.
+8. **Replacing an immovable value in place.** Assigning to an occupied place of a type without `Move` would have to
+   drop the old value and build the new one in the same storage, with an order of evaluation and a rule for a panic
+   between the two. Section 1d makes it an error for now.
 
 ---
 
@@ -265,16 +346,22 @@ yet, and the rules here are what such a library would need to have checked.
   the value, and the stable-target split. Anchors in field types gain `self.f` (section 2).
 - **RFC-0242** (integrated). Question 2 (moving an arena with its boxes inside) is section 3b. Section 5's trusted
   owner bundles become checked for the loan case; the obligation stays for library types over raw storage.
-- **RFC-0172** (under review). `Move` is the second default aspect of section 2b; that section's rule that no program
-  implements a default aspect gains `Move`'s negative implementation (section 1b).
-- **RFC-0289** (under review). `Box<T>` declares `T: ~Move`; section 2a's `OwnsTarget` is required by `StableTarget`;
-  section 9's address stability is a dependency (open question 5).
+- **RFC-0172** (under review). `Move` is the second default aspect of section 2b. That section forbids implementations
+  of `Sized`; for `Move` the negative implementation is the opt-out (section 1b).
+- **RFC-0289** (under review). `Box<T>` declares `T: ~Move`; `StableTarget` is a contract separate from section 2a's
+  `OwnsTarget`; section 9's address stability is a dependency (open question 5). The arena-box case of section 10.1,
+  a box whose allocator parameter carries the loan of an arena, is the custody case this RFC is to settle with
+  relative anchors on the arena field.
+- **RFC-0071, RFC-0283.** The field drop order changes for types with relative anchors (section 6); a literal that
+  exits early ends its initialized fields as RFC-0283 section 1 does.
+- **RFC-0067, RFC-0242, RFC-0301** for the `~Move` opt-outs of section 1e, and **RFC-0054** for the `List`
+  representation that `StableTarget` relies on.
+- **RFC-0140, RFC-0003** (drafts). The frame-stability requirement of section 7.
 - **RFC-0301** (draft). `&own T` hands over an immovable value without moving it (section 1d).
-- **RFC-0122, RFC-0137** (integrated). Loans are re-rooted when a value with relative anchors moves; owners are frozen;
-  partial moves of dependents carry their loans.
+- **RFC-0122** (integrated), **RFC-0137** (implemented). Loans held inside a value are re-rooted when it moves; owners
+  are frozen; a dependent taken out holds an ordinary loan of its owner place; residuals keep owners with dependents.
 - **RFC-0143** (draft). Its section 10 capsule for a parser owning its arena is replaced, for the loan case, by sections
   2 to 5. metel-core#2116's custody part is this RFC.
-- **RFC-0140, RFC-0003** (drafts). Captured frames are heap values without `Move` (section 7).
 - **RFC-0027, RFC-0026** (drafts). Foreign immovable types use `!Move`; relative pointers are an unsafe library type.
 - **RFC-0199, RFC-0074, RFC-0139** (drafts). Not covered here: self-referring lazies, parent pointers and graphs.
 
@@ -284,8 +371,8 @@ yet, and the rules here are what such a library would need to have checked.
 
 At integration:
 
-- `spec.types.anchors`: anchors in field types may name `self.f`; `self` alone is an error. Until then, the spec should
-  reject `self` in a field type's anchor, so that `&(self.buf) T` is not left undefined.
+- `spec.types.anchors`: anchors in field types may name `self.f`; `self` alone is an error. This replaces the interim
+  rule `anchors-in-other-types.legality-4` (metel-docs#958), which rejects them until then.
 - `spec.ownership.borrow-checking`: relative loans move with their holder; owners are frozen; partial moves of
   dependents.
 - `spec.ownership` (moves): the `Move` aspect, and which operations move.
