@@ -68,8 +68,25 @@ changes a `str`'s bytes in the first version: changing a character can change it
 that keep the length (ASCII case changes) can come later. *(Amended 2026-12-25, RFC-0172 review.)*
 
 **Spelling follows the slices.** RFC-0124's open question 2 chose, on 2026-12-25, an unsized `[T]` used behind `&` (its
-option a). Text takes the same answer: `str` is unsized (RFC-0172 section 1a), a borrowed text is `&str`, and
-`&String` and `Box<str>` follow RFC-0172 sections 3 to 5.
+option a). Text takes the same answer: `str` is unsized, a borrowed text is `&str`, and `&String` and `Box<str>` follow
+RFC-0172 sections 3 to 5.
+
+**`str` as an unsized type.** *(Moved from RFC-0172, 2026-12-26, language owner.)* RFC-0172 defines the unsized kind
+with `[T]`; this RFC adds `str` to it:
+
+- `str` is a text in UTF-8 whose length in bytes is not part of the type. It is unsized in RFC-0172's sense (section
+  1c there), and it is the lang item `str` (RFC-0249).
+- A pointer to a `str` carries the number of bytes, a `u64`, as its metadata (RFC-0172 section 3b); `len()` reads it.
+- `*p`, for a pointer `p` to a `str`, is a place: it may be borrowed, `&*p`, `&var *p`, and sliced: a byte range of a
+  `str` place is a place of type `str`, with section 4's check that both ends fall on character boundaries.
+- `str` has no `Deinit` of its own, and a `Deinit` for it is an error; dropping a `Box<str>` drops nothing before the
+  storage is released (RFC-0289 section 6).
+- An aspect may be implemented for `str` (`extend str: Show`), since an aspect's `Self` starts without `Sized`
+  (RFC-0172 section 2d); its sized-only methods are omitted.
+- `&String` to `&str` is not an unsizing conversion but a `Deref` (`String: Deref<Target = str>`, RFC-0172 section 5f
+  and open question 2 below): the target is a different value.
+- Integration adds `str` to RFC-0172's lang keys and the `str` metadata row, and `spec.types.primitives`' `u64` ranges
+  index a `str` place as they index a `[T]` place.
 
 ## 2. Conversions
 

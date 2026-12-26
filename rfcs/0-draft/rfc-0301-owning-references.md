@@ -102,6 +102,16 @@ run_once(&own tick as &own dyn CallOnce<(), ()>);   // no allocation; `tick` is 
 RFC-0289 section 6 option B (an owned `dyn A` is a `Box<dyn A>`) keeps holding: a `dyn A` that must outlive its frame is
 boxed. `&own dyn A` covers a value handed down the stack.
 
+*(Moved from RFC-0172, 2026-12-26, language owner.)* `RefOwn<'a, T: ~Sized>` implements `CoerceUnsized` (RFC-0172
+section 3a), with the contract RFC-0289 section 6 states for owning pointers.
+
+**Handing over an unsized target.** `&own *b` moves the target out of an owning pointer without moving it in memory.
+The holder ends it exactly once, by dropping it or passing it on, and frees no storage. `b` is empty from the handover
+on. Its storage is released once, when `b` is dropped, by `deinit_emptied` (section 5), which reads the length or the
+table from `b`'s metadata and drops nothing. An empty pointer to an unsized target cannot be refilled, since that needs
+a whole assignment (RFC-0172 section 4). An owning reference to a linear target keeps the obligation, as RFC-0289
+section 6 states for `Box`.
+
 ### 5. Owning pointers provide one
 
 ```metel

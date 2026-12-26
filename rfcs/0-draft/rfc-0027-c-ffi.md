@@ -189,6 +189,12 @@ Accept any `.h`-style declaration, link against `.so` / `.a` from any source. Th
 
 6. **Platform ABI**: the type table in §3 assumes a 64-bit LP64 platform. The `Int`-to-`int64_t` mapping and struct layout assumptions need an explicit ABI section covering 32-bit targets, Windows (LLP64), and WASM32.
 
+7. **Opaque C types and a split of sizedness.** *(Moved from RFC-0172 open question 9, 2026-12-26.)* Rust's later work
+   divides sizedness into levels: a size known statically, a size known from the pointer's metadata (`[T]`, `dyn`), and
+   no size at all (an opaque foreign type). An opaque C type needs the third level. Proposed: when it is needed,
+   RFC-0172's `Sized` requires a weaker default aspect for the second level, `~Sized` keeps it, and an opaque type
+   suppresses both (RFC-0172 section 2b, "Levels").
+
 ---
 
 ## Timing Recommendation

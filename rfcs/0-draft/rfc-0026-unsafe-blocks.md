@@ -149,6 +149,15 @@ Instead of a block syntax, mark specific functions as `trusted` (analogous to `u
 
 5. **Unsafe surface minimisation.** Should the language or tooling enforce a maximum `unsafe` block size, or require that `unsafe` blocks be wrapped in a safe abstraction (i.e. `unsafe` cannot appear in `pub` function bodies — only in private helpers)? This would push the pattern of "small unsafe core, safe public API" as a convention rather than a recommendation.
 
+6. **User pointer types that unsize.** *(Moved from RFC-0172 open question 2, 2026-12-26.)* A struct whose one pointer
+   field converts (`struct Shared<T: ~Sized> { inner: Rc<T> }`) could convert as its field does, as Rust's
+   `CoerceUnsized` allows for such structs. RFC-0172 lets only std implement `CoerceUnsized`; a user pointer type over
+   raw storage, the main case, needs this RFC.
+
+7. **Exposing pointer metadata.** *(Moved from RFC-0172 open question 5, 2026-12-26.)* Rust's unstable
+   `Pointee::Metadata` lets a program split a pointer to an unsized value into its address and metadata and rebuild it.
+   RFC-0172 keeps metadata internal; exposing it needs raw pointers.
+
 ---
 
 ## Timing Recommendation
