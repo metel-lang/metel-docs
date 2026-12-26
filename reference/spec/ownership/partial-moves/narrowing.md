@@ -50,8 +50,8 @@ the moved label removed, `.{ .fd: i64 }` — no brand clause).
 A record-typed **field** is
 moved as a **unit** — a residual's row never carries a *narrower* type for a field it
 still holds. A field of a field, or a place under a box's target, is narrowed in place by the rules for
-[nested places](#spec.ownership.narrowing.legality-8): the place is tracked, and the value holding it has no narrowed
-type until it is whole again. A field read by
+[nested places](#spec.ownership.narrowing.legality-8): the place is tracked, the aggregate whose own field was moved
+has its residual type, and every place above that aggregate has no type until it is whole again. A field read by
 value whose type is `Copy` is a copy, not a move, and does not narrow; a field whose type
 is a bare generic parameter or is unresolved at that point is held (not dropped from the row)
 until its type is known.
@@ -476,17 +476,19 @@ fun f(s: Outer, c: boolean) {
 ##### Legality Rule {#spec.ownership.narrowing.legality-8}
 
 A by-value use of a place path of any depth, through fields and through `*b` of a type known to implement
-[`OwnsTarget`](../../types/box.md#spec.types.box.places-through-a-box.legality-1), moves or copies it as a field use
-does under [legality-4](#spec.ownership.narrowing.legality-4), and leaves every place above it partially moved. Each
+[`OwnsTarget`](../../types/box.md#spec.types.box.places-through-a-box.legality-1), is a field use under
+[legality-4](#spec.ownership.narrowing.legality-4): a `Copy` place is copied and changes no state, and any other place
+is moved and leaves every place above it partially moved. Each
 place has two states: definitely initialized, when it is initialized on every path reaching the point (joined at merge
 points and loop fixpoints as for a binding), and maybe initialized, when it is initialized on some path. A use of a
-place as a whole, by reading, moving, borrowing, calling a method on it or passing it, needs every place under it
-definitely initialized; an initialized place under a partially moved one may still be used. Moving a place out from
-under an aggregate needs every aggregate between it and the binding to have no `Deinit`
-([legality-2](index.md#spec.ownership.partial-moves.legality-2), at each level).
-A place of a struct or record type whose own fields were moved out has the residual type of this page and may be moved
-out at that type; a place holding a partially moved place below its own fields has no type, and is not used as a whole
-until that place is whole again or moved out. An assignment to a place that is moved out stores the value and drops
+place as a whole, by reading, moving, borrowing, calling a method on it or passing it, needs the place to have a type:
+every place under it definitely initialized, except that a place of a struct or record type whose own fields were
+moved out has the residual type of this page and is used at that type, so `let r := *b` after `b.left` was moved
+gives `r : Pair.{ .right }`. A place with a partially moved place below its own fields has no type and is not used as a
+whole until that place is whole again or moved out; an initialized place under a partially moved one may still be used.
+The aggregate whose field is moved follows
+[partial-moves legality-2](index.md#spec.ownership.partial-moves.legality-2) and its exceptions as for a direct move;
+every aggregate above it on the path must have no `Deinit`. An assignment to a place that is moved out stores the value and drops
 nothing.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Nested narrowing is not yet implemented." -->
@@ -501,8 +503,9 @@ nothing.
 
 ##### Dynamic Semantics {#spec.ownership.narrowing.dynamics-2}
 
-On every exit from a scope, normal or by a panic, cleanup drops exactly the places still initialized on the path
-taken, then frees each box on the path whose storage it owns. An assignment to a place that is maybe but not
+On every normal exit from a scope, cleanup drops exactly the places still initialized on the path taken, then frees
+each box on the path whose storage it owns. A [panic](../../runtime.md#spec.runtime.panics.dynamics-1) ends the
+process, so no cleanup runs on it. An assignment to a place that is maybe but not
 definitely initialized, or that has places under it in either state, takes out what is still initialized on the path
 taken, stores the value, and drops what it took out. Where the state differs between paths, a flag kept at run time
 decides.

@@ -65,8 +65,7 @@ its target counts as an owned field: `Box<T>` is affine when `T` is affine or `C
 
 ##### Dynamic Semantics {#spec.types.box.the-type.dynamics-1}
 
-When the allocation in `Box::new` fails, the call panics, and the value passed to it ends with the panic as an owned
-argument does.
+When the allocation in `Box::new` fails, the call [panics](../runtime.md#spec.runtime.panics.dynamics-1).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Box is not yet implemented." -->
 
@@ -109,8 +108,9 @@ the standard library, and `extend<T: ~Sized> Box<T>: OwnsTarget` is declared wit
 standard library is [`T0045`](../../error-codes.md#t0045--misused-std-only-attribute-or-aspect-property). An
 implementation is a trusted promise that the value owns its target alone; that the target does not move when the value
 is moved; that the target's storage stays valid while the value owns it; that `deref`, `deref_var` and the place of
-this section reach the same target; and that the type is not `Copy` and lends its target only by the loans of this
-section.
+this section reach the same target; that the type is not `Copy` and lends its target only by the loans of this
+section; and that dropping the value drops what of its target is still initialized and then releases its storage, as
+its ownership or loan of the storage requires.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="OwnsTarget is not yet implemented." -->
 
@@ -129,8 +129,9 @@ a field is, and the operator `*b` and selector auto-dereference denote that plac
 `deref_var` ([Dereference](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-1)). A
 borrow of `*b` or of a place under it is a loan of that place of `b`, and disjoint places under `*b` are disjoint
 loans; while one lives, `b` is not moved, dropped or written as a whole. An explicit call of `deref` or `deref_var`
-stays a method call and borrows the whole value. Reading `*b` as a value through a reference to the box copies it and
-needs the target `Copy`; through an owned path it moves it ([Moving out](#spec.types.box.moving-out.legality-1)).
+stays a method call and borrows the whole value. Reading `*b` as a value copies a `Copy` target and changes no state; otherwise
+it moves it, which needs an owned path ([Moving out](#spec.types.box.moving-out.legality-1)). Writing through `*b`
+needs a `var` path to the value or an `&var` reference to it.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="OwnsTarget is not yet implemented." -->
 
@@ -178,10 +179,13 @@ fun main() {
 
 ##### Legality Rule {#spec.types.box.moving-out.legality-1}
 
-Moving the whole target `*b` out of a box is legal whatever the target's class. It is not a partial move of a nominal
-aggregate in the sense of [ownership classes](../ownership/classes.md#spec.ownership.ownership-classes.legality-6): it
-transfers the target's whole obligation. A box whose target is moved out on every path holds only its allocation;
-dropping it frees the allocation, drops nothing and needs no `Discard`, in generic code too. Assigning `*b` refills it.
+Moving the whole target `*b` out of a value of a type known to implement `OwnsTarget`, a box or a `P: OwnsTarget`, is
+legal whatever the target's class. It is not a partial move of a nominal aggregate in the sense of
+[ownership classes](../ownership/classes.md#spec.ownership.ownership-classes.legality-6): it transfers the target's
+whole obligation. A value whose target is moved out on every path holds only its storage; dropping it releases the
+storage, drops nothing and needs no `Discard`, in generic code too. The exception is the owner's own: every other
+aggregate on the path keeps its restrictions, so moving `*s.b` out of a `s: Envelope<T>` needs `Envelope<T>` known
+`Discard` and free of `Deinit`. Assigning `*b` refills it.
 A box is used as a whole only when its target is definitely initialized, since `Box<T>` names a whole `T`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Box is not yet implemented." -->
@@ -275,7 +279,10 @@ at the positions and with the limits of the [unsizing conversion](sized.md#spec.
 conversion moves the source box, so a later use of it is an error and a live loan of a place under its target forbids
 it. The address, provenance and anchors are kept, the target is not moved, and the metadata is the element count `N`,
 zero included. `*b` for a `b: Box<[T]>` is an [unsized place](sized.md#spec.types.sized.unsized-places.legality-1), and
-moving out through `*b` applies to a sized target only.
+moving out through `*b` applies to a sized target only. Through a `var` path to the box an element may be assigned,
+`(*b)[i] = v`, by the rule for an element behind `&var`
+([unsized-places legality-2](sized.md#spec.types.sized.unsized-places.legality-2)): only when `T: Discard`, the new
+value written before the old one drops.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Box is not yet implemented." -->
 

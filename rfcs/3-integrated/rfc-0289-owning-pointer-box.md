@@ -7,9 +7,9 @@ coverage:
   "2": { spec: "spec.types.box.places-through-a-box.legality-2" }
   "2a": { spec: "spec.types.box.places-through-a-box.legality-1" }
   "3": { spec: "spec.ownership.narrowing.legality-8" }
-  "4": { spec: "spec.types.box.drop.dynamics-1" }
-  "5": { spec: "spec.types.box.aspects.legality-1" }
-  "6": { spec: "spec.types.box.unsized-targets.legality-1" }
+  "4": { spec: "spec.types.box.drop.dynamics-1", deferred: [{ ref: "rfc-0283", what: "cleanup of a box when a panic unwinds" }] }
+  "5": { spec: "spec.types.box.aspects.legality-1", deferred: [{ ref: "rfc-0080", what: "`Send` and `Sync` for `Box<T>`" }] }
+  "6": { spec: "spec.types.box.unsized-targets.legality-1", deferred: [{ ref: "rfc-0143", what: "runtime-length `Box<[T]>`" }, { ref: "rfc-0277", what: "`Box<str>`" }, { ref: "rfc-0274", what: "owned `dyn A` in a box" }] }
   "7": { spec: "spec.ownership.ownership-classes.legality-8" }
   "8": { spec: "spec.types.box.the-type.dynamics-1" }
   "9": { spec: "spec.types.box.representation.legality-1" }
@@ -154,7 +154,7 @@ For a value `b` of a type that implements `OwnsTarget`, `*b` is a place of `b`, 
   of that place, without a call to `deref` or `deref_var`, and disjoint places under `*b` are disjoint loans.
 - **Precedence.** Where the type is known to implement `OwnsTarget`, the operator `*b` and selector auto-dereference
   denote this place, in place of the `*b.deref()` and `*b.deref_var()` lowering of
-  `spec.ownership.dereference.legality-1`. An explicit call `b.deref()` or `b.deref_var()` stays an ordinary method call
+  `spec.ownership.dereference.deref-and-derefvar.legality-1`. An explicit call `b.deref()` or `b.deref_var()` stays an ordinary method call
   and borrows the whole box.
 - **Moves.** `*b`, and a place under it, can be moved out as a field is, by the partial-move rules for nested places
   (section 3): `b` is partially moved until what was moved out is assigned again.

@@ -311,10 +311,11 @@ Applying it to any other operand is a `T0002` type error.
 
 ##### Legality Rule {#spec.expressions.references.legality-2}
 
-Writing through `*place` requires an `&var T` reference; a shared `&T` never grants
-write access.
+Writing through `*place` requires an `&var T` reference, or a `var` path to a value of an
+[`OwnsTarget`](../types/box.md#spec.types.box.places-through-a-box.legality-2) type such as `Box<T>`; a shared `&T`
+never grants write access.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=bac3e65149e7 -->
+<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d3563c5ffe89 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
