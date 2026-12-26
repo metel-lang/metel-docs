@@ -112,7 +112,7 @@ Open RFCs by bucket: 32 core, 36 extended, 21 addition, 18 undecided.
 - **RFC-0147** — Projection-Receiver Destructors (`1-under-review` ; rfcs/1-under-review/rfc-0147-projection-receiver-destructors.md ; bucket core ; date 2026-08-28 ; updated 2026-12-24)
 - **RFC-0165** — Structural Union Types (`1-under-review` ; rfcs/1-under-review/rfc-0165-structural-union-types.md ; bucket core ; date 2026-09-02 ; updated 2026-12-04)
 - **RFC-0168** — Equality Model and Super-Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0168-equality-model-and-super-aspects.md ; bucket extended ; date 2026-09-09 ; updated 2026-12-15)
-- **RFC-0172** — Sized and Unsized Kinds, and a Generalized Unsizing Coercion (`1-under-review` ; rfcs/1-under-review/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md ; bucket extended ; date 2026-10-01 ; updated 2026-12-15)
+- **RFC-0172** — Sized and Unsized Kinds, and a Generalized Unsizing Coercion (`1-under-review` ; rfcs/1-under-review/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md ; bucket extended ; date 2026-10-01 ; updated 2026-12-25)
 - **RFC-0176** — Hash Aspect and Structural Hashing (`1-under-review` ; rfcs/1-under-review/rfc-0176-hash-aspect-and-structural-hashing.md ; bucket addition ; date 2026-10-06 ; updated 2026-12-15)
 - **RFC-0194** — Linear Closures and Captures (`1-under-review` ; rfcs/1-under-review/rfc-0194-linear-closures-and-captures.md ; bucket core ; date 2026-10-29 ; updated 2026-12-21)
 - **RFC-0210** — Enum Variant Types and Variant Rows (`1-under-review` ; rfcs/1-under-review/rfc-0210-enum-parameters-and-variant-rows.md ; bucket core ; date 2026-11-02 ; updated 2026-12-04)

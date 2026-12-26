@@ -485,7 +485,7 @@ key is not part of the set until the RFC that owns it is integrated with it.
 | `box` | RFC-0289 |
 | `deref`, `deref_var`, `index`, `index_var` | RFC-0242 |
 | `ref`, `ref_var` (`Ref` and `RefVar`, which `&T` and `&var T` desugar to, RFC-0067 section 1) | RFC-0242, #2117 |
-| `sized`, `unsized`, `str`, `slice` | RFC-0172, RFC-0124, RFC-0277 |
+| `sized`, `str`, `slice`, `array`, `coerce_unsized` (`unsized` dropped 2026-12-25: `T: ~Sized` needs no key of its own) | RFC-0172, RFC-0124, RFC-0277, #1123 |
 | `add`, `sub`, `mul`, `div`, `rem`, `neg`, `not`, the bit operators, `partial_eq`, `ord`, `partial_ord`, `hash` | RFC-0011, RFC-0168, RFC-0062, RFC-0176 |
 | `try` | the `Try` aspect RFC (RFC-0190, #1637); once `?` goes through `Try`, `ok` and `err` are dropped, and `some` and `none` stay for `for` loops and absent values, as Rust keeps `Some` and `None` as lang items after its `Try` trait |
 | `list` | the RFC that gives the compiler a dependency on `List`, such as list literals; dropped from the set 2026-12-17 because no current rule relies on it |

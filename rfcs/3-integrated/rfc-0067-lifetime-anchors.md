@@ -135,13 +135,15 @@ anchor parameter (section 5).
   | `&[T]`, `&str` | `Ref<[T]>`, `Ref<str>` |
 
   ```metel
-  @lang::ref     pub copy struct Ref<'a, T: ?Sized> { ptr: *const T }   // Copy for every T, granted in the declaration (RFC-0206)
-  @lang::ref_var pub struct RefVar<'a, T: ?Sized>             { ptr: *mut T }
+  @lang::ref     pub copy struct Ref<'a, T: ~Sized> { ptr: *const T }   // Copy for every T, granted in the declaration (RFC-0206)
+  @lang::ref_var pub struct RefVar<'a, T: ~Sized>             { ptr: *mut T }
 
-  extend<'a, T: ?Sized> Ref<'a, T>: Deref<Target = T> { .. }
-  extend<'a, T: ?Sized> RefVar<'a, T>: DerefVar<Target = T> + Reborrow + CoerceShared<Ref<'a, T>> { .. }
-  extend<'a, T: Show + ?Sized> Ref<'a, T>: Show { .. }          // and Eq, Ord, Hash, ..
+  extend<'a, T: ~Sized> Ref<'a, T>: Deref<Target = T> { .. }
+  extend<'a, T: ~Sized> RefVar<'a, T>: DerefVar<Target = T> + Reborrow + CoerceShared<Ref<'a, T>> { .. }
+  extend<'a, T: Show + ~Sized> Ref<'a, T>: Show { .. }          // and Eq, Ord, Hash, ..
   ```
+
+  `T: ~Sized` (RFC-0172 section 2b) was written `T: ?Sized` until RFC-0172's rewrite, 2026-12-25.
 
   References are the model case of RFC-0242's library pointers: they implement the same aspects any library type would.
   Declaring them over raw pointers needs no marker field for `'a`, because every anchor in a live value's type is live
@@ -705,6 +707,13 @@ be settled.
 7. **Interior references.** A field that borrows from another field of the same value needs a rule that moving the value
    keeps the reference valid; so does moving an anchor whose dependents live on (question 5, RFC-0242 question 2). It is
    out of this RFC's scope.
+
+   *(Added 2026-12-26, from RFC-0172's rewrite.)* Every type is moved today by copying its bytes, which RFC-0289
+   relies on for `Box`. A value whose fields borrow from each other, some foreign types and suspended computations
+   need values that do not move, or move only through a hook. Rust serves this with `Pin` and the auto trait
+   `Unpin`; its rejected `?Move` would have been a default bound. With RFC-0172 section 2b's default aspects, the
+   direct spelling is a default `Move` that such code suppresses, `T: ~Move`. The later RFC chooses between that,
+   `Pin`, and storing interior references as offsets.
 
 Not blocking: 7, with 5 folded into it, is settled in a later RFC on self-referential values.
 

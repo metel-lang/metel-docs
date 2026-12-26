@@ -145,11 +145,12 @@ slot, since there is none. A container that can be written through shared access
 invariant in its parameter, so `&Cell<Box<Dyn<A + B>>>` does not convert to `&Cell<Box<Dyn<A>>>`: through the weaker
 view a value without `B` could be stored and then read through the stronger one.
 
-An existential given as a type argument converts the same way where the generic type holds that parameter by value
-and does not also use it as a function parameter: `List<exists<T: A + B> T>` converts to `List<exists<T: A> T>`. The
-representation does not change, so no element is touched. An owned value and a shared reference convert; an exclusive
-reference does not. This is the rule `spec.functions.callable-types.legality-6` already gives function types, stated for
-every existential (RFC-0286).
+*(Amended 2026-12-25, RFC-0172 review.)* Inside a container, an existential converts only where the representation is
+kept: forgetting a marker or `Copy` (RFC-0286 section 8) and replacing an outlives bound by a larger one, as described
+above. Dropping an aspect with methods, or replacing one by a super-aspect, builds a table for the smaller bound, so it
+converts the pointer value and is one pointer deep (RFC-0172 section 5f): `Box<Dyn<A + B>>` converts to
+`Box<Dyn<A>>`, and `List<Box<Dyn<A + B>>>` does not convert to `List<Box<Dyn<A>>>`; a program maps the elements. `spec.functions.callable-types.legality-6`'s widening of a function type given as a type argument
+changes with section 9 accordingly.
 
 Where `dyn` coerces today, packing stays implicit. Whether packing is implicit in any other place is open.
 
@@ -176,18 +177,21 @@ does not: `Dyn<A>` is its one spelling (section 8).
 `[T]` has none (RFC-0172), and it is used behind a pointer.
 
 **2. The pointer carries the evidence.** A pointer to an unsized existential is the address of the hidden value and a
-table: the evidence for each bound, and the hidden type's size, alignment and destructor. This is the metadata of
-RFC-0172, as a slice pointer's metadata is its length. For every pointer type `P` whose pointee may be unsized (`Ref`,
-`RefVar`, `RefOwn` of RFC-0301, `Box`, `Rc`, an arena box):
+table: the evidence for each bound, taken from the hidden type, and the size, alignment, drop glue and destruction
+effects of the whole packed body (RFC-0172 section 5a). This is the metadata of
+RFC-0172, as a slice pointer's metadata is its length. For every pointer type `P` whose pointee may be unsized, a type
+that implements `CoerceUnsized` (RFC-0172 section 3a: `Ref`, `RefVar`, `RefOwn` of RFC-0301, `Box`, `Rc`, an arena box):
 
 ```text
 P<exists<T: B> Body>   is   exists<T: B> P<Body>
 ```
 
-with the same representation. `&(exists<T: A> T)` is `exists<T: A> &T` (section 5), `Box<exists<T: A> T>` is an owned
+with the same representation, for a sized hidden type `T` (RFC-0172 section 2b: an existential over `T: ~Sized` behind
+a pointer is packed as a value instead). `&(exists<T: A> T)` is `exists<T: A> &T` (section 5), `Box<exists<T: A> T>` is an owned
 object, and no pointer type needs a rule of its own.
 
-**3. Packing is the unsizing coercion.** `W<C>` converts to `W<exists<T: B> Body>` when `C` satisfies `B`, by RFC-0172's
+**3. Packing is the unsizing coercion.** `W<S>` converts to `W<exists<T: B> Body>` when `S` is `Body` with a sized `C`
+for `T` and `C` satisfies `B`, by RFC-0172's
 general unsizing coercion, at the positions where `dyn` coerces today (`spec.declarations.aspects.dyn-aspect.legality-6`):
 a binding, an argument, a return value, a field, an array element. `let s: &Dyn<Shape> := &circle;` borrows `circle` in
 place; nothing is moved or allocated.
@@ -211,7 +215,8 @@ explicitly (section 3), or the method must be generic only over rows (open quest
 value is called through an owning pointer: `Box<Dyn<A>>`, or `&own Dyn<A>` (RFC-0301).
 
 **6. `Dyn<A>` implements `A`.** `extend<A: Aspect> Dyn<A>: A` for every aspect whose methods are callable through the
-evidence (rule 5), so `fun area_of<S: Shape + ?Sized>(s: &S)` accepts a `&Dyn<Shape>`. This answers open question 4:
+evidence (rule 5) and that an unsized type can implement, so not for a default aspect such as `Sized`, nor for an
+aspect that requires one (RFC-0172 section 2b), so `fun area_of<S: Shape + ~Sized>(s: &S)` (RFC-0172 section 2b) accepts a `&Dyn<Shape>`. This answers open question 4:
 the implementation is for the unsized existential, and it does not overlap `extend<T: Shape> T` because `Dyn<A>` is
 one type, not every `T`. std writes it once RFC-0237 exists; until then the compiler provides it.
 
@@ -247,6 +252,10 @@ allocates nothing. Elsewhere the function type is the unsized existential, behin
 | a parameter that takes ownership, unsized | `g: &own once fun(A): B` | a consuming handover with no allocation (RFC-0301) |
 | a field, a collection element, a result | `Box<fun(A): B>` | an owned closure; the allocation is visible |
 | a `let` holding one closure | `let f := inc;` | the closure's own type (RFC-0275 section 3) |
+
+An `&var` of a function type is an exclusive view of one closure, through which it may be called, not a slot that
+can be replaced; replacing a stored closure goes through `&var Box<fun(A): B>` (RFC-0172 section 4), and
+`spec.functions.callable-types.legality-10` changes so at integration.
 
 The rule covers a function type written directly as the parameter's type. `&fun(A): B`, `Box<fun(A): B>` and a function
 type inside another type argument keep the meaning of their position.
@@ -326,6 +335,17 @@ Downcasts, reflection on a hidden type, implicit opening at any generic call, an
 8. **The parameter rule of section 9.** A written function type as a parameter's type is generic; should a written
    `Dyn<A>` as a parameter's type be generic too (Rust's `impl A` in argument position), or only function types?
 9. **Migration from `dyn`.** One release where `dyn A` is accepted with a fix-it, or the tool alone?
+10. **Methods with a pointer receiver, called through an object.** *(Added 2026-12-25, RFC-0172 review.)* Section 8
+    rule 5 calls a method through the evidence when its receiver is `&self`, `&var self` or `self`, the last through an
+    owning pointer. A method whose receiver is a pointer to `Self`, `fun share(self: Rc<Self>)` or
+    `fun finish(self: Box<Self>)`, needs more: called on an `Rc<Dyn<A>>`, the call passes the pointer with its table
+    removed, `Rc<C>` for the hidden `C`, which is sound only for a pointer type whose value is the target's address
+    and its metadata and nothing that depends on the target's type. Rust states this with a second marker trait,
+    `DispatchFromDyn`, beside `CoerceUnsized`. Proposed: such a method is callable through an object when its receiver
+    type implements RFC-0172's marker for it (RFC-0172 open question 8). The marker governs only calls through an
+    object: a method with another pointer receiver is not sized-only, and an implementation for an unsized type still
+    provides it (`self: Box<Self, PoolFree>` for `str`). The receiver form
+    `self: P<Self>` itself is not specified by any RFC yet; the spec allows only `self`, `&self` and `&var self`.
 
 ## Decision
 

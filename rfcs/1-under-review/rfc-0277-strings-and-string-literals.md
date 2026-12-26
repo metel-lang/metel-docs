@@ -63,14 +63,13 @@ There is one text type today, the built-in `String`. It owns its text, and a lit
 
 A text is always valid UTF-8. No safe operation produces a `str` that is not.
 
-There is no `&var str` in the first version: changing a character can change its number of bytes, and the operations
-that keep the length (ASCII case changes) do not justify a type.
+`&var str` exists, as an exclusive borrow of any unsized place does (RFC-0172 section 4), but std offers no method that
+changes a `str`'s bytes in the first version: changing a character can change its number of bytes, and the operations
+that keep the length (ASCII case changes) can come later. *(Amended 2026-12-25, RFC-0172 review.)*
 
-**Spelling follows the slices.** RFC-0124's open question 2 decides between two models for `[T]`: an unsized type used
-behind `&` (its option a, which needs RFC-0172), or a view value that is `Copy` and carries its own borrow, as `T[]` is
-today (RFC-0126, option b). Text takes the same answer. This RFC is written for option a, as `&str`; under option b the
-borrowed text is one type, `str`, with the same rules, and `Box<str>` waits for an owned slice in the same way. Nothing
-below depends on the choice except the spelling.
+**Spelling follows the slices.** RFC-0124's open question 2 chose, on 2026-12-25, an unsized `[T]` used behind `&` (its
+option a). Text takes the same answer: `str` is unsized (RFC-0172 section 1a), a borrowed text is `&str`, and
+`&String` and `Box<str>` follow RFC-0172 sections 3 to 5.
 
 ## 2. Conversions
 
@@ -139,7 +138,8 @@ The text of a literal lives as long as the program, in static storage (RFC-0145)
 Proposed: A, with slicing by byte positions. D is Swift's `String.Index`; it removes the slicing panic, at the price of
 arithmetic on positions, which parsers and formats use constantly. A library can offer checked positions over A.
 
-- `s[a..b]` is the part of `s` between byte positions `a` and `b`, a `&str`. A position inside a character, or past the
+- `&s[a..b]` is the part of `s` between byte positions `a` and `b`, a `&str`; `s[a..b]` is the place, of type `str`
+  (RFC-0172 section 4). A position inside a character, or past the
   end, panics as an index out of bounds does. `s.get(a..b)` returns an `Option<&str>` instead.
 - Searching returns byte positions, so a result can be used to slice.
 - `chars()` gives the characters one by one, and `char_indices()` gives each with its byte position. There is no function

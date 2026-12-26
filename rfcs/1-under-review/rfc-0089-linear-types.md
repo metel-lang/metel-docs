@@ -732,6 +732,29 @@ with two declarations, and it is the better choice when the two parts have indep
 
 ---
 
+## Open questions
+
+1. **`Discard` as a default aspect** *(added 2026-12-26, from RFC-0172's rewrite)*. RFC-0172 section 2b introduces
+   default aspects, implied as bounds and suppressed with `~` (`T: ~Sized`). With them, design resolution 5 has an
+   alternative: `Discard` is a default aspect, every type parameter may be dropped, and code that accepts linear
+   values writes `T: ~Discard`.
+   - **For:** most generic code drops values and little accepts linear ones, so the bound would fall on the rare
+     case. Swift chose this shape for `~Copyable`, and Rust's designs for linear types use a default `Leak` or
+     `Forget` bound with an opt-out. A generic type's parameters already admit linear arguments by default
+     (`spec.ownership.ownership-classes` legality-7), and the two defaults would then agree.
+   - **Against:** resolution 10 already lets eligible private functions infer `T: Discard`, so the burden falls on
+     public signatures, where stating the capability documents it. A default `Discard` makes every existing generic
+     declaration reject linear arguments until it writes `~Discard`, so std would have to opt in type by type, as
+     Swift did.
+   - **Timing.** A default `Discard` must arrive with the linear release: added later, it would reject existing uses
+     such as `identity(ticket)` for a linear `ticket` in generic code that had not written `~Discard` (RFC-0172
+     section 2b).
+   - **Not a replacement for `!Discard`.** `~Discard` admits both linear and discardable arguments; resolution 10's
+     deferred `T: !Discard` requires a linear one. The default and the negative bound are separate decisions.
+   - Proposed: decide before the linear release gate.
+
+---
+
 ## References
 
 - RFC-0071 (Ownership and Move Semantics, integrated 2026-07-24, target v0.12.0) —
