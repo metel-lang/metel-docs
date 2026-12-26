@@ -179,9 +179,11 @@ for `Box`:
 
 ```metel
 var b := Box::new(Pair(left = String::from("a"), right = String::from("b")));
-let l := b.left;          // moves `(*b).left`; `b` is partially moved
-let whole := *b;          // error: `(*b).left` was moved out
-b.left = String::from("c");
+let l := b.left;          // moves `(*b).left`; `*b : Pair.{ .right }`, `b` is partially moved
+consume(b);               // error: `Box<Pair>` names a whole `Pair`
+let r := *b;              // moves the residual out: `r : Pair.{ .right }`; `b` holds no value
+let q: Pair := r;         // error: a narrowed `Pair` where a whole one is required
+*b = Pair(left = l, right = r.right);   // `b` is whole again
 let p := *b;              // moves the whole value out; `b` holds no value
 *b = p;                   // `b` is whole again
 ```
@@ -206,10 +208,16 @@ types that let a partially consumed nested value escape, and extends these rules
   moved. An assignment to a moved-out place refills it, and drops nothing.
 - On every exit, normal or by unwinding, cleanup drops exactly the places still initialized on that path, then releases
   each box on the path whose storage it owns.
-- **Residuals do not escape below the binding.** A binding's own residual can be passed at a narrowed type that lists
-  its initialized fields (RFC-0137), as today. A partially moved place below it, a field of a field or a place under
-  `*b`, has no narrowed type: it is not passed, returned, stored or moved as a whole until it is whole again, so its
-  cleanup stays with the binding. A box has no narrowed type at all, since `Box<T>` names a whole `T`.
+- **Which residuals can move out.** A residual is an ordinary value
+  (`ownership/partial-moves/narrowing.md`): a place of a struct or record type whose own fields were moved out has a
+  narrowed type (`Pair.{ .right }`, RFC-0137) and can be moved out, bound, passed or returned at that type, at any depth.
+  So `let r := *b` after `b.left` was moved gives `r : Pair.{ .right }` and leaves `b` with no value, and
+  `let r := *s.b` after `s.b.left` does the same. What has no type yet is a residual that holds a partially moved place
+  deeper down: `b` itself while `*b` is partial, since `Box<T>` names a whole `T`, and `s` after `s.b.left`, which would
+  be `Outer.{ b: Box<Pair.{ .right }>, .tag }`. Such a place is not passed, returned, stored or moved as a whole until
+  it is whole again, or until the partial part is moved out of it; its cleanup stays with the binding. Those nested
+  residual types are RFC-0150's. *(Corrected 2026-12-26: an earlier wording also refused moving `*b` out at its
+  narrowed type, which the integrated narrowing rules allow.)*
 
 **What may move.** The rules of the partial-moves chapter apply unchanged under a box:
 
@@ -441,8 +449,8 @@ When this RFC is accepted, the spec gains:
    writing, moving out, drop and the release, aspects, the owning `CoerceUnsized` contract and the `Box<[T; N]>` to
    `Box<[T]>` conversion, `Box<[T]>` places and drop, zero-sized targets and representation.
 2. **`ownership/partial-moves/`**: the two states (definite and maybe initialized), replacement of a partially or
-   conditionally initialized place, no `Deinit` on the path, and residuals that do not escape below the binding
-   (section 3).
+   conditionally initialized place, no `Deinit` on the path, one-level residuals moving out at their narrowed type at any
+   depth, and places holding a deeper partial move staying put until whole (section 3).
 3. **`attributes/lang-items.md`**: the keys `box` and `owns_target`, and their declarations,
    `@lang::box struct Box<_T: ~Sized> { .. }` and `@lang::owns_target aspect OwnsTarget requires DerefVar { }`.
 4. **`ownership/dereference.md`**: the precedence of the `OwnsTarget` place over the `deref` lowering (section 2a).
