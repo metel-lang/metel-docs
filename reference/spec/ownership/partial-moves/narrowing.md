@@ -49,8 +49,9 @@ the moved label removed, `.{ .fd: i64 }` — no brand clause).
 
 A record-typed **field** is
 moved as a **unit** — a residual's row never carries a *narrower* type for a field it
-still holds; narrowing a field of a field in place is
-not covered here. A field read by
+still holds. A field of a field, or a place under a box's target, is narrowed in place by the rules for
+[nested places](#spec.ownership.narrowing.legality-8): the place is tracked, the aggregate whose own field was moved
+has its residual type, and every place above that aggregate has no type until it is whole again. A field read by
 value whose type is `Copy` is a copy, not a move, and does not narrow; a field whose type
 is a bare generic parameter or is unresolved at that point is held (not dropped from the row)
 until its type is known.
@@ -438,5 +439,81 @@ normalizes to the instantiated nominal type.
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InJlc2lkdWFsc19vZl9pbnN0YW50aWF0ZWRfZ2VuZXJpY190eXBlcy5tdGwiLCJzb3VyY2UiOiIvLyBSRkMtMDI1MyAobmFycm93aW5nIGxlZ2FsaXR5LTYsIC03KTogYSByZXNpZHVhbCdzIGJhc2UgbWF5IGJlIGFuIGluc3RhbnRpYXRlZCBnZW5lcmljIHR5cGUsXG4vLyBkaXJlY3RseSwgdGhyb3VnaCBhbiBhbGlhcywgb3IgYXMgYFNlbGZgIGluIGEgZ2VuZXJpYyBpbXBsLiBUaGUgcmVzaWR1YWwga2VlcHMgdGhlIGFyZ3VtZW50czpcbi8vIG1vdmluZyBgbGFiZWxgIG91dCBvZiBhIGBCb3g8aTY0PmAgbGVhdmVzIGEgYEJveDxpNjQ+LnsgLnZhbHVlIH1gLCB3aGljaCBpcyB3aGF0IGBTZWxmLnsgLnZhbHVlIH1gXG4vLyBpcyBpbiBgZXh0ZW5kPFQ+IEJveDxUPmAuXG5zdHJ1Y3QgQm94PFQ+IHsgcHViIHZhbHVlOiBULCBwdWIgbGFiZWw6IFN0cmluZyB9XG5cbnR5cGUgVmFsdWU8VD4gOj0gQm94PFQ+LnsgLnZhbHVlIH07XG5cbmV4dGVuZDxUPiBCb3g8VD4ge1xuICAgIGZ1biBnZXQoaDogU2VsZi57IC52YWx1ZSB9KSAtPiBUIHsgaC52YWx1ZSB9XG59XG5cbmZ1biB0YWtlX3ZhbHVlKHY6IEJveDxTdHJpbmc+LnsgLnZhbHVlIH0pIC0+IFN0cmluZyB7IHYudmFsdWUgfVxuXG5mdW4gc2hvdyh2OiAmVmFsdWU8U3RyaW5nPikgLT4gaTY0IHsgMSB9XG5cbmZ1biBtYWluKCkge1xuICAgIGxldCBhIDo9IEJveCh2YWx1ZSA9IFwiYVwiLnRvX3N0cmluZygpLCBsYWJlbCA9IFwibFwiLnRvX3N0cmluZygpKTtcbiAgICBhc3NlcnQodGFrZV92YWx1ZShhLnsgLnZhbHVlIH0pID09IFwiYVwiKTtcblxuICAgIGxldCBiIDo9IEJveCh2YWx1ZSA9IFwiYlwiLnRvX3N0cmluZygpLCBsYWJlbCA9IFwibFwiLnRvX3N0cmluZygpKTtcbiAgICBsZXQgdiA6PSBiLnsgLnZhbHVlIH07XG4gICAgYXNzZXJ0KHNob3coJnYpID09IDEpO1xuXG4gICAgbGV0IGMgOj0gQm94KHZhbHVlID0gMywgbGFiZWwgPSBcIm1cIi50b19zdHJpbmcoKSk7XG4gICAgbGV0IGxibCA6PSBjLmxhYmVsO1xuICAgIGFzc2VydChCb3g6OmdldChjKSA9PSAzKTtcbiAgICBhc3NlcnQobGJsID09IFwibVwiKTtcbn1cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvZXZhbHVhdG9yL3JlY29yZHMvcmVzaWR1YWxzX29mX2luc3RhbnRpYXRlZF9nZW5lcmljX3R5cGVzLm10bCIsIm5hbWUiOiJyZXNpZHVhbHNfb2ZfaW5zdGFudGlhdGVkX2dlbmVyaWNfdHlwZXMubXRsIn0="></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+</details>
+
+## Nested places
+
+The partial-move rules apply to a place path of any depth, through fields and through the target `*b` of a
+[box](../../types/box.md#spec.types.box.places-through-a-box.legality-1), for every aggregate. [Moving `s.b.left` out
+leaves `s`, `s.b` and `*s.b` partially moved](#spec.ownership.narrowing.legality-8). Each place is tracked as
+**definitely initialized**, which the checks use, and as **maybe initialized**, which cleanup uses: after
+`if (c) { take(s.b.left); }`, `s.b.left` is maybe initialized but not definitely, so it cannot be read, and
+[cleanup and assignment act by the path taken](#spec.ownership.narrowing.dynamics-2), with a flag kept at run time.
+
+A residual is an ordinary value at any depth: `let r := *b` after `b.left` was moved gives `r : Pair.{ .right }`, and
+`let r := *s.b` after `s.b.left` does the same. A value that holds a partially moved place deeper down has no type
+yet: neither `b` while `*b` is partial, since `Box<T>` names a whole `T`, nor `s` after `s.b.left`. It is not passed,
+returned, stored or moved until it is whole again, or until the partial part is moved out of it.
+
+<!-- doc-example: skip reason="pending: metel-core#2596 nested narrowing and Box are not yet implemented" -->
+```metel
+struct Pair { left: String, right: String }
+struct Outer { b: Box<Pair>, tag: i64 }
+
+fun f(s: Outer, c: boolean) {
+    if (c) { take(s.b.left); }
+    println(s.b.right);            // definitely initialized
+    // consume(s);                 // rejected: s holds a partially moved place
+    s.b.left = "z";                // refills on the path where it was moved, replaces on the other
+    consume(s);                    // whole again
+}
+```
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.ownership.narrowing.legality-8}
+
+A by-value use of a place path of any depth, through fields and through `*b` of a type known to implement
+[`OwnsTarget`](../../types/box.md#spec.types.box.places-through-a-box.legality-1), is a field use under
+[legality-4](#spec.ownership.narrowing.legality-4): a `Copy` place is copied and changes no state, and any other place
+is moved and leaves every place above it partially moved. Each
+place has two states: definitely initialized, when it is initialized on every path reaching the point (joined at merge
+points and loop fixpoints as for a binding), and maybe initialized, when it is initialized on some path. A use of a
+place as a whole, by reading, moving, borrowing, calling a method on it or passing it, needs the place to have a type:
+every place under it definitely initialized, except that a place of a struct or record type whose own fields were
+moved out has the residual type of this page and is used at that type, so `let r := *b` after `b.left` was moved
+gives `r : Pair.{ .right }`. A place with a partially moved place below its own fields has no type and is not used as a
+whole until that place is whole again or moved out; an initialized place under a partially moved one may still be used.
+The aggregate whose field is moved follows
+[partial-moves legality-2](index.md#spec.ownership.partial-moves.legality-2) and its exceptions as for a direct move;
+every aggregate above it on the path must have no `Deinit`. An assignment to a place that is moved out stores the value and drops
+nothing.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Nested narrowing is not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../../rfcs/3-integrated/rfc-0289-owning-pointer-box.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2596: Nested narrowing is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Dynamic Semantics {#spec.ownership.narrowing.dynamics-2}
+
+On every normal exit from a scope, cleanup drops exactly the places still initialized on the path taken, then frees
+each box on the path whose storage it owns. A [panic](../../runtime.md#spec.runtime.panics.dynamics-1) ends the
+process, so no cleanup runs on it. An assignment to a place that is maybe but not
+definitely initialized, or that has places under it in either state, takes out what is still initialized on the path
+taken, stores the value, and drops what it took out. Where the state differs between paths, a flag kept at run time
+decides.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Nested narrowing is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2596: Nested narrowing is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 </details>

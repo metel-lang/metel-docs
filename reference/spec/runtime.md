@@ -10,6 +10,7 @@ Panics are triggered by:
 - Integer division by zero
 - `assert(false)` or `assert_msg(false, msg)`
 - `panic(msg)`, called directly
+- An allocation the global heap refuses, in `Box::new` ([Box](types/box.md#spec.types.box.the-type.dynamics-1)) as in `List` growth
 
 <details>
 <summary>Formal rules</summary>

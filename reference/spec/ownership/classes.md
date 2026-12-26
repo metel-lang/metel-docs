@@ -131,4 +131,24 @@ A generic type's class is computed per instantiation from its owned fields. `lin
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#1831: Linear types are reserved_</span>
 <!-- rfc.py:exemption:rendered:end -->
 
+##### Legality Rule {#spec.ownership.ownership-classes.legality-8}
+
+The class of a generic type whose fields mention the type itself, through an indirection such as
+[`Box`](../types/box.md#spec.types.box.the-type.legality-2), is the least restrictive class consistent with its owned
+fields, a recursive occurrence taking the class being computed: `struct Node<T> { value: T, next: Option<Box<Node<T>>> }`
+is linear exactly when `T` is. Such a cycle is not an error. Moving the whole target out of a box, or of
+any `OwnsTarget` value, is not a partial move under [legality-6](#spec.ownership.ownership-classes.legality-6), and
+such a value whose target is moved out drops without `Discard`
+([Box](../types/box.md#spec.types.box.moving-out.legality-1)); every other aggregate on the path keeps legality-6.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Box is not yet implemented, and linear types are reserved." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/3-integrated/rfc-0289-owning-pointer-box.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2596: Box is not yet implemented, and linear types are reserved._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 </details>

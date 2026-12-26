@@ -1834,7 +1834,7 @@ generated file as the exact source of truth.
 - **RFC-0280** *(draft 2026-12-04, exploratory)* — Calling Rust through generated bindings. A tool over RFC-0027 and RFC-0026.
 - **RFC-0281** *(refused 2026-12-21: metel-core#2518 chose RFC-0290 and RFC-0300; was under review 2026-12-15 for v0.18.0, metel-core#2518; was draft 2026-12-04)* — Shared values that can change. `Cell` and its relatives, and what `&T` no longer promises. RFC-0290 is
   its alternative.
-- **RFC-0289** *(under review 2026-12-15 for v0.18.0, metel-core#2516; was draft 2026-12-14, core)* — Owning pointer: `Box<T>`.
+- **RFC-0289** *(integrated 2026-12-26, implementation metel-core#2596; accepted 2026-12-26; under review 2026-12-15 for v0.18.0, metel-core#2516; was draft 2026-12-14, core)* — Owning pointer: `Box<T>`.
   One owned value in its own heap allocation. Places through it come from the marker aspect `OwnsTarget` (revised
   2026-12-23): `*b` is a place of `b` like a field, so borrows of its parts are disjoint and moving out is a partial
   move. Drop, recursive types (`T0064`) and the primitive `own T` of Metel-Core; sized `T` in this stage, unsized

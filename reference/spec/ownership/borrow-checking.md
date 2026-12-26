@@ -208,7 +208,10 @@ Copying a value that holds a loan gives the copy the same loan; the loan is live
 ##### Legality Rule {#spec.ownership.borrow-checking.liveness.legality-4}
 
 Dropping a `Box<T>` or the element buffer of a `List<T>`, each in the global heap, uses what dropping the `T` values it
-holds uses, and no other anchor. These are trusted facts of the standard library's native implementations, not
+holds uses, and no other anchor. For a box, by the state of its target on the path: a whole target uses what dropping
+the `T` uses; a residual uses what dropping the residual uses, by the
+[dispatch rule for a narrowed residual](partial-moves/drop-dispatch.md#spec.ownership.drop-dispatch-against-a-narrowed-residual.dynamics-1), a `Deinit` that runs on it and the anchors of the fields
+its receiver keeps included; and a target moved out uses nothing. These are trusted facts of the standard library's native implementations, not
 checked against a body. A box or list whose allocator is not the global heap, or not known to be, is a type whose
 destruction is not known ([legality-2](#spec.ownership.borrow-checking.liveness.legality-2), clause 6) until allocator
 parameters are specified.

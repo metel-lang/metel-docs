@@ -232,7 +232,7 @@ implements: `Ref` and `RefVar`, the types of `&T` and `&var T`.
 `CoerceUnsized` is the marker aspect with the lang key `coerce_unsized`, declared by the standard library. A type
 implementing it has exactly one type parameter bounded `~Sized`, its target, wherever it stands among the parameters,
 and its value holds a pointer to the target with the target's metadata. Its conversion (section Unsizing) keeps the
-address, the provenance and every other argument of the type. `Ref<'a, T: ~Sized>` and `RefVar<'a, T: ~Sized>` implement it. An implementation outside the standard library
+address, the provenance and every other argument of the type. `Ref<'a, T: ~Sized>`, `RefVar<'a, T: ~Sized>` and [`Box<T: ~Sized>`](box.md#spec.types.box.unsized-targets.legality-1) implement it. An implementation outside the standard library
 is [`T0045`](../../error-codes.md#t0045--misused-std-only-attribute-or-aspect-property).
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="CoerceUnsized is not yet implemented." -->

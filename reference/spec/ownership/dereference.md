@@ -44,9 +44,10 @@ through an exclusive dereference, which would need a count check.
 
 ##### Legality Rule {#spec.ownership.dereference.deref-and-derefvar.legality-1}
 
-Where a selector or method call needs a place of type `T` and its receiver's type is not a reference and implements
+Where a selector or method call needs a place of type `T` and its receiver's type is not a reference, is not known to
+implement [`OwnsTarget`](../types/box.md#spec.types.box.places-through-a-box.legality-2), and implements
 `Deref<Target = T>`, the receiver is replaced by a call of `deref`, or of `deref_var` when the use is exclusive, which
-requires `DerefVar`. An explicit `*x` whose operand is such a value is `*x.deref()`, or `*x.deref_var()` when the use
+requires `DerefVar`. An explicit `*x` whose operand is such a value, and not of an `OwnsTarget` type, is `*x.deref()`, or `*x.deref_var()` when the use
 is exclusive. Through `&T` and `&var T` the dereference is a place projection.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2571" reason="Deref and DerefVar are not yet implemented." -->
@@ -60,6 +61,11 @@ is exclusive. Through `&T` and `&var T` the dereference is a place projection.
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>
+
+A type that implements [`OwnsTarget`](../types/box.md#spec.types.box.places-through-a-box.legality-2), such as
+`Box<T>`, is the exception: its target is a place of the value, as a field is, and `*b` and selectors denote that place
+instead of a call of `deref`, so disjoint parts of the target can be borrowed at once. An explicit `b.deref_var()` stays
+a call and borrows the whole box.
 
 ## Acting like a reference
 
