@@ -142,15 +142,35 @@ For a value `b` of a type that implements `OwnsTarget`, `*b` is a place of `b`, 
 - **Layout.** The type holds its target through an indirection: its size does not depend on the target's, so the
   recursive-type rule (section 7) counts it as one.
 - **Generic code.** Through a bound `T: Deref` or `T: DerefVar` only `deref` and `deref_var` are seen; the place rules
-  apply where the type is known to implement `OwnsTarget`.
+  apply where the type is known to implement `OwnsTarget`, a bound `P: OwnsTarget` included, so
+  `fun take<P: OwnsTarget>(p: P) -> P::Target` moves the target out of any owner.
 
-The aspect promises that the target is storage the value owns alone, is not moved when the value is moved, and is
-released only by the value's drop; that `deref`, `deref_var` and the place of this section reach the same target; and
-that the type is not `Copy` and lends its target only by the loans of this section. The compiler cannot check that, so
+The aspect promises that the value owns its target alone; that the target is not moved when the value is moved; that
+the target's storage stays valid while the value owns it, released by the value's drop or, when the storage is lent
+(an arena's chunk, a lender's place), by its owner only after the loan the value holds has ended; that `deref`,
+`deref_var` and the place of this section reach the same target; and that the type is not `Copy` and lends its target
+only by the loans of this section. *(Relaxed 2026-12-26 from "released only by the value's drop", which a box in an
+arena does not meet: its storage is reclaimed by the arena's reset, which its loan keeps from happening.)* The compiler cannot check that, so
 **only the standard library may implement `OwnsTarget`** (`T0045` elsewhere), and it states the promise for `Box` as a
 trusted fact. A later RFC may let unsafe code (RFC-0026) make the same promise for a type over raw storage (RFC-0143), as
 metel-core#2574 proposes for destructors. The rule names no type: `Box` gets it by implementing an aspect, and another
 std owner can do the same.
+
+**Other owners (2026-12-26).** The aspect fits a type that owns exactly one target alone, at a place that does not
+move with the owner. Candidates, each for its own RFC to decide:
+
+- `Box<T, A>` in every allocator, arenas, pools and slabs included (RFC-0143 section 9.4);
+- the owning reference `&own(a) T`, `RefOwn` (RFC-0301), whose partial moves (its open question 2) would then follow
+  section 3's rule;
+- RFC-0143's `Owned<T, A>` (section 6.4), the raw-storage owner a `Box` written over raw storage holds as its field;
+- a uniquely owned reference-counted value (Rust's `UniqueRc`), before it is shared;
+- `List<T>` and `String` with an unsized target (`[T]`, `str`), of small gain, since a place under `[T]` already borrows
+  the whole indexed place and no element is moved out.
+
+It does not fit `Rc` and `Arc` (the target is shared), guards (the target is not theirs), inline containers (the target
+moves with the owner; plain fields already give them places), `ManuallyDrop`-like wrappers (their drop differs), or lazy
+cells (the target may be absent). Every type that implements it keeps its target at a stable address, so it also meets
+RFC-0308's weaker `StableTarget`, which states that relation.
 
 ### 3. Moving out
 
