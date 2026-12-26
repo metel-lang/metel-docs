@@ -195,7 +195,35 @@ section reads as that.
 | `Box<dyn A>` | a value of a type known only to its creator | a pointer and a table of methods |
 
 `Box<[T; N]>` converts to `Box<[T]>`, and `Box<C>` to `Box<dyn A>` where `C` implements `A`, by RFC-0172's general
-unsizing conversion. The value is not moved.
+unsizing conversion, the second in the case RFC-0274 section 9a item 5 adds. The value is not moved.
+
+*(Moved from RFC-0172, 2026-12-26, language owner.)* RFC-0172 states unsizing for `Ref` and `RefVar`; the rules for an
+owning pointer to an unsized target are this section's:
+
+- **The contract of `CoerceUnsized`.** `extend<T: ~Sized, A> Box<T, A>: CoerceUnsized;`. The target is `T`, wherever
+  it stands among the parameters. The box holds a pointer to the target with its metadata, and may hold other fields,
+  such as an allocator handle that makes it wider (section 10.1). The conversion keeps the address and provenance,
+  every other argument and field, and the allocation's custody; the box is later released by the same protocol, which
+  reads the length or the table it needs from the metadata, a length of zero included. `Rc`, `Arc`, arena boxes and
+  raw pointers (RFC-0026) get the same rules by implementing `CoerceUnsized`, each in its own RFC.
+- **Construction.** An expected type does not instantiate a sized parameter with an unsized type (RFC-0172 section
+  2e): with `Box<[i64]>` expected, `Box::new([1, 2, 3])` infers `T = [i64; 3]` from its argument, and the result then
+  converts. `type R<T> := Box<T>` makes `R<[i64]>` an error, since its `T` is sized.
+- **Dropping.** Dropping a `Box<[T]>` drops its `len` elements in order, dropping a `Box<Dyn<A>>` runs the destructor
+  in the table, and dropping a `Box<str>` drops nothing; then the storage is released (section 4). When dropping one
+  element panics, the remaining elements are still dropped, as RFC-0143 section 6.4 states for buffers, and then the
+  storage is released.
+- **No moves out of elements.** Moving out of an element of a `Box<[T]>`, `let x := (*b)[i]` for `b: Box<[String]>`, is
+  an error, as moving out of an array element is (RFC-0137), so its elements are always all initialized. Moving out
+  through `*b` (section 3) applies to a sized target only.
+- **One pointer deep.** `Option<Box<[i64; 3]>>` does not become `Option<Box<[i64]>>` (RFC-0172 section 5c); a program
+  converts the inner value after a `match` or inside a `map`.
+- **Obligations.** Unsizing keeps what the value owes. A box with a linear target keeps the obligation: packing a
+  linear value into a `Box<Dyn<A>>` needs a linear existential (RFC-0274 section 4), and until an operation that
+  consumes each element of a `Box<[T]>` is specified, a `Box<[T; N]>` with a linear `T` does not convert to a
+  `Box<[T]>` (open question 9).
+- **Programs.** A result of type `[T]` whose slice borrows a local cannot become `&[T]`; RFC-0172 section 6's tool
+  reports it, and `Box<[T]>` is one of the two owners it offers, with `List<T>`.
 
 **Owned `dyn A` today.** The spec lets a concrete value become an owned `dyn A` by value (`dyn-aspect` legality-6), which
 means an allocation that no program text shows.
@@ -521,6 +549,8 @@ have different allocator types (`fun choose(a: Box<i64>, b: Box<i64>) -> Box<i64
 8. **The owning reference `&own(a) T`, RFC-0301.** `Box` would provide one (`&own *b`) rather than be one. It bears on
    open question 1 (moving out through `*b` by a general rule), open question 6 (an `&own` in the language favours the
    name `Box`) and section 10.1 (whether arena allocation returns `&own(arena) T`, RFC-0301 section 6).
+9. **Consuming a linear `[T]`.** *(Moved from RFC-0172 open question 7, 2026-12-26.)* Section 6 rejects owning
+   unsizing of linear elements until an operation that ends each element of a `Box<[T]>` is specified.
 
 ## Decision
 

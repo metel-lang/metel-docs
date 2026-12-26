@@ -131,7 +131,7 @@ For a callable, copies of owned mutable captures hold independent state (RFC-023
 Through `&dyn P + Copy` or `&var dyn P + Copy`, the hidden value can be copied into new owned storage, as an owned
 object. This is what an addition behind a borrow guarantees; without `Copy` there is no such copy. *(Amended
 2026-12-25, RFC-0172 review: before, reading `*r` copied the value out. With RFC-0274 section 8 an object is unsized,
-`*r` cannot be read as a whole (RFC-0172 section 4), and the copy is an explicit operation into a sized owner such as
+`*r` cannot be read as a whole (RFC-0172 section 4, RFC-0274 section 9a), and the copy is an explicit operation into a sized owner such as
 `Box<Dyn<P + Copy>>`, allowed as packing is, so not for a value that hides an opened anchor (RFC-0274 section 4).)*
 
 Both answers are decided wherever the object appears, in a generic body and as an argument of a type whose ownership
@@ -160,7 +160,7 @@ This narrows RFC-0008 section 9, which called forgetting a marker always safe, f
 With RFC-0274 section 9, `&var Dyn<C>` is an exclusive view of one closure, like any other `&var` of an object, and
 the slot is `&var Box<Dyn<C>>`, to which the invariance then applies. Widening under a type constructor keeps this
 section's table: forgetting additions keeps the representation (section 8), so it is allowed inside containers, while
-dropping an aspect with methods, which today's objects do not have twice, is one pointer deep (RFC-0172 section 5f).)*
+dropping an aspect with methods, which today's objects do not have twice, is one pointer deep (RFC-0274 section 6).)*
 
 **Under a type constructor.** An object type given as a type argument widens wherever a callable type argument does
 (`spec.functions.callable-types.legality-6`): where the generic type holds that parameter by value, and not where it

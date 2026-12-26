@@ -513,6 +513,15 @@ type. The boundary drawn here doesn't need to move for either.
 > conclusion stands; only the syntax-amendment description was stale. RFC-0171 itself
 > (`4-implemented`, 2026-10-01) is the authoritative account.
 
+**`[T; N]` as `Array<T, N>`.** *(Moved from RFC-0172, 2026-12-26, language owner.)* RFC-0172 section 1d makes `[T]`
+shorthand for the lang item `Slice<T>`, answering metel-core#1123, and retires the spec's long name `Array<T>` for the
+view. The fixed array takes the name: `[T; N]` is shorthand for `Array<T, N>`, the owned fixed array as in Rust, with
+the lang key `array`, and an `extend<T, comptime N: u64> [T; N]: A` and an `extend<T, comptime N: u64> Array<T, N>: A`
+are one implementation. The key and the desugaring are added together, when this RFC provides a compile-time `N` in a
+type argument: the first slice (metel-core#726) gives `N` only in the bracket form, so
+`type Buffer<T, comptime N: u64> := Array<T, N>` needs a non-type argument in the nominal spelling as well. Until then
+`[T; N]` stays a form of its own.
+
 ### 3.5 Grammar, representation, and declaration scope
 
 *(New, 2026-10-01 — closes gaps found checking §3 against the actual grammar and type

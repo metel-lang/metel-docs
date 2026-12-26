@@ -222,18 +222,14 @@ above it are.
   Its OQ1 asks the question nothing else does: whether a from-Metel `List` is actually
   *wanted*.
 
-- **RFC-0172** *(under review 2026-12-15 for v0.18.0, metel-core#2452; was draft, opened 2026-10-01, split out of RFC-0124 OQ7)* — Sized and Unsized
-  Kinds, and a Generalized Unsizing Coercion. No `Sized`/`?Sized`-equivalent kind
-  distinction exists anywhere in the type checker today (confirmed absent 2026-09-28); this
-  proposes one, scoped to exactly `[T]` as the one built-in unsized payload type, plus a
-  single coercion rule replacing today's bolted-on `reject_dynamic_array_where_sized_expected`
-  guard so `[T; N] → [T]` composes through a wrapper (`@a [T; N] → @a [T]`) instead of only
-  working bare. Framed in OQ7 as a prerequisite for `@a [T]` composability alone
-  (deprioritized there), but it is *also* a hard prerequisite for RFC-0124 OQ2's option (a)
-  — making `[T]` itself a sigil-spelled, anchor-checked unsized type once RFC-0067 lands —
-  which option (b) does not need at all. **Deliberately unmilestoned**, same posture as
-  RFC-0133: whether this is needed at all waits on OQ2 picking (a) over (b).
-
+- **RFC-0172** *(under review 2026-12-15 for v0.18.0, metel-core#2452; rewritten 2026-12-25, split 2026-12-26; draft 2026-10-01, extended)* — Sized and Unsized
+  Kinds, and a Generalized Unsizing Coercion. `[T]` is unsized, shorthand for the lang item `Slice<T>`, and used as
+  `&[T]` or `&var [T]` with its length in the pointer. `Sized` is the first default aspect: implied for type parameters
+  and associated types, suppressed with `T: ~Sized`, with general rules for later default aspects. The std-only marker
+  `CoerceUnsized` (`Ref`, `RefVar`) and one unsizing conversion, `P<[T; N]>` to `P<[T]>`, one pointer deep. Unsized
+  places allow borrowing, indexing and range borrows, element assignment under `Discard`, and no whole reads or moves.
+  On 2026-12-26 every part resting on an RFC not yet integrated moved to its owner: existentials to RFC-0274
+  section 9a, `str` to RFC-0277, `Box` to RFC-0289 section 6, `RefOwn` to RFC-0301, `Array<T, N>` to RFC-0132.
 - **RFC-0173** *(integrated 2026-10-03 — metel-core#1364, v0.14.0; settled in #1334; from #1320/#1323)* — Generic bodies are
   checked against their declared bounds. A declared generic parameter is opaque in its own
   body: it unifies only with itself and supports only what its bounds entail. Extends

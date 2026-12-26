@@ -61,7 +61,8 @@ the same literal, dependents are dropped before their owners, and a value with a
 ## 1. The `Move` aspect
 
 **1a. A default aspect.** std declares `@lang::move aspect Move { }` in `std::lang`. It is a default aspect under
-RFC-0172 section 2b: implied for every type parameter, associated type and existential hidden type, and suppressed with
+RFC-0172 section 2b: implied for every type parameter and associated type, and with RFC-0274 section 9a for every
+existential hidden type, and suppressed with
 `~Move`. An aspect's `Self` starts without it, as without `Sized`.
 
 **1b. Which types implement it.** The compiler implements `Move` for every type except:

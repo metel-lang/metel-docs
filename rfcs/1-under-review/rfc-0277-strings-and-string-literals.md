@@ -68,8 +68,36 @@ changes a `str`'s bytes in the first version: changing a character can change it
 that keep the length (ASCII case changes) can come later. *(Amended 2026-12-25, RFC-0172 review.)*
 
 **Spelling follows the slices.** RFC-0124's open question 2 chose, on 2026-12-25, an unsized `[T]` used behind `&` (its
-option a). Text takes the same answer: `str` is unsized (RFC-0172 section 1a), a borrowed text is `&str`, and
-`&String` and `Box<str>` follow RFC-0172 sections 3 to 5.
+option a). Text takes the same answer: `str` is unsized, a borrowed text is `&str`, and `&String` and `Box<str>` follow
+RFC-0172 sections 3 to 5.
+
+**The split is kept** *(decided 2026-12-26, language owner)*. After a look at Rust's experience (the `str`/`String`
+pair is a common beginner question, partly from RFC 0060's rename of `StrBuf` to `String`) and at the designs that
+avoid a split (Swift's copy-on-write `String`, which brought the split back as `Substring`; the immutable strings of
+Java, C# and Go; Zig's bytes), Metel keeps an owned `String` and a borrowed `&str`, as `List<T>` and `&[T]`. What makes
+Rust's split hard to use is softened by two rules of this RFC instead of a rename or a single type: a literal is a
+`String` where one is expected (sections 2 and 3), and `&String` converts to `&str` implicitly (section 2). Renaming the pair
+(`Text`, `StrBuf`) and a single value type with copy-on-write were considered and not taken: `String` is the name
+newcomers look for, and copy-on-write hides counting and allocation that Metel's ownership makes explicit.
+
+**`str` as an unsized type.** *(Moved from RFC-0172, 2026-12-26, language owner.)* RFC-0172 defines the unsized kind
+with `[T]`; this RFC adds `str` to it:
+
+- `str` is a text in UTF-8 whose length in bytes is not part of the type. It is unsized in RFC-0172's sense (section
+  1c there), and it is the lang item `str` (RFC-0249).
+- A pointer to a `str` carries the number of bytes, a `u64`, as its metadata (RFC-0172 section 3b); `len()` reads it.
+- `*p`, for a pointer `p` to a `str`, is a place: it may be borrowed, `&*p`, `&var *p`, and sliced: a byte range of a
+  `str` place is a place of type `str`, with section 4's check below that both ends fall on character boundaries. A
+  borrow of a byte range borrows the whole indexed place, as an index does
+  (`spec.ownership.borrow-checking.places-and-loans.legality-2`).
+- `str` has no `Deinit` of its own, and a `Deinit` for it is an error; dropping a `Box<str>` drops nothing before the
+  storage is released (RFC-0289 section 6).
+- An aspect may be implemented for `str` (`extend str: Show`), since an aspect's `Self` starts without `Sized`
+  (RFC-0172 section 2d); its sized-only methods are omitted.
+- `&String` to `&str` is not an unsizing conversion: the target is a different value (RFC-0172 section 5f). Whether it
+  is a rule of its own or the general conversion through `Deref` is open question 2.
+- Integration adds `str` to RFC-0172's lang keys and the `str` metadata row, and `spec.types.primitives`' `u64` ranges
+  index a `str` place as they index a `[T]` place.
 
 ## 2. Conversions
 
@@ -266,7 +294,8 @@ platforms, and positions by scalar value walk the text, as today's `len` does.
 1. Sections 3 and 4: the proposed options D and A. Is the literal aspect's check of its text (section 3) done at compile
    time from the start, or only once comptime exists?
 2. Is the conversion from `&String` to `&str` its own rule, or the general one through `Deref` (RFC-0080)? The same
-   question exists for `&List<T>` and `&[T]`.
+   question exists for `&List<T>` and `&[T]`: RFC-0172 adds no implicit conversion there, and its section 6 migration
+   keeps `.as_slice()` calls, which an implicit conversion through `Deref` would let a tool drop.
 3. Is a position a `u64`, as array indices are, or the type that RFC-0124 chooses for positions? `len` returns an `i64`
    today.
 4. Which types hold file names and data from outside that may not be UTF-8? Proposed: `List<u8>` and a library type.
