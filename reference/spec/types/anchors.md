@@ -139,6 +139,11 @@ parameters: `type Names<'a> := List<&('a) String>;`.
 Storing a borrow into a value gives the value's anchor parameter the loan: storing `&x` into a `Holder<'a>` makes it a
 `Holder<'(x)>`, which is then live only while the loan of `x` may be.
 
+[A field's anchor list names only anchors](#spec.types.anchors.anchors-in-other-types.legality-4): a field that
+borrows names an anchor parameter of its declaration, and a field cannot borrow from another field of the same value,
+`&(self.buf) T`. A buffer and views into it are held as an owner with indices, or with the owner kept outside the
+value and the value taking an anchor parameter.
+
 **Bounds.** [`X: 'a`, where `X` is an anchor or a type](#spec.types.anchors.anchors-in-other-types.legality-2),
 means that `X` stays valid wherever `'a` is. `where 'long: 'short` lets a `&('long) T` be used as a `&('short) T`;
 `where T: 'a` lets a `T` be stored where only `'a`'s loans are allowed.
@@ -198,6 +203,18 @@ are not affected.
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2577: Anchors are not yet parsed; the split comes with them._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.anchors.anchors-in-other-types.legality-4}
+
+In the type of a field of a struct, enum variant or record type declaration, every entry of an anchor list is an
+anchor. A binding, `self`, and a field path are errors there: `struct Frame { buf: [u8; 256], head: &(self.buf) [u8] }`
+is rejected at `self.buf`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#848: Anchors are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>
