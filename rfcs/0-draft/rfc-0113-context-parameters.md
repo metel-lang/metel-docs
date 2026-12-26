@@ -16,6 +16,12 @@ bucket: extended
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
+> **`@a T` rewritten (2026-12-26, metel-core#2517).** `@a T` and the `(@a: A)` allocator parameter were refused with
+> RFC-0063 (metel-core#2116). The examples now return `Box<User, Heap>`, the owning pointer of RFC-0289 with the
+> allocator parameter of RFC-0143 section 9.4, and the tables below name that parameter. Whether an allocator left out
+> at a call is resolved through a context parameter or as an effect is RFC-0143 section 9.4's rule 4, decided with
+> effects; this RFC is one of the two candidates, not the decision. Quotations of RFC-0065 keep its own spelling.
+
 ## Summary
 
 A **context parameter** is a value a call tree needs, declared on the callee, and supplied
@@ -24,7 +30,7 @@ compile error, never a silent choice.
 
 ```metel
 context(alloc: Heap)
-fun make_user(name: String) -> @alloc User { ... }
+fun make_user(name: String) -> Box<User, Heap> { ... }
 
 fun run(context alloc: Heap) {
     let u = make_user("Ada");   // `alloc` is threaded, not written
@@ -40,8 +46,8 @@ brand semantics and lifetime validity, and singles it out as
 > since those at least have a document.
 
 This RFC exists to close that hole. It is deliberately written **without** allocator
-syntax in its core design: if the mechanism is general, `(@a: A)` must fall out of it as an
-instance, not the other way round.
+syntax in its core design: if the mechanism is general, resolving the allocator of a `Box<T, A>` from scope
+(RFC-0143 section 9.4) must fall out of it as an instance, not the other way round.
 
 ---
 
@@ -75,18 +81,20 @@ their status:
 
 | Allocator machinery | General feature | Status |
 |---|---|---|
-| `(@a: A)` param + elision + §1b call-site inference | **context parameters** | **no RFC exists at all** |
-| `@a T`'s instance tag; disjointness; sendability | brands (`'c`) | draft (RFC-0076) |
-| `@a T` owned/affine/moved | owned box + borrow checker | unbuilt |
-| `@a expr`; the `Alloc` aspect | ordinary aspect + library | already implemented |
+| the allocator `A` resolved from scope, elided at calls | **context parameters**, or effects | **this RFC**; RFC-0143 section 9.4 rule 4 decides |
+| an arena's instance identity (`ArenaRef<'b>`); disjointness; sendability | brands (`'c`) | draft (RFC-0076, RFC-0291) |
+| the owned value, affine or linear and moved | `Box<T, A>` + borrow checker | `Box<T>` integrated (RFC-0289); `A` with RFC-0143 |
+| allocating, `Box::new`; `Alloc` and `Dealloc` | ordinary aspects + library | RFC-0143's rewrite |
+
+*(Table rewritten 2026-12-26 for `Box<T, A>`; the report's own table named the refused `@a T`.)*
 
 Three of four columns have a document. This is the fourth.
 
 The report is also precise about what context parameters do **not** do, and this RFC
 inherits that scoping exactly: they replace the *threading* and nothing else. A context
 parameter is shared, borrow-shaped, and neither affine nor move-tracked. That describes the
-allocator *handle* being passed down a call tree; it describes the allocated *values*
-`@a T` not at all. Anyone reading this RFC as "context parameters could replace allocators"
+allocator *handle* being passed down a call tree; it describes the allocated *values*, the
+`Box<T, A>`s, not at all. Anyone reading this RFC as "context parameters could replace allocators"
 has read it wrong — §7 says so directly.
 
 ### 3. It is not allocator-specific in the first place
@@ -113,7 +121,7 @@ A function declares context parameters in a `context(...)` clause preceding it:
 
 ```metel
 context(alloc: Heap)
-fun make_user(name: String) -> @alloc User { ... }
+fun make_user(name: String) -> Box<User, Heap> { ... }
 
 context(alloc: Heap, log: Logger)
 fun seed(count: i64) { ... }
@@ -209,8 +217,8 @@ defining property.
 ## 4. Interaction with the allocator cluster
 
 **If this RFC is accepted, RFC-0065 §1, §1a and §1b become instances of it rather than
-rules of their own**, and `(@a: A)` becomes surface syntax over a context parameter of type
-`A`. That is the point: the allocator cluster stops carrying a general mechanism inside it.
+rules of their own**, and the allocator a `Box<T, A>` is built in, left out at a call, becomes a context parameter of
+type `A`, if RFC-0143 section 9.4's rule 4 is decided that way rather than as an effect. That is the point: the allocator cluster stops carrying a general mechanism inside it.
 
 Deliberately **not** proposed here:
 
@@ -304,7 +312,7 @@ other — which is evidence for the decomposition thesis rather than an extra ru
      literal is written is an ordinary free binding the closure closes over at creation,
      the same as any other outer binding. The closure's type stays plain (`(T) -> U`) and
      carries no context requirement. This is the only regime consistent with §3's static
-     resolution, and it is what `BumpAlloc::scoped((@a) -> .{ .. })` (RFC-0065) relies on.
+     resolution, and it is what a closure that allocates in a scoped arena (RFC-0065's `BumpAlloc::scoped`, refused) relies on.
    - **Deferral — a context function type.** *(Note 2026-12-21: the arrow spelling predates RFC-0240, and under
      RFC-0274 section 9 a written function type is `Dyn` of a callable aspect, so a deferred context would be a bound
      or a parameter of that aspect rather than a prefix.)* `context(c: C) (T) -> U` is a closure type

@@ -135,7 +135,7 @@ directly relevant to Open Question 6 below:
 container's *storage growth* is factored out into a distinct, explicit allocator
 abstraction — never resolved by the fixed-size or view types themselves, and never
 implicit-global-only by default. This is the same shape RFC-0063 was reaching for (the
-`Alloc` aspect, `@a T`) — but, checked directly, RFC-0063 only specifies single-value
+`Alloc` aspect, `@a T`; refused, and the owning pointer is now `Box<T, A>`, RFC-0289 and RFC-0143 section 9.4) — but, checked directly, RFC-0063 only specifies single-value
 allocation, never the batch/geometric-growth allocation this table shows every comparable
 `List`-equivalent actually needs. That gap is Open Question 6(c) below.
 
@@ -354,7 +354,7 @@ allocation, never the batch/geometric-growth allocation this table shows every c
   fields that was never implemented — see RFC-0122 §2d), cited in Open Question 2,
   pending the same RFC-0067 dependency this RFC has.
 - `LIMIT-EVALUATION-005` — destructor invocation not implemented, cited in Open Question 7
-  as a prerequisite for `@a [T]`'s `Drop` handling, independent of arrays.
+  as a prerequisite for the `Drop` handling of `@a [T]`, now `Box<[T]>` (RFC-0289 section 6), independent of arrays.
 - RFC-0067 (Lifetime Anchors), `1-under-review` (reverted from `2-accepted` 2026-08-02;
   corrected here 2026-08-03 — this line and RFC-0126's own References both cited the
   stale status) — the likely dependency for slice validity (Open Question 2) and, more
