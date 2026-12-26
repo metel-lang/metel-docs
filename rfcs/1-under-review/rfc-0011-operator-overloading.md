@@ -52,6 +52,42 @@ What this RFC must therefore settle for rows, beside the operator aspects themse
 
 Tracked by metel-core#2031 (`Eq`) and #2044 (`Ord`, `Hash`), blocked on this RFC reaching `3-integrated`.
 
+## Operand modes *(option proposed 2026-12-26, from RFC-0277 section 5)*
+
+How an operator takes its operands, by value or by borrow, is a rule for every operator. Metel already needs both
+modes: `a == b` on two `String`s must not move them, and RFC-0168's `eq(&self, other: &Self)` and RFC-0062's
+`cmp(&self, other: &Self)` are declared borrowing, while `acc = acc + x` on a `String` should reuse `acc`'s buffer,
+which needs `acc` consumed.
+
+| Option | Rule | `a + b` on a `BigInt`, borrowing | `acc + x`, reusing `acc` |
+|---|---|---|---|
+| **A. By value only** (Rust) | Operands are moved; borrowing is an implementation on `&T`, called as `&a + &b` | `&a + &b`, and four implementations (`T+T`, `T+&T`, `&T+T`, `&T+&T`) | `acc + x` |
+| **B. The aspect's declared mode** | Each operator aspect fixes a mode per parameter; a borrowed one borrows the operand without a written `&`, as a `&self` receiver does | only if `Add` is declared borrowing, and then no buffer is reused | — |
+| **C. The implementation may borrow** | The aspect declares by value; an implementation may take a parameter by borrow, which asks less of the caller. Where the operand types are known, the operator follows the implementation's modes; in generic code (`T: Add`) it follows the aspect's and moves, and the compiler drops a moved operand an implementation only borrowed | `a + b`, `a` still usable | `acc + x` |
+| **D. Two aspects per operator** | `Add` by value and a borrowing twin, with a fixed preference | `a + b` | `acc + x` |
+
+Proposed: **B for comparisons and C for arithmetic.** `==`, `!=`, `<`, `<=`, `>` and `>=` borrow both operands, as the
+built-in `==` does today. `Add`, `Sub`, `Mul`, `Div` and `Rem` are declared by value, and an implementation may take
+either operand by borrow. One principle covers both: an operator is a call whose operands follow the declared modes of
+the method that implements it, as a method receiver already does; receivers and operands stay the only places a value
+is borrowed without a written `&`.
+
+The rules any choice keeps:
+
+1. **The mode never depends on later use.** `a + b` does not move `a` only when `a` is not used afterwards; the mode
+   comes from declarations, so editing later code never changes earlier code.
+2. **No search over borrowed and unborrowed operand types.** Rust's proposal to borrow operator operands implicitly
+   stalled on inference with a generic `Rhs`: trying both `b` and `&b` can match two implementations. Under C the
+   implicit part is the chosen implementation's declared mode, after the implementation is selected by the operand
+   types as written.
+3. **Generic code is the stricter reading.** Under C, the same `a + b` leaves `a` usable where its type is known and
+   moves it in `T: Add` code. Both are sound; the difference is visible, and the generic diagnostic says so.
+4. **Compound assignment is its own aspect** (`AddAssign`, `fun add_assign(&var self, rhs: Rhs)`), since a `String`'s
+   `+=` appends in place while `s = s + x` moves `s` and writes it back.
+
+RFC-0277 states `+` on text in these terms: `String: Add<&str>` consumes and reuses, `&str: Add<&str>` borrows and
+allocates, and the right operand is borrowed in both, so `s1 + s2` keeps compiling.
+
 ---
 
 ## Open Questions
@@ -60,7 +96,8 @@ Tracked by metel-core#2031 (`Eq`) and #2044 (`Ord`, `Hash`), blocked on this RFC
 - **Return type**: `Add` returns `Self`? Or an associated `Output` type (allows `Vec + Vec = Vec` and `Vec + &Vec = Vec`)?
 - **Comparison aspects**: `Eq` (equality, `==`/`!=`) and `Comparable` / `Ord` (ordering, `<`/`<=`/`>`/`>=`) — are these unified or separate?
 - **`Display` / `ToString`**: does string interpolation (RFC-0010) depend on a `Display` aspect here? If so, they need to be designed together.
-- **Compound assignment** (`+=`, `-=`, etc.): separate `AddAssign` aspects or derived from `Add`?
+- **Compound assignment** (`+=`, `-=`, etc.): separate `AddAssign` aspects or derived from `Add`? *(Proposed 2026-12-26: separate, section Operand modes, rule 4.)*
+- **Operand modes**: by value, by borrow, or as the implementation declares? *(Proposed 2026-12-26: section Operand modes, B for comparisons and C for arithmetic.)*
 - **Negation** (`-x`, `!x`): `Neg` and `Not` aspects?
 - **Index operator** (`collection[i]`): an `Index` aspect with a method `fn index(self: *Self, i: I) -> T`? Should it panic on out-of-bounds or return `Option<T>`? This is the mechanism needed for `List<T>[i]` (RFC-0054) and future map/set types. If panicking, a separate `IndexChecked` aspect returning `Option<T>` may be warranted alongside it.
 
