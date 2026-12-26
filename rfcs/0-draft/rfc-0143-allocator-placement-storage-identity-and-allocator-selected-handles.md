@@ -841,8 +841,7 @@ needs the effect design to let an allocator end a scope.
 **6. Validity is an origin.** Resetting or dropping an arena needs `&var arena`, which by the ordinary borrow rule
 conflicts with every live `ArenaRef<'(arena)>` anchor, so it is rejected while any box of the arena lives, including a
 box whose target was moved out and that still releases through the arena (section 6.4). No box outlives its arena or
-survives a reset, and `Box::leak` returns a reference bounded by
-`A`'s origin. Forgetting an arena box is harmless, since its free does nothing. This is the argument RFC-0139's
+survives a reset, and `Box::into_own` returns an owning reference bounded by `A`'s origin (below). Forgetting an arena box is harmless, since its free does nothing. This is the argument RFC-0139's
 garbage-collected arenas use.
 
 **7. `Box` stays a heap pointer.** Inline storage (a small box held in place, owned `dyn A` inline when small, RFC-0274 section 8
@@ -861,14 +860,16 @@ What this needs before it can be specified:
   `fun pick(a: Box<i64>, b: Box<i64>) -> Box<i64> { a }`, valid while `Box` has only the global heap, becomes an error
   asking for one `A`. The parameter therefore needs a migration, written `A` or a tool, which this section owes before
   it is specified.
-- **A release that does nothing** *(added 2026-12-26, for RFC-0301 section 6 option C)*. A release capability whose
-  `dealloc` does nothing, because its allocator reclaims storage as a whole (an arena on reset), may implement the marker
-  aspect `@lang::releases_nothing aspect ReleasesNothing requires Dealloc { }`, which only std implements. `ArenaRef<'a>`
-  implements it; `Global`, pools and slabs do not. A box whose capability implements it converts to an owning reference
-  `&own('a) T` anchored by the capability's anchors (RFC-0301 section 6, option C, case 1), since nothing remains for the
-  box to do at its drop but drop the value.
-- **Reset needs no live box.** Rule 6 as revised: a reset while a box lives is an error, not an end to its anchor.
-  `Box::leak` is specified with this section, not before.
+- **Giving the storage to the allocator: `Box::into_own`** *(added 2026-12-26, for RFC-0301 section 6 option C)*.
+  `Box::into_own(b: Box<T, A>) -> &own T` consumes the box without releasing its storage; ownership of the value passes
+  to the returned owning reference, whose anchors are `A`'s. For `ArenaRef<'(arena)>` the result is `&own(arena) T`,
+  and the storage is reclaimed by the arena's reset, which the reference's loan keeps from happening while it lives. For
+  `Global` the reference borrows from nothing and the storage is never freed, as Rust's `Box::leak`, but the value is
+  still dropped by the reference (RFC-0301 section 8). For a pool or slab, the block stays allocated until the pool
+  itself is dropped or reset. It replaces the `Box::leak` this section planned, and no allocator marker decides it: an
+  earlier draft's `ReleasesNothing` was dropped the same day.
+- **Reset needs no live box.** Rule 6 as revised: a reset while a box, or an owning reference from `into_own`, lives is
+  an error, not an end to its anchor.
 - **Unsizing keeps the allocator** *(moved from RFC-0289 section 6)*. `extend<T: ~Sized, A: Dealloc> Box<T, A>:
   CoerceUnsized;`. The target is `T`, wherever it stands among the parameters. The conversion keeps `A`, the release
   capability and every other field, as well as the address, provenance and anchors, so `Box<[T; N], A>` converts to
