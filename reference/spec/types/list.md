@@ -22,7 +22,7 @@ fun main() {
 | Form | Description |
 |------|-------------|
 | `List::new()` | Empty list |
-| `List::from(arr)` | Construct from a `[T]` — copies elements |
+| `List::from(arr)` | Construct from a `&[T]` — copies elements |
 
 **Methods:**
 
@@ -32,13 +32,13 @@ fun main() {
 | `pop` | `(&var self) -> Option<T>` | Remove and return the last element, or `None` |
 | `len` | `(&self) -> i64` | Number of elements |
 | `get` | `(&self, index: i64) -> Option<T>` | Bounds-checked access |
-| `as_slice` | `(&self) -> [T]` | View as an immutable array (no copy) |
+| `as_slice` | `(&self) -> &[T]` | Borrow the elements as a slice (no copy) |
 
-`List<T>` does not implicitly coerce to `[T]`. Call `.as_slice()` to get a read-only view.
+> **Pending** metel-core#2594 `as_slice` still returns a `[T]` view, `List::from` takes a `[T]`, and `List<T>` does not yet implement `Deref`.
 
-`as_slice` returns the same underlying storage, and the result remains a view for as long as
-it is used, bounded by `self`'s lifetime. "No copy" therefore describes the value's full
-lifetime, not only the call itself.
+`List<T>` implements [`Deref<Target = [T]>`](../ownership/dereference.md), so `&*list` is a `&[T]`, as is
+`list.as_slice()`; neither copies, and the slice borrows the list. A `&List<T>` does not implicitly convert to a
+`&[T]`.
 
 <details>
 <summary>Formal rules</summary>
@@ -108,10 +108,10 @@ and `pop`.
 
 ##### Legality Rule {#spec.types.list-t.legality-1}
 
-A `List<T>` is distinct from `[T]`; obtaining its array view requires an explicit
-`.as_slice()` call.
+A `List<T>` is distinct from `[T]`. A slice of its elements is obtained explicitly, by `&*list` through its `Deref`
+implementation or by `.as_slice()`, which returns a `&[T]` borrowing the list.
 
-<!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=8cfded080243 -->
+<!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=6c601858c69e -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>

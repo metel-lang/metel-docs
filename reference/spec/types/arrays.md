@@ -6,13 +6,18 @@ sidebar_position: 9
 
 ## Arrays
 
-`Array<T>` is the built-in ordered sequence type. The shorthand [`[T]`](#spec.types.arrays.legality-1) is preferred.
+> **Pending** metel-core#2594 the compiler still treats `[T]` as a `Copy` view that is held by value and written `Array<T>`, with a bare `[T; N]` to `[T]` coercion; examples elsewhere in this specification still write `[T]` by value until the migration.
 
+[`[T]`](#spec.types.arrays.legality-1), shorthand for `Slice<T>`, is a run of `T`s whose length is not part of its
+type. It is [unsized](sized.md): a slice is a reference to one, `&[T]` or `&var [T]`, and the reference carries the
+length.
+
+<!-- doc-example: skip reason="pending: metel-core#2594 unsized [T] is not yet implemented" -->
 ```metel
 fun main() -> i64 {
-    let nums: [i64] := [1, 2, 3];
-    let names: Array<String> := ["alice", "bob"];
-    if (names.len() == 2) { nums[0] } else { 0 }
+    let a := [1, 2, 3];
+    let nums: &[i64] := &a;
+    if (nums.len() == 3) { (*nums)[0] } else { 0 }
 }
 ```
 
@@ -20,7 +25,7 @@ Index access uses `[]` with a `u64` index. Out-of-bounds access causes a panic.
 
 ```metel
 fun main() -> i64 {
-    let nums: [i64] := [1, 2, 3];
+    let nums := [1, 2, 3];
     let first := nums[0];
     return first;
 }
@@ -28,11 +33,10 @@ fun main() -> i64 {
 
 Arrays are usable in `for-in` loops.
 
-`[T]` is a non-owning, immutable, unconditionally-`Copy` view over a contiguous run — a
-pointer and a length — produced only by borrowing a `List<T>`, a `[T; N]`, or another slice.
-Assignment through a slice, such as `a[0] = 9`, does not compile; mutation belongs to
-`List<T>` or `[T; N]`. Array literals produce `[T; N]` (below), not `[T]`; `let nums:
-[i64] = [1, 2, 3];` continues to work through `[T; N]`'s implicit coercion to `[T]`, not because the literal itself is a `[T]`.
+A slice is made by borrowing a `[T; N]`, the target of a `List<T>` (`&*list` or `list.as_slice()`), or a range of
+another slice (`&(*s)[1..3]`). It is checked as every reference is: a `&[T]` is shared and `Copy`, and a `&var [T]` is
+exclusive, through which an element may be assigned when its type is `Discard`. Array literals produce `[T; N]`
+(below), not `[T]`.
 
 The three-way split between `[T]`, `[T; N]`, and `List<T>` below reflects the current design.
 
@@ -43,10 +47,11 @@ The three-way split between `[T]`, `[T; N]`, and `List<T>` below reflects the cu
 
 ##### Legality Rule {#spec.types.arrays.legality-1}
 
-`[T]` is an unconditionally-`Copy`, non-owning borrowed view. It has no `Deinit`; using a
-view does not move the underlying elements out of the view.
+`[T]` is the unsized type `Slice<T>` of [Sized and unsized types](sized.md), used only behind a pointer; `&[T]` is
+`Copy`, and `[T]` has no `Deinit`. The long name `Array<T>` for it is retired. Reading through a `&[T]` does not move
+the elements out.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d1c43ad595e8 -->
+<!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=6f7b4cfad4d5 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md), [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md), [rfc-0171](../../../rfcs/4-implemented/rfc-0171-prefix-array-type-syntax-t-and-t-n.md)_</span>
@@ -83,9 +88,10 @@ An array index expression must have type `u64`.
 ## Fixed-size arrays
 
 [`[T; N]` is an array type whose length `N` is a constant expression of type `u64`](#spec.types.fixed-size-arrays.legality-3), evaluated at compile time: a literal, a [constant](../declarations/variables/constants.md), or scalar arithmetic over them (`[u8; 2 * WIDTH]`).
-`[T; N]` [coerces to `[T]` (not the reverse)](#spec.types.fixed-size-arrays.legality-2). `N` is evaluated as a constant is;
+`&[T; N]` [converts to `&[T]` (not the reverse)](#spec.types.fixed-size-arrays.legality-2). `N` is evaluated as a constant is;
 variables and run-time expressions are not permitted.
 
+<!-- doc-example: skip reason="pending: metel-core#2594 the &[T; N] to &[T] conversion is not yet implemented" -->
 ```metel
 fun main() {
     // Repeat construction: every element is the same value.
@@ -94,9 +100,9 @@ fun main() {
     // Literal construction with an explicit sized type.
     let ones: [i64; 3] := [1, 2, 3];
 
-    // Coerces to [T] when a [T] is expected.
-    fun first(xs: [i64]) -> i64 { xs[0] }
-    let v := first(ones);          // [i64; 3] → [i64]
+    // A borrow converts to &[T] when a &[T] is expected.
+    fun first(xs: &[i64]) -> i64 { (*xs)[0] }
+    let v := first(&ones);         // &[i64; 3] → &[i64]
 }
 ```
 
@@ -112,10 +118,8 @@ fun sum(xs: [i64; 3]) -> i64 {
 
 An unannotated literal such as `[1, 2, 3]` has type `[i64; 3]`: its length is statically
 known and it owns its elements. Slices arise only from borrowing, never from a literal. The
-`[T; N]` → `[T]` coercion above applies wherever `[T]` is expected — a `let`/`var` target, a
-function argument, or a generic instantiation — so existing call sites need not change when
-they already accept a `[T; N]`-typed or explicitly `[T]`-annotated value. Only an
-unannotated literal's own type changed.
+`&[T; N]` → `&[T]` conversion applies wherever a `&[T]` is expected: a `let`/`var` target, a
+function argument, a return value.
 
 See the note under "Arrays" above — this split is not considered final.
 
@@ -159,10 +163,11 @@ element count.
 
 ##### Legality Rule {#spec.types.fixed-size-arrays.legality-2}
 
-`[T; N]` implicitly coerces to `[T]` wherever `[T]` is expected. The reverse coercion
-is not permitted.
+A `&[T; N]` or `&var [T; N]` implicitly converts to `&[T]` or `&var [T]` wherever one is expected, by the
+[unsizing conversion](sized.md#spec.types.sized.unsizing.legality-1). A bare `[T; N]` does not convert to `[T]`, which
+has no values, and the reverse conversion is not permitted.
 
-<!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=4e6b5eaca406 -->
+<!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=4478c9f6f9b1 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md)_</span>

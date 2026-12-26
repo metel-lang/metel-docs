@@ -24,7 +24,7 @@ records the place and a mode:
 |---|---|
 | `&p`, a `&self` receiver, a `[&p]` capture | shared |
 | `&var p`, a `&var self` receiver, a `[&var p]` capture | exclusive |
-| a coercion of a place to a view `[T]` ([Arrays](../types/arrays.md)) | shared |
+| a borrow of a place converted to `&[T]` or `&var [T]` ([Sized and unsized types](../types/sized.md)) | the mode of the borrow |
 | a library reference built on these ([Dereference](dereference.md)) | the mode of the reference it holds |
 
 [A statically named field or tuple position is its own place](#spec.ownership.borrow-checking.places-and-loans.legality-2),

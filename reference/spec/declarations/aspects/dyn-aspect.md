@@ -13,7 +13,7 @@ worth of space:
 ```metel
 fun show(x: &dyn Display) -> i64 { 0 }
 fun holds_two(x: &var dyn Display) -> i64 { 0 }
-fun many(x: [dyn Display]) -> i64 { 0 }
+fun many(x: &[dyn Display]) -> i64 { 0 }
 
 fun main() -> i64 { 0 }
 ```

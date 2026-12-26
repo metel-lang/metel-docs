@@ -222,7 +222,7 @@ above it are.
   Its OQ1 asks the question nothing else does: whether a from-Metel `List` is actually
   *wanted*.
 
-- **RFC-0172** *(under review 2026-12-15 for v0.18.0, metel-core#2452; rewritten 2026-12-25, split 2026-12-26; draft 2026-10-01, extended)* — Sized and Unsized
+- **RFC-0172** *(integrated 2026-12-26, implementation metel-core#2594; accepted 2026-12-26; under review 2026-12-15 for v0.18.0, metel-core#2452; rewritten 2026-12-25, split 2026-12-26; draft 2026-10-01, extended)* — Sized and Unsized
   Kinds, and a Generalized Unsizing Coercion. `[T]` is unsized, shorthand for the lang item `Slice<T>`, and used as
   `&[T]` or `&var [T]` with its length in the pointer. `Sized` is the first default aspect: implied for type parameters
   and associated types, suppressed with `T: ~Sized`, with general rules for later default aspects. The std-only marker

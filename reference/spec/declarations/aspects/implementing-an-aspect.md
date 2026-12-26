@@ -78,6 +78,18 @@ written `extend Type: Aspect .{ ... }`, and both forms may coexist for the same 
 </details>
 <!-- rfc.py:fixtures:end -->
 
+##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-19}
+
+An implementation for an unsized type, such as `extend [i64]: Show`, omits the aspect's sized-only methods, those whose
+signature holds `Self` by value ([Sized and unsized types](../../types/sized.md#spec.types.sized.the-sized-aspect.legality-6)),
+and provides every other required method.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="Unsized types are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2594: Unsized types are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 ##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-15}
 
 When a type has an inherent function `f` and also implements an aspect that supplies a function named `f`, the type

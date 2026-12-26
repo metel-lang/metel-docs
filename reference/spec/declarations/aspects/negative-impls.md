@@ -193,6 +193,19 @@ required or default aspect methods, and may name a generic or concrete target.
 </details>
 <!-- rfc.py:fixtures:end -->
 
+##### Legality Rule {#spec.declarations.aspects.negative-impls.legality-8}
+
+A negative implementation of `Sized` is not valid: `extend S: !Sized;` is
+[`T0045`](../../../error-codes.md#t0045--misused-std-only-attribute-or-aspect-property), as a positive one is, since the
+compiler alone decides which types are sized ([Sized and unsized types](../../types/sized.md#spec.types.sized.the-sized-aspect.legality-1)).
+It is an exception to the rule that a bodyless negative implementation is always valid.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The Sized aspect is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2594: The Sized aspect is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 ##### Legality Rule {#spec.declarations.aspects.negative-impls.legality-5}
 
 An explicit negative implementation overrides an applicable blanket positive implementation

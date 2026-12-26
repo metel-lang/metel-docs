@@ -2,10 +2,19 @@
 id: rfc-0172
 title: "Sized and Unsized Kinds, and a Generalized Unsizing Coercion"
 date: '2026-10-01'
-status: under-review
+coverage:
+  "1": { spec: "spec.types.sized.unsized-types.legality-1" }
+  "2": { spec: "spec.types.sized.the-sized-aspect.legality-2" }
+  "3": { spec: "spec.types.sized.pointers-to-unsized-values.legality-1" }
+  "4": { spec: "spec.types.sized.unsized-places.legality-2" }
+  "5": { spec: "spec.types.sized.unsizing.legality-1" }
+  "6": { kind: untestable, reason: "Section 6 describes the corpus migration a tool performs, not a language rule." }
+status: integrated
 bucket: extended
 updated: '2026-12-26'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2452'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2594'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
@@ -64,6 +73,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2452'
 > - the candidates for later default aspects, `Discard` and `Move`: RFC-0089 open question 1 and RFC-0308.
 >
 > Sections 1c and 1d were reordered. The other open questions were renumbered.
+
+> **Status — accepted (2026-12-26).** Accepted by the language owner, 2026-12-26, after the rewrite (metel-docs#956), three bounded review rounds, and the split that moved every part resting on a non-integrated RFC to its owner (metel-docs#959)
+
+> **Status — integrated (2026-12-26).** Spec text landed in a new chapter, Sized and unsized types, and in arrays, List, borrow checking, dereference, lang items, super-aspects, negative implementations, implementing an aspect and the grammar; the implementation is metel-core#2594
 
 ## Summary
 
