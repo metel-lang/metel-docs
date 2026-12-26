@@ -20,6 +20,17 @@ bucket: extended
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
+> **Base rule specified by RFC-0289 (language owner, 2026-12-26).** RFC-0289 section 3 (the owning pointer `Box`)
+> specifies the non-escaping base of nested narrowing, for every aggregate and through `*b` of an `OwnsTarget` type:
+> a move out of a place of any depth (`s.b.left`) is tracked in place, with definite initialization for the checks and
+> maybe-initialization (a run-time flag where paths differ) for cleanup; a whole use of a place needs every place under
+> it initialized; an assignment refills a moved-out place; no aggregate on the moved path may have a `Deinit`; and a
+> partially moved place below the binding has no narrowed type, so it is not passed, returned, stored or moved until it
+> is whole again. This RFC keeps what goes beyond that base: the residual types that let a partially consumed nested
+> value escape (`o : Outer.{ inner: Inner.{ .b }, .tag }`), tuple residuals, and recursive `Drop` receiver shapes. Its
+> rules extend RFC-0289's rather than replace them, and the spec text RFC-0289 adds to
+> `ownership/partial-moves/narrowing.md` is the base this RFC amends.
+
 ## Summary
 
 Extend RFC-0117 so that a **nested partial move** — moving a field out of a

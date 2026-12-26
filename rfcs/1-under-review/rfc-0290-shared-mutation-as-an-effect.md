@@ -663,7 +663,7 @@ by the row. Whether context parameters and effect handlers become one mechanism 
 
 ### 9. Domains as arenas
 
-A domain can also own memory. Cells, and arena boxes with the same brand (RFC-0289 section 10.1, RFC-0143), would give a
+A domain can also own memory. Cells, and arena boxes with the same brand (RFC-0143 section 9.4, RFC-0143), would give a
 graph of mutable objects that is owned as one unit and freed when the domain ends, as Verona's regions are. This is a
 possible extension, not part of the proposal: the first version allocates cells on the global heap, and they are dropped
 by ordinary ownership. The brand cannot leave the body, so nothing can use a cell once the domain ends, but a cycle of

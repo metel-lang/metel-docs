@@ -6,7 +6,7 @@ coverage:
   "1": { spec: "spec.ownership.dereference.deref-and-derefvar.legality-1", deferred: [{ ref: "metel-core#2439", what: "indexing through `Index` and `IndexVar`" }, { ref: "rfc-0289", what: "a `Box` keeps its own places" }, { ref: "rfc-0074", what: "`Rc` and `Arc` give `Deref` only" }] }
   "1a": { spec: "spec.ownership.dereference.acting-like-a-reference.legality-1" }
   "2": { kind: untestable, reason: "Guards are ordinary library values; the section gives library design, not a language rule." }
-  "3": { kind: blocked, reason: "Arena dependents are boxes with an arena allocator, Box<T, A>, which RFC-0289 section 10.1 only directs and RFC-0143 specifies.", ref: "rfc-0143" }
+  "3": { kind: blocked, reason: "Arena dependents are boxes with an arena allocator, Box<T, A>, which RFC-0143 section 9.4 only directs and RFC-0143 specifies.", ref: "rfc-0143" }
   "4": { kind: blocked, reason: "Opened anchors enter the specification with RFC-0274.", ref: "rfc-0274" }
   "5": { kind: untestable, reason: "Proof obligations of trusted library code, stated in the formal model." }
   "6": { kind: untestable, reason: "Where the earlier draft went; no rule." }
@@ -251,7 +251,7 @@ extend Arena {
 ```
 
 The rest is the ordinary borrow rule. `reset` and the arena's drop need exclusive access, which conflicts with every live
-dependent's loan. An arena's dependents are ordinary boxes, `Box<T, A>` (RFC-0289 section 10.1): the allocator type
+dependent's loan. An arena's dependents are ordinary boxes, `Box<T, A>` (RFC-0143 section 9.4): the allocator type
 `ArenaRef<'a>` is zero-sized and carries the loan, so a box of an arena is one pointer and is written once for every
 allocator. Dependents can be stored in other values, returned and passed around for as long as the loan lives, which
 is what the earlier draft's `depends valid(@s)` expressed.
@@ -344,7 +344,7 @@ result with its anchor left out). Rust's `GhostCell` writes the same lifetime on
 | `revokes @s` as an effect | exclusive access to the anchor; no effect needed |
 | `&r` borrow regions | origins: RFC-0067 and RFC-0122 (Memory model settlement); RFC-0159 is superseded by RFC-0067 |
 | `[T]` as an unsized payload, `&[T]` views | RFC-0124 and RFC-0172 (Storage contract) |
-| arena boxes | `Box<T, A>` with the arena's allocator (RFC-0289 section 10.1), anchored as in section 3 |
+| arena boxes | `Box<T, A>` with the arena's allocator (RFC-0143 section 9.4), anchored as in section 3 |
 | keys checked against an arena | RFC-0143's typed layers |
 | `Rc` and branded cells | RFC-0074; shared mutation is RFC-0290, chosen by #2518 |
 | tracing GC | RFC-0139 (garbage-collected arenas) |
@@ -390,7 +390,7 @@ holds its storage, a loan of it gives a fraction of that invariant, and exclusiv
 
 1. Origins (RFC-0067, RFC-0122, RFC-0159), in Memory model settlement; #2117 is decided by RFC-0067.
 2. `Deref`, `Index`, the aspects of section 1a and guards with this RFC; linear guards with RFC-0089.
-3. Anchors with `Box<T, A>` (RFC-0289 section 10.1) and RFC-0143's allocators; brands as invariant origins with RFC-0291
+3. Anchors with `Box<T, A>` (RFC-0143 section 9.4) and RFC-0143's allocators; brands as invariant origins with RFC-0291
    and RFC-0159.
 4. Implementation follows the rewrite.
 

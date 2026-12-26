@@ -227,6 +227,23 @@ type. A call through the evidence is the short form of an opening around one cal
 A generic function cannot be compiled separately for a hidden type, so calling one on an opened value needs a version
 that receives the evidence as an argument. Whether two aspects share one table is not visible to a program.
 
+**8. Owned objects: the options (moved from RFC-0289 section 6, 2026-12-26).** Before this section, the spec lets a concrete value become an owned `dyn A` by value (`dyn-aspect` legality-6), which
+means an allocation that no program text shows.
+
+| Option | Owned aspect object | For | Against |
+|---|---|---|---|
+| **A. Keep it** | `dyn A` by value, as now; `Box<dyn A>` is also allowed | No change to programs | Two types for one thing; an allocation that the text does not show |
+| **B. Through a box** | `dyn A` is unsized; an owned one is `Box<dyn A>` | One rule for every unsized type; allocation visible; answers RFC-0274 question 7 | Every program that holds an owned `dyn A` changes, mechanically |
+| **C. `dyn A` means `Box<dyn A>`** | `dyn A` by value is written short for `Box<dyn A>` | No change to programs; one type | A type name that hides a pointer, unlike any other |
+| **D. Inline when small** | `dyn A` by value is a fixed-size container: a value of up to a few words is stored in it, a larger one on the heap (Swift's `any P`) | No change to programs; small values need no allocation | The container's size becomes a language promise; whether a value allocates depends on its size, which the text does not show |
+
+Chosen: B (this section). The change to existing programs is mechanical (wrap the value in `Box::new`), and the corpus can be migrated
+by a tool. D is the strongest alternative where allocation matters more than visibility, and a library type can provide it
+later (an `InlineDyn<A, N>` beside `Box<dyn A>`) without changing B.
+
+Dropping a `Box<Dyn<A>>` runs the destructor in the table (rule 2) and then releases the box's storage by RFC-0289
+section 4; the owning-pointer contract it relies on is RFC-0289 section 6.
+
 ## 9. Function types
 
 A written function type is `Dyn` of a callable aspect: `fun(X): Y` is `Dyn<Call<.{ .0: X }, Y>>`, `var fun` and `once fun`
@@ -396,7 +413,7 @@ Downcasts, reflection on a hidden type, implicit opening at any generic call, an
 6. Does a negative bound on a hidden type mean what it means elsewhere, when a package that is compiled later can add
    implementations (RFC-0276)?
 7. ~~Does `exists<T: A> T` in a field always mean a pointer?~~ Answered 2026-12-21: it is unsized, so the author writes
-   the pointer (`Box<Dyn<A>>`); inline storage for small values is a library type (RFC-0289 section 6, option D).
+   the pointer (`Box<Dyn<A>>`); inline storage for small values is a library type (RFC-0274 section 8 rule 8, option D).
 8. **The parameter rule of section 9.** A written function type as a parameter's type is generic; should a written
    `Dyn<A>` as a parameter's type be generic too (Rust's `impl A` in argument position), or only function types?
 9. **Migration from `dyn`.** One release where `dyn A` is accepted with a fix-it, or the tool alone?

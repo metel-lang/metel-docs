@@ -63,6 +63,10 @@ There is one text type today, the built-in `String`. It owns its text, and a lit
 
 A text is always valid UTF-8. No safe operation produces a `str` that is not.
 
+`Box<str>` is this RFC's *(moved from RFC-0289 section 6, 2026-12-26)*: its construction (`s.into_boxed()`, section 2), its
+metadata (the length in bytes, which never changes and covers valid UTF-8 only) and its drop, which drops nothing
+before the storage is released. RFC-0289 gives the owning-pointer contract it uses.
+
 `&var str` exists, as an exclusive borrow of any unsized place does (RFC-0172 section 4), but std offers no method that
 changes a `str`'s bytes in the first version: changing a character can change its number of bytes, and the operations
 that keep the length (ASCII case changes) can come later. *(Amended 2026-12-25, RFC-0172 review.)*
