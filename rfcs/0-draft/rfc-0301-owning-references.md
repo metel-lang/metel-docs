@@ -11,6 +11,11 @@ bucket: core
 > states and drop flags; nothing in RFC-0067 or RFC-0289 depends on it. All syntax is illustrative. Nothing here is
 > accepted or implemented.
 
+> **Option C added (language owner, 2026-12-26).** Section 6 gains a third arena option: arenas return
+> `Box<T, ArenaRef<'(arena)>>`, and any `OwnsTarget` owner converts to `&own T` where one is expected, anchored by what
+> keeps its storage alive (the arena's anchor when the release does nothing, a statement temporary otherwise).
+> It came out of the RFC-0289 discussion of a reference-looking spelling to replace the refused `@a T`.
+
 ## Summary
 
 A third reference mode beside `&(a) T` and `&var(a) T`: the owning reference `&own(a) T`. It owns the value it points to
@@ -136,15 +141,44 @@ rule that any owning container may implement, not one for `Box`. The aspect's ex
 ### 6. Arena allocation
 
 `Box<T, ArenaRef<'(arena)>>` and `&own(arena) T` behave the same: one pointer, the value dropped at the end, nothing
-freed, a loan on the arena that keeps it from being reset. Two choices:
+freed, a loan on the arena that keeps it from being reset. Three choices:
 
 | Option | Arena allocation returns | `Box<T, A>` is for |
 |---|---|---|
 | **A. One spelling** | `&own(arena) T` | allocators that free each object: the global heap, pools, slabs |
 | **B. Both** | `Box<T, ArenaRef<'(arena)>>`, as RFC-0143 section 9.4 says; `&own *b` reaches it as an owning reference | every allocator |
+| **C. A box, with a coercion to `&own`** | `Box<T, ArenaRef<'(arena)>>`; a box converts to `&own T` where one is expected | every allocator |
 
 One spelling per construct favours A; it changes RFC-0143 section 9.4 for arenas and leaves its rules for the other
-allocators as they are. B leaves section 10.1 unchanged. Open question 1.
+allocators as they are. B leaves section 9.4 unchanged. A makes an arena an allocator for containers (`List<T, A>`,
+whose buffer allocates through it) but not for single values, and allocator-generic code
+(`fun build<A: Alloc>() -> Box<Node, A>`) has to treat arenas apart. C keeps arenas an ordinary `A` everywhere and gives
+the owning-reference reading where values are passed. Open question 1.
+
+**Option C (added 2026-12-26, language owner).** A value of a type that implements `OwnsTarget` (RFC-0289 section 2a)
+converts to `&own T` for its target `T` where an `&own T` is expected, at the positions of the unsizing conversion
+(`spec.types.sized.unsizing.legality-1`) and one pointer deep. Ownership of the value passes to the reference, as for
+`&own *b` (section 2): the box's target counts as moved out. The anchor of the new reference is what keeps the storage
+alive, decided by the box's release capability:
+
+1. **The release does nothing** (an arena: the capability implements the marker `ReleasesNothing`, RFC-0143 section
+   9.4). The box is consumed. The reference takes the allocator's anchors: `Box<T, ArenaRef<'(arena)>>` becomes
+   `&own(arena) T`, which may be returned or stored wherever the arena's loan allows.
+2. **The release frees storage** (the global heap, a pool, a slab). The box is kept as a temporary until the end of the
+   enclosing statement, and the reference borrows it: `f(b)` for `f(x: &own T)` is `f(&own *tmp)`, after which `tmp`
+   releases its allocation and drops nothing. The reference cannot outlive the statement; returning or storing it is a
+   borrow error, whose diagnostic suggests keeping the `Box`.
+
+One rule covers both: the reference is anchored by what keeps its storage alive. It names no allocator, as `OwnsTarget`
+names no type; an allocator chooses case 1 by implementing `ReleasesNothing`. The conversion is an aspect std
+implements, `@lang::coerce_own aspect CoerceOwn { }` for `OwnsTarget` types, as `CoerceShared` is for `&var` to `&`
+(RFC-0242). It composes with unsizing: `Box<[T; N], A>` reaches `&own [T]` through `RefOwn`'s `CoerceUnsized`
+(section 4).
+
+The costs: another implicit conversion beside unsizing, `dyn` and `CoerceShared`; and, in case 2, a temporary whose
+storage lives to the end of the statement, a rule the spec has nowhere else. A narrower variant applies the implicit
+conversion to case 1 only and leaves heap boxes to an explicit `&own *b`; it avoids the temporary at the cost of a rule
+that differs by allocator. A linear target's obligation passes with the reference (section 8).
 
 ### 7. Panics
 
@@ -206,7 +240,9 @@ holding an `own` value; the formal model (RFC-0241) needs the moved-out state of
 
 ## Open questions
 
-1. Arena allocation: option A or B (section 6)?
+1. Arena allocation: option A, B or C (section 6)? C, the language owner's direction (2026-12-26), keeps arenas an
+   allocator parameter and adds the `CoerceOwn` conversion; open within C: whether case 2 (the temporary for a heap box)
+   is implicit, or heap boxes take an explicit `&own *b`.
 2. **Partial moves.** Is `&own (*r).field` allowed, leaving `*r` partially moved, so that `first(xs: &own [T]) -> T`
    drops the other elements? This belongs to the Drop and partial moves stage.
 3. The shape of `DerefOwn` (section 5): a pair of methods, or a container state the move checker tracks for any type?
