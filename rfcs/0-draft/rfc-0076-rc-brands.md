@@ -16,7 +16,8 @@ bucket: core
 > these dependencies and unresolved questions still block acceptance.
 
 > **Drift audit — 2026-07-21.** Fixed mechanically: RFC-0063's title (`Region Handles` →
-> `Allocator Handles`), its retired `@[r] T` bracket syntax (now `@a T`), and the
+> `Allocator Handles`), its retired `@[r] T` bracket syntax (then `@a T`, itself refused since; the owning pointer is now `Box<T, A>`,
+> RFC-0289 and RFC-0143 section 9.4, metel-core#2517), and the
 > `BumpRegion`/`AutoRegion` type names (now `BumpAlloc`/`AutoAlloc`). Flagged but *not*
 > fixed: the "Why regions do not need explicit brands" section rests on RFC-0063's
 > abandoned triple-duty premise and needs re-derivation (see the note there). Added:
@@ -526,7 +527,8 @@ naturally with the lifetime/borrow system.
 
 ## References
 
-- RFC-0063 (Allocator Handles, refused) — `@a T` allocator-owned value types. Note this
+- RFC-0063 (Allocator Handles, refused) — `@a T` allocator-owned value types, replaced by `Box<T, A>` (RFC-0289,
+  RFC-0143 section 9.4); an arena's identity is a brand in its allocator, `ArenaRef<'b>`. Note this
   RFC was rewritten 2026-07-05 from the original "Region Handles" draft, splitting the
   allocator from the lifetime anchor (RFC-0067); the `@[r] T` bracket syntax this RFC
   previously cited no longer exists. `Rc` and `Arc` are library structs, not allocators
