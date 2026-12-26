@@ -115,7 +115,7 @@ for the same cell.
 
 ### Arena identity
 
-A plain `Arena`'s boxes hold a loan of the arena (`Box<T, ArenaRef<'(arena)>>`, RFC-0289 section 10.1), which keeps it
+A plain `Arena`'s boxes hold a loan of the arena (`Box<T, ArenaRef<'(arena)>>`, RFC-0143 section 9.4), which keeps it
 from being reset while they live, and boxes of two arenas can be mixed. Boxes that must also be told apart from another
 arena's come from a separate type, `BrandedArena<'b>`, which carries a brand opened when it is made (RFC-0242 section 4
 and open question 4, RFC-0291):

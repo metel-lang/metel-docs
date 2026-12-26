@@ -34,12 +34,12 @@ It desugars to std's `RefOwn<'a, T>` with the lang key `ref_own` (RFC-0249), as 
 ## Motivation
 
 1. **There is no way to hand over an unsized value without allocating.** A `dyn Job` called once (RFC-0232, rule 7) needs
-   an owned object, and under RFC-0289 section 6 option B an owned `dyn A` is a `Box<dyn A>`. A closure made on the stack
+   an owned object, and under RFC-0274 section 8 (option B) an owned `dyn A` is a `Box<dyn A>`. A closure made on the stack
    and called once by its callee has to be boxed for that.
 2. **Moving out of a box is either a rule for one type or impossible.** RFC-0289 section 3 refuses `let v := *b` for a
    `T` that is not `Copy`, because allowing it is a move-checker rule for `Box` alone (its open question 1). Rust has
    that rule.
-3. **An arena box is two spellings for one thing.** `Box<T, ArenaRef<'(arena)>>` (RFC-0289 section 10.1) is one pointer,
+3. **An arena box is two spellings for one thing.** `Box<T, ArenaRef<'(arena)>>` (RFC-0143 section 9.4) is one pointer,
    drops its value, frees nothing, and holds a loan on the arena. It owns the value and borrows the storage.
 4. **Generic code cannot take "an owned value wherever it lives."** A parameter is either by value (moved into the
    callee's frame, sized) or a box (allocated, with an allocator parameter). `x: &own T` would accept a value on the
@@ -99,7 +99,7 @@ let tick := fun() { print("tick") };
 run_once(&own tick as &own dyn CallOnce<(), ()>);   // no allocation; `tick` is moved out
 ```
 
-RFC-0289 section 6 option B (an owned `dyn A` is a `Box<dyn A>`) keeps holding: a `dyn A` that must outlive its frame is
+RFC-0274 section 8 (option B) (an owned `dyn A` is a `Box<dyn A>`) keeps holding: a `dyn A` that must outlive its frame is
 boxed. `&own dyn A` covers a value handed down the stack.
 
 *(Moved from RFC-0172, 2026-12-26, language owner.)* `RefOwn<'a, T: ~Sized>` implements `CoerceUnsized` (RFC-0172
@@ -141,9 +141,9 @@ freed, a loan on the arena that keeps it from being reset. Two choices:
 | Option | Arena allocation returns | `Box<T, A>` is for |
 |---|---|---|
 | **A. One spelling** | `&own(arena) T` | allocators that free each object: the global heap, pools, slabs |
-| **B. Both** | `Box<T, ArenaRef<'(arena)>>`, as RFC-0289 section 10.1 says; `&own *b` reaches it as an owning reference | every allocator |
+| **B. Both** | `Box<T, ArenaRef<'(arena)>>`, as RFC-0143 section 9.4 says; `&own *b` reaches it as an owning reference | every allocator |
 
-One spelling per construct favours A; it changes RFC-0289 section 10.1 for arenas and leaves its rules for the other
+One spelling per construct favours A; it changes RFC-0143 section 9.4 for arenas and leaves its rules for the other
 allocators as they are. B leaves section 10.1 unchanged. Open question 1.
 
 ### 7. Panics

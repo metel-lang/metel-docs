@@ -391,7 +391,7 @@ Where an anchor is left out:
 4. **In a field of a struct or enum,** a left-out anchor borrows from nothing, so the field holds only values that are
    never freed. This is what an owned `Box<Dyn<Shape>>` field needs. A reference field that should borrow names its
    anchor: storing `&x` of a local in `struct Holder { r: &i64 }` is rejected, with a fix-it that declares
-   `struct Holder<'a> { r: &('a) i64 }`. RFC-0289 section 10.1's left-out allocator, the global heap in a field, is this
+   `struct Holder<'a> { r: &('a) i64 }`. RFC-0143 section 9.4's left-out allocator, the global heap in a field, is this
    rule.
 5. **In the header of an `extend` block,** each left-out anchor is a fresh anchor parameter of the block, so
    `extend<T> &T: Copy` covers every shared reference.
@@ -654,7 +654,7 @@ RFC-0301 proposes it; it is not part of this RFC. Nothing here rules it out: `ow
 2. **Lending cell content by effects.** A lend excludes writes to the domain by the closure's effective row (RFC-0245
    rule 7a), where GhostCell excludes them by the exclusivity of a `&mut` token. What needs showing: that effective rows
    count every write. Loans of content by place and domain, `p in 'd`, are deferred (metel-core#2576).
-3. **An allocator parameter that is also an anchor.** `Box<T, ArenaRef<'(arena)>>` (RFC-0289 section 10.1) puts an
+3. **An allocator parameter that is also an anchor.** `Box<T, ArenaRef<'(arena)>>` (RFC-0143 section 9.4) puts an
    arena's borrow in the allocator type. See RFC-0289's prior art.
 
 ---
