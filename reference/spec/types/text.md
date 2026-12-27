@@ -4,12 +4,12 @@ sidebar_position: 14
 
 # Text
 
-> **Pending** metel-core#2598 the compiler does not yet have `str`, `text.os`, `Box<str>` or `FromStringLiteral`; today's `String` is the only text type, a literal is a `String`, and lengths count Unicode scalar values ([String methods](../runtime.md#string-methods)).
+> **Pending** metel-core#2598 the compiler does not yet have `str`, `text_os`, `Box<str>` or `FromStringLiteral`; today's `String` is the only text type, a literal is a `String`, and lengths count Unicode scalar values ([String methods](../runtime.md#string-methods)).
 
 [A text is valid UTF-8](#spec.types.text.the-text-types.legality-1). `String` owns a text that can grow; `str` is the
 text itself, an [unsized](sized.md) type used as `&str`, a borrowed text or a part of one, or as `Box<str>`, an owned
 text that cannot grow. `str` is to `String` as `[T]` is to `List<T>`. What the operating system gives, which need not
-be UTF-8, is [`text.os`](#spec.types.text.platform-text.legality-1), to which a text converts for free. Lengths and
+be UTF-8, is [`text_os`](#spec.types.text.platform-text.legality-1), to which a text converts for free. Lengths and
 positions count bytes.
 
 ## The text types
@@ -124,7 +124,7 @@ is an implementation of its own that copies the bytes, by the [storage rule](#sp
 | `&[u8]` | `String` | `String::from_utf8_lossy(b)`, U+FFFD for each malformed sequence | a copy |
 | `String` | `List<u8>` | `s.into_bytes()` | none |
 | `&str` | `&[u8]` | `s.as_bytes()` | none |
-| `&str` | `&text.os` | implicit where a `&text.os` is expected | none |
+| `&str` | `&text_os` | implicit where a `&text_os` is expected | none |
 
 [The checked conversions are the only way from bytes to text](#spec.types.text.conversions.legality-1). A view they
 return borrows what their argument borrows, so a `&str` made from a local array cannot be returned.
@@ -155,78 +155,79 @@ library.
 
 ## Platform text
 
+> **Pending** metel-core#2598 `text_os` is a temporary spelling: under [refinement types](../../../rfcs/0-draft/rfc-0202-refinement-types.md) (RFC-0202) platform text becomes the refinement `text.os` of a base `text`, with `str` an alias of `text.utf8`.
+
 The operating system does not promise UTF-8: on Unix, file names, environment variables and arguments are any bytes
-except zero, and on Windows they are 16-bit units that may hold unpaired surrogates. [`text.os` is what the system can
+except zero, and on Windows they are 16-bit units that may hold unpaired surrogates. [`text_os` is what the system can
 name](#spec.types.text.platform-text.legality-1): any bytes on Unix, and on Windows the 16-bit units stored as WTF-8,
 UTF-8 extended to unpaired surrogates, so a name read from the system converts back exactly. Its owned form is
-`Box<text.os>`.
+`Box<text_os>`.
 
-[`str` implements `Deref<Target = text.os>`](#spec.types.text.platform-text.legality-2), so a text is a platform text
+[`str` implements `Deref<Target = text_os>`](#spec.types.text.platform-text.legality-2), so a text is a platform text
 for free and `read_to_string("a.txt")` and `read_to_string(&name)`, with `name: String`, both compile. The other way
 is checked: `to_str()` gives an `Option<&str>`, and `to_string_lossy()` replaces what is not UTF-8.
 
 | Operation | Signature | Notes |
 |---|---|---|
-| from a text | `&str` where a `&text.os` is expected | free |
+| from a text | `&str` where a `&text_os` is expected | free |
 | `to_str` | `(&self) -> Option<&str>` | `None` when it is not valid UTF-8; borrows the receiver |
 | `to_string_lossy` | `(&self) -> String` | U+FFFD for each malformed sequence or unpaired surrogate |
 | `as_bytes` | `(&self) -> &[u8]` | on Windows, the WTF-8 bytes, for inspection within the process |
 | `len`, `==`, `Display` | | bytes; `Display` writes `to_string_lossy()` |
-| `s.into_os()` | `(String) -> Box<text.os>` | no copy beyond `into_boxed`'s shrinking |
-| `Box<text.os>::from(t)` | `(&str) -> Box<text.os>` | a copy |
+| `s.into_os()` | `(String) -> Box<text_os>` | no copy beyond `into_boxed`'s shrinking |
+| `Box<text_os>::from(t)` | `(&str) -> Box<text_os>` | a copy |
 
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.types.text.platform-text.legality-1}
 
-`text.os` is a native unsized type with the lang key `text_os`: a run of bytes whose length is its metadata, as for
-`str`. It is written with the [refined type](../grammar.md) form `TypePath "." IDENTIFIER`; `text.os` is the only
-such type, and any other is an error. On Windows its bytes are WTF-8. `Box<text.os>` follows the storage, metadata and drop rules of `Box<str>`
-([rule](#spec.types.text.the-text-types.legality-2)). `text.os` does not implement `FromStringLiteral`;
-`Box<text.os>` does ([rule](#spec.types.text.string-literals.legality-1)).
+`text_os` is a native unsized type with the lang key `text_os`: a run of bytes whose length is its metadata, as for
+`str`. It is spelled `text_os`, a name of its own until refinement types can express it. On Windows its bytes are WTF-8. `Box<text_os>` follows the storage, metadata and drop rules of `Box<str>`
+([rule](#spec.types.text.the-text-types.legality-2)). `text_os` does not implement `FromStringLiteral`;
+`Box<text_os>` does ([rule](#spec.types.text.string-literals.legality-1)).
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="text.os is not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="text_os is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/3-integrated/rfc-0277-strings-and-string-literals.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2598: text.os is not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2598: text_os is not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.types.text.platform-text.legality-2}
 
-`str` implements `Deref<Target = text.os>` in the standard library, so the [conversion through
+`str` implements `Deref<Target = text_os>` in the standard library, so the [conversion through
 `Deref`](../ownership/dereference.md#spec.ownership.dereference.the-conversion-through-deref.legality-1) takes a
-`&str`, a `&String` or a `&Box<str>` to `&text.os` where one is expected, carrying the loan it starts from. `to_str` and
-`as_bytes` return views that borrow the receiver. `Display` on a `text.os` writes `to_string_lossy()`. The host
-functions take and give platform text with these signatures: `std::process::args() -> List<Box<text.os>>`;
-`std::process::run(command: &text.os, args: &[Box<text.os>]) -> Result<ProcessOutput, OsError>`, with
-`ProcessOutput { status: i64, stdout: List<u8>, stderr: List<u8> }`; `std::env::get(name: &text.os) ->
-Option<Box<text.os>>`; `std::env::vars() -> List<EnvVar>`, with `EnvVar { name: Box<text.os>, value: Box<text.os> }`;
-`std::fs::read_dir(path: &text.os) -> Result<List<Box<text.os>>, OsError>`, each entry the directory's path joined with
-the entry's name; `std::fs::read_to_string(path: &text.os) -> Result<String, OsError>`, an error for a file that is not
-valid UTF-8; `std::fs::read_bytes(path: &text.os) -> Result<List<u8>, OsError>`; and every other `std::fs` function
-takes its path as `&text.os` and its text, as in `write_string(path, s)` and `append_string(path, s)`, as `&str`.
+`&str`, a `&String` or a `&Box<str>` to `&text_os` where one is expected, carrying the loan it starts from. `to_str` and
+`as_bytes` return views that borrow the receiver. `Display` on a `text_os` writes `to_string_lossy()`. The host
+functions take and give platform text with these signatures: `std::process::args() -> List<Box<text_os>>`;
+`std::process::run(command: &text_os, args: &[Box<text_os>]) -> Result<ProcessOutput, OsError>`, with
+`ProcessOutput { status: i64, stdout: List<u8>, stderr: List<u8> }`; `std::env::get(name: &text_os) ->
+Option<Box<text_os>>`; `std::env::vars() -> List<EnvVar>`, with `EnvVar { name: Box<text_os>, value: Box<text_os> }`;
+`std::fs::read_dir(path: &text_os) -> Result<List<Box<text_os>>, OsError>`, each entry the directory's path joined with
+the entry's name; `std::fs::read_to_string(path: &text_os) -> Result<String, OsError>`, an error for a file that is not
+valid UTF-8; `std::fs::read_bytes(path: &text_os) -> Result<List<u8>, OsError>`; and every other `std::fs` function
+takes its path as `&text_os` and its text, as in `write_string(path, s)` and `append_string(path, s)`, as `&str`.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="text.os is not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="text_os is not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2598: text.os is not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2598: text_os is not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Dynamic Semantics {#spec.types.text.platform-text.dynamics-1}
 
-A zero byte in a `text.os` is checked when it is passed to the system: an operation that returns a `Result` gives an
+A zero byte in a `text_os` is checked when it is passed to the system: an operation that returns a `Result` gives an
 error, `exists` gives `false`, and `std::env::get` gives `None`. No standard API writes the WTF-8 bytes of a Windows
-`text.os` out of the process or reads them back as a platform text.
+`text_os` out of the process or reads them back as a platform text.
 
-<!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="text.os is not yet implemented." -->
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="text_os is not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
-<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2598: text.os is not yet implemented._</span>
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2598: text_os is not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>
@@ -322,7 +323,7 @@ it](#spec.types.text.string-literals.legality-3), so its argument is always a li
 its borrow holds no loan, and it satisfies every anchor, so `struct Banner { title: &str }` takes a literal and `fun
 banner<'a>() -> &('a) str { "ready" }` returns one through an anchor its caller chooses.
 
-[For `&str`, `String`, `Box<str>` and `Box<text.os>` the compiler builds the value
+[For `&str`, `String`, `Box<str>` and `Box<text_os>` the compiler builds the value
 itself](#spec.types.text.string-literals.dynamics-1): a `&str` points at static data, and the owned types hold a
 copy made each time the literal is evaluated, so their literals are constant operations.
 
@@ -348,7 +349,7 @@ fun main() {
 
 `FromStringLiteral` is the aspect with the lang key `from_string_literal`, declared by the standard library with the
 single method `fun from_literal(text: &str) -> Self`. It requires `Sized`. An implementation returns a `Self` for every
-text; a panic in it is a bug of that implementation. `&str`, `String`, `Box<str>` and `Box<text.os>` implement it in
+text; a panic in it is a bug of that implementation. `&str`, `String`, `Box<str>` and `Box<text_os>` implement it in
 the standard library, and any type may. For an implementation other than `&str`'s, `text` borrows from the method's
 own parameter anchor, so the result cannot keep it.
 
@@ -369,7 +370,7 @@ as for an [unsuffixed number literal](primitives.md#spec.types.sized-numeric-typ
 implement `FromStringLiteral`, and `&str` when nothing chooses. The bound is checked after the type is chosen. Where
 the expected type is a reference `&U` that `&str` reaches by the [conversion through
 `Deref`](../ownership/dereference.md#spec.ownership.dereference.the-conversion-through-deref.legality-1), such as
-`&text.os`, and `&U` does not implement `FromStringLiteral`, the literal is a `&str` and then converts, so
+`&text_os`, and `&U` does not implement `FromStringLiteral`, the literal is a `&str` and then converts, so
 `read_to_string("a.txt")` compiles. A
 literal of a type `T: FromStringLiteral` in generic code is `T::from_literal(text)` through `T`'s evidence. The text is
 the literal after its escapes are [decoded](../lexical.md). A literal with a placeholder is an interpolation, of type
@@ -421,9 +422,9 @@ anchor borrows from nothing.
 
 ##### Dynamic Semantics {#spec.types.text.string-literals.dynamics-1}
 
-A literal of type `&str`, `String`, `Box<str>` or `Box<text.os>`, written directly or reached through a type
+A literal of type `&str`, `String`, `Box<str>` or `Box<text_os>`, written directly or reached through a type
 parameter's evidence, is built by the compiler instead of a call of `from_literal`: a `&str` points at the static
-text, and a `String`, `Box<str>` or `Box<text.os>` holds a copy in storage of its own, made each time the literal is
+text, and a `String`, `Box<str>` or `Box<text_os>` holds a copy in storage of its own, made each time the literal is
 evaluated, with no allocation for the empty text. Such a literal is a [constant
 operation](../declarations/variables/constants.md#spec.declarations.variables.constants.legality-3); a literal of any
 other type is a call of `from_literal`.

@@ -258,7 +258,7 @@ rule. `Eq`, `Ord`, `Hash` and `Display` are implemented for `Box<T>` where `T` h
 `Box` [implements `CoerceUnsized`](sized.md#spec.types.sized.pointers-to-unsized-values.legality-1), so
 [`Box<[T; N]>` converts to `Box<[T]>`](#spec.types.box.unsized-targets.legality-1) by the
 [unsizing conversion](sized.md#spec.types.sized.unsizing.legality-1). The array stays in place and the box carries its
-length. `Box<str>` and `Box<text.os>`, owned texts, are built by the standard library rather than by `Box::new`, which
+length. `Box<str>` and `Box<text_os>`, owned texts, are built by the standard library rather than by `Box::new`, which
 takes a sized value ([Text](text.md#spec.types.text.the-text-types.legality-2)).
 
 <!-- doc-example: skip reason="pending: metel-core#2596 Box is not yet implemented" -->

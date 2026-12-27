@@ -270,9 +270,7 @@ Type                     → FunType
                          | ExtendsType
                          | DynType
                          | "!"
-                         | RefinedType
                          | NamedType
-RefinedType              → TypePath "." IDENTIFIER
 ExtendsType              → "extends" NamedType
 DynType                  → "dyn" NamedType ( "+" NamedType )*
 GroupedType              → "(" Type ")"

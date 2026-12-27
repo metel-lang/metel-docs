@@ -536,7 +536,7 @@ an explicitly imported host-backed module, not part of the automatic prelude.
 
 > **Pending** metel-core#2594 results written `[T]` here are still by-value views; with unsized `[T]` they are a `List`.
 
-> **Pending** metel-core#2598 with [platform text](types/text.md#platform-text), paths are `&text.os` and texts `&str`, `read_dir` gives full paths, `read_to_string` fails on a file that is not UTF-8, and `read_bytes` is added, with the [host signatures](types/text.md#spec.types.text.platform-text.legality-2).
+> **Pending** metel-core#2598 with [platform text](types/text.md#platform-text), paths are `&text_os` and texts `&str`, `read_dir` gives full paths, `read_to_string` fails on a file that is not UTF-8, and `read_bytes` is added, with the [host signatures](types/text.md#spec.types.text.platform-text.legality-2).
 
 [Text-oriented file operations](#spec.runtime.standard-library-modules.std-fs.dynamics-1). Fallible operations return `Result<_, OsError>`.
 

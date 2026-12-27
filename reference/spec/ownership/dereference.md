@@ -75,7 +75,7 @@ a call and borrows the whole box.
 target](#spec.ownership.dereference.the-conversion-through-deref.legality-1) where the target is expected, at the
 positions where the [unsizing conversion](../types/sized.md#spec.types.sized.unsizing.legality-1) applies, and with
 its limits. `&String` reaches `&str`, `&Box<T>` reaches `&T`, and `&List<T>` reaches `&[T]`, so `read(&name)` passes a
-`String` to `fun read(t: &str)`. The steps repeat along the chain of `Target`s: `&String` reaches `&text.os` through
+`String` to `fun read(t: &str)`. The steps repeat along the chain of `Target`s: `&String` reaches `&text_os` through
 `str`. A value is never borrowed implicitly: `read(name)` is still a move of `name`, and an error.
 
 [Method lookup follows the same chain](#spec.ownership.dereference.the-conversion-through-deref.legality-2) and takes
@@ -110,7 +110,7 @@ A method call looks for the method along the chain of its receiver: the receiver
 reference `&T` or `&var T` as a place projection, the target of an
 [`OwnsTarget`](#spec.ownership.dereference.deref-and-derefvar.legality-1) type as a place, and the `Target` of a `Deref`
 type, repeated in that order from each type reached. It takes the first type that has the method; at each step the
-candidates are found as for that type. So for `s: &String`, `s.as_bytes()` is `str`'s, found before `text.os`'s. The
+candidates are found as for that type. So for `s: &String`, `s.as_bytes()` is `str`'s, found before `text_os`'s. The
 chain is bounded by the same dereference limit, and reaching it is an error that names the chain.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="The conversion through Deref is not yet implemented." -->

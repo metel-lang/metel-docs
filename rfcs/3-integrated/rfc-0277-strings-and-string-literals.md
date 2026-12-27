@@ -568,6 +568,11 @@ except zero; on Windows they are 16-bit units that may hold unpaired surrogates;
 only. A `str` cannot hold all of them, so platform data has a type of its own, as in Rust, Python's
 `surrogateescape` aside. The research behind the choice is summarised under alternative 8.
 
+**The spelling until refinement types** *(language owner, 2026-12-27)*. The spec spells the native type `text_os`, a
+name of its own, and the dotted spelling `text.os` used in this RFC is the direction: it arrives with refinement types
+(RFC-0202 section 2a), which then restate `text_os` as the refinement `text.os` of the base `text`. No dotted type
+syntax enters the grammar before RFC-0202 does. Until then, read `text.os` in this RFC's signatures as `text_os`.
+
 **`text.os`**, a native unsized type, is what the system can name: any bytes on Unix, and on Windows the 16-bit units
 stored as WTF-8, UTF-8 extended to unpaired surrogates, so a name read from the system converts back exactly. A zero
 byte is checked when the name is passed to the system: an operation that returns a `Result` gives an error, `exists`

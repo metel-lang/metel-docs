@@ -82,7 +82,7 @@ error at the constant instead.
 
 [The initializer may perform only these operations](#spec.declarations.variables.constants.legality-3):
 
-- produce a literal, a string literal of `&str`, `String`, `Box<str>` or `Box<text.os>` included, which the compiler
+- produce a literal, a string literal of `&str`, `String`, `Box<str>` or `Box<text_os>` included, which the compiler
   [builds itself](../../types/text.md#spec.types.text.string-literals.dynamics-1);
 - apply an operator to primitive scalars, the integer, float, `boolean` and `char` types: the
   arithmetic, bitwise, comparison and logical operators and unary `-` and `!`;
@@ -118,7 +118,7 @@ constants are evaluated.
 A constant's initializer may perform only literals, the operators on primitive scalar types (the
 integer, float, `boolean` and `char` types; arithmetic, bitwise, comparison and logical operators,
 unary `-` and `!`), reads of constants, and construction of structs, enum variants, tuples, records and
-arrays. A string literal of `&str`, `String`, `Box<str>` or `Box<text.os>` is a literal, which the compiler
+arrays. A string literal of `&str`, `String`, `Box<str>` or `Box<text_os>` is a literal, which the compiler
 [builds](../../types/text.md#spec.types.text.string-literals.dynamics-1); one of any other type is a call of
 `from_literal`. Whether the constant may then be used at run time is
 [legality-6](#spec.declarations.variables.constants.legality-6)'s. Any other operation it performs, a call, an `as` conversion, an interpolated string, an operator
