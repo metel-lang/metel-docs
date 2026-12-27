@@ -264,6 +264,8 @@ extend text.utf8 {                                     // methods only the refin
 
 - **Entailment is the super-aspect.** `aspect utf8: os` means `utf8 ⇒ os` by section 4's extension rule, so section
   2a's declared implication between siblings is not needed: valid UTF-8 is platform text that is also valid.
+- **Identity.** A refined type is its base and the set of its refinements with the entailed ones removed, so
+  `text.utf8 + os` is `text.utf8`, and `text.utf8 + nonempty` is `text.nonempty + utf8`.
 - **Several facts combine as bounds do:** `text.utf8 + nonempty`. Coherence (section 4) and negation (`!utf8`) are
   unchanged.
 - **Only the target's module declares one** under the target's name, as section 2a says.
@@ -290,7 +292,9 @@ bounds.
   when the loan is used or ends: after `let q := &var *p;`, `*p` has lost its facts for good, even once `q` is dead. A
   two-phase reservation ends it at activation, so `x.update(read_positive(&x))` reads the fact in the argument; a
   closure that captures the place by `&var` ends it when the closure is created; and a fact restored by an `ensures`
-  holds only on a normal return.
+  holds only on a normal return. An argument of a refined exclusive type, `update(&var x)` with
+  `fun update(p: &var i64.positive)`, needs the fact at activation, where the call starts: the callee assumes it on
+  entry, the caller's fact on `x` ends there, and it returns only through an `ensures`.
 - **Keeping a fact is a contract** (RFC-0292): `fun push_str(&var self: text.utf8, s: &str) ensures (utf8(self))`. The
   trusted operations of section 2a become contracts that std states, so there is no separate list.
 - **On a parameter, a refinement is a precondition.** `fun parse(t: &text.utf8)` means `expects (utf8(t))`, blamed on
@@ -302,7 +306,7 @@ bounds.
 - **A refined type is a type where types are compared.** In a type argument, a signature or a callable type,
   `text.utf8` is not `text`: `&text.utf8` converts to `&text` where a shared reference is expected, `&var text.utf8`
   never converts to `&var text`, and `fun(&text.utf8)` does not convert to `fun(&text)`. So
-  `replace<T>(slot: &var &T, v: &T)` at `T = text.utf8` cannot store a raw `&text`, and
+  `replace<T: ~Sized>(slot: &var &T, v: &T)` at `T = text.utf8` cannot store a raw `&text`, and
   `let f: fun(&text): i64 := parse` is an error. Unlike RFC-0292's other clauses, which callable conversion ignores, a
   refinement in a parameter's type is part of the type. Facts on places are how a value moves between the two types
   without a copy.
@@ -322,7 +326,8 @@ function it calls:
 - takes its subject and every argument by shared reference or as a `Copy` value, and captures nothing by `&var`, so it
   cannot write a place (`fun p(x: &var i64) -> boolean effects .{} { *x = 0; true }` is not a predicate);
 - performs no control operation, even one it handles itself, so RFC-0245 section 6's control-transparency holds;
-- drops no value whose type has a `Deinit`.
+- drops no value whose type has a `Deinit` or a host destructor (spec `functions/native-functions.md`, opaque host
+  types).
 
 - **No `Diverge`** uses RFC-0245 section 7's rule: a loop or recursion must be proved to end. That gives termination;
   the conditions above give the rest of totality.
