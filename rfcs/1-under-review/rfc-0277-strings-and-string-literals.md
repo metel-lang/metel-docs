@@ -22,9 +22,11 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2113'
 > constructor that cannot fail (section 3); `&String` reaches `&str` through a general conversion by `Deref`, for every
 > `Deref` type (section 2, open question 2); and `+` on text follows operand modes proposed to RFC-0011: a `String` on
 > the left is consumed and reused, the right operand is borrowed, and `&str + &str` gives a `String` (section 5).
-> *(2026-12-27.)* Open question 4 now sets out two designs for text the platform does not promise is UTF-8: valid text
-> by default, with `OsStr` and `Path` for platform text (design 1), or any bytes by default, with valid UTF-8 as a
-> refinement (design 2b). Both use RFC-0202's refinement types; the choice is left open (section 7a).
+> *(2026-12-27, language owner; open question 4.)* A text is a run of bytes, normally UTF-8 but not promised to be, as
+> in Go: file names, environment variables and arguments are ordinary `String`s, slicing checks only bounds, and
+> `chars()` replaces a malformed sequence with U+FFFD (section 7a). Valid UTF-8 as a type of its own (`str.utf8`) is
+> deferred to refinement types (RFC-0202). This RFC is the simpler version to accept now: everything that waits for
+> another design is deferred to that design's RFC, even where it brings a breaking change later.
 > *(2026-12-27, language owner.)* `[]` on text never panics: it is a place offered only where its index cannot fail
 > (positions branded to their text, later), and fallible access is `get` and `get_var`, which return an `Option`
 > (section 4a); RFC-0011 is proposed the same rule for `Index`, and RFC-0124 the question for arrays. The other findings are fixed in place:
@@ -37,6 +39,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2113'
 
 This RFC settles what text is in Metel:
 
+- A text is a run of bytes, normally UTF-8 but not promised to be (section 7a).
 - `String` owns a text that can grow.
 - `str` is the text itself, a type without a fixed size; a program uses it as `&str` (a borrowed text or a part of one) or
   `Box<str>` (an owned text that cannot grow).
@@ -79,15 +82,17 @@ There is one text type today, the built-in `String`. It owns its text, and a lit
 | `&var String` | Can change the text and its length | a pointer |
 | `Box<str>` | Owns a text that cannot grow (RFC-0289) | a pointer and a length in bytes |
 
-A text is always valid UTF-8. No safe operation produces a `str` that is not.
+A text is a run of bytes. Literals, `push(c: Char)` and the operations that build text from `Char`s produce UTF-8, and
+most text is UTF-8, but a `str` does not promise it: a file name or a file's contents may hold any bytes (section 7a).
+`s.is_utf8()` tells whether a text is valid UTF-8.
 
 `Box<str>` is this RFC's *(moved from RFC-0289 section 6, 2026-12-26)*: its construction (`s.into_boxed()`, section 2), its
-metadata (the length in bytes, which never changes and covers valid UTF-8 only) and its drop, which drops nothing
+metadata (the length in bytes, which never changes) and its drop, which drops nothing
 before the storage is released. RFC-0289 gives the owning-pointer contract it uses (spec `types/box.md`).
 
 **Its storage** *(revised 2026-12-26, review finding 4)*. A `Box<str>` owns exactly as many bytes as its length, so the
 length is the whole layout its release needs. `Box::new` does not apply, since it takes a sized value; std builds a
-`Box<str>` itself, in trusted code that keeps the bytes valid UTF-8:
+`Box<str>` itself, in trusted code:
 
 - `s.into_boxed()` consumes the `String`. When its capacity is larger than its length, the allocation is shrunk to the
   length, or the bytes are moved to an allocation of that size; an allocation that fails panics, as `Box::new` does.
@@ -130,7 +135,7 @@ newcomers look for, and copy-on-write hides counting and allocation that Metel's
 **`str` as an unsized type.** *(Moved from RFC-0172, 2026-12-26, language owner.)* RFC-0172 defines the unsized kind
 with `[T]`; this RFC adds `str` to it:
 
-- `str` is a text in UTF-8 whose length in bytes is not part of the type. It is unsized
+- `str` is a text, a run of bytes whose length is not part of the type. It is unsized
   (`spec.types.sized.unsized-types.legality-1`, which gains `str` beside `[T]`), and it is the lang item `str`,
   declared `@lang::str struct Str { .. }` with `str` its spelling, as `[T]` is `Slice<T>`.
 - A pointer to a `str` carries the number of bytes, a `u64`, as its metadata
@@ -157,7 +162,9 @@ with `[T]`; this RFC adds `str` to it:
 | `Box<str>` | `String` | `String::from(b)` | none |
 | literal | `&str` | its type | none |
 | literal | `String` | where a `String` is expected | one allocation |
-| `List<u8>` | `String` | `String::from_utf8(bytes)`, a `Result` | a check, no copy |
+| `List<u8>` | `String` | `String::from_bytes(bytes)` | none |
+| `String` | `List<u8>` | `s.into_bytes()` | none |
+| `&[u8]` | `&str` | `str::from_bytes(b)` | none |
 | `&str` | `&[u8]` | `s.as_bytes()` | none |
 
 **The conversion through `Deref`** *(decided 2026-12-26, language owner; open question 2)*. `String` implements
@@ -287,10 +294,9 @@ their text, with which `[]` cannot fail.
 
 - **The part between two byte positions** is `s.get(a..b)`, `fun get(&self, r: Range<u64>) -> Option<&str>`, and
   `s.get_var(a..b) -> Option<&var str>`; each result borrows the receiver. There is no `s[a..b]` with integers: section
-  4a says why. **The range rule** *(review finding 9)*: `a..b` is valid for a text of length `n` when `a <= b <= n`
-  and both `a` and `b` fall on character boundaries, where a boundary is `0`, `n`, or a byte that does not continue a
-  UTF-8 sequence. `1..1` on `"é"` is invalid, `2..2` is valid and empty, and `2..0` is invalid; `get` returns `None`
-  for an invalid range. (Under section 7a's design 2b, only `a <= b <= n` applies.)
+  4a says why. **The range rule** *(review finding 9)*: `a..b` is valid for a text of length `n` when `a <= b <= n`;
+  `2..2` is valid and empty, and `2..0` and `0..n+1` are invalid, and `get` returns `None` for them. A range may cut a
+  character in two, `"é".get(0..1)`: the part holds a byte that is not UTF-8 by itself, which a text may (section 7a).
 - Searching returns byte positions, which `get` accepts; the total operations of section 4a cover most slicing without
   positions at all.
 - `chars()` gives the characters one by one, and `char_indices()` gives each with its byte position. There is no function
@@ -323,8 +329,8 @@ indices and a value for others. So fallible access is a method, a value, as Rust
 | Index | `[]` | Why it cannot fail | Available |
 |---|---|---|---|
 | `u64` or `Range<u64>` | none; `get` | — | now |
-| a position from `s.find(..)` or `s.char_indices()`, carrying `s`'s brand | total, a place | made only by `s`'s own operations, so in range and, for valid text, on a character | with brands (RFC-0291, RFC-0076) and RFC-0279's `Named<'l, T>` and `Index<'l>` |
-| a refined receiver (`str.utf8`, `str`) | the same rules | the receiver's refinement decides what "valid" includes | with RFC-0202 |
+| a position from `s.find(..)` or `s.char_indices()`, carrying `s`'s brand | total, a place | made only by `s`'s own operations, so in range | with brands (RFC-0291, RFC-0076) and RFC-0279's `Named<'l, T>` and `Index<'l>` |
+| a position in a `str.utf8` | total, a place, on a character | the refinement adds the character boundary | with RFC-0202 (section 7a) |
 
 A branded position is RFC-0279's `Index<'l>` for a text: `s.find(..)` returns an `Option<Index<'s>>`, positions are
 advanced by checked functions (`p.next_char() -> Option<Index<'s>>`), and `s[p..q]` is then a place with no check.
@@ -354,15 +360,16 @@ is:
 | `split_once`, `split_at` | `(&self, &str) -> Option<(&str, &str)>`, `(&self, u64) -> Option<(&str, &str)>` | section 4a |
 | `strip_prefix`, `strip_suffix` | `(&self, &str) -> Option<&str>` | section 4a |
 | `as_bytes` | `(&self) -> &[u8]` | the bytes, borrowing the receiver |
-| `chars`, `char_indices`, `bytes` | `(&self) -> ..` | an iteration (the iteration protocol is not yet specified) |
+| `chars`, `char_indices`, `bytes` | `(&self) -> ..` | an iteration (the iteration protocol is not yet specified); `chars` decodes UTF-8 and yields U+FFFD for each malformed sequence (section 7a) |
+| `is_utf8` | `(&self) -> boolean` | whether the text is valid UTF-8 |
 | `to_upper`, `to_lower`, `replace`, `repeat` | `(&self, ..) -> String` | a new text |
 | `trim`, `trim_start`, `trim_end` | `(&self) -> String`, later `-> &str` | section 6 |
 | `split` | `(&self, &str) -> List<String>`, later borrowed parts | section 6 |
 
 **Changing methods are methods of `String`:** `push(c: Char)`, `push_str(s: &str)`, `insert_str(at: u64, s: &str)`,
-`truncate(n: u64)`, `clear`, `reserve`, `capacity`, each through `&var self`. A position they take must be a character
-boundary no greater than the length, by section 4's rule, or the call panics, so a `String` stays valid UTF-8:
-`truncate(1)` on `"é"` panics. `s.push_str(&s)` is a borrow error, since the shared argument is still live when the
+`truncate(n: u64)`, `clear`, `reserve`, `capacity`, each through `&var self`. None of them panics: `truncate(n)` with
+`n` at or past the length leaves the text as it is, and `insert_str(at, s)` returns an `Option<()>`, `None` with the text
+unchanged when `at` is past the length. They do not check characters: `truncate(1)` on `"é"` leaves one byte. `s.push_str(&s)` is a borrow error, since the shared argument is still live when the
 exclusive receiver is used (spec `ownership/borrow-checking.md`, two-phase borrows); `s.push_str(&s.clone())` is the
 way to append a text to itself. A byte view from `as_bytes()` borrows the receiver, so it also forbids changing or
 growing the `String` while it lives.
@@ -391,7 +398,7 @@ growing the `String` while it lives.
 - **Hashing, and looking up a `String` key by a `&str`,** wait for RFC-0176 and a borrowed-key aspect; until then a map
   with `String` keys is searched with a `String`. The law they must keep is stated now: equal texts of any of the three
   types hash equally.
-- **`Display`.** `str` and `String` implement `Display`, writing their text; `&str` and `Box<str>` display through their
+- **`Display`.** `str` and `String` implement `Display`, writing their bytes as they are; `&str` and `Box<str>` display through their
   target, so `println("x")` and `println(s)` both print (spec `runtime.md`, `println` is generic over `Display`).
 
 ## 6. What works before stored references
@@ -422,136 +429,43 @@ A struct field holds a `String` or a `Box<str>` until stored references exist.
 
 ## 7. Is `String` built in?
 
-`String` can be a struct of the standard library that holds a `List<u8>` and keeps it valid UTF-8, which a sealed type can
-express (RFC-0202). `Box<str>` is then a `Box<[u8]>` with the same guarantee. Only `str`, literals and the slicing
-check need the compiler. Proposed as the goal. Under either design of section 7a, UTF-8 validity can be
-stated by a refinement (RFC-0202) instead of being known to the compiler beyond literals. It changes nothing for users and can wait for a `List` written in Metel
+`String` can be a struct of the standard library that holds a `List<u8>`, and `str` a newtype over `[u8]`: neither
+promises anything beyond bytes (section 7a), so no predicate is needed. `Box<str>` is then a `Box<[u8]>` that means
+text. Only `str` and literals need the compiler. Proposed as the goal. It changes nothing for users and can wait for a `List` written in Metel
 (RFC-0124).
 
 Until then, `String` and `str` are language items (RFC-0249) provided natively, as `List` is. A `Box<str>` has the
-representation of a `Box<[u8]>`, a pointer and a byte length, with the UTF-8 guarantee. The key `string` names a native
+representation of a `Box<[u8]>`, a pointer and a byte length. The key `string` names a native
 opaque type today, and a lang item is matched against every part of its declaration (spec `attributes/lang-items.md`),
 so moving `String` to a struct of the library changes that key's declaration in the same step. New keys: `str` and
 `from_string_literal`.
 
-## 7a. Text from the platform *(open question 4)*
+## 7a. Text from the platform *(decided 2026-12-27, language owner; open question 4)*
 
-The operating system does not promise valid UTF-8 where Metel's `str` does. On Unix, file names, environment variables
-and arguments are any bytes except zero; on Windows they are 16-bit units that may hold unpaired surrogates; macOS
-requires valid UTF-8 for file names only. A `str` cannot hold all of them without losing information.
+The operating system does not promise UTF-8: on Unix, file names, environment variables and arguments are any bytes
+except zero; on Windows they are 16-bit units that may hold unpaired surrogates; macOS requires UTF-8 for file names
+only. Metel's text takes Go's answer: **a text is any bytes**, so it holds all of them without losing anything.
 
-Two designs are considered. Both state UTF-8 validity as a refinement (RFC-0202), a distinct type whose only way in
-is a checked construction; they differ in which side of it is the everyday text.
+- **File names, environment variables, arguments,** a file's contents and a process's output are `String` and `&str`.
+  On Windows the 16-bit names are stored as WTF-8, UTF-8 extended to unpaired surrogates, so converting back is exact.
+  No `OsStr` is needed; a `Path` with path operations (`join`, `parent`, `extension`) is a convenience the host
+  libraries may add.
+- **Slicing** checks bounds only (section 4), and the changing methods of `String` do not check characters
+  (section 5).
+- **Comparing, hashing, searching, splitting and `+`** are by bytes (section 5), and `Display` writes the bytes.
+- **Decoding.** `chars()` and `char_indices()` decode UTF-8 and yield U+FFFD, the replacement character, for each
+  malformed sequence, by the Unicode standard's substitution of maximal subparts, as Go and Rust's lossy decoding do.
+  `s.is_utf8()` tells beforehand whether any will be replaced.
+- **Literals** are UTF-8, since the source is.
 
-### Design 1: valid text by default, platform text beside it
+**Valid UTF-8 as a type is deferred** to refinement types (RFC-0202 section 2a): `str.utf8`, a refinement of `str`
+whose only way in is a checked construction, on which `chars()` never replaces and positions fall on characters. Its
+arrival adds a type and changes no program; code that needs valid text then takes `&str.utf8`. Until then, a function
+that needs valid text checks `is_utf8()`.
 
-Once refinement types can express it, `str` is
-
-```metel
-type str := [u8] satisfying (is_utf8(self))     // illustrative; the refinement RFC-0202 defines
-```
-
-and text from the platform is the unrefined side:
-
-- **`OsStr`**, unsized, and its owner **`OsString`**: bytes with the platform's conventions. On Unix they are the bytes
-  the system gave; on Windows they are the 16-bit units stored as WTF-8 (UTF-8 extended to unpaired surrogates), so
-  converting back is exact. `OsStr` is a newtype over `[u8]`, not a refinement, since it promises nothing more than bytes.
-- **`Path`**, unsized, and its owner **`PathBuf`**: a thin wrapper over `OsStr` with path operations (`join`, `parent`,
-  `file_name`, `extension`).
-- **Converting.** `&str` to `&OsStr`, `&Path` or `&[u8]` costs nothing, since a valid text is a valid platform text and
-  a refinement converts to its base. `&OsStr` to `&str` is the refinement's checked entry,
-  `fun to_str(&self) -> Result<&str, Utf8Error>`, and `to_string_lossy() -> String` replaces bad bytes. Nothing is lost
-  in either direction except by the lossy form, which says so in its name.
-- **Data from outside** (file contents, network data, a process's output) is `List<u8>` or `&[u8]`, and becomes text
-  through `String::from_utf8(bytes) -> Result<String, Utf8Error>` (section 2) or a lossy form.
-
-**Its staging.** `Path` and `PathBuf` come first, because paths are where non-UTF-8 names cause real failures: a directory
-listing returns a name that a `String` cannot hold, so the file could be neither opened, renamed nor deleted. `std::fs`
-takes `&Path`; with section 2's conversion, `fs::read(&name)` for `name: String` still works once `String` converts to
-`&Path` (`String: Deref<Target = str>` and `str` to `Path` as a free conversion; the exact rule is settled with the host
-libraries). Environment variables and arguments stay `String`, with a form that returns a `Result` instead of failing,
-until the host libraries are designed; `OsStr` arrives then, as the type under `Path`. Until RFC-0202 exists, `str` is
-the native type of section 1, and its checked entry is `String::from_utf8`.
-
-This is Rust's model (`String`, `OsString`, `PathBuf`), with the relation between the types stated by a refinement
-instead of by written conversions. Swift's `FilePath`, Haskell's `OsPath` and C++'s `std::filesystem::path` are the same
-answer, added after those languages began with plain strings.
-
-### Design 2b: any bytes by default, valid UTF-8 as a refinement
-
-`str` is a newtype over `[u8]` that means "text" and promises nothing beyond bytes; `String` owns one. Valid UTF-8 is a
-refinement of it:
-
-```metel
-type Utf8 := str satisfying (is_utf8(self))     // illustrative; the refinement RFC-0202 defines
-```
-
-This is Go's model, where `string` holds any bytes, with what Go leaves to convention (`utf8.ValidString`) carried by a
-type. It keeps a text type distinct from `[u8]`, unlike Zig's `[]const u8` (variant 2a), so that `Display`, the text
-methods and a signature still say "text" and not "bytes".
-
-- **Platform text needs no type of its own.** File names, environment variables, arguments, file contents and a
-  process's output are `String` and `&str`; on Windows the 16-bit names are stored as WTF-8, so converting back is exact.
-  `Path` is optional sugar for path operations.
-- **Slicing** (sections 4 and 4a) needs only `a <= b <= len`: `get` returns `None` only out of bounds, and the
-  boundary check belongs to the operations of `Utf8`.
-- **Changing methods** (section 5) do not check boundaries on `String`; `push(c: Char)` still writes valid UTF-8.
-- **Comparing, hashing, searching, splitting and `+`** are by bytes, as in section 5.
-- **Literals** are always valid, so a literal has the type `Utf8` where one is expected and `&str` by default, and a
-  `&Utf8` converts to `&str` for free.
-- **Decoding** is where validity matters: on a `&Utf8`, `chars()` yields `Char`; on a plain `&str` it either yields U+FFFD
-  for each malformed sequence, as Go does, or an explicit `Result` per item. Which of the two is part of this design's
-  open question.
-- **Its staging.** The first version needs no refined type, as Go has none; `Utf8` arrives with RFC-0202. That is less
-  than design 1's first version, which needs `Path` and its owner.
-
-### Comparing the two
-
-| | Design 1 (Rust) | Design 2b (Go, with a typed opt-in) |
-|---|---|---|
-| A function taking `&str` | may assume valid text | may not; it takes `&Utf8` to require it |
-| Where the second type appears | every signature of the file system and the environment (`&Path`, `&OsStr`) | the signatures that decode, change case, normalize, render, or hand text to UTF-16 or JSON (`&Utf8`) |
-| A file name that is not UTF-8 | an `OsStr`; converting to `str` is checked | an ordinary `String` |
-| `get` on a range | `None` off a character boundary or out of bounds | `None` only out of bounds |
-| `chars()` on any `&str` | always clean | replacement characters, or a `Result` per item |
-| Writing text to a terminal or a JSON document | always valid | may pass malformed bytes on unless converted to `Utf8` first |
-| Exchange with JavaScript, the JVM or UTF-16 APIs | already valid | fallible where the text crosses |
-| Before RFC-0202 exists | `str` is native and valid | nothing marks a text as valid |
-
-### The two designs as one family *(added 2026-12-27)*
-
-With refinements named under their base (RFC-0202 section 2a, an option), both designs are the same three types, ordered
-by refinement:
-
-```
-any bytes  ⊇  platform text (os)  ⊇  valid UTF-8 (utf8)
-```
-
-where `os` is any bytes on Unix, a predicate that always holds, and well-formed WTF-8 on Windows; `utf8` refines `os`,
-so a valid text converts to platform text and to bytes for free, and the other way is `try_from`. The designs differ
-only in which of the three the everyday name `str` means:
-
-| | Any bytes | Platform text | Valid UTF-8 |
-|---|---|---|---|
-| **Design 1** | `[u8]` | `[u8].os` (Rust's `OsStr`) | `[u8].utf8`, written `str` |
-| **Design 2b** | `str` | `str.os` | `str.utf8` |
-
-Under design 2b, `std::fs` and the environment take and return `str.os`, and code that needs valid text takes
-`&str.utf8`. Under design 1, they take `&[u8].os`, or `&Path` over it, and `str` is the short name of `[u8].utf8`. The
-choice of open question 4 is therefore which type the name everyone writes stands for.
-
-### What either design needs from RFC-0202
-
-1. **A refinement over an unsized base**, `[u8]` or `str`, with a borrowed surface: `try_from(&B) -> Result<&R, _>` and
-   `get(&self) -> &B` (RFC-0202 section 2a). An owner is a `Box` of the refined type, or `String` over one.
-2. **Operations that keep the predicate.** RFC-0202 reasons by construction and without a solver, so slicing at a
-   character boundary, concatenation, `trim` and the other operations that return valid text are trusted std
-   operations whose results have the refined type. That is the trusted code a native valid `str` needs today, moved
-   into the library.
-3. **Optionally, the dotted names** of RFC-0202 section 2a; without them the same types have standalone names
-   (`OsStr`, `Utf8`).
-
-Neither design changes what a program writes when the refinement arrives.
+What this costs, compared with Rust's model (alternative 8): a `&str` parameter cannot assume valid text; writing a
+text to a terminal or a JSON document may pass malformed bytes on unless it is checked; and an exchange with UTF-16
+APIs, JavaScript or the JVM is fallible where the text crosses.
 
 ## 8. Change to today's programs
 
@@ -573,6 +487,24 @@ Neither design changes what a program writes when the refinement arrives.
   unchanged.
 - **`split` and `chars`** return `List<String>` and `List<Char>` until the iteration protocol (`Iterable`, spec
   `runtime.md`) carries borrowed parts, and iterations from then on; `s.chars()[0]` then needs `s.chars().next()`.
+
+## 9. Deferred to other RFCs *(2026-12-27)*
+
+This RFC is the version to accept now. What waits for another design is that design's, and may change programs when
+it lands:
+
+| What | Deferred to | What changes when it lands |
+|---|---|---|
+| Valid UTF-8 as a type, `str.utf8`, and `str.os` | RFC-0202, section 2a | a type is added; code that needs valid text moves to it |
+| `[]` on text that cannot fail, with positions branded to their text | RFC-0279 and brands (RFC-0291, RFC-0076) | `s[p..q]` becomes available beside `get` |
+| Contracts that remove checks | RFC-0292, with a stronger discharger (RFC-0202 section 5) | some `get(..).yolo()` can become `[]` |
+| Operator operand modes, and `Index` as a total place | RFC-0011 | `+`, `+=` and the comparisons become aspect implementations, with the behaviour of section 5 |
+| Indexing of arrays and slices, `a[i]` | RFC-0124, open question 9 | possibly `a.get(i)` in place of a panicking `a[i]` |
+| Hashing, and looking up a `String` key by a `&str` | RFC-0176 | a `&str` key lookup becomes possible |
+| Mixed-type comparison through aspects | RFC-0062, RFC-0168 | none: section 5's built-in rule becomes their implementation |
+| Borrowed parts from `trim` and `split`, and iterations from `chars` and `split` | the second checker stage and the iteration protocol | return types change from `String` and `List` to `&str` and iterations (section 8) |
+| A `Path` type, and non-text platform data | the host libraries | `std::fs` may take a `Path` |
+| Iteration by grapheme | a library | none |
 
 ---
 
@@ -624,20 +556,23 @@ platforms, and positions by scalar value walk the text, as today's `len` does.
 7. **Option C of section 3, a rule for `String` only.** Simpler than an aspect, and the first draft's proposal. It leaves
    every other text type without literals.
 
+8. **Valid UTF-8 by default, as Rust** *(considered 2026-12-27)*. `str` would promise valid UTF-8, platform text would
+   be separate types (`OsStr`, `Path`), and converting between them would be checked. A `&str` could then assume
+   valid text. Not taken for this version: file names that are not UTF-8 would need those types from the start, or
+   could not be named until they came, and `std::fs` would change its signatures when they did; with refinement types,
+   the guarantee arrives later as `str.utf8` without a break (section 7a).
+
 ## Open questions
 
 1. Sections 3 and 4: the proposed options D and A. *Partly decided 2026-12-26:* the aspect is open with a constructor
-   that cannot fail, and checking a literal's text waits for comptime (section 3). D and A themselves are proposed, for
-   acceptance.
+   that cannot fail, and checking a literal's text waits for comptime (section 3). D and A are taken.
 2. *Decided 2026-12-26 (language owner):* the general conversion through `Deref`, at the unsizing positions, for every
    `Deref` type, `&List<T>` to `&[T]` included (section 2).
 3. *Decided 2026-12-26:* `u64`, the type of array indices and slice ranges; `len` returns `u64` (section 4).
-4. Which types hold file names and data from outside that may not be UTF-8? Section 7a sets out design 1 (valid `str`
-   by default, `OsStr` and `Path` for platform text) and design 2b (`str` over any bytes, `Utf8` as a refinement), and
-   leaves the choice open; within 2b, what `chars()` does with malformed bytes is also open. Data from outside is
-   `List<u8>` under both.
-5. Does `Char` stay a Unicode scalar value, and is iteration by grapheme left to a library? *The first half is already
-   the spec (`types/primitives.md`, `Char` is a Unicode scalar value); proposed: graphemes in a library.*
+4. *Decided 2026-12-27 (language owner):* a text is any bytes, so file names, the environment, arguments and data
+   from outside are `String` and `&str`; `chars()` yields U+FFFD for a malformed sequence; valid UTF-8 as a type,
+   `str.utf8`, is deferred to RFC-0202 (section 7a).
+5. *Decided:* `Char` stays a Unicode scalar value (spec `types/primitives.md`); iteration by grapheme is a library's.
 
 ## Decision
 

@@ -193,6 +193,10 @@ domain types, which keep standalone names. Prior art names refinements standalon
 wraps them (Scala's `String Refined NonEmpty`), writes them inline (Liquid Haskell's `{v:Int | v > 0}`, F*), or brands them
 (TypeScript's `string & { __brand }`); none scopes one under its base. Open question 10.
 
+**Text.** RFC-0277 section 7a makes `str` any bytes and defers valid UTF-8 to this RFC, as `str.utf8`
+(`type str.utf8 := str satisfying (is_utf8(self))`), on which decoding never replaces and positions fall on characters;
+a `str.os` for platform text (well-formed WTF-8 on Windows) is a further refinement it may want.
+
 **An unsized base.** Text needs a refinement of an unsized type, `[u8]` or `str` (RFC-0277 section 7a), which section 2's
 by-value surface cannot serve. For a base `B: ~Sized` the generated surface is borrowed:
 
