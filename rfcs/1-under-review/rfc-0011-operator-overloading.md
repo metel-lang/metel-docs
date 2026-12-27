@@ -100,6 +100,12 @@ allocates, and the right operand is borrowed in both, so `s1 + s2` keeps compili
 - **Operand modes**: by value, by borrow, or as the implementation declares? *(Proposed 2026-12-26: section Operand modes, B for comparisons and C for arithmetic.)*
 - **Negation** (`-x`, `!x`): `Neg` and `Not` aspects?
 - **Index operator** (`collection[i]`): an `Index` aspect with a method `fn index(self: *Self, i: I) -> T`? Should it panic on out-of-bounds or return `Option<T>`? This is the mechanism needed for `List<T>[i]` (RFC-0054) and future map/set types. If panicking, a separate `IndexChecked` aspect returning `Option<T>` may be warranted alongside it.
+  *(Proposed 2026-12-27, from RFC-0277 section 4a:* neither. `c[i]` is a **place**, borrowed or written by the code around
+  it, so it cannot return an `Option`, which is a value made at the call; and it should not panic. `Index` is therefore
+  implemented only for index types whose validity is in their type: a position or index carrying the collection's
+  brand (RFC-0279's `Index<'l>`), a literal on a collection whose size is known when compiling, or one a refinement or
+  a contract proves. Fallible access is a method, `get(i) -> Option<&T>` and `get_var(i) -> Option<&var T>`, never
+  `[]`. A deliberate panic is `.yolo()`. Applying this to arrays is RFC-0124's question.)*
 
 ---
 

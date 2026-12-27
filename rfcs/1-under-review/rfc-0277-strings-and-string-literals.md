@@ -24,7 +24,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2113'
 > the left is consumed and reused, the right operand is borrowed, and `&str + &str` gives a `String` (section 5).
 > *(2026-12-27.)* Open question 4 now sets out two designs for text the platform does not promise is UTF-8: valid text
 > by default, with `OsStr` and `Path` for platform text (design 1), or any bytes by default, with valid UTF-8 as a
-> refinement (design 2b). Both use RFC-0202's refinement types; the choice is left open (section 7a). The other findings are fixed in place:
+> refinement (design 2b). Both use RFC-0202's refinement types; the choice is left open (section 7a).
+> *(2026-12-27, language owner.)* `[]` on text never panics: it is a place offered only where its index cannot fail
+> (positions branded to their text, later), and fallible access is `get` and `get_var`, which return an `Option`
+> (section 4a); RFC-0011 is proposed the same rule for `Index`, and RFC-0124 the question for arrays. The other findings are fixed in place:
 > the storage of `Box<str>` (section 1), unsized places under a box (section 1), inference and constants for literals,
 > escapes and patterns (section 3), the range rule and `u64` positions (section 4), comparisons, `Display`,
 > interpolation and changing methods (section 5), what each checker stage allows (section 6), and the change list
@@ -132,10 +135,9 @@ with `[T]`; this RFC adds `str` to it:
   declared `@lang::str struct Str { .. }` with `str` its spelling, as `[T]` is `Slice<T>`.
 - A pointer to a `str` carries the number of bytes, a `u64`, as its metadata
   (`spec.types.sized.pointers-to-unsized-values.legality-2`); `len()` reads it.
-- `*p`, for a pointer `p` to a `str`, is a place: it may be borrowed, `&*p`, `&var *p`, and sliced: a byte range of a
-  `str` place is a place of type `str`, with section 4's check below that both ends fall on character boundaries. A
-  borrow of a byte range borrows the whole indexed place, as an index does
-  (`spec.ownership.borrow-checking.places-and-loans.legality-2`).
+- `*p`, for a pointer `p` to a `str`, is a place: it may be borrowed, `&*p`, `&var *p`, and sliced where the range
+  cannot fail (section 4a): a part of a `str` place is a place of type `str`. A borrow of a part borrows the whole
+  indexed place, as an index does (`spec.ownership.borrow-checking.places-and-loans.legality-2`).
 - `str` has no `Deinit` of its own, and a `Deinit` for it is an error; dropping a `Box<str>` drops nothing before the
   storage is released (spec `types/box.md`, drop).
 - An aspect may be implemented for `str` (`extend str: Display`), since an aspect's `Self` starts without `Sized`
@@ -278,22 +280,64 @@ reserved `'static`, or a `static` anchor, is left to the stored-references work,
 | **C. No `len`** | `byte_len()` and `chars().count()` | Nobody has to guess | More to write |
 | **D. Opaque positions** | 6, but a position is its own type, made only by searching or iterating | A position is never inside a character, so slicing cannot fail on one | No `s[3..7]`; positions from one text are not checked against another; unfamiliar |
 
-Proposed: A, with slicing by byte positions. D is Swift's `String.Index`; it removes the slicing panic, at the price of
-arithmetic on positions, which parsers and formats use constantly. A library can offer checked positions over A.
+Proposed: A, with byte positions. D is Swift's `String.Index`; it removes the slicing panic, at the price of
+arithmetic on positions, which parsers and formats use constantly. This RFC removes the panic without D (section 4a):
+integer positions go through `get`, which returns an `Option`, and D's idea returns later as positions branded to
+their text, with which `[]` cannot fail.
 
-- `&s[a..b]` is the part of `s` between byte positions `a` and `b`, a `&str`; `s[a..b]` is the place, of type `str`
-  (`spec.types.sized.unsized-places.legality-1`). An index expression reaches the `str` of a `String` or `Box<str>` as a
-  selector does (`spec.ownership.dereference.deref-and-derefvar.legality-1`, which this extends to the operand of an
-  index). **The range rule** *(review finding 9)*: `a..b` is valid for a text of length `n` when `a <= b <= n` and both
-  `a` and `b` fall on character boundaries, where a boundary is `0`, `n`, or a byte that does not continue a UTF-8
-  sequence. `1..1` on `"é"` is invalid, `2..2` is valid and empty, and `2..0` is invalid. An invalid range panics as an
-  index out of bounds does; `s.get(a..b)`, `fun get(&self, r: Range<u64>) -> Option<&str>`, returns `None` instead, and
-  its result borrows the receiver. The rule is stated with the range indexing of `types/arrays.md`, beside `[T]`'s.
-- Searching returns byte positions, so a result can be used to slice.
+- **The part between two byte positions** is `s.get(a..b)`, `fun get(&self, r: Range<u64>) -> Option<&str>`, and
+  `s.get_var(a..b) -> Option<&var str>`; each result borrows the receiver. There is no `s[a..b]` with integers: section
+  4a says why. **The range rule** *(review finding 9)*: `a..b` is valid for a text of length `n` when `a <= b <= n`
+  and both `a` and `b` fall on character boundaries, where a boundary is `0`, `n`, or a byte that does not continue a
+  UTF-8 sequence. `1..1` on `"é"` is invalid, `2..2` is valid and empty, and `2..0` is invalid; `get` returns `None`
+  for an invalid range. (Under section 7a's design 2b, only `a <= b <= n` applies.)
+- Searching returns byte positions, which `get` accepts; the total operations of section 4a cover most slicing without
+  positions at all.
 - `chars()` gives the characters one by one, and `char_indices()` gives each with its byte position. There is no function
   that finds the character at a number, because that has to walk the text.
 - Positions are `u64`, the type of array indices and slice ranges (`spec.types.arrays.legality-3`), so a position can
   index `as_bytes()`. `len` returns `u64` *(decided 2026-12-26, open question 3)*.
+
+## 4a. Slicing that cannot panic *(decided 2026-12-27, language owner)*
+
+An operation that looks harmless should not end the program. Rust's `&s[a..b]` panics on a bad range or a position inside
+a character, and so did this RFC's first proposal; today's `substring` is total, clamping. Text gets no `[]` that can fail.
+
+**Why fallible access is not `[]`.** `s[p..q]` is a **place**: it names bytes that already lie inside `s`, and the code
+around it chooses the use, `&s[p..q]`, `&var s[p..q]`, or a write into an element (spec `ownership/borrow-checking.md`,
+places). A `str` exists only as a place, never as a value, since it is unsized (`spec.types.sized.unsized-types.legality-3`).
+A `[]` that returned `Option<&str>` would be a value made at the call: `&s[a..b]` would borrow the `Option`, a write
+would have no target, and the borrow mode would be fixed inside the operator. `[]` would then be a place for some
+indices and a value for others. So fallible access is a method, a value, as Rust's `get` is beside its panicking `[]`.
+
+**What the first version has:**
+
+- `get(a..b) -> Option<&str>` and `get_var(a..b) -> Option<&var str>` for a computed range;
+- the total operations, which cover slicing that follows a search: `split_once(sep) -> Option<(&str, &str)>`,
+  `strip_prefix(p) -> Option<&str>`, `strip_suffix(p)`, `split_at(i) -> Option<(&str, &str)>`, and `trim`, `split` and
+  `lines`, which cannot fail;
+- a deliberate panic is written, as everywhere in Metel, with `.yolo()`: `s.get(0..2).yolo()`.
+
+**`[]` where it cannot fail, later.** `[]` on text is a place offered only for an index whose type proves it valid:
+
+| Index | `[]` | Why it cannot fail | Available |
+|---|---|---|---|
+| `u64` or `Range<u64>` | none; `get` | — | now |
+| a position from `s.find(..)` or `s.char_indices()`, carrying `s`'s brand | total, a place | made only by `s`'s own operations, so in range and, for valid text, on a character | with brands (RFC-0291, RFC-0076) and RFC-0279's `Named<'l, T>` and `Index<'l>` |
+| a refined receiver (`str.utf8`, `str`) | the same rules | the receiver's refinement decides what "valid" includes | with RFC-0202 |
+
+A branded position is RFC-0279's `Index<'l>` for a text: `s.find(..)` returns an `Option<Index<'s>>`, positions are
+advanced by checked functions (`p.next_char() -> Option<Index<'s>>`), and `s[p..q]` is then a place with no check.
+
+**Contracts** (RFC-0292) move a failure to a function's boundary and blame its caller:
+`fun head(s: &str, n: u64) -> &str expects (n <= s.len()) { s.get(0..n).yolo() }` fails at entry, naming the call.
+While RFC-0202's discharger only evaluates, the body still needs `.yolo()`. With a discharger for linear arithmetic
+(RFC-0202 section 5), a precondition becomes an assumption of the body and a postcondition such as `find`'s
+`ensures |r| (r <= self.len())` a fact at its call, so `s[0..n]` could be accepted as total: a planned extension, not a
+rule of this RFC.
+
+**Beyond text.** The rule is proposed to RFC-0011 for every `Index` (an `Index` is a place and total; fallible access is
+`get`), and the question it raises for arrays, whose `a[i]` with a `u64` panics in the integrated spec, to RFC-0124.
 
 ## 5. Operations
 
@@ -306,7 +350,9 @@ is:
 | `len`, `is_empty` | `(&self) -> u64`, `(&self) -> boolean` | byte length, emptiness |
 | `contains`, `starts_with`, `ends_with` | `(&self, &str) -> boolean` | |
 | `find` | `(&self, &str) -> Option<u64>` | byte position (replaces `index_of`) |
-| `get` | `(&self, Range<u64>) -> Option<&str>` | section 4 |
+| `get`, `get_var` | `(&self, Range<u64>) -> Option<&str>`, `(&var self, ..) -> Option<&var str>` | section 4 |
+| `split_once`, `split_at` | `(&self, &str) -> Option<(&str, &str)>`, `(&self, u64) -> Option<(&str, &str)>` | section 4a |
+| `strip_prefix`, `strip_suffix` | `(&self, &str) -> Option<&str>` | section 4a |
 | `as_bytes` | `(&self) -> &[u8]` | the bytes, borrowing the receiver |
 | `chars`, `char_indices`, `bytes` | `(&self) -> ..` | an iteration (the iteration protocol is not yet specified) |
 | `to_upper`, `to_lower`, `replace`, `repeat` | `(&self, ..) -> String` | a new text |
@@ -447,8 +493,8 @@ methods and a signature still say "text" and not "bytes".
 - **Platform text needs no type of its own.** File names, environment variables, arguments, file contents and a
   process's output are `String` and `&str`; on Windows the 16-bit names are stored as WTF-8, so converting back is exact.
   `Path` is optional sugar for path operations.
-- **Slicing** (section 4) needs only `a <= b <= len`: the character-boundary panic leaves `str`, and `get` returns
-  `None` only out of bounds. The boundary check belongs to the operations of `Utf8`.
+- **Slicing** (sections 4 and 4a) needs only `a <= b <= len`: `get` returns `None` only out of bounds, and the
+  boundary check belongs to the operations of `Utf8`.
 - **Changing methods** (section 5) do not check boundaries on `String`; `push(c: Char)` still writes valid UTF-8.
 - **Comparing, hashing, searching, splitting and `+`** are by bytes, as in section 5.
 - **Literals** are always valid, so a literal has the type `Utf8` where one is expected and `&str` by default, and a
@@ -466,7 +512,7 @@ methods and a signature still say "text" and not "bytes".
 | A function taking `&str` | may assume valid text | may not; it takes `&Utf8` to require it |
 | Where the second type appears | every signature of the file system and the environment (`&Path`, `&OsStr`) | the signatures that decode, change case, normalize, render, or hand text to UTF-16 or JSON (`&Utf8`) |
 | A file name that is not UTF-8 | an `OsStr`; converting to `str` is checked | an ordinary `String` |
-| Slicing | at character boundaries, or a panic | anywhere |
+| `get` on a range | `None` off a character boundary or out of bounds | `None` only out of bounds |
 | `chars()` on any `&str` | always clean | replacement characters, or a `Result` per item |
 | Writing text to a terminal or a JSON document | always valid | may pass malformed bytes on unless converted to `Utf8` first |
 | Exchange with JavaScript, the JVM or UTF-16 APIs | already valid | fallible where the text crosses |
@@ -511,8 +557,8 @@ Neither design changes what a program writes when the refinement arrives.
 
 - **Lengths and positions.** `len` counts bytes and returns `u64`, so `fun width(s: String) -> i64 { s.len() }` is now
   an error, even for ASCII text, and needs a cast. `index_of` is renamed `find` and returns an `Option<u64>` byte
-  position. `substring(start, end)`, which clamps today, is removed: `&s[a..b]` panics on an invalid range and
-  `s.get(a..b)` returns `None`, so a migration tool rewrites a clamping call to `get` with an explicit fallback.
+  position. `substring(start, end)`, which clamps today, is removed: `s.get(a..b)` returns `None` on an invalid range
+  (section 4a), so a migration tool rewrites a clamping call to `get` with an explicit fallback.
   `char_at` goes away; `chars()` iterates. Programs with only ASCII text get the same positions. The spec's string
   method table (`runtime.md`) is rewritten.
 - **Kept as they are:** `to_string()` (a new `String`), `repeat(n)` with `n <= 0` giving `""` (now `n: u64`, so a negative
