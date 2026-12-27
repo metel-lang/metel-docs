@@ -1704,7 +1704,8 @@ implementation).
 - **RFC-0258** *(under review 2026-12-02, #2269; v0.17.0; narrowed 2026-12-03)* — Function
   composition. `f >-> g` means one closure that calls the stages in order, with `?` on a stage for fallible functions.
   Depends on RFC-0262 for the inferred call capability.
-- **RFC-0205** *(draft 2026-11-01)* — Hole sections (`(_ * 10)`) and operator functions (`ops::add`).
+- **RFC-0205** *(draft 2026-11-01)* — Hole sections (`(_ * 10)`) and operator functions (`ops::add`). A `_` that is a
+  whole argument of a call is a placeholder (RFC-0309) instead.
   Independent of RFC-0204.
 - **RFC-0206** *(implemented 2026-11-16, #1808; accepted 2026-11-05, #1785)* — Copy and Clone: a sealed implicit copy and an explicit clone. `Clone` is the explicit duplication aspect with Rust's signature; `Copy` is a std-declared aspect, with RFC-0212's properties over RFC-0213's super-aspect relation, granted only in the declaration (`copy struct P`, the one-word form of `derives Copy`), whose implicit copy is the representation copy (it runs no user code) and which brings a provided `Clone`. Settled against RFC-0089's multiplicity lattice (`affine` default, `Drop` and `Linear` exclude `Copy`); exact per-instantiation condition; built-in kinds are std impls or compiler rules. A user-writable hook (the earlier `ImplicitClone` design) is a deferred extension.
 
@@ -1862,12 +1863,11 @@ generated file as the exact source of truth.
   destruction can be observed; not on `Arc::clone` or exclusive access. A row without it, `.Private` and `Write<#d>`
   sees no change by anyone else, completing RFC-0290 section 4's promise of `&T`. Never discharged; part of option A
   of metel-core#2518 (chosen 2026-12-20).
-- **RFC-0309** *(draft 2026-12-27, undecided)* — Short calls. A call that binds some but not all required parameters is a
-  function value over the rest instead of `T0004`: `clamp(5)` is a `fun(i64, i64): i64`. It means one closure that captures
-  the written arguments, as a `>->` chain does (RFC-0258), so `once`, `var`, `Copy` and loans follow from the closure rules.
-  `..` still selects defaults and `|>` is unchanged; an unused short call is an error. `fun(A, B): R` and
-  `fun(A): fun(B): R` stay different types. Amends RFC-0223 and RFC-0248; the open question is how well forgotten arguments are
-  still reported.
+- **RFC-0309** *(draft 2026-12-27, addition)* — Placeholder arguments. Explicit partial application: `clamp(_, 0, 3)` is a
+  function over the parameters marked `_`, and `connect(_, ..)` combines with defaults; a missing argument stays `T0004`. It
+  means one closure that captures the other arguments, as a `>->` chain does (RFC-0258), so `once`, `var`, `Copy` and loans
+  follow from the closure rules. Shares one rule with RFC-0205's sections: a `_` belongs to the innermost call or section.
+  Omitted arguments (`clamp(5)` as a function) and currying are rejected alternatives.
 - **RFC-0308** *(draft 2026-12-26, core)* — Self-referential values and the `Move` aspect. A field may borrow another
   field of the same value through a relative anchor, `&(self.arena) Node`, whose loan moves with the value; a stable
   owner (`Box`, `String`, `List`, arenas: `StableTarget`) keeps the value movable, an inline owner makes it immovable.

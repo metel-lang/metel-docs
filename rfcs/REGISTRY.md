@@ -15,7 +15,7 @@ the curated thematic map.
 
 **305 RFCs total.** 81 draft, 25 under review, 0 accepted, 20 integrated (126 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
-Open RFCs by bucket: 31 core, 35 extended, 21 addition, 19 undecided.
+Open RFCs by bucket: 31 core, 35 extended, 22 addition, 18 undecided.
 
 ## Draft (81)
 
@@ -61,7 +61,7 @@ Open RFCs by bucket: 31 core, 35 extended, 21 addition, 19 undecided.
 - **RFC-0201** — Pattern Synonyms (`0-draft` ; rfcs/0-draft/rfc-0201-pattern-synonyms.md ; bucket addition ; date 2026-11-01)
 - **RFC-0202** — Predicates and Refinement Types (`0-draft` ; rfcs/0-draft/rfc-0202-refinement-types.md ; bucket extended ; date 2026-11-01 ; updated 2026-12-04)
 - **RFC-0203** — List Comprehensions (`0-draft` ; rfcs/0-draft/rfc-0203-list-comprehensions.md ; bucket undecided ; date 2026-11-01)
-- **RFC-0205** — Hole Sections and Operator Functions (`0-draft` ; rfcs/0-draft/rfc-0205-hole-sections-and-operator-functions.md ; bucket addition ; date 2026-11-01 ; updated 2026-12-04)
+- **RFC-0205** — Hole Sections and Operator Functions (`0-draft` ; rfcs/0-draft/rfc-0205-hole-sections-and-operator-functions.md ; bucket addition ; date 2026-11-01 ; updated 2026-12-27)
 - **RFC-0214** — Aspect Impls for Residuals (`0-draft` ; rfcs/0-draft/rfc-0214-aspect-impls-for-residuals.md ; bucket extended ; date 2026-11-04 ; updated 2026-12-04)
 - **RFC-0216** — Constructing Rows and Residuals from Per-Field Results (`0-draft` ; rfcs/0-draft/rfc-0216-constructing-rows-and-residuals-from-per-field-results.md ; bucket extended ; date 2026-11-05 ; updated 2026-11-07)
 - **RFC-0220** — Binding-Level Linear Qualifiers (`0-draft` ; rfcs/0-draft/rfc-0220-binding-level-linear-qualifiers.md ; bucket addition ; date 2026-11-06 ; updated 2026-12-04)
@@ -99,7 +99,7 @@ Open RFCs by bucket: 31 core, 35 extended, 21 addition, 19 undecided.
 - **RFC-0304** — Loans of Cell Content (`0-draft` ; rfcs/0-draft/rfc-0304-loans-of-cell-content.md ; bucket core ; date 2026-12-23)
 - **RFC-0305** — Destruction Effects (`0-draft` ; rfcs/0-draft/rfc-0305-destruction-effects.md ; bucket core ; date 2026-12-23)
 - **RFC-0308** — Self-Referential Values and the Move Aspect (`0-draft` ; rfcs/0-draft/rfc-0308-self-referential-values-and-the-move-aspect.md ; bucket core ; date 2026-12-26)
-- **RFC-0309** — Short Calls (`0-draft` ; rfcs/0-draft/rfc-0309-short-calls.md ; bucket undecided ; date 2026-12-27)
+- **RFC-0309** — Placeholder Arguments (`0-draft` ; rfcs/0-draft/rfc-0309-placeholder-arguments.md ; bucket addition ; date 2026-12-27 ; updated 2026-12-27)
 
 ## Under Review (25)
 
