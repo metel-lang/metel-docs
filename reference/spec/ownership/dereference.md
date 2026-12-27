@@ -67,6 +67,60 @@ A type that implements [`OwnsTarget`](../types/box.md#spec.types.box.places-thro
 instead of a call of `deref`, so disjoint parts of the target can be borrowed at once. An explicit `b.deref_var()` stays
 a call and borrows the whole box.
 
+## The conversion through `Deref`
+
+> **Pending** metel-core#2598 the compiler does not yet convert a reference through `Deref` where another reference is expected.
+
+[A reference to a `Deref` type converts to a reference to its
+target](#spec.ownership.dereference.the-conversion-through-deref.legality-1) where the target is expected, at the
+positions where the [unsizing conversion](../types/sized.md#spec.types.sized.unsizing.legality-1) applies, and with
+its limits. `&String` reaches `&str`, `&Box<T>` reaches `&T`, and `&List<T>` reaches `&[T]`, so `read(&name)` passes a
+`String` to `fun read(t: &str)`. The steps repeat along the chain of `Target`s: `&String` reaches `&text_os` through
+`str`. A value is never borrowed implicitly: `read(name)` is still a move of `name`, and an error.
+
+[Method lookup follows the same chain](#spec.ownership.dereference.the-conversion-through-deref.legality-2) and takes
+the first type that has the method, so a step added at the end of a chain never changes a call that already resolves.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.ownership.dereference.the-conversion-through-deref.legality-1}
+
+At a position where the [unsizing conversion](../types/sized.md#spec.types.sized.unsizing.legality-1) applies, an
+expression `p` of type `&P` where a `&U` is expected, with `P` not `U` and `P: Deref<Target = U>`, is `p.deref()`; `&var P`
+where `&var U` is expected is `p.deref_var()`, which needs `DerefVar`; and `&var P` where `&U` is expected is
+`(&*p).deref()`. The steps repeat while the types differ, following `Target`s, and stop at the first type that is
+expected. The chain is bounded by the implementation's dereference limit, shared with method lookup, and reaching it
+is an error that names the chain. The result borrows what the reference it starts from borrows. A value that is not a
+reference is never borrowed by this conversion.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="The conversion through Deref is not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/3-integrated/rfc-0277-strings-and-string-literals.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2598: The conversion through Deref is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.dereference.the-conversion-through-deref.legality-2}
+
+A method call looks for the method along the chain of its receiver: the receiver's own type, the target of a built-in
+reference `&T` or `&var T` as a place projection, the target of an
+[`OwnsTarget`](#spec.ownership.dereference.deref-and-derefvar.legality-1) type as a place, and the `Target` of a `Deref`
+type, repeated in that order from each type reached. It takes the first type that has the method; at each step the
+candidates are found as for that type. So for `s: &String`, `s.as_bytes()` is `str`'s, found before `text_os`'s. The
+chain is bounded by the same dereference limit, and reaching it is an error that names the chain.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="The conversion through Deref is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2598: The conversion through Deref is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
 ## Acting like a reference
 
 A reference can do three more things than be read through, and a library type that should be used like one needs

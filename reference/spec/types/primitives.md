@@ -11,7 +11,7 @@ sidebar_position: 2
 | `i64`    | 64-bit signed integer | `42` |
 | `f64`    | 64-bit floating point | `3.14` |
 | `boolean`| Boolean                   | `true`    |
-| `String` | UTF-8 string              | `"hello"` |
+| `String` | Owned text, valid UTF-8 ([Text](text.md)) | `"hello"` |
 | `Char`   | Unicode scalar value      | `'a'`     |
 | `()`     | Unit — represents no value | `()`     |
 

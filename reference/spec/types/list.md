@@ -37,8 +37,8 @@ fun main() {
 > **Pending** metel-core#2594 `as_slice` still returns a `[T]` view, `List::from` takes a `[T]`, and `List<T>` does not yet implement `Deref`.
 
 `List<T>` implements [`Deref<Target = [T]>`](../ownership/dereference.md), so `&*list` is a `&[T]`, as is
-`list.as_slice()`; neither copies, and the slice borrows the list. A `&List<T>` does not implicitly convert to a
-`&[T]`.
+`list.as_slice()`; neither copies, and the slice borrows the list. A `&List<T>` converts to a `&[T]` where one is
+expected, by the [conversion through `Deref`](../ownership/dereference.md#the-conversion-through-deref).
 
 <details>
 <summary>Formal rules</summary>

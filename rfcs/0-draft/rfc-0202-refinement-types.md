@@ -169,6 +169,10 @@ fun main() {
 
 ### 2a. Refinements named under their base *(option, added 2026-12-27)*
 
+> **Note (2026-12-27, RFC-0277 integration).** Until this RFC lands, the spec spells platform text `text_os`, a native
+> type with the lang key `text_os`, and no dotted type syntax is in the grammar. Integrating this section restates
+> `text_os` as the refinement `text.os` of `text`, adds the dot spelling, and drops the name `text_os`.
+
 A refinement may be declared under the type it refines and written `Base.name`:
 
 ```metel

@@ -39,7 +39,9 @@ fun main() {
 
 `[T]`, for a sized `T`, is unsized: a run of `T`s whose length is not part of the type. `[T]` and `Slice<T>` are one
 type, and an implementation for either is an implementation for both. `Slice<T>` has no anchor parameter of its own and
-keeps every anchor of `T`. Every other type is sized when its parts are: a primitive, a reference, a struct, enum,
+keeps every anchor of `T`. [`str`](text.md#spec.types.text.the-text-types.legality-1) and
+[`text_os`](text.md#spec.types.text.platform-text.legality-1), runs of bytes
+whose length is not part of the type, are unsized. Every other type is sized when its parts are: a primitive, a reference, a struct, enum,
 tuple or record whose fields are sized, `[T; N]` for a sized `T`, and a type parameter whose effective bounds prove it
 sized ([rule](#spec.types.sized.the-sized-aspect.legality-3)).
 
@@ -247,7 +249,8 @@ is [`T0045`](../../error-codes.md#t0045--misused-std-only-attribute-or-aspect-pr
 
 ##### Legality Rule {#spec.types.sized.pointers-to-unsized-values.legality-2}
 
-A pointer to a `[T]` carries the number of elements, a `u64`, as its metadata; a pointer to a sized value carries none.
+A pointer to a `[T]` carries the number of elements, a `u64`, as its metadata, and a pointer to a `str` or a `text_os`
+the number of bytes, a `u64`; a pointer to a sized value carries none.
 The metadata is not a type a program names, no operation reads it except those of the target, and it never changes
 while the pointer lives.
 

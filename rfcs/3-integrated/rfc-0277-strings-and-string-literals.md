@@ -2,10 +2,25 @@
 id: rfc-0277
 title: "Strings and String Literals"
 date: '2026-12-04'
-updated: '2026-12-15'
-status: under-review
+coverage:
+  "1": { spec: "spec.types.text.the-text-types.legality-1" }
+  "2": { spec: "spec.ownership.dereference.the-conversion-through-deref.legality-1" }
+  "3": { spec: "spec.types.text.string-literals.legality-1", deferred: [{ ref: "rfc-0293", what: "`from_literal(comptime text: &str)`, and literals of types that reject some texts" }] }
+  "3a": { spec: "spec.types.text.string-literals.legality-4" }
+  "4": { spec: "spec.types.text.lengths-and-positions.legality-1" }
+  "4a": { spec: "spec.types.text.lengths-and-positions.legality-2", deferred: [{ ref: "rfc-0279", what: "`[]` on text with positions branded to their text" }] }
+  "5": { spec: "spec.types.text.operations.legality-1", deferred: [{ ref: "rfc-0011", what: "`+`, `+=` and the comparisons as aspect implementations" }, { ref: "rfc-0176", what: "hashing, and looking up a `String` key by a `&str`" }] }
+  "6": { kind: untestable, reason: "Section 6 is the implementation's order under the borrow checker's stages, recorded on metel-core#2598; its two B1 exceptions are recorded in RFC-0067 section 10, a checker stage the spec does not state." }
+  "7": { kind: untestable, reason: "Section 7 decides how std provides String and str (native lang items until List is written in Metel), not a language rule." }
+  "7a": { spec: "spec.types.text.platform-text.legality-1", deferred: [{ ref: "rfc-0202", what: "the family `text`, `text.os`, `text.utf8` under refinement types" }] }
+  "8": { kind: untestable, reason: "Section 8 is the list of changes to the spec, the stdlib, tests and examples." }
+  "9": { kind: untestable, reason: "Section 9 lists what is deferred to other RFCs." }
+updated: '2026-12-27'
+status: integrated
 bucket: extended
 tracking: 'https://github.com/metel-lang/metel-core/issues/2113'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2598'
+impl_status: not-started
 ---
 
 > **Revised 2026-12-14.** Completed against the current reference rules and the owning pointer (RFC-0289): owned
@@ -36,6 +51,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2113'
 > escapes and patterns (section 3), the range rule and `u64` positions (section 4), comparisons, `Display`,
 > interpolation and changing methods (section 5), what each checker stage allows (section 6), and the change list
 > (section 8).
+
+> **Status — accepted (2026-12-27).** Accepted by the language owner after five confirmation rounds (metel-docs#967)
+
+> **Status — integrated (2026-12-27).** Integrated into the spec: types/text.md, with amendments to dereference, sized, lists, borrow checking, constants, lang items, Box and the runtime chapter
 
 ## Summary
 
@@ -517,10 +536,14 @@ whose result borrows the receiver or argument by elision 3 and 1, and the checke
 that place. `String::join` takes a `List<String>` at B1, since a list of references cannot be stored before stored
 references. `trim`, `split` and `chars` return owned values (section 8). *(Confirmation round 4.)* A borrowed result
 inside an `Option` or a tuple, from `get`, `to_str` or `split_once`, is at B1 only the scrutinee of a `match` or an
-`if let` written around the call: `match (s.split_once(":")) { .Some((k, v)) => .., .None => .. }`. Its bindings are
-plain local references, which B1 allows, and their loans are those of the call. RFC-0067 section 10 bars a loan in an
+`if let` written around the call: `match (s.split_once(":")) { Some { value } => .., None => .. }`. The arm's
+binding, here the pair `value`, holds the call's loans; it is local to the arm and may be destructured
+(`let (k, v) := value;`) but not stored, returned or moved out of the arm. RFC-0067 section 10 bars a loan in an
 element of any aggregate, local ones included; this is an exception to it for that temporary only, to be stated with
-the integration. `let parts := s.split_once(":")` is accepted from B2. A user function returns a reference from B2. A literal's empty origin needs nothing from the caller, so B1 could
+the integration. `let parts := s.split_once(":")` is accepted from B2. **Both
+exceptions end at B2** *(2026-12-27)*: the trusted operations become ordinary std functions whose results borrow by
+elision, and the scrutinee restriction disappears. The spec records them as a `Pending` line in `types/text.md`
+citing metel-core#848, deleted in the change that ships B2. A user function returns a reference from B2. A literal's empty origin needs nothing from the caller, so B1 could
 already give a literal kept in a local the type `&str`; the table keeps `String` until B2 so that a literal stored in a
 field, which B1 cannot do with a reference, keeps working.
 
@@ -547,6 +570,11 @@ The operating system does not promise UTF-8: on Unix, file names, environment va
 except zero; on Windows they are 16-bit units that may hold unpaired surrogates; macOS requires UTF-8 for file names
 only. A `str` cannot hold all of them, so platform data has a type of its own, as in Rust, Python's
 `surrogateescape` aside. The research behind the choice is summarised under alternative 8.
+
+**The spelling until refinement types** *(language owner, 2026-12-27)*. The spec spells the native type `text_os`, a
+name of its own, and the dotted spelling `text.os` used in this RFC is the direction: it arrives with refinement types
+(RFC-0202 section 2a), which then restate `text_os` as the refinement `text.os` of the base `text`. No dotted type
+syntax enters the grammar before RFC-0202 does. Until then, read `text.os` in this RFC's signatures as `text_os`.
 
 **`text.os`**, a native unsized type, is what the system can name: any bytes on Unix, and on Windows the 16-bit units
 stored as WTF-8, UTF-8 extended to unpaired surrogates, so a name read from the system converts back exactly. A zero

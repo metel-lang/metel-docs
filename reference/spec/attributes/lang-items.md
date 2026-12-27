@@ -137,6 +137,9 @@ representation is the compiler's.
 @lang::call     aspect Call<.._Args, _Ret> requires CallMut<_Args, _Ret> { fun call(&self, args: .{ _Args }) -> _Ret; }
 @lang::i64 @native copy type i64;            // and boolean, char, i8 .. u64, f32, f64
 @lang::string @native type String;
+@lang::str      struct Str { .. }                           // the unsized str, valid UTF-8
+@lang::text_os  struct TextOs { .. }                        // the unsized text_os, platform text
+@lang::from_string_literal aspect FromStringLiteral requires Sized { fun from_literal(text: &str) -> Self; }
 enum _<_T> { @lang::some _ { pub _: _T }, @lang::none _, .. }
 enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 @lang::range    struct Range<_T> { _start: _T, _end: _T }   // and range_inclusive
@@ -153,6 +156,8 @@ enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 @lang::coerce_shared aspect CoerceShared<_S> { }
 ```
 
+> **Pending** metel-core#2598 the standard library does not yet declare the keys `str`, `text_os` and `from_string_literal`; they are required once the text types ship.
+
 | Key | Item | What the compiler relies on |
 |---|---|---|
 | `copy` | `Copy` | By-value use duplicates; the `copy` class keyword ([Copy](../ownership/copy.md)) |
@@ -165,6 +170,8 @@ enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 | `from` | `From` | `as` conversions |
 | `call_once`, `call_mut`, `call` | `CallOnce`, `CallMut`, `Call` | Function types and calling a value ([callable types](../functions/callable-types.md)) |
 | `boolean`, `char`, `i8` .. `u64`, `f32`, `f64`, `string` | the primitive types and `String` | Literals and their types ([primitives](../types/primitives.md)) |
+| `str`, `text_os` | `str`, `text_os` | The unsized text types and their byte-length metadata ([`str`](../types/text.md#spec.types.text.the-text-types.legality-1), [`text_os`](../types/text.md#spec.types.text.platform-text.legality-1)) |
+| `from_string_literal` | `FromStringLiteral` | The types a string literal may take ([Text](../types/text.md#spec.types.text.string-literals.legality-1)) |
 | `some`, `none` | `Option`'s variants | `for` loops; `?` on options; absent values |
 | `ok`, `err` | `Result`'s variants | `?` on results |
 | `range`, `range_inclusive` | `Range`, `RangeInclusive` | Range syntax |
