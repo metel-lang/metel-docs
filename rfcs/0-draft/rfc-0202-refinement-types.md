@@ -17,6 +17,10 @@ bucket: extended
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
+> **Added 2026-12-27, from RFC-0277's discussion of text (open question 4).** Section 2a: an option to name a refinement
+> under its base type, `str.utf8`, and what an unsized base needs, a borrowed `try_from` and `get`. Both are proposals;
+> nothing in sections 1 to 6 changes.
+
 ## Summary
 
 A **predicate** is a pure, total, compile-time-evaluable expression over a **subject**. One mechanism covers two kinds of subject,
@@ -158,6 +162,50 @@ fun main() {
 ```
 
 **Mutation of a sealed value** is left open: see open question 1.
+
+### 2a. Refinements named under their base *(option, added 2026-12-27)*
+
+A refinement may be declared under the type it refines and written `Base.name`:
+
+```metel
+type str.utf8 := str satisfying (is_utf8(self)) deriving (Eq, Ord, Hash, Display);
+type u64.nonzero := u64 satisfying (self != 0);
+type [T].nonempty := [T] satisfying (self.len() > 0);
+
+fun parse(text: &str.utf8) -> Json { ... }
+let t: &str.utf8 := str.utf8::try_from(&bytes)?;
+```
+
+- **One construct with the residual.** `Pair.{ .right }` already restricts a type after a `.`, by its fields; `str.utf8`
+  restricts it by a named predicate. Both read as "a restriction of `T`".
+- **Who may declare one.** Only the base type's defining module, as for inherent methods, so `str.utf8` comes from std
+  and two libraries cannot both declare `str.foo`. Elsewhere a refinement keeps its own name, as `Port` does.
+- **Identity.** `Base.name` is a distinct nominal sealed type, as in section 2; only its name is scoped under the base,
+  which a reader then sees at a glance.
+- **Extension.** `type str.utf8 := str.os satisfying (no_surrogates(self))` makes `str.utf8` a refinement of `str.os`,
+  so `str.utf8 ⇒ str.os` by extension (section 4), and the conversion to either base is free.
+- **Where it is written.** Only where a type is expected, and before `::` (`str.utf8::try_from`). It never names a
+  refinement of a type parameter: `T.utf8` has no meaning, since a refinement belongs to a concrete base.
+
+The costs: `.` after a type gains a second form beside `T.{ .. }`; calls mix `.` and `::`; and the dotted name suits
+families of standard refinements of one base (`str.utf8`, `str.ascii`, `u64.nonzero`, `[T].nonempty`) better than
+domain types, which keep standalone names. Prior art names refinements standalone (Ada's subtypes, Rust's `NonZero<u32>`),
+wraps them (Scala's `String Refined NonEmpty`), writes them inline (Liquid Haskell's `{v:Int | v > 0}`, F*), or brands them
+(TypeScript's `string & { __brand }`); none scopes one under its base. Open question 10.
+
+**An unsized base.** Text needs a refinement of an unsized type, `[u8]` or `str` (RFC-0277 section 7a), which section 2's
+by-value surface cannot serve. For a base `B: ~Sized` the generated surface is borrowed:
+
+```metel
+str.utf8::try_from(text: &str) -> Result<&str.utf8, RefineError>
+str.utf8::try_from_var(text: &var str) -> Result<&var str.utf8, RefineError>
+s.get() -> &str                                             // `fun get(&self) -> &B`
+```
+
+and an owner of the refined value is a `Box<str.utf8>` or a library type over one. The operations that keep the
+predicate (slicing at a character boundary, `trim`, concatenation) are trusted std operations whose results have the
+refined type, since reasoning stays by construction (section 5); exclusive access through `&var str.utf8` needs open
+question 1's answer.
 
 ### 3. Type subjects: predicates over a row
 
@@ -373,6 +421,8 @@ not closed (RFC-0243, Migration).
 8. **Length.** If RFC-0125's result types need a length, this RFC needs const generics; if they do not, it does not.
 9. **Error text.** The `T0012` note for an unsatisfied row predicate names the missing label; for an open row it must say the row is
    open.
+10. **Naming a refinement under its base** (section 2a). Is `Base.name` adopted beside standalone names, and may a module
+    other than the base's declare one under a name of its own module (`str.mylib_name`), or never?
 
 ---
 

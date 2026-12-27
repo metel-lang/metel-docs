@@ -472,13 +472,40 @@ methods and a signature still say "text" and not "bytes".
 | Exchange with JavaScript, the JVM or UTF-16 APIs | already valid | fallible where the text crosses |
 | Before RFC-0202 exists | `str` is native and valid | nothing marks a text as valid |
 
+### The two designs as one family *(added 2026-12-27)*
+
+With refinements named under their base (RFC-0202 section 2a, an option), both designs are the same three types, ordered
+by refinement:
+
+```
+any bytes  ⊇  platform text (os)  ⊇  valid UTF-8 (utf8)
+```
+
+where `os` is any bytes on Unix, a predicate that always holds, and well-formed WTF-8 on Windows; `utf8` refines `os`,
+so a valid text converts to platform text and to bytes for free, and the other way is `try_from`. The designs differ
+only in which of the three the everyday name `str` means:
+
+| | Any bytes | Platform text | Valid UTF-8 |
+|---|---|---|---|
+| **Design 1** | `[u8]` | `[u8].os` (Rust's `OsStr`) | `[u8].utf8`, written `str` |
+| **Design 2b** | `str` | `str.os` | `str.utf8` |
+
+Under design 2b, `std::fs` and the environment take and return `str.os`, and code that needs valid text takes
+`&str.utf8`. Under design 1, they take `&[u8].os`, or `&Path` over it, and `str` is the short name of `[u8].utf8`. The
+choice of open question 4 is therefore which type the name everyone writes stands for.
+
 ### What either design needs from RFC-0202
 
-A refinement over an unsized base (`[u8]` or `str`, not a sized type), and operations that keep the predicate: RFC-0202
-reasons by construction and without a solver, so slicing at a character boundary, concatenation, `trim` and the other
-operations that return valid text are trusted std operations whose results have the refined type. That is the trusted
-code a native valid `str` needs today, moved into the library. Neither design changes what a program writes when the
-refinement arrives.
+1. **A refinement over an unsized base**, `[u8]` or `str`, with a borrowed surface: `try_from(&B) -> Result<&R, _>` and
+   `get(&self) -> &B` (RFC-0202 section 2a). An owner is a `Box` of the refined type, or `String` over one.
+2. **Operations that keep the predicate.** RFC-0202 reasons by construction and without a solver, so slicing at a
+   character boundary, concatenation, `trim` and the other operations that return valid text are trusted std
+   operations whose results have the refined type. That is the trusted code a native valid `str` needs today, moved
+   into the library.
+3. **Optionally, the dotted names** of RFC-0202 section 2a; without them the same types have standalone names
+   (`OsStr`, `Utf8`).
+
+Neither design changes what a program writes when the refinement arrives.
 
 ## 8. Change to today's programs
 
