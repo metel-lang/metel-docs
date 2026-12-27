@@ -155,7 +155,7 @@ library.
 
 ## Platform text
 
-> **Pending** metel-core#2598 `text_os` is a temporary spelling: under [refinement types](../../../rfcs/0-draft/rfc-0202-refinement-types.md) (RFC-0202) platform text becomes the refinement `text.os` of a base `text`, with `str` an alias of `text.utf8`.
+> **Pending** metel-core#2598 `text_os` is a temporary spelling: under [refinement types](https://github.com/metel-lang/metel-docs/blob/main/rfcs/0-draft/rfc-0202-refinement-types.md) (RFC-0202) platform text becomes the refinement `text.os` of a base `text`, with `str` an alias of `text.utf8`.
 
 The operating system does not promise UTF-8: on Unix, file names, environment variables and arguments are any bytes
 except zero, and on Windows they are 16-bit units that may hold unpaired surrogates. [`text_os` is what the system can
