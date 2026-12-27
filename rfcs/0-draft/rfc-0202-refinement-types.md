@@ -18,8 +18,10 @@ bucket: extended
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
 > **Added 2026-12-27, from RFC-0277's discussion of text (open question 4).** Section 2a: an option to name a refinement
-> under its base type, `str.utf8`, and what an unsized base needs, a borrowed `try_from` and `get`. Both are proposals;
-> nothing in sections 1 to 6 changes.
+> under its base type, `text.utf8`, and what an unsized base needs, a borrowed `try_from` and `get`. Both are proposals;
+> nothing in sections 1 to 6 changes. *(Revised the same day.)* Text is one family, `text`, `text.os`, `text.utf8` with
+> `str` an alias of `text.utf8`, as the direction (section 2a); default refinements are recorded as the close second
+> (section 2b).
 
 ## Summary
 
@@ -168,48 +170,77 @@ fun main() {
 A refinement may be declared under the type it refines and written `Base.name`:
 
 ```metel
-type str.utf8 := str satisfying (is_utf8(self)) deriving (Eq, Ord, Hash, Display);
+type text.utf8 := text satisfying (is_utf8(self)) deriving (Eq, Ord, Hash, Display);
 type u64.nonzero := u64 satisfying (self != 0);
 type [T].nonempty := [T] satisfying (self.len() > 0);
 
-fun parse(text: &str.utf8) -> Json { ... }
-let t: &str.utf8 := str.utf8::try_from(str::from_bytes(&bytes))?;
+fun parse(t: &text.utf8) -> Json { ... }
+let t: &text.utf8 := text.utf8::try_from(text::from_bytes(&bytes))?;
 ```
 
-- **One construct with the residual.** `Pair.{ .right }` already restricts a type after a `.`, by its fields; `str.utf8`
+- **One construct with the residual.** `Pair.{ .right }` already restricts a type after a `.`, by its fields; `text.utf8`
   restricts it by a named predicate. Both read as "a restriction of `T`".
-- **Who may declare one.** Only the base type's defining module, as for inherent methods, so `str.utf8` comes from std
-  and two libraries cannot both declare `str.foo`. Elsewhere a refinement keeps its own name, as `Port` does.
+- **Who may declare one.** Only the base type's defining module, as for inherent methods, so `text.utf8` comes from std
+  and two libraries cannot both declare `text.foo`. Elsewhere a refinement keeps its own name, as `Port` does.
 - **Identity.** `Base.name` is a distinct nominal sealed type, as in section 2; only its name is scoped under the base,
   which a reader then sees at a glance.
-- **Extension.** `type str.utf8 := str.os satisfying (no_surrogates(self))` makes `str.utf8` a refinement of `str.os`,
-  so `str.utf8 ⇒ str.os` by extension (section 4), and the conversion to either base is free.
-- **Where it is written.** Only where a type is expected, and before `::` (`str.utf8::try_from`). It never names a
-  refinement of a type parameter: `T.utf8` has no meaning, since a refinement belongs to a concrete base.
+- **Extension.** A refinement of a refinement extends it (`type u64.small := u64.nonzero satisfying (self < 256)`),
+  so `u64.small ⇒ u64.nonzero` (section 4), and the conversion to either base is free.
+- **Siblings.** Two refinements of one base are unrelated unless the base's module declares an implication between
+  their predicates, which the checker trusts as it trusts a trusted operation: std declares that `is_utf8` implies
+  `is_os_text`, so `&text.utf8` converts to `&text.os` for free.
+- **Where it is written.** Only where a type is expected, and before `::` (`text.utf8::try_from`). It never names a
+  refinement of a type parameter: `T.nonzero` has no meaning, since a refinement belongs to a concrete base.
 
 The costs: `.` after a type gains a second form beside `T.{ .. }`; calls mix `.` and `::`; and the dotted name suits
-families of standard refinements of one base (`str.utf8`, `str.ascii`, `u64.nonzero`, `[T].nonempty`) better than
+families of standard refinements of one base (`text.utf8`, `text.os`, `u64.nonzero`, `[T].nonempty`) better than
 domain types, which keep standalone names. Prior art names refinements standalone (Ada's subtypes, Rust's `NonZero<u32>`),
 wraps them (Scala's `String Refined NonEmpty`), writes them inline (Liquid Haskell's `{v:Int | v > 0}`, F*), or brands them
 (TypeScript's `string & { __brand }`); none scopes one under its base. Open question 10.
 
-**Text.** RFC-0277 section 7a makes `str` any bytes and defers valid UTF-8 to this RFC, as `str.utf8`
-(`type str.utf8 := str satisfying (is_utf8(self))`), on which decoding never replaces and positions fall on characters;
-a `str.os` for platform text (well-formed WTF-8 on Windows) is a further refinement it may want.
+**Text** *(revised 2026-12-27, from RFC-0277 section 7a)*. The direction for text is one family: a base `text`, bytes
+meant as text; `text.os`, what the platform can name (any bytes on Unix, WTF-8 on Windows); `text.utf8`, valid
+UTF-8; and `type str = text.utf8`, a transparent alias, so programs keep writing `str`. Until this RFC lands, RFC-0277
+provides `str` and `text.os` natively, and this RFC then restates them with no change to programs. How an owned type
+names a refinement of its target is open: whether `String` is a refinement of a growable text buffer, or generic over
+the refinement (open question 11).
 
-**An unsized base.** Text needs a refinement of an unsized type, `[u8]` or `str` (RFC-0277 section 7a), which section 2's
+**An unsized base.** Text needs a refinement of an unsized type, `text` (RFC-0277 section 7a), which section 2's
 by-value surface cannot serve. For a base `B: ~Sized` the generated surface is borrowed:
 
 ```metel
-str.utf8::try_from(text: &str) -> Result<&str.utf8, RefineError>
-str.utf8::try_from_var(text: &var str) -> Result<&var str.utf8, RefineError>
-s.get() -> &str                                             // `fun get(&self) -> &B`
+text.utf8::try_from(t: &text) -> Result<&text.utf8, RefineError>
+text.utf8::try_from_var(t: &var text) -> Result<&var text.utf8, RefineError>
+s.get() -> &text                                            // `fun get(&self) -> &B`
 ```
 
-and an owner of the refined value is a `Box<str.utf8>` or a library type over one. The operations that keep the
+and an owner of the refined value is a `Box<text.utf8>` or a library type over one. The operations that keep the
 predicate (slicing at a character boundary, `trim`, concatenation) are trusted std operations whose results have the
-refined type, since reasoning stays by construction (section 5); exclusive access through `&var str.utf8` needs open
+refined type, since reasoning stays by construction (section 5); exclusive access through `&var text.utf8` needs open
 question 1's answer.
+
+### 2b. Default refinements *(recorded option, the close second for text, 2026-12-27)*
+
+A family of dotted names may instead declare a **default**: its bare name denotes one member, and its base is named
+by its own declaration, so no `.any` is ever written:
+
+```metel
+type str.os := ..                                       // the base, named by its declaration
+type str.utf8 := str.os satisfying (is_utf8(self))
+default str := str.utf8
+```
+
+1. **One spelling per type.** With a default, the bare name means the default and nothing else; the base is reached
+   only by its own name.
+2. **Without a default, nothing changes:** the bare name is the base, and `T.name` refines it.
+3. **Declared with the type,** by its module, and never added later, which would change every use of the name.
+4. **Methods live where they apply:** `extend str.os` serves all text, and the default reaches them through its base.
+
+Here a dotted name is a member of a family rather than always a refinement of the bare name, which generalises
+section 2a. A default fits only where code that needs the base is at the program's edges: text passes (system calls
+and decoders), and a default `f64.finite` would not, since numeric code would write the base at every division.
+Against section 2a's family with an alias (`text`, `text.os`, `text.utf8`, `type str = text.utf8`), which needs no new
+mechanism, a default is the more general rule only if types other than text want one; that decides between them.
 
 ### 3. Type subjects: predicates over a row
 
@@ -426,9 +457,14 @@ not closed (RFC-0243, Migration).
 9. **Error text.** The `T0012` note for an unsatisfied row predicate names the missing label; for an open row it must say the row is
    open.
 10. **Naming a refinement under its base** (section 2a). Is `Base.name` adopted beside standalone names, and may a module
-    other than the base's declare one under a name of its own module (`str.mylib_name`), or never?
+    other than the base's declare one under a name of its own module (`text.mylib_name`), or never?
+11. *(Added 2026-12-27, from RFC-0277.)* How does an owned type name a refinement of its target: is `String` a
+    refinement of a growable text buffer, generic over the refinement, or a type of its own whose target is
+    `text.utf8`? And does section 2a's family with an alias stay the direction, or does section 2b's default
+    refinement replace it?
 
 ---
+
 
 ## Implementation notes
 
