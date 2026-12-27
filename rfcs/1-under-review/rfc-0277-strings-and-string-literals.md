@@ -507,14 +507,15 @@ is `Box<text.os>`.
 **The direction: one family** under refinement types (RFC-0202 section 2a):
 
 ```metel
-type text := ..                                     // the base: bytes meant as text
-type text.os   := text satisfying (is_os_text(self))
-type text.utf8 := text satisfying (is_utf8(self))
-type str = text.utf8                               // a transparent alias (spec `declarations/type-aliases.md`)
+// text: the base, bytes meant as text
+aspect os for text satisfying (is_os_text(self));
+aspect utf8: os for text satisfying (is_utf8(self));   // utf8 extends os
+type str = text.utf8;                                  // a transparent alias (spec `declarations/type-aliases.md`)
 ```
 
-`text` is any bytes and is rarely written, since data of unknown encoding is `[u8]`; std declares that `is_utf8`
-implies `is_os_text`, which makes the conversion of a text to platform text free; and the methods of the base, search,
+`text` is any bytes and is rarely written, since data of unknown encoding is `[u8]`; `utf8` extends `os`, so a text is
+a platform text by declaration and the conversion is free; refinements are aspects about values, spelled with a dot,
+under RFC-0202 section 2c's direction; and the methods of the base, search,
 split and comparison, then serve both refinements. When RFC-0202 lands it restates `str` and `text.os` this way and
 no program changes; `text.os` gains the shared methods. The close second, recorded in RFC-0202, is a **default
 refinement**: the family's bare name denotes a declared member, `str` for `str.utf8`, with the base named by its own

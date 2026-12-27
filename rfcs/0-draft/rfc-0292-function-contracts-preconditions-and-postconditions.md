@@ -279,7 +279,14 @@ function cannot ask for "a callback that ensures `Q`" (open question 5).
   only useful with a static verifier.
 - **Static verification.** Nothing here requires a solver. RFC-0202 section 5 names where one would plug in, and this RFC's
   obligations are goals of the same kind.
-- **Contracts on effects** ("this function does no I/O"). That is RFC-0245's effect rows.
+- **Contracts on effects** ("this function does no I/O"). That is RFC-0245's effect rows. *(2026-12-27, direction.)*
+  Contracts **on effect operations** are a different thing and are proposed as an extension: an effect's operations may
+  state `expects` and `ensures`, and a handler must satisfy them as an aspect's implementation satisfies the aspect's
+  (section 5), so callers reason through them whatever handler runs (RFC-0279 section 4a).
+- **A clause's own effects.** *(2026-12-27, from RFC-0202 section 2c.)* A clause may call only functions whose row is
+  empty, without `Diverge` and without panic, so a proved clause's check can be dropped without changing what the
+  program does. A refinement on a parameter is an `expects` clause (RFC-0202 section 2c), and an operation that keeps a
+  refinement says so with `ensures`.
 - **Turning checks off.** See open question 2.
 
 ---
