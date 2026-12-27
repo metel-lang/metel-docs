@@ -215,7 +215,7 @@ types outside `std::core`. Swift's `ExpressibleByStringLiteral` works this way.
 ```metel
 @lang::from_string_literal
 aspect FromStringLiteral requires Sized {
-    fun from_literal(text: &str) -> Self;      // total: no failure path
+    fun from_literal(text: &str) -> Self;      // total: no failure path; target: `comptime text: &str`, below
 }
 ```
 
@@ -224,7 +224,15 @@ aspect FromStringLiteral requires Sized {
 **Open, with a constructor that cannot fail** *(decided 2026-12-26, language owner; review finding 2)*. `from_literal`
 returns a `Self` for every text; it has no failure path, and a panic in it is a bug of its implementation. A type that
 must reject some texts (a C string must not hold a zero byte) does not implement it, and gets literals when comptime
-(RFC-0132) can check a text when the program is compiled. Then:
+(RFC-0132) can check a text when the program is compiled.
+
+**The target signature** *(language owner, 2026-12-27)*: `fun from_literal(comptime text: &str) -> Self`, a comptime
+value parameter (RFC-0293). A text known when the program is compiled lies in static data and borrows from nothing,
+so the `&str` implementation returning it is sound by construction; `T::from_literal("x")` is an ordinary call, and
+`T::from_literal(s)` with a run-time `s` is a stage error, as for any comptime parameter. An implementation can then
+examine its text when compiling, so a C string rejects `"a\0b"` with a compile error, and types that reject some texts
+gain literals. Until comptime parameters exist, the first version writes that stage rule out as the restriction below,
+"who calls it", which is a stand-in for it and not a rule of its own. Then:
 
 - **Constants.** For the three std types the compiler builds the value directly instead of calling `from_literal`: a
   `&str` points at static data, and a `String` or `Box<str>` is a new allocation holding a copy, made each time the
@@ -233,7 +241,8 @@ must reject some texts (a C string must not hold a zero byte) does not implement
   constant rejects with `T0055`, as for any call.
 - **Generic code.** A literal of a type `T: FromStringLiteral` is `T::from_literal(text)` through `T`'s evidence, and
   needs no check, since no implementation rejects a text.
-- **Who calls it** *(confirmation round, 2026-12-27)*. Only a literal calls `from_literal`: a call written in a
+- **Who calls it** *(confirmation round, 2026-12-27; the first version's stand-in for the comptime parameter above)*.
+  Only a literal calls `from_literal`: a call written in a
   program, `T::from_literal(s)`, is an error, and so is naming it as a value (`let make := T::from_literal;`), so its
   argument is always a literal's text, which borrows from nothing
   (section 3a). That is what makes std's implementation for `&str`, `extend<'a> &('a) str: FromStringLiteral`, sound:
@@ -297,6 +306,14 @@ when no use constrains it (`let b := banner(); println(b);`) the result simply h
 where `banner` is named. Result elision is unchanged: `fun banner() -> &str` is still an error, and its diagnostic suggests
 `fun banner<'a>() -> &('a) str`. A written spelling of "borrows from nothing" in a signature, an empty list `&() T`, a
 reserved `'static`, or a `static` anchor, is left to the stored-references work, when a field or a bound needs one.
+
+**A comptime reference has an empty origin, but comptime is not its spelling** *(2026-12-27)*. A `comptime &str` borrows
+from nothing, since its data is in the program, so it passes wherever an empty origin is accepted. The converse fails:
+`fun name<'a>(c: Color) -> &('a) str { match (c) { .Red => "red", .Green => "green" } }` returns static text chosen at
+run time, a leaked box or an interned text lives forever without being known when compiling, a field's text is often
+chosen at run time, and a bound such as Rust's `T: 'static` is about borrows, not stage. A comptime parameter may also
+be instantiated once per argument (RFC-0293), which suits `from_literal` and not every function taking static text.
+Stage is spelled `comptime`; the empty origin keeps its own spelling, still deferred.
 
 ## 4. Length and positions
 
@@ -585,7 +602,7 @@ it lands:
 | Mixed-type comparison through aspects | RFC-0062, RFC-0168 | none: section 5's built-in rule becomes their implementation |
 | Borrowed parts from `trim` and `split`, and iterations from `chars` and `split` | the second checker stage and the iteration protocol | return types change from `String` and `List` to `&str` and iterations (section 8) |
 | `Path` and its operations, a growable owner of platform text, building a `text.os` from bytes, and what a Windows host call does with WTF-8 that is not well-formed | the host libraries | `std::fs` may take a `Path` beside `&text.os` |
-| Literals of types that reject some texts (a C string) | comptime, RFC-0132 | such a type gains literals |
+| Literals of types that reject some texts (a C string), and `from_literal(comptime text: &str)` | comptime parameters, RFC-0293 and RFC-0132 | such a type gains literals; the "who calls it" stand-in becomes the ordinary stage rule, and `T::from_literal("x")` may be written |
 | `String` and `str` as library types | RFC-0124 and a rule for an unsized single-field type | none for users (section 7) |
 | Iteration by grapheme | a library | none |
 
