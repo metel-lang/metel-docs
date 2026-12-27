@@ -177,7 +177,7 @@ type u64.nonzero := u64 satisfying (self != 0);
 type [T].nonempty := [T] satisfying (self.len() > 0);
 
 fun parse(t: &text.utf8) -> Json { ... }
-let t: &text.utf8 := text.utf8::try_from(text::from_bytes(&bytes))?;
+let t: &text.utf8 := text.utf8::try_from(text::from_bytes(&bytes))?;   // `text::from_bytes`: free, `&[u8]` to `&text`
 ```
 
 - **One construct with the residual.** `Pair.{ .right }` already restricts a type after a `.`, by its fields; `text.utf8`
@@ -202,7 +202,7 @@ wraps them (Scala's `String Refined NonEmpty`), writes them inline (Liquid Haske
 
 **Text** *(revised 2026-12-27, from RFC-0277 section 7a)*. The direction for text is one family: a base `text`, bytes
 meant as text; `text.os`, what the platform can name (any bytes on Unix, WTF-8 on Windows); `text.utf8`, valid
-UTF-8; and `type str = text.utf8`, a transparent alias, so programs keep writing `str`. Until this RFC lands, RFC-0277
+UTF-8; and `type str := text.utf8`, a transparent alias, so programs keep writing `str`. Until this RFC lands, RFC-0277
 provides `str` and `text.os` natively, and this RFC then restates them with no change to programs. How an owned type
 names a refinement of its target is open: whether `String` is a refinement of a growable text buffer, or generic over
 the refinement (open question 11).
@@ -241,7 +241,7 @@ default str := str.utf8
 Here a dotted name is a member of a family rather than always a refinement of the bare name, which generalises
 section 2a. A default fits only where code that needs the base is at the program's edges: text passes (system calls
 and decoders), and a default `f64.finite` would not, since numeric code would write the base at every division.
-Against section 2a's family with an alias (`text`, `text.os`, `text.utf8`, `type str = text.utf8`), which needs no new
+Against section 2a's family with an alias (`text`, `text.os`, `text.utf8`, `type str := text.utf8`), which needs no new
 mechanism, a default is the more general rule only if types other than text want one; that decides between them.
 
 ### 2c. Direction: refinements as aspects about values *(proposed, language owner, 2026-12-27)*
@@ -255,7 +255,7 @@ the same mechanism with a type as the subject.
 ```metel
 aspect os for text satisfying (is_os_text(self));
 aspect utf8: os for text satisfying (is_utf8(self));   // extends os: utf8 ⇒ os, by section 4
-type str = text.utf8;
+type str := text.utf8;
 
 extend text.utf8 {                                     // methods only the refined type has
     fun chars(&self) -> List<Char> { .. }
@@ -278,16 +278,34 @@ bounds.
 
 **Semantics: a refined type is its base with facts on a place**, not a new type:
 
-- **A check narrows.** `if is_utf8(name) { .. }` gives `name: &text.utf8` inside the branch, as a partial move narrows a
+- **A check narrows.** `if utf8(name) { .. }` gives `name: &text.utf8` inside the branch, as a partial move narrows a
   value to a residual type (spec `ownership/partial-moves/narrowing.md`). No constructor runs and nothing is copied.
+  *(Confirmation round, 2026-12-27.)* Only the refinement's own test narrows: `utf8(x)`, the function the aspect
+  declaration generates, which evaluates the whole predicate, its super-aspects' included (section 4's
+  `B(x) = A(x) && extra(x)`). A call of a function the predicate uses, `is_utf8(x)`, narrows nothing, since it may
+  test less: with `aspect small: positive for i64 satisfying (self < 10)`, `self < 10` alone does not give `positive`.
 - **A write widens,** as `ownership/partial-moves/widening.md` restores a residual: `&var` access or reassignment drops the
-  fact, unless the operation declares that it keeps it.
+  fact, unless the operation declares that it keeps it. *(Confirmation round.)* A fact belongs to a place as the borrow
+  checker resolves it, and it ends when any loan that can write that place or an overlapping one is **created**, not
+  when the loan is used or ends: after `let q := &var *p;`, `*p` has lost its facts for good, even once `q` is dead. A
+  two-phase reservation ends it at activation, so `x.update(read_positive(&x))` reads the fact in the argument; a
+  closure that captures the place by `&var` ends it when the closure is created; and a fact restored by an `ensures`
+  holds only on a normal return.
 - **Keeping a fact is a contract** (RFC-0292): `fun push_str(&var self: text.utf8, s: &str) ensures (utf8(self))`. The
   trusted operations of section 2a become contracts that std states, so there is no separate list.
 - **On a parameter, a refinement is a precondition.** `fun parse(t: &text.utf8)` means `expects (utf8(t))`, blamed on
   the caller, by RFC-0292's rule.
-- **Through an owner.** A fact is about the target, so it passes through what dereferences to it: `String.utf8`,
-  `Box<text.utf8>` and `&text.utf8` carry the same fact. This answers open question 11 for owners.
+- **Through an owner.** A fact is about the target, so it passes through an owner whose `deref` and `deref_var` reach
+  the same place: the `OwnsTarget` types (spec `types/box.md`), such as `Box<text.os>` with the `utf8` fact, and std
+  owners that declare it, such as `String`. A user `Deref` passes no fact, since `deref` and `deref_var` may reach
+  different places, and a mutation through `deref_var` widens. This answers open question 11 for owners.
+- **A refined type is a type where types are compared.** In a type argument, a signature or a callable type,
+  `text.utf8` is not `text`: `&text.utf8` converts to `&text` where a shared reference is expected, `&var text.utf8`
+  never converts to `&var text`, and `fun(&text.utf8)` does not convert to `fun(&text)`. So
+  `replace<T>(slot: &var &T, v: &T)` at `T = text.utf8` cannot store a raw `&text`, and
+  `let f: fun(&text): i64 := parse` is an error. Unlike RFC-0292's other clauses, which callable conversion ignores, a
+  refinement in a parameter's type is part of the type. Facts on places are how a value moves between the two types
+  without a copy.
 - **`try_from`** becomes a library function, `fun try_from(t: &text) -> Option<&text.utf8>`, built from the check and
   the narrowing.
 - **No representation.** A fact has no storage, and a refined type has its base's layout.
@@ -296,10 +314,18 @@ bounds.
 
 **What a predicate is.** A predicate is an ordinary function, not a `comptime fun`: a comptime function runs only at
 compile time (RFC-0132), and a predicate also runs at run time, in a check, a narrowing or a contract. It must be
-pure and total, and that is stated as its **effect row** (RFC-0245): empty, without `Diverge`, and without panic.
+pure and total, and that is stated through its **effect row** (RFC-0245) together with its signature. *(Confirmation
+round, 2026-12-27: an empty row alone is not enough, since `effects .{}` means no tracked effects.)* A predicate, and a
+function it calls:
 
-- **No `Diverge`** uses RFC-0245 section 7's rule: a loop or recursion must be proved to end, so totality is checked
-  with no rule of this RFC's own.
+- has an empty row, without `Diverge`, and without panic;
+- takes its subject and every argument by shared reference or as a `Copy` value, and captures nothing by `&var`, so it
+  cannot write a place (`fun p(x: &var i64) -> boolean effects .{} { *x = 0; true }` is not a predicate);
+- performs no control operation, even one it handles itself, so RFC-0245 section 6's control-transparency holds;
+- drops no value whose type has a `Deinit`.
+
+- **No `Diverge`** uses RFC-0245 section 7's rule: a loop or recursion must be proved to end. That gives termination;
+  the conditions above give the rest of totality.
 - **No panic** needs RFC-0245 section 8 to give a checkable guarantee, at least opt-in; under its working position A,
   panic is ambient and cannot be excluded. Checked refinements therefore depend on section 8's decision.
 - **Why an empty row.** A proved fact lets the compiler drop a check, which is sound only when the check does nothing
@@ -307,6 +333,12 @@ pure and total, and that is stated as its **effect row** (RFC-0245): empty, with
   (`Shared`, RFC-0300) cannot depend on state that changes behind the checker's back, so a fact on a place can change
   only through a write the checker sees. A handler (RFC-0140) is ordinary code that ownership keeps away from a
   narrowed place it does not hold.
+
+**What else changes under this direction.** Section 1's "`comptime fun` restrictions" read as the conditions above;
+section 5's statement that the type system does not track facts is replaced by narrowing; `aspect X for T` adds a
+target clause to the aspect declaration's grammar; and a method in `extend text.utf8` may not have the name of a
+method of `text`, so a check never changes which method a call selects. Whether `extend text.utf8: A` can give `A`'s
+evidence, and how it stays valid when the fact is lost, is open question 12.
 
 The proof design that this leads to (RFC-0279) is layered by effect row: predicates and specification functions, proofs
 that are erased and checked, comptime tactics whose output is checked, and ordinary code specified by contracts.
@@ -532,7 +564,9 @@ not closed (RFC-0243, Migration).
     `text.utf8`? And does section 2a's family with an alias stay the direction, or does section 2b's default
     refinement replace it?
 12. *(Added 2026-12-27, section 2c.)* How is a struct field's fact checked when the struct is built, and does a fact on a
-    field widen when the struct is borrowed exclusively, or only when the field is written?
+    field widen when the struct is borrowed exclusively, or only when the field is written? What happens to a stored
+    fact when a mutator writes an invalid value and then exits early? And can `extend text.utf8: A` give `A`'s evidence
+    to generic code, given that the fact can be lost?
 
 ---
 

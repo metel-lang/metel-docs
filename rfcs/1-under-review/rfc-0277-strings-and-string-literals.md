@@ -234,7 +234,8 @@ must reject some texts (a C string must not hold a zero byte) does not implement
 - **Generic code.** A literal of a type `T: FromStringLiteral` is `T::from_literal(text)` through `T`'s evidence, and
   needs no check, since no implementation rejects a text.
 - **Who calls it** *(confirmation round, 2026-12-27)*. Only a literal calls `from_literal`: a call written in a
-  program, `T::from_literal(s)`, is an error, so its argument is always a literal's text, which borrows from nothing
+  program, `T::from_literal(s)`, is an error, and so is naming it as a value (`let make := T::from_literal;`), so its
+  argument is always a literal's text, which borrows from nothing
   (section 3a). That is what makes std's implementation for `&str`, `extend<'a> &('a) str: FromStringLiteral`, sound:
   it returns its argument, and `fun make<T: FromStringLiteral>() -> T { "x" }` at `T = &str` returns static text; a
   function that turns an arbitrary `&str` into a `T` cannot be written with it.
@@ -350,13 +351,15 @@ indices and a value for others. So fallible access is a method, a value, as Rust
 |---|---|---|---|
 | `u64` or `Range<u64>` | none; `get` | — | now |
 | a position from `s.find(..)` or `s.char_indices()`, carrying `s`'s brand | total, a place | made only by `s`'s own operations, so in range | with brands (RFC-0291, RFC-0076) and RFC-0279's `Named<'l, T>` and `Index<'l>` |
-| a branded position that `s`'s own operations produced | total, a place, on a character | the brand gives the bounds and the order of a range's ends; positions that text operations produce fall on characters | with brands and RFC-0279, as above |
+| a branded position that `s`'s own operations produced | total, a place, on a character | the brand gives the bounds; positions that text operations produce fall on characters; a range's order needs its own proof (`p <= q`, from a comparison or an operation that ensures it) | with brands and RFC-0279, as above |
 
 A branded position is RFC-0279's `Index<'l>` for a text: `s.find(..)` returns an `Option<Index<'s>>`, positions are
-advanced by checked functions (`p.next_char() -> Option<Index<'s>>`), and `s[p..q]` is then a place with no check.
+advanced by checked functions (`p.next_char() -> Option<Index<'s>>`), and `s[p..q]`, with a proof that `p <= q`, is
+then a place with no check. Changing `s` gives it a new name (RFC-0279 section 3), so its old positions no longer apply.
 
 **Contracts** (RFC-0292) move a failure to a function's boundary and blame its caller:
-`fun head(s: &str, n: u64) -> &str expects (n <= s.len()) { s.get(0..n).yolo() }` fails at entry, naming the call.
+`fun head(s: &str, n: u64) -> &str expects (s.is_char_boundary(n)) { s.get(0..n).yolo() }` fails at entry, naming
+the call; `is_char_boundary(n)` holds only for `n <= s.len()` on a boundary, so the range `0..n` is valid.
 While RFC-0202's discharger only evaluates, the body still needs `.yolo()`. With a discharger for linear arithmetic
 (RFC-0202 section 5), a precondition becomes an assumption of the body and a postcondition such as `find`'s
 `ensures |r| (r <= self.len())` a fact at its call, so `s[0..n]` could be accepted as total: a planned extension, not a
@@ -377,6 +380,7 @@ is:
 | `contains`, `starts_with`, `ends_with` | `(&self, &str) -> boolean` | |
 | `find` | `(&self, &str) -> Option<u64>` | byte position (replaces `index_of`) |
 | `get`, `get_var` | `(&self, Range<u64>) -> Option<&str>`, `(&var self, ..) -> Option<&var str>` | section 4 |
+| `is_char_boundary` | `(&self, u64) -> boolean` | whether a position is `0`, the length, or a byte that does not continue a character (section 4) |
 | `split_once`, `split_at` | `(&self, &str) -> Option<(&str, &str)>`, `(&self, u64) -> Option<(&str, &str)>` | section 4a |
 | `strip_prefix`, `strip_suffix` | `(&self, &str) -> Option<&str>` | section 4a |
 | `as_bytes` | `(&self) -> &[u8]` | the bytes, borrowing the receiver |
@@ -407,9 +411,9 @@ growing the `String` while it lives.
   - The right operand is declared borrowed in every implementation, so `s1 + s2` with two `String`s borrows `s2`,
     reaching `&str` by section 2's conversion, and consumes `s1` only. Today's programs keep compiling.
   - Both operands are evaluated left to right. `a + b + c` may be compiled as one allocation of the total size when
-    that is not observable: the operands are evaluated first in either form, so fusion applies only where no
-    allocation of the unfused form would fail before a later operand runs, which a compiler may assume of operands
-    without effects. `+` on texts known when the program is compiled may be folded into one literal. A form that never allocates (a value that displays `a` then `b`) is a library function, not `+`.
+    that is not observable: fusion applies only when every later operand is a place or a literal, since evaluating
+    one runs no code that an earlier allocation failure would have prevented; `(a + b) + c()` is not fused, because
+    allocation is not an effect of a row (RFC-0245) and `c()` must not run after a failure the unfused form had. `+` on texts known when the program is compiled may be folded into one literal. A form that never allocates (a value that displays `a` then `b`) is a library function, not `+`.
   - **The built-in rule**, until RFC-0011 is integrated, as `==` is built in *(confirmation round, 2026-12-27)*.
     It applies when the left operand is a `String`, a `&str`, a `&String` or a `Box<str>` and the right operand is one
     of these or a literal; no user type can take part, since no program implements `Add` before RFC-0011. Selection
@@ -484,23 +488,41 @@ only. A `str` cannot hold all of them, so platform data has a type of its own, a
 
 **`text.os`**, a native unsized type, is what the system can name: any bytes on Unix, and on Windows the 16-bit units
 stored as WTF-8, UTF-8 extended to unpaired surrogates, so a name read from the system converts back exactly. A zero
-byte is checked when the name is passed to the system, as an error of that call. Its owned form in the first version
-is `Box<text.os>`.
+byte is checked when the name is passed to the system: an operation that returns a `Result` gives an error, `exists`
+gives `false`, and `env::get` gives `None`. Its owned form in the first version is `Box<text.os>`, with the storage,
+metadata and drop rules of `Box<str>` (section 1): exactly its length in bytes, no allocation when empty, and nothing
+dropped before release.
+
+**Reaching `&text.os`.** `str` implements `Deref<Target = text.os>`, a std implementation, so section 2's chain
+composes: `&String` reaches `&str` and then `&text.os`, at the same positions and carrying the loan it starts from.
+A literal where a `&text.os` is expected is a `&str` (`text.os` does not implement `FromStringLiteral`) and then
+converts, so `read_file("a.txt")` and `read_file(&name)`, with `name: String`, both compile. At B1 the conversion is
+one of the trusted intrinsics of section 6, and the results of `to_str` and `as_bytes` follow section 6's rule for
+borrowed results.
 
 | Operation | Signature | Notes |
 |---|---|---|
 | from a text | `&str` where a `&text.os` is expected | free: every text is a platform text; the conversion of section 2 |
 | `to_str` | `(&self) -> Option<&str>` | `None` when it is not valid UTF-8; borrows the receiver |
 | `to_string_lossy` | `(&self) -> String` | U+FFFD for each malformed sequence or unpaired surrogate |
-| `as_bytes` | `(&self) -> &[u8]` | on every platform; on Windows the WTF-8 bytes, internal to the process |
+| `as_bytes` | `(&self) -> &[u8]` | on every platform; on Windows the WTF-8 bytes, a view for inspection with no guarantee of meaning outside the process |
 | `len`, `==`, `Display` | | bytes; `Display` writes `to_string_lossy()` |
 
-- **What returns it:** `std::env::args()` and `vars()` give `List<Box<text.os>>` and pairs of them, and a directory
-  listing gives `Box<text.os>` names. **What takes it:** the path and name parameters of `std::fs` and `std::process`
-  are `&text.os`, so `read_file("a.txt")` and `read_file(&name)` with `name: String` pass unchanged.
-- **WTF-8 stays inside the process.** `as_bytes` on Windows gives bytes that only `text.os` reads back; writing them to
-  a file or the network is the program's choice and no std API does it. Building a `text.os` from bytes, and what a
-  host call does with WTF-8 that is not well-formed, is the host libraries' (section 9).
+- **The host signatures**, replacing those of `runtime.md` (all other `std::fs` functions take `&text.os` paths):
+
+  | Function | Signature |
+  |---|---|
+  | `std::process::args()` | `() -> List<Box<text.os>>` |
+  | `std::process::run(command, args)` | `(&text.os, &List<Box<text.os>>) -> Result<ProcessOutput, OsError>`, so the arguments of one process can be passed to another at B1 |
+  | `ProcessOutput` | `{ status: i64, stdout: List<u8>, stderr: List<u8> }`: a process may write any bytes; `String::from_utf8` converts |
+  | `std::env::get(name)` | `(&text.os) -> Option<Box<text.os>>` |
+  | `std::env::vars()` | `() -> List<EnvVar>`, `EnvVar { name: Box<text.os>, value: Box<text.os> }` |
+  | `std::fs::read_dir(path)` | `(&text.os) -> Result<List<Box<text.os>>, OsError>`: each entry is the directory's path joined with the entry's name, so it can be passed straight to another `std::fs` function |
+  | `std::fs::read_to_string(path)` | `(&text.os) -> Result<String, OsError>`: invalid UTF-8 is an error, never replaced; `read_bytes(path) -> Result<List<u8>, OsError>` reads any file |
+
+- **WTF-8 stays inside the process.** On Windows, `as_bytes` is a view for inspection: no std API writes those bytes
+  out or reads them back, and a program that copies them gets no guarantee. Building a `text.os` from bytes, and what
+  a host call does with WTF-8 that is not well-formed, is the host libraries' (section 9).
 - **Deferred:** `Path` and its operations (`join`, `parent`, `extension`), a growable owner of platform text, and a
   `text.os` that searches and splits as a `str` does; until then a program converts with `to_str`.
 
@@ -510,13 +532,14 @@ is `Box<text.os>`.
 // text: the base, bytes meant as text
 aspect os for text satisfying (is_os_text(self));
 aspect utf8: os for text satisfying (is_utf8(self));   // utf8 extends os
-type str = text.utf8;                                  // a transparent alias (spec `declarations/type-aliases.md`)
+type str := text.utf8;                                 // a transparent alias (spec `declarations/type-aliases.md`)
 ```
 
 `text` is any bytes and is rarely written, since data of unknown encoding is `[u8]`; `utf8` extends `os`, so a text is
 a platform text by declaration and the conversion is free; refinements are aspects about values, spelled with a dot,
 under RFC-0202 section 2c's direction; and the methods of the base, search,
-split and comparison, then serve both refinements. When RFC-0202 lands it restates `str` and `text.os` this way and
+split and comparison, then serve both refinements, each with a contract that its results keep the receiver's
+refinement where they do (a part of a `str` found by searching for a `str` is a `str`). When RFC-0202 lands it restates `str` and `text.os` this way and
 no program changes; `text.os` gains the shared methods. The close second, recorded in RFC-0202, is a **default
 refinement**: the family's bare name denotes a declared member, `str` for `str.utf8`, with the base named by its own
 declaration, `str.os`.
@@ -525,8 +548,9 @@ declaration, `str.os`.
 
 - **Lengths and positions.** `len` counts bytes and returns `u64`, so `fun width(s: String) -> i64 { s.len() }` is now
   an error, even for ASCII text, and needs a cast. `index_of` is renamed `find` and returns an `Option<u64>` byte
-  position. `substring(start, end)`, which counts characters and clamps today, is removed. A rewrite to `get` keeps
-  its meaning only for ASCII text, so the migration tool rewrites a call to `std::migrate::substring_chars(&s, start,
+  position. `substring(start, end)`, which counts characters and clamps today, is removed. A rewrite to `get` changes
+  its meaning, for character positions outside ASCII and for clamping even in ASCII (`substring(1, 99)` on `"abc"` is
+  `"bc"`, `get(1..99)` is `None`), so the migration tool rewrites a call to `std::migrate::substring_chars(&s, start,
   end)`, a library function with today's behaviour (character positions, clamped), and flags it for review.
   `char_at` goes away; `chars()` iterates. Programs with only ASCII text get the same positions. The spec's string
   method table (`runtime.md`) is rewritten.
@@ -555,7 +579,7 @@ it lands:
 | The family `text`, `text.os`, `text.utf8`, with `str` an alias, or default refinements | RFC-0202, section 2a | none: `str` and `text.os` are restated; `text.os` gains the shared methods |
 | `[]` on text that cannot fail, with positions branded to their text | RFC-0279 and brands (RFC-0291, RFC-0076) | `s[p..q]` becomes available beside `get` |
 | Contracts that remove checks | RFC-0292, with a stronger discharger (RFC-0202 section 5) | some `get(..).yolo()` can become `[]` |
-| Operator operand modes, and `Index` as a total place | RFC-0011 | `+`, `+=` and the comparisons become aspect implementations, with the behaviour of section 5. The handoff must keep: `&str + &str` giving a `String` (an `Output` type, open in RFC-0011), the right operand borrowed when written as a value, and the mixed comparisons of `String`, `&str` and `Box<str>` (beside RFC-0168's `other: &Self`) |
+| Operator operand modes, and `Index` as a total place | RFC-0011 | `+`, `+=` and the comparisons become aspect implementations, with the behaviour of section 5. The handoff must keep: `&str + &str` giving a `String` (an `Output` type, open in RFC-0011), the right operand borrowed when written as a value, a left `&String` (`&a + b`) reaching `&str`, and the mixed comparisons of `String`, `&str` and `Box<str>` (beside RFC-0168's `other: &Self`) |
 | Indexing of arrays and slices, `a[i]` | RFC-0124, open question 9 | possibly `a.get(i)` in place of a panicking `a[i]` |
 | Hashing, and looking up a `String` key by a `&str` | RFC-0176 | a `&str` key lookup becomes possible |
 | Mixed-type comparison through aspects | RFC-0062, RFC-0168 | none: section 5's built-in rule becomes their implementation |
