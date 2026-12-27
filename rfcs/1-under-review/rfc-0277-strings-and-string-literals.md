@@ -96,7 +96,8 @@ length is the whole layout its release needs. `Box::new` does not apply, since i
 `Box<str>` itself, in trusted code that keeps the bytes valid UTF-8:
 
 - `s.into_boxed()` consumes the `String`. When its capacity is larger than its length, the allocation is shrunk to the
-  length, or the bytes are moved to an allocation of that size; an allocation that fails panics, as `Box::new` does.
+  length, or the bytes are moved to an allocation of that size; an allocation that fails, fails as `Box::new`'s does
+  (RFC-0289; today a panic).
   An empty text keeps no allocation (spec `spec.types.box.representation.legality-1`): its old buffer, if any, is freed.
 - `String::from(b)` takes over the box's allocation with a capacity equal to its length, and copies nothing. Growing the
   `String` later reallocates as any `String` does.
@@ -237,7 +238,8 @@ gain literals. Until comptime parameters exist, the first version writes that st
 - **Constants.** For the three std types the compiler builds the value directly instead of calling `from_literal`: a
   `&str` points at static data, and a `String` or `Box<str>` is a new allocation holding a copy, made each time the
   literal is evaluated. So their literals are constant operations, and `let TEXT: String := "a constant";` stays valid
-  (spec `declarations/variables/constants.md`). A literal of any other type is a call of `from_literal`, which a
+  (spec `declarations/variables/constants.md`). The allocation happens where the constant is used, so if allocation
+  becomes an effect of a row (RFC-0245), it is the use's effect, not the constant's declaration's. A literal of any other type is a call of `from_literal`, which a
   constant rejects with `T0055`, as for any call.
 - **Generic code.** A literal of a type `T: FromStringLiteral` is `T::from_literal(text)` through `T`'s evidence, and
   needs no check, since no implementation rejects a text.
@@ -408,7 +410,7 @@ is:
 
 **Changing methods are methods of `String`:** `push(c: Char)`, `push_str(s: &str)`, `insert_str(at: u64, s: &str)`,
 `truncate(n: u64)`, `clear`, `reserve`, `capacity`, each through `&var self`. None of them panics on a position (an
-allocation that fails panics, as `Box::new` does, here and in `+`): `truncate(n)` with
+allocation that fails, here and in `+`, fails as `Box::new`'s does, today a panic): `truncate(n)` with
 `n` at or past the length leaves the text as it is, and `insert_str(at, s)` returns an `Option<()>`, `None` with the text
 unchanged when `at` is past the length or not a character boundary. `truncate(n)` with `n` inside a character
 truncates at the boundary before it, so `truncate(1)` on `"é"` leaves `""`, and a `String` stays valid UTF-8. `s.push_str(&s)` is a borrow error, since the shared argument is still live when the
@@ -429,8 +431,9 @@ growing the `String` while it lives.
     reaching `&str` by section 2's conversion, and consumes `s1` only. Today's programs keep compiling.
   - Both operands are evaluated left to right. `a + b + c` may be compiled as one allocation of the total size when
     that is not observable: fusion applies only when every later operand is a place or a literal, since evaluating
-    one runs no code that an earlier allocation failure would have prevented; `(a + b) + c()` is not fused, because
-    allocation is not an effect of a row (RFC-0245) and `c()` must not run after a failure the unfused form had. `+` on texts known when the program is compiled may be folded into one literal. A form that never allocates (a value that displays `a` then `b`) is a library function, not `+`.
+    one runs no code that an earlier allocation failure would have prevented; `(a + b) + c()` is not fused, since
+    `c()` must not run after a failure the unfused form had. The rule holds whether or not allocation becomes an
+    effect of a row (RFC-0245). `+` on texts known when the program is compiled may be folded into one literal. A form that never allocates (a value that displays `a` then `b`) is a library function, not `+`.
   - **The built-in rule**, until RFC-0011 is integrated, as `==` is built in *(confirmation round, 2026-12-27)*.
     It applies when the left operand is a `String`, a `&str`, a `&String` or a `Box<str>` and the right operand is one
     of these or a literal; no user type can take part, since no program implements `Add` before RFC-0011. Selection
@@ -603,6 +606,7 @@ it lands:
 | Borrowed parts from `trim` and `split`, and iterations from `chars` and `split` | the second checker stage and the iteration protocol | return types change from `String` and `List` to `&str` and iterations (section 8) |
 | `Path` and its operations, a growable owner of platform text, building a `text.os` from bytes, and what a Windows host call does with WTF-8 that is not well-formed | the host libraries | `std::fs` may take a `Path` beside `&text.os` |
 | Literals of types that reject some texts (a C string), and `from_literal(comptime text: &str)` | comptime parameters, RFC-0293 and RFC-0132 | such a type gains literals; the "who calls it" stand-in becomes the ordinary stage rule, and `T::from_literal("x")` may be written |
+| Allocation as an effect, and explicit allocators: whether `String` and `Box<str>` take an allocator parameter, as `Box<T, A>` may (RFC-0063, RFC-0143), and what an allocation that fails does | RFC-0245, the allocator RFCs, RFC-0289 | `String` may gain a parameter with the default allocator as its default; the rules of sections 1, 3 and 5 refer to `Box::new`'s behaviour and to the use of a literal, so they do not change |
 | `String` and `str` as library types | RFC-0124 and a rule for an unsized single-field type | none for users (section 7) |
 | Iteration by grapheme | a library | none |
 
