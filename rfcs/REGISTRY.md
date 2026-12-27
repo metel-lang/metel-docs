@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**306 RFCs total.** 82 draft, 25 under review, 0 accepted, 20 integrated (127 live), 112 implemented, 38 superseded, 29 refused (179 settled).
+**307 RFCs total.** 83 draft, 25 under review, 0 accepted, 20 integrated (128 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
-Open RFCs by bucket: 32 core, 35 extended, 22 addition, 18 undecided.
+Open RFCs by bucket: 33 core, 35 extended, 22 addition, 18 undecided.
 
-## Draft (82)
+## Draft (83)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-22)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -101,6 +101,7 @@ Open RFCs by bucket: 32 core, 35 extended, 22 addition, 18 undecided.
 - **RFC-0308** — Self-Referential Values and the Move Aspect (`0-draft` ; rfcs/0-draft/rfc-0308-self-referential-values-and-the-move-aspect.md ; bucket core ; date 2026-12-26)
 - **RFC-0309** — Placeholder Arguments (`0-draft` ; rfcs/0-draft/rfc-0309-placeholder-arguments.md ; bucket addition ; date 2026-12-27 ; updated 2026-12-27)
 - **RFC-0310** — Anchor Families (`0-draft` ; rfcs/0-draft/rfc-0310-anchor-families.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
+- **RFC-0311** — Generic Associated Types (`0-draft` ; rfcs/0-draft/rfc-0311-generic-associated-types.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
 
 ## Under Review (25)
 

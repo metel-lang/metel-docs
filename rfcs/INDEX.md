@@ -1894,6 +1894,10 @@ generated file as the exact source of truth.
   open, so `GcHeap<Ring>` (RFC-0139) and `Private<Memo>` (RFC-0290) have rules instead of a convention: what may be passed
   (`Ring`, `Pair<'a, '_>`), when two are equal, how one is inferred, and what `for<'g> R<'g>: A` means. Erased, one
   representation. Not higher-kinded types: `F<A>` with a parameter `F` stays an error.
+- **RFC-0311** *(draft 2026-12-27, core)* — Generic associated types. An associated type may take anchor and type parameters,
+  `type Item<'a> where Self: 'a;` and `type Mapped<U>;`, and is always used applied. Answers RFC-0082 open question 2 and
+  supplies what RFC-0242's generic `Project` waits for. A definition may project only from a proper part of the implementing
+  type, so reduction ends. No accepted RFC is blocked on it.
 - **RFC-0303** *(integrated 2026-12-24, implementation metel-core#848; accepted 2026-12-24; draft 2026-12-22, core)* — Anchor-generic callable types. A function type may declare anchor
   parameters, `fun<'s>(&var('s) T): &var('s) U`, chosen at each call; the general form is an anchor-quantified aspect,
   `for<'s> Call<..>`, in bounds and aspect objects. Left-out anchors in a function type's own parameters are its own,

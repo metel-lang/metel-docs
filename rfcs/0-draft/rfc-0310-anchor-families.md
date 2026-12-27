@@ -85,7 +85,7 @@ a type alias with an anchor parameter names one.
 | Written | Family | Use |
 |---|---|---|
 | `Ring`, a struct, enum or alias that declares exactly one anchor parameter; `Table<i64>`, where `Table<'g, T>` does | `[x] Ring<x>`, `[x] Table<x, i64>` | the short form |
-| `Pair<'a, '_>`, `List<Gc<'_, i64>>` | `[x] Pair<'a, x>`, `[x] List<Gc<x, i64>>` | `'_` marks the open anchor, once, anywhere in the type |
+| `Pair<'a, '_>`, `List<Gc<'_, i64>>`, `T::Item<'_>` (RFC-0311) | `[x] Pair<'a, x>`, `[x] List<Gc<x, i64>>`, `[x] T::Item<x>` | `'_` marks the open anchor, once, anywhere in the type |
 | `R`, a family parameter in scope | `R` itself | forwarding |
 | `String`, `List<i64>`, a type parameter `T` | `[x] String` | a **constant** family, which ignores its anchor |
 
@@ -217,7 +217,10 @@ matched by its bounded type, so nothing is searched for.
 `Discard` or `Send` only where a bound says so.
 
 **6f. Aspects are not implemented for families.** `extend Ring: Functor` has no meaning; `for<'g> R<'g>: A` is a bound on
-types. In an `extend` header, a family parameter must appear as a direct argument, as in `extend<S<'_>> Private<S>`. One that
+types. RFC-0242 section 1a met this question first: a written `reborrow` method "would need the same type with a shorter
+anchor in its signature, which aspects cannot name". It chose markers that the compiler checks (decided 2026-12-22, its open
+question 5), and "aspects over a type with its anchor left out" were the alternative it set aside. This RFC keeps that
+decision. In an `extend` header, a family parameter must appear as a direct argument, as in `extend<S<'_>> Private<S>`. One that
 is only applied, as in `extend<'g, R<'_>> R<'g>: Tag`, would match every type, and is an error. Two headers
 overlap by RFC-0228's rules with families compared by 4a: `Private<Ring>` and `Private<Memo>` do not overlap.
 
@@ -259,8 +262,8 @@ rigidity condition limits this to anchors that are known without solving loans (
 - **Families over types**, `F<A>` with a parameter `F`, and so `Functor` or `Monad`. They need inference that chooses which
   parameter of `Result<T, E>` is open, and ownership classes that depend on both `F` and `A`. An anchor has neither problem:
   it is erased and has no class. `F<A>` stays an error, and nothing here prevents adding it.
-- **Associated types with parameters**, `type Item<'a>;` or `type Of<B>;`. RFC-0082 open question 2 holds that question, and
-  RFC-0242 section 1a its first use. Lending iterators belong there, because their bound `Self: 'a` narrows the anchors.
+- **Associated types with parameters**, `type Item<'a>;` or `type Of<B>;`. RFC-0311 proposes them. Lending
+  iterators belong there, because their bound `Self: 'a` narrows the anchors.
 - **Families over rows or effects.** No use is known.
 
 ---
@@ -297,6 +300,10 @@ If this RFC is accepted, the following texts change. None has been edited with t
   `Pair<'a, '_>` writes both. A family position is one more place that fixes what a left-out anchor means.
 - **RFC-0303 (anchor-generic callables, integrated).** Its occurrence rule is widened by 6b. Its rule that what is outside a
   quantifier is fixed first is what makes 5c exact.
+- **RFC-0242 (library-defined references, integrated).** Unchanged. 6f keeps its decision against aspects over a type with its
+  anchor left out.
+- **RFC-0311 (generic associated types, draft).** Its quantified bounds use 6b. A projection with one anchor open,
+  `T::Item<'_>`, is a family argument when 3a holds for it.
 - **RFC-0274 (existentials).** `exists<'d> S<'d>` needs no new rule.
 - **RFC-0291 (opening at `let`).** `with m := heap.mutate();` opens the anchor that `R<'m>` is then applied to.
 - **RFC-0228 (coherence).** Overlap compares families by 4a.
@@ -331,6 +338,7 @@ If this RFC is accepted, the following texts change. None has been edited with t
 | Always write `'_`, `GcHeap<Ring<'_>>` | Uniform, and removes the second cost above. Longer in the common case, and against both RFCs' spelling. Open question 3. |
 | An aspect with an associated type, as `gc-arena` does: `aspect Rooted<'g> { type Root; }` | Every root needs a marker type and an implementation. RFC-0303 section 1 lets no projection name an instance, so `R::Root` at `'g` could not be written. |
 | Pass the packed type, `GcHeap<exists<'g> Ring<'g>>` | The container has to name the state at its own anchor, so it would need an operator that takes a binder off a type. That is a family with a longer spelling. |
+| Aspects implemented for a family, `extend View: Reborrow` | RFC-0242's rejected alternative (its open question 5). Its two uses, `Reborrow` and `CoerceShared`, are covered by checked markers that run no user code, and nothing here needs more. |
 | Full higher-kinded types | Much larger, for uses the corpus does not show. See section 9. |
 
 ---
