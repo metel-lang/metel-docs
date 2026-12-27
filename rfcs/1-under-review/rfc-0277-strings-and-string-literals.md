@@ -189,8 +189,12 @@ amendment to the dereference chapter (spec `ownership/dereference.md`, RFC-0242)
   expected. *(Confirmation round 4.)* The chain is bounded by the implementation's dereference limit, one limit shared
   with method lookup, and reaching it is an error that names the chain, so the search ends even when `Target`s grow
   without repeating. **Method lookup follows the same chain in order and takes the first type that has the method:**
-  for `s: &String`, `s.as_bytes()` is `str`'s, found before `text.os`'s, so adding a `Deref` hop to a type never changes
-  a call that already resolved.
+  for `s: &String`, `s.as_bytes()` is `str`'s, found before `text.os`'s. At each hop the candidates are found as the
+  method-call rule finds them for that type, and the reference and `OwnsTarget` projections of
+  `spec.ownership.dereference.deref-and-derefvar.legality-1` are kept. So a hop added at the **end** of a chain, as
+  `str` to `text.os` is, never changes a call that already resolved, and only makes new methods reachable
+  (`s.to_str()`); a hop inserted in the middle can, when the new type has a method of the same name, which is why std
+  adds hops only at the end.
 - **What it borrows.** The result borrows what the reference it starts from borrows, by the receiver rule of elision
   (spec `types/anchors.md`, elision 3).
 - **What it covers.** `&String` to `&str`, `&Box<T>` to `&T`, and `&List<T>` to `&[T]` once `List<T>` implements
@@ -238,8 +242,10 @@ examine its text when compiling, so a C string rejects `"a\0b"` with a compile e
 gain literals. Until comptime parameters exist, the first version writes that stage rule out as the restriction below,
 "who calls it", which is a stand-in for it and not a rule of its own. Then:
 
-- **Constants.** For the three std types the compiler builds the value directly instead of calling `from_literal`: a
-  `&str` points at static data, and a `String` or `Box<str>` is a new allocation holding a copy, made each time the
+- **Constants.** For the four std types, `&str`, `String`, `Box<str>` and `Box<text.os>` (section 7a), the compiler
+  builds the value directly instead of calling `from_literal`, and generic code reaching one of them through its
+  evidence gets the same construction: a
+  `&str` points at static data, and a `String`, `Box<str>` or `Box<text.os>` is a new allocation holding a copy, made each time the
   literal is evaluated. So their literals are constant operations, and `let TEXT: String := "a constant";` stays valid
   (spec `declarations/variables/constants.md`). Its use at run time stays governed by that chapter's `legality-6`,
   unchanged: a constant whose type is not `Copy`, or holds a reference, is used at compile time only. If allocation
@@ -248,8 +254,9 @@ gain literals. Until comptime parameters exist, the first version writes that st
   constant rejects with `T0055`, as for any call.
 - **Generic code.** A literal of a type `T: FromStringLiteral` is `T::from_literal(text)` through `T`'s evidence, and
   needs no check, since no implementation rejects a text. Under the comptime target, a literal in generic code is
-  checked where `T` becomes known: at instantiation, which RFC-0293 performs for a function with a comptime argument,
-  so `fun make<T: FromStringLiteral>() -> T { "a\0b" }` at a C-string `T` is a compile error at that instantiation.
+  checked where `T` becomes known, so `fun make<T: FromStringLiteral>() -> T { "a\0b" }` at a C-string `T` is meant to
+  be a compile error there. RFC-0293 checks a generic body once and may keep evidence dynamic, so how that check
+  reaches the concrete `T` is a requirement of the handoff (section 9), not yet a rule.
 - **Who calls it** *(confirmation round, 2026-12-27; the first version's stand-in for the comptime parameter above)*.
   Only a literal calls `from_literal`: a call written in a
   program, `T::from_literal(s)`, is an error, and so is naming it as a value (`let make := T::from_literal;`), so its
@@ -440,7 +447,8 @@ growing the `String` while it lives.
     reaching `&str` by section 2's conversion, and consumes `s1` only. Today's programs keep compiling.
   - Both operands are evaluated left to right. `a + b + c` may be compiled as one allocation of the total size when
     that is not observable: fusion applies only when every later operand is a literal, a local, or a field path of
-    one, since evaluating these runs no code that an earlier allocation failure would have prevented; an index such
+    one that dereferences only references and `OwnsTarget` owners (no user `deref`), since evaluating these runs no
+    code that an earlier allocation failure would have prevented; an index such
     as `parts[next_index()]` calls code and may panic, so it is not fused; `(a + b) + c()` is not fused, since
     `c()` must not run after a failure the unfused form had. The rule holds whether or not allocation becomes an
     effect of a row (RFC-0245). `+` on texts known when the program is compiled may be folded into one literal. A form that never allocates (a value that displays `a` then `b`) is a library function, not `+`.
@@ -489,8 +497,11 @@ parameter; the stages say only when the checker accepts them. At B1 no function 
 whose result borrows the receiver or argument by elision 3 and 1, and the checker treats each call as a new loan of
 that place. `String::join` takes a `List<String>` at B1, since a list of references cannot be stored before stored
 references. `trim`, `split` and `chars` return owned values (section 8). *(Confirmation round 4.)* A borrowed result
-inside an `Option` or a tuple, from `get`, `to_str` or `split_once`, may be bound to a block-scoped local and matched,
-as section 6's table allows references in locals at B1; it may not be stored in a field or a collection, or returned. A user function returns a reference from B2. A literal's empty origin needs nothing from the caller, so B1 could
+inside an `Option` or a tuple, from `get`, `to_str` or `split_once`, is at B1 only the scrutinee of a `match` or an
+`if let` written around the call: `match (s.split_once(":")) { .Some((k, v)) => .., .None => .. }`. Its bindings are
+plain local references, which B1 allows, and their loans are those of the call. RFC-0067 section 10 bars a loan in an
+element of any aggregate, local ones included; this is an exception to it for that temporary only, to be stated with
+the integration. `let parts := s.split_once(":")` is accepted from B2. A user function returns a reference from B2. A literal's empty origin needs nothing from the caller, so B1 could
 already give a literal kept in a local the type `&str`; the table keeps `String` until B2 so that a literal stored in a
 field, which B1 cannot do with a reference, keeps working.
 
@@ -545,7 +556,7 @@ borrowed results.
   | Function | Signature |
   |---|---|
   | `std::process::args()` | `() -> List<Box<text.os>>` |
-  | `std::process::run(command, args)` | `(&text.os, &List<Box<text.os>>) -> Result<ProcessOutput, OsError>`, so the arguments of one process can be passed to another at B1, and `run("echo", ["hello"])` still compiles (below) |
+  | `std::process::run(command, args)` | `(&text.os, &[Box<text.os>]) -> Result<ProcessOutput, OsError>`: `run("echo", &["hello"])`, the array literal unsizing to a slice, and `run(cmd, args.as_slice())` for a `List<Box<text.os>>`, so the arguments of one process can be passed to another at B1 |
   | `ProcessOutput` | `{ status: i64, stdout: List<u8>, stderr: List<u8> }`: a process may write any bytes; `String::from_utf8` converts |
   | `std::env::get(name)` | `(&text.os) -> Option<Box<text.os>>` |
   | `std::env::vars()` | `() -> List<EnvVar>`, `EnvVar { name: Box<text.os>, value: Box<text.os> }` |
@@ -553,8 +564,8 @@ borrowed results.
   | `std::fs::read_to_string(path)` | `(&text.os) -> Result<String, OsError>`: invalid UTF-8 is an error, never replaced; `read_bytes(path) -> Result<List<u8>, OsError>` reads any file |
 
 - **Owned platform text from a text** *(confirmation round 4)*. `Box<text.os>` implements `FromStringLiteral`, built
-  by the compiler as `Box<str>` is, so a literal where one is expected, `["hello"]` as a `List<Box<text.os>>`, is a new
-  allocation. `s.into_os()`, for `s: String`, gives a `Box<text.os>` with no copy beyond `into_boxed`'s shrinking, and
+  by the compiler as `Box<str>` is (section 3), so a literal where one is expected, each element of `&["hello"]` passed
+  as a `&[Box<text.os>]`, is a new allocation. `s.into_os()`, for `s: String`, gives a `Box<text.os>` with no copy beyond `into_boxed`'s shrinking, and
   `Box<text.os>::from(t: &str)` copies.
 - **WTF-8 stays inside the process.** On Windows, `as_bytes` is a view for inspection: no std API writes those bytes
   out or reads them back, and a program that copies them gets no guarantee. Building a `text.os` from bytes, and what
@@ -601,11 +612,14 @@ and host modules), the stdlib declarations (`metel-frontend/stdlib`), and the re
   `panic`'s message, and the text parameters of `std::fs` and `std::process`, whose path and name parameters take
   `&text.os` (section 7a). A call `f(s)` with a `String` variable becomes `f(&s)`, since a value is never borrowed
   implicitly (section 2). `println` is already generic over `Display`.
-- **Host APIs** (section 7a). `args()` and `vars()` give `Box<text.os>` elements, with `to_str()` where a `&str` is
-  wanted; `env::get(name)` takes `&name` and returns a `Box<text.os>`; `run`'s arguments are a `List<Box<text.os>>`,
-  built from literals or with `into_os()`; `ProcessOutput.stdout` and `stderr` are bytes, read as text through
+- **Host APIs** (section 7a). `args()` gives `Box<text.os>` elements, and `vars()` gives `EnvVar`s whose `name` and
+  `value` are; `to_str()` gives an `Option<&str>` where a `&str` is wanted; `env::get(name)` takes `&name` and returns
+  an `Option<Box<text.os>>`; `run("echo", ["hello"])` becomes `run("echo", &["hello"])`, and a list of `String`
+  arguments is converted with `into_os()` and passed with `as_slice()`; `ProcessOutput.stdout` and `stderr` are bytes, read as text through
   `String::from_utf8`; `read_dir` gives full paths, so code that joins the directory to each name drops the join; and
   `read_to_string` fails on invalid UTF-8.
+- **`trim`** and its variants return a `String` until the second checker stage, and a `&str` from then on, so a
+  binding typed `String` then needs `String::from`.
 - **`split` and `chars`** return `List<String>` and `List<Char>` until the iteration protocol (`Iterable`, spec
   `runtime.md`) carries borrowed parts, and iterations from then on; `s.chars()[0]` then needs `s.chars().next()`,
   an `Option<Char>`.
@@ -616,7 +630,10 @@ This RFC is the version to accept now. What waits for another design is that des
 it lands. **The implementation may skip a stand-in** *(language owner, 2026-12-27)*: there are no releases before B1,
 and probably none before refinement types, so if RFC-0202 is implemented first, `str` and `text.os` may be built
 directly as the family of section 7a instead of as native types, and if RFC-0293 is, `from_literal` may take its
-comptime parameter instead of the literal-only rule of section 3. Programs see no difference.
+comptime parameter instead of the literal-only rule of section 3. Either is allowed only if what section 6's B1
+stage relies on carries over (the trusted intrinsics and their loans) and `str` keeps its aspect evidence (`Display`,
+the comparisons; RFC-0202 open question 12). Programs then see no difference, except that the RFC-0293 switch also
+lets a program write `T::from_literal("x")`, an addition.
 
 | What | Deferred to | What changes when it lands |
 |---|---|---|
@@ -630,7 +647,7 @@ comptime parameter instead of the literal-only rule of section 3. Programs see n
 | Borrowed parts from `trim` and `split`, and iterations from `chars` and `split` | the second checker stage and the iteration protocol | return types change from `String` and `List` to `&str` and iterations (section 8) |
 | `Path` and its operations, a growable owner of platform text, building a `text.os` from bytes, and what a Windows host call does with WTF-8 that is not well-formed | the host libraries | `std::fs` may take a `Path` beside `&text.os` |
 | A `&str` constant used at run time (`Copy`, borrowing from nothing), which `constants.md` `legality-6` rejects today | the constants chapter | such a constant may be used at run time |
-| Literals of types that reject some texts (a C string), and `from_literal(comptime text: &str)` | comptime parameters, RFC-0293 and RFC-0132 | such a type gains literals; the "who calls it" stand-in becomes the ordinary stage rule, and `T::from_literal("x")` may be written |
+| Literals of types that reject some texts (a C string), and `from_literal(comptime text: &str)` | comptime parameters, RFC-0293 and RFC-0132 | such a type gains literals; the "who calls it" stand-in becomes the ordinary stage rule, and `T::from_literal("x")` may be written  The handoff needs RFC-0293 to say how a literal of a type parameter is checked when the parameter is concrete, including through a generic function that forwards it; until then the check runs where the compiler builds the value |
 | Allocation as an effect, and explicit allocators: whether `String` and `Box<str>` take an allocator parameter, as `Box<T, A>` may (RFC-0063, RFC-0143), and what an allocation that fails does | RFC-0245, the allocator RFCs, RFC-0289 | `String` may gain a parameter with the default allocator as its default; the rules of sections 1, 3 and 5 refer to `Box::new`'s behaviour and to the use of a literal, so they do not change |
 | `String` and `str` as library types | RFC-0124 and a rule for an unsized single-field type | none for users (section 7) |
 | Iteration by grapheme | a library | none |
