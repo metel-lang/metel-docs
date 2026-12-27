@@ -39,7 +39,8 @@ fun main() {
 
 `[T]`, for a sized `T`, is unsized: a run of `T`s whose length is not part of the type. `[T]` and `Slice<T>` are one
 type, and an implementation for either is an implementation for both. `Slice<T>` has no anchor parameter of its own and
-keeps every anchor of `T`. [`str` and `text.os`](text.md#spec.types.text.the-text-types.legality-1), runs of bytes
+keeps every anchor of `T`. [`str`](text.md#spec.types.text.the-text-types.legality-1) and
+[`text.os`](text.md#spec.types.text.platform-text.legality-1), runs of bytes
 whose length is not part of the type, are unsized. Every other type is sized when its parts are: a primitive, a reference, a struct, enum,
 tuple or record whose fields are sized, `[T; N]` for a sized `T`, and a type parameter whose effective bounds prove it
 sized ([rule](#spec.types.sized.the-sized-aspect.legality-3)).

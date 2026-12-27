@@ -73,9 +73,8 @@ a call and borrows the whole box.
 
 [A reference to a `Deref` type converts to a reference to its
 target](#spec.ownership.dereference.the-conversion-through-deref.legality-1) where the target is expected, at the
-positions where the [unsizing conversion](../types/sized.md#spec.types.sized.unsizing.legality-1) applies: an argument,
-an operand, an annotated binding, an assignment, a returned value, a field of a constructor and an element of a
-literal. `&String` reaches `&str`, `&Box<T>` reaches `&T`, and `&List<T>` reaches `&[T]`, so `read(&name)` passes a
+positions where the [unsizing conversion](../types/sized.md#spec.types.sized.unsizing.legality-1) applies, and with
+its limits. `&String` reaches `&str`, `&Box<T>` reaches `&T`, and `&List<T>` reaches `&[T]`, so `read(&name)` passes a
 `String` to `fun read(t: &str)`. The steps repeat along the chain of `Target`s: `&String` reaches `&text.os` through
 `str`. A value is never borrowed implicitly: `read(name)` is still a move of `name`, and an error.
 
@@ -107,10 +106,12 @@ reference is never borrowed by this conversion.
 
 ##### Legality Rule {#spec.ownership.dereference.the-conversion-through-deref.legality-2}
 
-A method call on a receiver whose type implements `Deref` looks for the method at each type of the chain in order, the
-receiver's own type first, and takes the first type that has it; at each step the candidates are found as for that
-type, with the reference and [`OwnsTarget`](#spec.ownership.dereference.deref-and-derefvar.legality-1) projections
-kept. The chain is bounded by the same dereference limit.
+A method call looks for the method along the chain of its receiver: the receiver's own type, the target of a built-in
+reference `&T` or `&var T` as a place projection, the target of an
+[`OwnsTarget`](#spec.ownership.dereference.deref-and-derefvar.legality-1) type as a place, and the `Target` of a `Deref`
+type, repeated in that order from each type reached. It takes the first type that has the method; at each step the
+candidates are found as for that type. So for `s: &String`, `s.as_bytes()` is `str`'s, found before `text.os`'s. The
+chain is bounded by the same dereference limit, and reaching it is an error that names the chain.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="The conversion through Deref is not yet implemented." -->
 

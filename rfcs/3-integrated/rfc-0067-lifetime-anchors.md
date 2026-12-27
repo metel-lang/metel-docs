@@ -547,9 +547,10 @@ B1 no function returns a reference, and every reborrow is written in the body.
 operations (`&String` to `&str`, `&str` to `&text.os`, `as_bytes`, `get`, `get_var`, `split_once`, `split_at`,
 `strip_prefix`, `strip_suffix`, `str::from_utf8` and `to_str`) are compiler intrinsics that return a reference at B1,
 each call a new loan of its receiver or argument by elision 3 and 1. And a borrowed result of one of them inside an
-`Option` or a tuple may be, at B1, the scrutinee of a `match` or an `if let` written around the call, whose bindings
-are then plain local references holding the call's loans; this temporary is the only aggregate at B1 that holds a
-loan, and `let parts := s.split_once(":")` waits for B2.
+`Option` or a tuple may be, at B1, the scrutinee of a `match` or an `if let` written around the call; the arm's
+binding holds the call's loans, is local to the arm, and may be destructured but not stored, returned or moved out of
+the arm. This temporary and that binding are the only aggregates at B1 that hold a loan, and
+`let parts := s.split_once(":")` waits for B2.
 
 **A reborrow suspends what it borrows from.** `let q := project(p)` gives `q` a type whose anchor names `p`'s loans
 (section 7, rule 3). While `q` is live, the places its anchor names are loaned, each in the mode of its own loan, so a

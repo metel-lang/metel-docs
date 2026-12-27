@@ -4,6 +4,8 @@ sidebar_position: 5
 
 # Matching through a reference
 
+> **Pending** metel-core#2598 with the [text types](../../types/text.md#spec.types.text.string-literals.legality-3), a string literal pattern through a reference compares the bytes of the `str` place in place.
+
 A scrutinee of reference type (`&T`, `&var T`, and chains thereof) matches against `T`'s
 own patterns — reference layers are peeled before pattern resolution, the same way field
 access and method dispatch already auto-dereference:

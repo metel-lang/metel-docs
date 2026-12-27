@@ -10,7 +10,7 @@ coverage:
   "4": { spec: "spec.types.text.lengths-and-positions.legality-1" }
   "4a": { spec: "spec.types.text.lengths-and-positions.legality-2", deferred: [{ ref: "rfc-0279", what: "`[]` on text with positions branded to their text" }] }
   "5": { spec: "spec.types.text.operations.legality-1", deferred: [{ ref: "rfc-0011", what: "`+`, `+=` and the comparisons as aspect implementations" }, { ref: "rfc-0176", what: "hashing, and looking up a `String` key by a `&str`" }] }
-  "6": { kind: untestable, reason: "Section 6 is the implementation's order under the borrow checker's stages, recorded on metel-core#2598, not a language rule." }
+  "6": { kind: untestable, reason: "Section 6 is the implementation's order under the borrow checker's stages, recorded on metel-core#2598; its two B1 exceptions are recorded in RFC-0067 section 10, a checker stage the spec does not state." }
   "7": { kind: untestable, reason: "Section 7 decides how std provides String and str (native lang items until List is written in Metel), not a language rule." }
   "7a": { spec: "spec.types.text.platform-text.legality-1", deferred: [{ ref: "rfc-0202", what: "the family `text`, `text.os`, `text.utf8` under refinement types" }] }
   "8": { kind: untestable, reason: "Section 8 is the list of changes to the spec, the stdlib, tests and examples." }
@@ -536,8 +536,9 @@ whose result borrows the receiver or argument by elision 3 and 1, and the checke
 that place. `String::join` takes a `List<String>` at B1, since a list of references cannot be stored before stored
 references. `trim`, `split` and `chars` return owned values (section 8). *(Confirmation round 4.)* A borrowed result
 inside an `Option` or a tuple, from `get`, `to_str` or `split_once`, is at B1 only the scrutinee of a `match` or an
-`if let` written around the call: `match (s.split_once(":")) { .Some((k, v)) => .., .None => .. }`. Its bindings are
-plain local references, which B1 allows, and their loans are those of the call. RFC-0067 section 10 bars a loan in an
+`if let` written around the call: `match (s.split_once(":")) { Some { value } => .., None => .. }`. The arm's
+binding, here the pair `value`, holds the call's loans; it is local to the arm and may be destructured
+(`let (k, v) := value;`) but not stored, returned or moved out of the arm. RFC-0067 section 10 bars a loan in an
 element of any aggregate, local ones included; this is an exception to it for that temporary only, to be stated with
 the integration. `let parts := s.split_once(":")` is accepted from B2. A user function returns a reference from B2. A literal's empty origin needs nothing from the caller, so B1 could
 already give a literal kept in a local the type `&str`; the table keeps `String` until B2 so that a literal stored in a

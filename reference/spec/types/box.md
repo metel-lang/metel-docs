@@ -129,8 +129,9 @@ a field is, and the operator `*b` and selector auto-dereference denote that plac
 `deref_var` ([Dereference](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-1)). A
 borrow of `*b` or of a place under it is a loan of that place of `b`, and disjoint places under `*b` are disjoint
 loans; while one lives, `b` is not moved, dropped or written as a whole. An explicit call of `deref` or `deref_var`
-stays a method call and borrows the whole value. Reading `*b` as a value copies a `Copy` target and changes no state; otherwise
-it moves it, which needs an owned path ([Moving out](#spec.types.box.moving-out.legality-1)). Writing through `*b`
+stays a method call and borrows the whole value. Reading `*b` as a value, for a sized target, copies a `Copy` target and
+changes no state; otherwise it moves it; an unsized target is never read, moved or assigned as a whole
+([rule](sized.md#spec.types.sized.unsized-places.legality-2)), which needs an owned path ([Moving out](#spec.types.box.moving-out.legality-1)). Writing through `*b`
 needs a `var` path to the value or an `&var` reference to it.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="OwnsTarget is not yet implemented." -->

@@ -341,6 +341,8 @@ A character literal has type `Char`.
 | Path            | `::`                                          |
 | Range           | `..`  `..=`  (in `for-in`; `..` also in slice indexing) |
 
+> **Pending** metel-core#2598 with the [text types](types/text.md#spec.types.text.operations.legality-2), the comparisons also take any two of `String`, `&str` and `Box<str>`.
+
 [`==` and `!=` compare two operands of one numeric, `boolean`, `String` or `char` type](#spec.lexical.operators.legality-1), or of one type parameter bounded by `Eq`, where they call its `eq` ([rigid type parameters](types/generics/rigid-type-parameters.md#spec.types.generics.rigid-type-parameters.legality-3)).
 
 <details>
