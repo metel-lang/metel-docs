@@ -331,7 +331,9 @@ allocation, never the batch/geometric-growth allocation this table shows every c
    to RFC-0011 that every `Index` be a total place, with fallible access through `get` and `get_var`. Applied here,
    `a[i]` with a plain `u64` would go away: it would stay for a literal on a `[T; N]` (checked when compiling, with
    comptime sizes), and later for an index carrying the array's brand (RFC-0279) or proved by a contract, and every
-   other access would be `a.get(i)`, with `.yolo()` for a deliberate panic. That is a break in integrated text and in
+   other access would be `a.get(i)`, with `.yolo()` for a deliberate panic; a range, `&(*s)[i..j]`, would become
+   `s.get(i..j) -> Option<&[T]>` and `get_var`. Keeping the panic for arrays would make built-in array and slice
+   indexing an exception to RFC-0011's total `Index`, stated there. That is a break in integrated text and in
    most programs; this RFC decides whether to take it, keep the panic, or keep it for arrays and refuse it for text.
 
 ---

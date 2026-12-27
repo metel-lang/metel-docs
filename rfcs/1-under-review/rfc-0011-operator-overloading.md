@@ -63,7 +63,7 @@ which needs `acc` consumed.
 |---|---|---|---|
 | **A. By value only** (Rust) | Operands are moved; borrowing is an implementation on `&T`, called as `&a + &b` | `&a + &b`, and four implementations (`T+T`, `T+&T`, `&T+T`, `&T+&T`) | `acc + x` |
 | **B. The aspect's declared mode** | Each operator aspect fixes a mode per parameter; a borrowed one borrows the operand without a written `&`, as a `&self` receiver does | only if `Add` is declared borrowing, and then no buffer is reused | — |
-| **C. The implementation may borrow** | The aspect declares by value; an implementation may take a parameter by borrow, which asks less of the caller. Where the operand types are known, the operator follows the implementation's modes; in generic code (`T: Add`) it follows the aspect's and moves, and the compiler drops a moved operand an implementation only borrowed | `a + b`, `a` still usable | `acc + x` |
+| **C. The implementation may borrow** | The aspect declares by value; an implementation may take a parameter by borrow, which asks less of the caller. Where the operand types are known, the operator follows the implementation's modes; in generic code (`T: Add`) it follows the aspect's and moves, and the compiler drops a moved operand an implementation only borrowed. That drop needs `Discard`: an implementation may borrow a parameter the aspect declares by value only when the parameter's type is `Discard`, which is checked at the implementation, as an exception to the rule that an implementation's parameter types match its aspect's | `a + b`, `a` still usable | `acc + x` |
 | **D. Two aspects per operator** | `Add` by value and a borrowing twin, with a fixed preference | `a + b` | `acc + x` |
 
 Proposed: **B for comparisons and C for arithmetic.** `==`, `!=`, `<`, `<=`, `>` and `>=` borrow both operands, as the
@@ -86,7 +86,11 @@ The rules any choice keeps:
    `+=` appends in place while `s = s + x` moves `s` and writes it back.
 
 RFC-0277 states `+` on text in these terms: `String: Add<&str>` consumes and reuses, `&str: Add<&str>` borrows and
-allocates, and the right operand is borrowed in both, so `s1 + s2` keeps compiling.
+allocates, and the right operand is borrowed in both, so `s1 + s2` keeps compiling. Rule 2 selects by the types as
+written, and `s2` is written as a `String`: for that to select `Add<&str>`, selection must try the operand's borrow
+and its conversion through `Deref` when the operand is a value and the implementation's parameter is a reference.
+RFC-0277 section 9 lists this, the `Output` type of `&str + &str`, and its mixed comparisons as requirements of the
+handoff; until then RFC-0277's built-in rule stands.
 
 ---
 

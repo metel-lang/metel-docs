@@ -173,7 +173,7 @@ type u64.nonzero := u64 satisfying (self != 0);
 type [T].nonempty := [T] satisfying (self.len() > 0);
 
 fun parse(text: &str.utf8) -> Json { ... }
-let t: &str.utf8 := str.utf8::try_from(&bytes)?;
+let t: &str.utf8 := str.utf8::try_from(str::from_bytes(&bytes))?;
 ```
 
 - **One construct with the residual.** `Pair.{ .right }` already restricts a type after a `.`, by its fields; `str.utf8`

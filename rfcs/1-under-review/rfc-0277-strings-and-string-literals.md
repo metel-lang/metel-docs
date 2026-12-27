@@ -104,9 +104,9 @@ length is the whole layout its release needs. `Box::new` does not apply, since i
 **`Box<str>` and the unsized-place rules** *(review finding 5)*. `*b`, for `b: Box<str>`, is an unsized place, and the
 rule that an unsized place is not read, copied, moved or assigned as a whole (`spec.types.sized.unsized-places.legality-2`)
 takes precedence over moving a box's whole target (`spec.types.box.moving-out.legality-1`) and over nested narrowing:
-`let t := *b` and `*b = *c` are errors, and the target is never moved out. A borrow of a byte range under it,
-`&(*outer.text)[0..1]`, is a loan of the whole indexed place `*outer.text`, so it forbids moving `outer.text` while it
-lives, and leaves the other fields of `outer` usable. `str` is `Discard`, and dropping one does nothing.
+`let t := *b` and `*b = *c` are errors, and the target is never moved out. A part of it, `outer.text.get(0..1)`,
+borrows the whole place `*outer.text`, so it forbids moving `outer.text` while it lives, and leaves the other fields
+of `outer` usable. `str` is `Discard`, and dropping one does nothing.
 
 **`Clone`.** `String: Clone` stays: a clone is a new `String` with the same bytes, which later changes to either do not
 affect (spec `ownership/clone.md`). `Box<str>` is `Clone` through an implementation of its own, which allocates a copy;
@@ -115,7 +115,7 @@ the general `Clone` of `Box` needs a sized target (`spec.types.box.aspects.legal
 `&var str` exists, as an exclusive borrow of any unsized place does (`spec.types.sized.unsized-places.legality-1`),
 but std offers no method that changes a `str`'s bytes in the first version: changing a character can change its number
 of bytes, and the operations that keep the length (ASCII case changes) can come later. *(Amended 2026-12-25, RFC-0172
-review.)* An exclusive borrow of a byte range, `&var (*p)[0..1]`, is a loan of the whole indexed place
+review.)* An exclusive borrow of a part, `p.get_var(0..1)`, is a loan of the whole place `*p`
 (`spec.ownership.borrow-checking.places-and-loans.legality-2`), so two of them over one text conflict, whatever the
 ranges.
 
@@ -149,8 +149,8 @@ with `[T]`; this RFC adds `str` to it:
   (`spec.types.sized.the-sized-aspect.legality-6`); its sized-only methods are omitted.
 - `&String` to `&str` is not an unsizing conversion: the target is a different value (`spec.types.sized.unsizing.legality-1`
   keeps the address). It is the conversion through `Deref` of section 2.
-- Integration adds `str` to RFC-0172's lang keys and the `str` metadata row, and `spec.types.primitives`' `u64` ranges
-  index a `str` place as they index a `[T]` place.
+- Integration adds `str` to RFC-0172's lang keys and the `str` metadata row, and replaces `types/primitives.md`'s
+  description of `String` as a "UTF-8 string" with section 7a's. No `[]` on a `str` place is integrated (section 4a).
 
 ## 2. Conversions
 
@@ -167,17 +167,22 @@ with `[T]`; this RFC adds `str` to it:
 | `&[u8]` | `&str` | `str::from_bytes(b)` | none |
 | `&str` | `&[u8]` | `s.as_bytes()` | none |
 
+`String::from_bytes` and `into_bytes` hand the allocation over with its length and capacity, and exactly one owner
+releases it. `str::from_bytes(b)` and `as_bytes()` return a view that borrows what their argument borrows (elision 1
+and 3), so `fun bad<'a>() -> &('a) str { let a := [255u8]; str::from_bytes(&a) }` is rejected with `T0020`.
+
 **The conversion through `Deref`** *(decided 2026-12-26, language owner; open question 2)*. `String` implements
 `Deref<Target = str>` and `DerefVar`, as `Box<str>` does through `Box`. The conversion is not a rule for text: it is an
 amendment to the dereference chapter (spec `ownership/dereference.md`, RFC-0242) for every `Deref` type.
 
-- **Where.** At the positions where the unsizing conversion applies (`spec.types.sized.unsizing.legality-1`: an
-  argument, an operand of an operator, which is an argument of its aspect's method, an annotated binding, a returned
-  value, a field of a constructor, an element of a literal), an expression
+- **Where.** At exactly the positions where the unsizing conversion applies, as `spec.types.sized.unsizing.legality-1`
+  lists them (an argument, an operand of an operator, which is an argument of its aspect's method, an annotated binding,
+  an assignment, a returned value, a field of a constructor, an element of a literal, and the others listed there), an expression
   of type `&P` where `&U` is expected, and `P` is not `U` and implements `Deref<Target = U>`, is `p.deref()`; `&var P`
   where `&var U` is expected is `p.deref_var()`, which needs `DerefVar`, and `&var P` where `&U` is expected is
-  `(&*p).deref()`. The steps repeat while the types differ, by the shortest chain of `Target`s, and stop at the first
-  type that is expected; a chain that does not reach it, or a cycle, is no conversion.
+  `(&*p).deref()`. The steps repeat while the types differ, following `Target`s, and stop at the first type that is
+  expected; the chain is at most as long as the method-call rule's, and a chain that does not reach the expected type
+  within it is no conversion, so the search ends even when `Target`s grow without repeating.
 - **What it borrows.** The result borrows what the reference it starts from borrows, by the receiver rule of elision
   (spec `types/anchors.md`, elision 3).
 - **What it covers.** `&String` to `&str`, `&Box<T>` to `&T`, and `&List<T>` to `&[T]` once `List<T>` implements
@@ -224,9 +229,13 @@ must reject some texts (a C string must not hold a zero byte) does not implement
   constant rejects with `T0055`, as for any call.
 - **Generic code.** A literal of a type `T: FromStringLiteral` is `T::from_literal(text)` through `T`'s evidence, and
   needs no check, since no implementation rejects a text.
-- **What `text` borrows.** `text`'s anchor is the method's own parameter anchor, so an implementation cannot keep it in
-  its result: a library's rope or interned text copies what it needs. Only std's `&str` returns the literal's own
-  bytes, which the compiler builds directly.
+- **Who calls it** *(confirmation round, 2026-12-27)*. Only a literal calls `from_literal`: a call written in a
+  program, `T::from_literal(s)`, is an error, so its argument is always a literal's text, which borrows from nothing
+  (section 3a). That is what makes std's implementation for `&str`, `extend<'a> &('a) str: FromStringLiteral`, sound:
+  it returns its argument, and `fun make<T: FromStringLiteral>() -> T { "x" }` at `T = &str` returns static text; a
+  function that turns an arbitrary `&str` into a `T` cannot be written with it.
+- **What `text` borrows**, for every other implementation: the method's own parameter anchor, so the implementation
+  cannot keep it in its result, and a library's rope or interned text copies what it needs.
 
 **Inference** *(review finding 7)*. A string literal is typed as an unsuffixed number literal is
 (`spec.types.sized-numeric-types.legality-3`): its type is the one the context supplies, by unification within the declaration,
@@ -259,7 +268,8 @@ each placeholder in order, left to right, as today (spec `lexical.md`, interpola
 
 ### 3a. A text that borrows from nothing
 
-The text of a literal lives as long as the program, in static storage (RFC-0145). *(Decided 2026-12-26, language
+The text of a literal lives as long as the program, in read-only storage the compiler provides; this needs nothing
+from RFC-0145's user-declared statics. *(Decided 2026-12-26, language
 owner; review finding 1.)* Its borrow has an **empty origin**: it holds no loan, so no loan's end invalidates it, and an
 empty origin satisfies every anchor. This follows from the anchor model, where an anchor is a set of loans
 (`spec.types.anchors`, RFC-0067 section 8), and it is the meaning a left-out anchor in a field already has (elision 5).
@@ -274,7 +284,12 @@ fun first<'a>(s: &str) -> &('a) str { s }          // error: `s`'s loan does not
 
 A function's anchor parameters are universal at its boundary (`spec.ownership.borrow-checking.outlives`), so a body that
 returns a `&('a) str` for an `'a` no parameter mentions can return only a borrow from nothing, and each caller chooses
-the anchor it needs. Result elision is unchanged: `fun banner() -> &str` is still an error, and its diagnostic suggests
+the anchor it needs. **The amendment** *(confirmation round, 2026-12-27)*: `outlives.legality-2` says a result's anchor
+stands only for loans of the parameters; this RFC adds that a result anchor no parameter mentions stands for no loan,
+so the returned value must borrow from nothing. At a call, such an anchor is chosen by the use, as any anchor is, and
+when no use constrains it (`let b := banner(); println(b);`) the result simply holds no loan. Named as a value,
+`banner` follows `spec.functions.first-class-functions.legality-11`: `'a` appears in no parameter type, so it is fixed
+where `banner` is named. Result elision is unchanged: `fun banner() -> &str` is still an error, and its diagnostic suggests
 `fun banner<'a>() -> &('a) str`. A written spelling of "borrows from nothing" in a signature, an empty list `&() T`, a
 reserved `'static`, or a `static` anchor, is left to the stored-references work, when a field or a bound needs one.
 
@@ -330,7 +345,7 @@ indices and a value for others. So fallible access is a method, a value, as Rust
 |---|---|---|---|
 | `u64` or `Range<u64>` | none; `get` | — | now |
 | a position from `s.find(..)` or `s.char_indices()`, carrying `s`'s brand | total, a place | made only by `s`'s own operations, so in range | with brands (RFC-0291, RFC-0076) and RFC-0279's `Named<'l, T>` and `Index<'l>` |
-| a position in a `str.utf8` | total, a place, on a character | the refinement adds the character boundary | with RFC-0202 (section 7a) |
+| a branded position in a `str.utf8` | total, a place, on a character | the brand gives the bounds and the order of a range's ends; positions that the refinement's operations produce also fall on characters | with RFC-0202 and brands (section 7a) |
 
 A branded position is RFC-0279's `Index<'l>` for a text: `s.find(..)` returns an `Option<Index<'s>>`, positions are
 advanced by checked functions (`p.next_char() -> Option<Index<'s>>`), and `s[p..q]` is then a place with no check.
@@ -360,14 +375,15 @@ is:
 | `split_once`, `split_at` | `(&self, &str) -> Option<(&str, &str)>`, `(&self, u64) -> Option<(&str, &str)>` | section 4a |
 | `strip_prefix`, `strip_suffix` | `(&self, &str) -> Option<&str>` | section 4a |
 | `as_bytes` | `(&self) -> &[u8]` | the bytes, borrowing the receiver |
-| `chars`, `char_indices`, `bytes` | `(&self) -> ..` | an iteration (the iteration protocol is not yet specified); `chars` decodes UTF-8 and yields U+FFFD for each malformed sequence (section 7a) |
+| `chars`, `char_indices`, `bytes` | `(&self) -> List<..>`, later iterations | section 8; `chars` decodes UTF-8 and yields U+FFFD for each malformed sequence (section 7a) |
 | `is_utf8` | `(&self) -> boolean` | whether the text is valid UTF-8 |
-| `to_upper`, `to_lower`, `replace`, `repeat` | `(&self, ..) -> String` | a new text |
-| `trim`, `trim_start`, `trim_end` | `(&self) -> String`, later `-> &str` | section 6 |
+| `to_upper`, `to_lower`, `replace`, `repeat` | `(&self, ..) -> String` | a new text; `to_upper` and `to_lower` change the characters they decode and copy a malformed sequence's bytes unchanged |
+| `trim`, `trim_start`, `trim_end` | `(&self) -> String`, later `-> &str` | section 6; removes whitespace characters only, never a malformed byte |
 | `split` | `(&self, &str) -> List<String>`, later borrowed parts | section 6 |
 
 **Changing methods are methods of `String`:** `push(c: Char)`, `push_str(s: &str)`, `insert_str(at: u64, s: &str)`,
-`truncate(n: u64)`, `clear`, `reserve`, `capacity`, each through `&var self`. None of them panics: `truncate(n)` with
+`truncate(n: u64)`, `clear`, `reserve`, `capacity`, each through `&var self`. None of them panics on a position (an
+allocation that fails panics, as `Box::new` does, here and in `+`): `truncate(n)` with
 `n` at or past the length leaves the text as it is, and `insert_str(at, s)` returns an `Option<()>`, `None` with the text
 unchanged when `at` is past the length. They do not check characters: `truncate(1)` on `"é"` leaves one byte. `s.push_str(&s)` is a borrow error, since the shared argument is still live when the
 exclusive receiver is used (spec `ownership/borrow-checking.md`, two-phase borrows); `s.push_str(&s.clone())` is the
@@ -385,10 +401,17 @@ growing the `String` while it lives.
     So `"a" + "b"` stays valid.
   - The right operand is declared borrowed in every implementation, so `s1 + s2` with two `String`s borrows `s2`,
     reaching `&str` by section 2's conversion, and consumes `s1` only. Today's programs keep compiling.
-  - Both operands are evaluated left to right. `a + b + c` may be compiled as one allocation of the total size, and
-    `+` on texts known when the program is compiled may be folded into one literal: the intermediate values cannot be
-    observed. A form that never allocates (a value that displays `a` then `b`) is a library function, not `+`.
-  - Until RFC-0011 is integrated, `+` on text stays built in, as `==` is, with exactly this behaviour.
+  - Both operands are evaluated left to right. `a + b + c` may be compiled as one allocation of the total size when
+    that is not observable: the operands are evaluated first in either form, so fusion applies only where no
+    allocation of the unfused form would fail before a later operand runs, which a compiler may assume of operands
+    without effects. `+` on texts known when the program is compiled may be folded into one literal. A form that never allocates (a value that displays `a` then `b`) is a library function, not `+`.
+  - **The built-in rule**, until RFC-0011 is integrated, as `==` is built in *(confirmation round, 2026-12-27)*.
+    It applies when the left operand is a `String`, a `&str`, a `&String` or a `Box<str>` and the right operand is one
+    of these or a literal; no user type can take part, since no program implements `Add` before RFC-0011. Selection
+    is by the left operand's type: a `String` is moved, a `Box<str>` or reference is read. The right operand is then
+    read in place, and is never moved: a `String` or `Box<str>` place is borrowed as a receiver is, a `&String`
+    converts by section 2, and a literal is a `&str`. The result is a `String`.
+    What RFC-0011 must then keep is a requirement of the handoff (section 9).
 - **`+=`** is `push_str`: `extend String: AddAssign<&str>`, `fun add_assign(&var self, rhs: &str)`, appending in place.
   RFC-0011's compound assignment is a separate aspect for this reason.
 - **Comparisons are built in, as `==` on `String` is today** (spec `lexical.md`). `==`, `!=`, `<`, `<=`, `>` and `>=`
@@ -398,7 +421,8 @@ growing the `String` while it lives.
 - **Hashing, and looking up a `String` key by a `&str`,** wait for RFC-0176 and a borrowed-key aspect; until then a map
   with `String` keys is searched with a `String`. The law they must keep is stated now: equal texts of any of the three
   types hash equally.
-- **`Display`.** `str` and `String` implement `Display`, writing their bytes as they are; `&str` and `Box<str>` display through their
+- **`Display`.** `str` and `String` implement `Display`, writing their bytes as they are, and their `to_string()`
+  is a new `String` with the same bytes, so printing, interpolation and generic rendering agree; `&str` and `Box<str>` display through their
   target, so `println("x")` and `println(s)` both print (spec `runtime.md`, `println` is generic over `Display`).
 
 ## 6. What works before stored references
@@ -419,9 +443,12 @@ literal changes type. The literal changes type in one step when static data has 
 **The target and the stages** *(review finding 8)*. The table is the implementation's order. The language rules are
 the integrated anchors chapter, which already allows `struct View<'a> { text: &('a) str }` and results that borrow a
 parameter; the stages say only when the checker accepts them. At B1 no function returns a reference (RFC-0067 section
-10), so every method of this RFC that returns a borrow, `deref` and the conversion of section 2, `as_bytes`, `get`, the
-borrowed `trim` and `split`, and an iteration that holds its receiver, is available from B2, or earlier only as a
-native method of std that the checker trusts. A literal's empty origin needs nothing from the caller, so B1 could
+10), so no Metel function of the program or the library returns a reference at B1. **The B1 surface**
+*(confirmation round, 2026-12-27)* is native and trusted: `&String` to `&str` (section 2), `as_bytes`, `get`,
+`get_var`, `split_once`, `split_at`, `strip_prefix`, `strip_suffix` and `str::from_bytes` are compiler intrinsics
+whose result borrows the receiver or argument by elision 3 and 1, and the checker treats each call as a new loan of
+that place. `String::join` takes a `List<String>` at B1, since a list of references cannot be stored before stored
+references. `trim`, `split` and `chars` return owned values (section 8). A user function returns a reference from B2. A literal's empty origin needs nothing from the caller, so B1 could
 already give a literal kept in a local the type `&str`; the table keeps `String` until B2 so that a literal stored in a
 field, which B1 cannot do with a reference, keeps working.
 
@@ -429,7 +456,8 @@ A struct field holds a `String` or a `Box<str>` until stored references exist.
 
 ## 7. Is `String` built in?
 
-`String` can be a struct of the standard library that holds a `List<u8>`, and `str` a newtype over `[u8]`: neither
+`String` can be a struct of the standard library that holds a `List<u8>`, and `str` a type with the representation of
+`[u8]` (a one-field struct cannot hold an unsized field today, `types/sized.md`, so this needs its own rule): neither
 promises anything beyond bytes (section 7a), so no predicate is needed. `Box<str>` is then a `Box<[u8]>` that means
 text. Only `str` and literals need the compiler. Proposed as the goal. It changes nothing for users and can wait for a `List` written in Metel
 (RFC-0124).
@@ -447,7 +475,10 @@ except zero; on Windows they are 16-bit units that may hold unpaired surrogates;
 only. Metel's text takes Go's answer: **a text is any bytes**, so it holds all of them without losing anything.
 
 - **File names, environment variables, arguments,** a file's contents and a process's output are `String` and `&str`.
-  On Windows the 16-bit names are stored as WTF-8, UTF-8 extended to unpaired surrogates, so converting back is exact.
+  On Windows the 16-bit names are stored as WTF-8, UTF-8 extended to unpaired surrogates, so a name read from the
+  system converts back exactly. A text built by bytes may not be well-formed WTF-8 (two halves of a surrogate pair
+  concatenated, or bytes that decode to nothing): what a host call does with one, convert, join the pair, or return an
+  error, is the host libraries' (section 9), and no text is ever silently changed.
   No `OsStr` is needed; a `Path` with path operations (`join`, `parent`, `extension`) is a convenience the host
   libraries may add.
 - **Slicing** checks bounds only (section 4), and the changing methods of `String` do not check characters
@@ -459,7 +490,8 @@ only. Metel's text takes Go's answer: **a text is any bytes**, so it holds all o
 - **Literals** are UTF-8, since the source is.
 
 **Valid UTF-8 as a type is deferred** to refinement types (RFC-0202 section 2a): `str.utf8`, a refinement of `str`
-whose only way in is a checked construction, on which `chars()` never replaces and positions fall on characters. Its
+whose only way in is a checked construction, on which `chars()` never replaces; positions on a character need a proof
+of their own (section 4a), which the refinement does not give by itself. Its
 arrival adds a type and changes no program; code that needs valid text then takes `&str.utf8`. Until then, a function
 that needs valid text checks `is_utf8()`.
 
@@ -471,13 +503,14 @@ APIs, JavaScript or the JVM is fallible where the text crosses.
 
 - **Lengths and positions.** `len` counts bytes and returns `u64`, so `fun width(s: String) -> i64 { s.len() }` is now
   an error, even for ASCII text, and needs a cast. `index_of` is renamed `find` and returns an `Option<u64>` byte
-  position. `substring(start, end)`, which clamps today, is removed: `s.get(a..b)` returns `None` on an invalid range
-  (section 4a), so a migration tool rewrites a clamping call to `get` with an explicit fallback.
+  position. `substring(start, end)`, which counts characters and clamps today, is removed. A rewrite to `get` keeps
+  its meaning only for ASCII text, so the migration tool rewrites a call to `std::migrate::substring_chars(&s, start,
+  end)`, a library function with today's behaviour (character positions, clamped), and flags it for review.
   `char_at` goes away; `chars()` iterates. Programs with only ASCII text get the same positions. The spec's string
   method table (`runtime.md`) is rewritten.
 - **Kept as they are:** `to_string()` (a new `String`), `repeat(n)` with `n <= 0` giving `""` (now `n: u64`, so a negative
   count is an error at the call), `split` with an empty separator giving the whole text, and `String::join`, whose
-  parameters become `(&[&str], &str)`.
+  parameters become `(&List<String>, &str)` at B1 and `(&[&str], &str)` with stored references.
 - **Literals.** At B1 nothing changes. At the last stage of section 6, a literal bound with `let` and later used where
   a `String` is expected needs `String::from`. The rest compiles unchanged.
 - **Parameters.** Reading functions of the standard library change from `String` to `&str` parameters: the string
@@ -486,7 +519,8 @@ APIs, JavaScript or the JVM is fallible where the text crosses.
   migration tool writes `f(&s)`, after which `s` stays usable. `println` is already generic over `Display` and is
   unchanged.
 - **`split` and `chars`** return `List<String>` and `List<Char>` until the iteration protocol (`Iterable`, spec
-  `runtime.md`) carries borrowed parts, and iterations from then on; `s.chars()[0]` then needs `s.chars().next()`.
+  `runtime.md`) carries borrowed parts, and iterations from then on; `s.chars()[0]` then needs `s.chars().next()`,
+  an `Option<Char>`.
 
 ## 9. Deferred to other RFCs *(2026-12-27)*
 
@@ -498,12 +532,14 @@ it lands:
 | Valid UTF-8 as a type, `str.utf8`, and `str.os` | RFC-0202, section 2a | a type is added; code that needs valid text moves to it |
 | `[]` on text that cannot fail, with positions branded to their text | RFC-0279 and brands (RFC-0291, RFC-0076) | `s[p..q]` becomes available beside `get` |
 | Contracts that remove checks | RFC-0292, with a stronger discharger (RFC-0202 section 5) | some `get(..).yolo()` can become `[]` |
-| Operator operand modes, and `Index` as a total place | RFC-0011 | `+`, `+=` and the comparisons become aspect implementations, with the behaviour of section 5 |
+| Operator operand modes, and `Index` as a total place | RFC-0011 | `+`, `+=` and the comparisons become aspect implementations, with the behaviour of section 5. The handoff must keep: `&str + &str` giving a `String` (an `Output` type, open in RFC-0011), the right operand borrowed when written as a value, and the mixed comparisons of `String`, `&str` and `Box<str>` (beside RFC-0168's `other: &Self`) |
 | Indexing of arrays and slices, `a[i]` | RFC-0124, open question 9 | possibly `a.get(i)` in place of a panicking `a[i]` |
 | Hashing, and looking up a `String` key by a `&str` | RFC-0176 | a `&str` key lookup becomes possible |
 | Mixed-type comparison through aspects | RFC-0062, RFC-0168 | none: section 5's built-in rule becomes their implementation |
 | Borrowed parts from `trim` and `split`, and iterations from `chars` and `split` | the second checker stage and the iteration protocol | return types change from `String` and `List` to `&str` and iterations (section 8) |
-| A `Path` type, and non-text platform data | the host libraries | `std::fs` may take a `Path` |
+| A `Path` type, and non-text platform data; what a Windows host call does with a text that is not well-formed WTF-8 | the host libraries | `std::fs` may take a `Path` |
+| Literals of types that reject some texts (a C string) | comptime, RFC-0132 | such a type gains literals |
+| `String` and `str` as library types | RFC-0124 and a rule for an unsized single-field type | none for users (section 7) |
 | Iteration by grapheme | a library | none |
 
 ---
@@ -531,7 +567,8 @@ platforms, and positions by scalar value walk the text, as today's `len` does.
 - **RFC-0124, RFC-0126, metel-core#1292, metel-core#1123.** The sequence answer that this one copies (section 1).
 - **RFC-0289.** `Box<str>`.
 - **RFC-0172.** Types without a fixed size.
-- **RFC-0067, RFC-0122, RFC-0145.** Origins, borrowing stages and static storage (sections 3 and 6).
+- **RFC-0067, RFC-0122.** Origins and borrowing stages (sections 3 and 6). RFC-0145's statics are not needed: a
+  literal's storage is the compiler's (section 3a).
 - **RFC-0080.** `Deref`, for the conversion of section 2.
 - **RFC-0062, RFC-0168, RFC-0176.** Equality, order and hash (section 5).
 - **RFC-0206.** `String` is `Clone` and not `Copy`. `&str` is `Copy`, as every shared reference is.
