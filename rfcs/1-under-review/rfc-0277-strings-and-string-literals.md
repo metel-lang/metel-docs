@@ -470,11 +470,11 @@ References are second-class at first (the first checker, B1, RFC-0067 section 10
 2026-12-23): parameters and block-scoped locals, never stored or returned, and captured only through an explicit
 list by a closure that does not leave the block (`[s] || s.len()` with `s: &str` is accepted). Text adapts as follows.
 
-| Stage | Literals | `&str` | Methods that return a part |
-|---|---|---|---|
-| **Today** | `String` | does not exist | return a new `String` |
-| **B1** | still `String` in a binding; a literal passed straight to a `&str` parameter is borrowed with no copy | parameters and block-scoped locals | return a new `String` |
-| **With origins (RFC-0067, RFC-0122)** | `&str` by default, other types through `FromStringLiteral` (section 3, option D) | stored and returned, with an origin | return a `&str` that borrows the receiver |
+| Stage | Literals | `&str` | Methods that return a part | Host APIs |
+|---|---|---|---|---|
+| **Today** | `String` | does not exist | return a new `String` | `String` signatures, as `runtime.md` states them; no behaviour on data that is not UTF-8 is guaranteed, since nothing is released before B1 |
+| **B1** | still `String` in a binding; a literal passed straight to a `&str` parameter is borrowed with no copy | parameters and block-scoped locals | return a new `String` | `&text.os` and `Box<text.os>` with section 7a's signatures, in one step |
+| **With origins (RFC-0067, RFC-0122)** | `&str` by default, other types through `FromStringLiteral` (section 3, option D) | stored and returned, with an origin | return a `&str` that borrows the receiver | unchanged |
 
 So the standard library can move every reading function to `&str` parameters at B1, which removes motivation 1, before the
 literal changes type. The literal changes type in one step when static data has an origin.
@@ -581,33 +581,31 @@ question 12); until that is answered, the restatement waits and the native types
 refinement**: the family's bare name denotes a declared member, `str` for `str.utf8`, with the base named by its own
 declaration, `str.os`.
 
-## 8. Change to today's programs
+## 8. Changes to the spec, the standard library, tests and examples
 
-- **Lengths and positions.** `len` counts bytes and returns `u64`, so `fun width(s: String) -> i64 { s.len() }` is now
-  an error, even for ASCII text, and needs a cast. `index_of` is renamed `find` and returns an `Option<u64>` byte
-  position. `substring(start, end)`, which counts characters and clamps today, is removed. A rewrite to `get` changes
-  its meaning, for character positions outside ASCII and for clamping even in ASCII (`substring(1, 99)` on `"abc"` is
-  `"bc"`, `get(1..99)` is `None`), so the migration tool rewrites a call to `std::migrate::substring_chars(&s, start,
-  end)`, a library function with today's behaviour (character positions, clamped), and flags it for review.
-  `char_at` goes away; `chars()` iterates. Programs with only ASCII text get the same positions. The spec's string
-  method table (`runtime.md`) is rewritten.
+There are no releases before B1 (language owner, 2026-12-27), so no program outside this repository uses today's text
+API, and no migration tool is planned. These are the changes to make to the spec (`runtime.md`'s string method table
+and host modules), the stdlib declarations (`metel-frontend/stdlib`), and the repository's tests and examples:
+
+- **Lengths and positions.** `len` counts bytes and returns `u64`, so `fun width(s: String) -> i64 { s.len() }` needs a
+  cast. `index_of` becomes `find`, returning an `Option<u64>` byte position. `substring(start, end)`, which counts
+  characters and clamps, is removed: a use becomes `get(a..b)` with byte positions, whose meaning differs (for
+  characters outside ASCII, and for clamping: `substring(1, 99)` on `"abc"` is `"bc"`, `get(1..99)` is `None`), so each
+  use is rewritten by hand. `char_at` goes away; `chars()` iterates.
 - **Kept as they are:** `to_string()` (a new `String`), `repeat(n)` with `n <= 0` giving `""` (now `n: u64`, so a negative
   count is an error at the call), `split` with an empty separator giving the whole text, and `String::join`, whose
   parameters become `(&List<String>, &str)` at B1 and `(&[&str], &str)` with stored references.
 - **Literals.** At B1 nothing changes. At the last stage of section 6, a literal bound with `let` and later used where
-  a `String` is expected needs `String::from`. The rest compiles unchanged.
-- **Parameters.** Reading functions of the standard library change from `String` to `&str` parameters: the string
-  methods, `assert_msg` and `panic`'s message, and the text parameters of `std::fs` and `std::process`, whose path and name parameters become `&text.os` (section
-  7a). A call
-  that passes a `String` variable, `f(s)`, is then an error, since a value is never borrowed implicitly (section 2); the
-  migration tool writes `f(&s)`, after which `s` stays usable. `println` is already generic over `Display` and is
-  unchanged.
-- **Host APIs** (section 7a) *(confirmation round 4)*. `args()` and `vars()` give `Box<text.os>` elements, which need
-  `to_str()` where a `&str` is wanted; `env::get(name)` takes `&name` and returns a `Box<text.os>`; `run`'s arguments
-  are a `List<Box<text.os>>`, so a list of `String`s is converted with `into_os()`; `ProcessOutput.stdout` and `stderr`
-  are bytes, so code that reads them as text calls `String::from_utf8`; `read_dir` gives full paths, so code that
-  joined the directory to each name drops the join; and `read_to_string` now fails on invalid UTF-8 instead of
-  replacing. The migration tool rewrites the mechanical cases and flags `read_dir` joins for review.
+  a `String` is expected needs `String::from`.
+- **Parameters.** Reading functions of the standard library take `&str`: the string methods, `assert_msg` and
+  `panic`'s message, and the text parameters of `std::fs` and `std::process`, whose path and name parameters take
+  `&text.os` (section 7a). A call `f(s)` with a `String` variable becomes `f(&s)`, since a value is never borrowed
+  implicitly (section 2). `println` is already generic over `Display`.
+- **Host APIs** (section 7a). `args()` and `vars()` give `Box<text.os>` elements, with `to_str()` where a `&str` is
+  wanted; `env::get(name)` takes `&name` and returns a `Box<text.os>`; `run`'s arguments are a `List<Box<text.os>>`,
+  built from literals or with `into_os()`; `ProcessOutput.stdout` and `stderr` are bytes, read as text through
+  `String::from_utf8`; `read_dir` gives full paths, so code that joins the directory to each name drops the join; and
+  `read_to_string` fails on invalid UTF-8.
 - **`split` and `chars`** return `List<String>` and `List<Char>` until the iteration protocol (`Iterable`, spec
   `runtime.md`) carries borrowed parts, and iterations from then on; `s.chars()[0]` then needs `s.chars().next()`,
   an `Option<Char>`.
@@ -615,7 +613,10 @@ declaration, `str.os`.
 ## 9. Deferred to other RFCs *(2026-12-27)*
 
 This RFC is the version to accept now. What waits for another design is that design's, and may change programs when
-it lands:
+it lands. **The implementation may skip a stand-in** *(language owner, 2026-12-27)*: there are no releases before B1,
+and probably none before refinement types, so if RFC-0202 is implemented first, `str` and `text.os` may be built
+directly as the family of section 7a instead of as native types, and if RFC-0293 is, `from_literal` may take its
+comptime parameter instead of the literal-only rule of section 3. Programs see no difference.
 
 | What | Deferred to | What changes when it lands |
 |---|---|---|
