@@ -1862,6 +1862,12 @@ generated file as the exact source of truth.
   destruction can be observed; not on `Arc::clone` or exclusive access. A row without it, `.Private` and `Write<#d>`
   sees no change by anyone else, completing RFC-0290 section 4's promise of `&T`. Never discharged; part of option A
   of metel-core#2518 (chosen 2026-12-20).
+- **RFC-0309** *(draft 2026-12-27, undecided)* — Short calls. A call that binds some but not all required parameters is a
+  function value over the rest instead of `T0004`: `clamp(5)` is a `fun(i64, i64): i64`. It means one closure that captures
+  the written arguments, as a `>->` chain does (RFC-0258), so `once`, `var`, `Copy` and loans follow from the closure rules.
+  `..` still selects defaults and `|>` is unchanged; an unused short call is an error. `fun(A, B): R` and
+  `fun(A): fun(B): R` stay different types. Amends RFC-0223 and RFC-0248; the open question is how well forgotten arguments are
+  still reported.
 - **RFC-0308** *(draft 2026-12-26, core)* — Self-referential values and the `Move` aspect. A field may borrow another
   field of the same value through a relative anchor, `&(self.arena) Node`, whose loan moves with the value; a stable
   owner (`Box`, `String`, `List`, arenas: `StableTarget`) keeps the value movable, an inline owner makes it immovable.
