@@ -84,6 +84,31 @@ the statement's type that always ends. This needs functions that are known to te
 Both come close to option C, so this RFC stops before them. The question for later is whether the predicates of RFC-0202
 and their goals (*Proved*, *Refuted*, *Unknown*) can be the statements, with proofs as another way to reach *Proved*.
 
+### 4a. Direction: layers by effect row, with comptime as tactics *(proposed, language owner, 2026-12-27)*
+
+| Layer | Effect row (RFC-0245) | Runs | Trusted |
+|---|---|---|---|
+| Predicates and specification functions | empty, no `Diverge`, no panic | compile time and run time | they define what a fact means |
+| Proofs (`Proof<P>`, lemmas) | the same, and erased | compile time only | checked by a small checker |
+| Tactics, written as `comptime fun` | compile-time effects, and `Diverge` under a fuel limit | compile time only | no: only their output is checked |
+| Ordinary code | any row | run time | specified by contracts (RFC-0292) |
+
+- **Comptime is the automation, not the logic.** A comptime function runs only at compile time and evaluates closed
+  terms, and its loops are bounded by limits rather than proved to end, so it cannot be the logic. It already has the
+  property proof code needs, erasure. As Lean 4's tactics produce proof terms that a small kernel checks, comptime
+  functions may search, simplify and fail, and only the proof objects they produce are checked. This is how derivers
+  already relate to the type checker.
+- **Totality** of a proof is RFC-0245 section 7's check for `Diverge`: a recursion needs a decreasing measure, as
+  Dafny's `decreases` does.
+- **The checker** is open: a solver, as Verus and Dafny use (largely automatic, with Z3 in the trusted base), or a kernel,
+  as Lean and Rocq have (small and trustworthy, with tactics doing the work). Other open parts: unbounded integers in
+  specifications, while overflow panics in code (RFC-0142); how a proof speaks about memory and borrows (Verus uses
+  linear ghost permissions, close to Metel's ownership); and diagnostics for a failed proof.
+- **Effectful code** is reasoned about through contracts on effect operations (RFC-0292): an effect's operations may
+  state `expects` and `ensures`, a handler must satisfy them as an aspect's implementation must, and callers reason
+  through them whatever handler runs. Prior art: Hazel, a separation logic for effect handlers (de Vilhena and Pottier,
+  POPL 2021), built on Iris, which ties this to the choice of Rocq and Iris for the language's own soundness proof.
+
 ## 5. What the language must provide
 
 | Need | Where |
@@ -99,7 +124,10 @@ and their goals (*Proved*, *Refuted*, *Unknown*) can be the statements, with pro
 
 - Noonan, *Ghosts of Departed Proofs* (Haskell Symposium, 2018): names for values and erased proofs, as a library.
 - Flux adds refinements with a solver to Rust. Liquid Haskell does so for Haskell.
-- F* and Lean combine programs and proofs in one language.
+- F* and Lean combine programs and proofs in one language; Lean 4's tactics are programs that produce checked proofs.
+- Verus (Rust) separates specification, proof and executable functions, with an SMT solver; Dafny has ghost code and
+  `decreases`.
+- de Vilhena and Pottier, *A Separation Logic for Effect Handlers* (POPL 2021), Hazel, built on Iris.
 
 ## Open questions
 
@@ -107,7 +135,8 @@ and their goals (*Proved*, *Refuted*, *Unknown*) can be the statements, with pro
    written for it.
 2. How is a name introduced without a closure around the code? A `let` that opens a hidden name (RFC-0274) would be
    flatter.
-3. Can a comptime predicate (RFC-0202) be reused as a statement about a named value?
+3. Can a predicate (RFC-0202) be reused as a statement about a named value? *(2026-12-27: a predicate is an ordinary
+   function with an empty, total row, not a `comptime fun`; section 4a.)*
 4. How are trusted functions marked? Writing `unsafe` (RFC-0026) for them is the obvious candidate, because a wrong one can
    lead to an access out of bounds.
 
