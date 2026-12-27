@@ -6,6 +6,8 @@ sidebar_position: 14
 
 > **Pending** metel-core#2598 the compiler does not yet have `str`, `text_os`, `Box<str>` or `FromStringLiteral`; today's `String` is the only text type, a literal is a `String`, and lengths count Unicode scalar values ([String methods](../runtime.md#string-methods)).
 
+> **Pending** metel-core#848 until anchors are checked across calls, the text operations that return a reference are trusted native operations, and a borrowed result inside an `Option` or tuple is accepted only as a `match` or `if let` scrutinee.
+
 [A text is valid UTF-8](#spec.types.text.the-text-types.legality-1). `String` owns a text that can grow; `str` is the
 text itself, an [unsized](sized.md) type used as `&str`, a borrowed text or a part of one, or as `Box<str>`, an owned
 text that cannot grow. `str` is to `String` as `[T]` is to `List<T>`. What the operating system gives, which need not

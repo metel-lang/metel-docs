@@ -540,7 +540,10 @@ inside an `Option` or a tuple, from `get`, `to_str` or `split_once`, is at B1 on
 binding, here the pair `value`, holds the call's loans; it is local to the arm and may be destructured
 (`let (k, v) := value;`) but not stored, returned or moved out of the arm. RFC-0067 section 10 bars a loan in an
 element of any aggregate, local ones included; this is an exception to it for that temporary only, to be stated with
-the integration. `let parts := s.split_once(":")` is accepted from B2. A user function returns a reference from B2. A literal's empty origin needs nothing from the caller, so B1 could
+the integration. `let parts := s.split_once(":")` is accepted from B2. **Both
+exceptions end at B2** *(2026-12-27)*: the trusted operations become ordinary std functions whose results borrow by
+elision, and the scrutinee restriction disappears. The spec records them as a `Pending` line in `types/text.md`
+citing metel-core#848, deleted in the change that ships B2. A user function returns a reference from B2. A literal's empty origin needs nothing from the caller, so B1 could
 already give a literal kept in a local the type `&str`; the table keeps `String` until B2 so that a literal stored in a
 field, which B1 cannot do with a reference, keeps working.
 
