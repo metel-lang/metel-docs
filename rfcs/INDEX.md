@@ -1823,7 +1823,7 @@ generated file as the exact source of truth.
   GAP-FUNCTIONS-012.
 - **RFC-0276** *(draft 2026-12-04, core, metel-core#1357)* — Packages and identity. What a package is, how it is named, and which
   package may implement an aspect. Extends RFC-0030 and RFC-0060.
-- **RFC-0277** *(under review 2026-12-15 for v0.18.0, metel-core#2113; was draft 2026-12-04, revised 2026-12-14, metel-core#2113)* — Strings and string literals. `String`, `str` used
+- **RFC-0277** *(integrated 2026-12-27, implementation metel-core#2113; accepted 2026-12-27; under review 2026-12-15 for v0.18.0, metel-core#2113; was draft 2026-12-04, revised 2026-12-14, metel-core#2113)* — Strings and string literals. `String`, `str` used
   as `&str` and `Box<str>`, the type of a literal (any type through a `FromStringLiteral` aspect, `&str` by default), and what
   a length counts. Follows RFC-0124's slice model and RFC-0172; the revision adds what text can do under the first checker, the change to
   today's programs and prior art.

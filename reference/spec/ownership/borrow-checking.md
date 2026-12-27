@@ -493,7 +493,9 @@ or the declaration must hold for the anchors they are instantiated with.
 
 A result's anchor may stand only for loans in the origins of the function's parameters and loans of places under a
 reference parameter that it names, and a returned value's loans must be among those the result's anchor stands for.
-Returning a loan of a local, a temporary or a by-value parameter is rejected with `T0020`.
+A result's anchor that no parameter mentions stands for no loan, so the value returned through it must borrow from
+nothing, as a [literal's text](../types/text.md#spec.types.text.string-literals.legality-4) does. Returning a loan of a
+local, a temporary or a by-value parameter is rejected with `T0020`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 

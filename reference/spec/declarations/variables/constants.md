@@ -82,7 +82,8 @@ error at the constant instead.
 
 [The initializer may perform only these operations](#spec.declarations.variables.constants.legality-3):
 
-- produce a literal;
+- produce a literal, a string literal of `&str`, `String`, `Box<str>` or `Box<text.os>` included, which the compiler
+  [builds itself](../../types/text.md#spec.types.text.string-literals.dynamics-1);
 - apply an operator to primitive scalars, the integer, float, `boolean` and `char` types: the
   arithmetic, bitwise, comparison and logical operators and unary `-` and `!`;
 - read a constant;

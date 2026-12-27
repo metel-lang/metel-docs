@@ -3,7 +3,7 @@ id: rfc-0067
 title: "Lifetime Anchors"
 date: '2026-06-28'
 coverage:
-  "1": { spec: "spec.types.anchors.reference-types.legality-1", deferred: [{ ref: "rfc-0124", what: "`&[T]` as a slice reference" }, { ref: "rfc-0277", what: "`&str`" }] }
+  "1": { spec: "spec.types.anchors.reference-types.legality-1", deferred: [{ ref: "rfc-0124", what: "`&[T]` as a slice reference" }] }
   "2": { spec: "spec.types.anchors.anchor-lists.legality-1" }
   "3": { kind: blocked, reason: "Opened anchors are unpacked from brand existentials, which enter the specification with RFC-0274.", ref: "rfc-0274" }
   "4": { kind: blocked, reason: "Cell content is lent only by RFC-0290's scoped access, which enters with RFC-0290.", ref: "rfc-0290" }
@@ -542,6 +542,14 @@ an opened anchor) is not returned, not stored in a field or element of any aggre
 (`let h := Holder(r = &x)` is rejected inside `x`'s block too), not assigned to a `var` declared outside its block, and
 not captured outside an explicit list; each rejected form has its own diagnostic (metel-core#1360, #274, #1361). So at
 B1 no function returns a reference, and every reborrow is written in the body.
+
+*(Text at B1, RFC-0277 section 6, 2026-12-27.)* Two exceptions for text. The standard library's trusted text
+operations (`&String` to `&str`, `&str` to `&text.os`, `as_bytes`, `get`, `get_var`, `split_once`, `split_at`,
+`strip_prefix`, `strip_suffix`, `str::from_utf8` and `to_str`) are compiler intrinsics that return a reference at B1,
+each call a new loan of its receiver or argument by elision 3 and 1. And a borrowed result of one of them inside an
+`Option` or a tuple may be, at B1, the scrutinee of a `match` or an `if let` written around the call, whose bindings
+are then plain local references holding the call's loans; this temporary is the only aggregate at B1 that holds a
+loan, and `let parts := s.split_once(":")` waits for B2.
 
 **A reborrow suspends what it borrows from.** `let q := project(p)` gives `q` a type whose anchor names `p`'s loans
 (section 7, rule 3). While `q` is live, the places its anchor names are loaned, each in the mode of its own loan, so a

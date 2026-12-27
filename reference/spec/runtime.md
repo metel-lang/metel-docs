@@ -54,6 +54,8 @@ implementation is a compile-time error. A value whose type implements `Display`
 is [printed through that implementation's `to_string`](#spec.runtime.built-in-functions.dynamics-1) — user structs and enums,
 not only the built-in primitives.
 
+> **Pending** metel-core#2598 with the [text types](types/text.md), `assert_msg` and `panic` take a `&str`, and `len()` counts bytes.
+
 String length is a method, not a free function: `"hello".len()` returns the
 number of characters (Unicode scalar values). Strings are concatenated with
 the `+` operator.
@@ -225,6 +227,8 @@ implementations make their target type available for `as` casts and `?` error co
 </details>
 
 ## String Methods
+
+> **Pending** metel-core#2598 with the [text types](types/text.md), these are methods of `str` that count bytes and return `u64`: `index_of` becomes `find`, `substring` and `char_at` are replaced by `get`, and the parameters are `&str`.
 
 > **Pending** metel-core#2594 `.split` and `.chars` still return a `[T]` by value; with unsized `[T]` they return a `List`.
 > All index-based operations count **Unicode scalar
@@ -498,6 +502,8 @@ host-backed.
 
 > **Pending** metel-core#2594 results written `[T]` here are still by-value views; with unsized `[T]` they are a `List`.
 
+> **Pending** metel-core#2598 with [platform text](types/text.md#platform-text), `get` takes a `&text.os` and returns an `Option<Box<text.os>>`, and `vars()` gives a `List<EnvVar>` whose `name` and `value` are `Box<text.os>`.
+
 [Read-only process environment inspection](#spec.runtime.standard-library-modules.std-env.dynamics-1).
 
 | Function     | Signature                       | Description                                   |
@@ -529,6 +535,8 @@ an explicitly imported host-backed module, not part of the automatic prelude.
 ### std::fs
 
 > **Pending** metel-core#2594 results written `[T]` here are still by-value views; with unsized `[T]` they are a `List`.
+
+> **Pending** metel-core#2598 with [platform text](types/text.md#platform-text), paths are `&text.os`, `read_dir` gives a `List<Box<text.os>>` of full paths, `read_to_string` fails on text that is not UTF-8, and `read_bytes(path)` gives a `Result<List<u8>, OsError>`.
 
 [Text-oriented file operations](#spec.runtime.standard-library-modules.std-fs.dynamics-1). Fallible operations return `Result<_, OsError>`.
 
@@ -569,6 +577,8 @@ have the signatures listed above and report fallible outcomes as `Result<_, OsEr
 ### std::process
 
 > **Pending** metel-core#2594 results written `[T]` here are still by-value views; with unsized `[T]` they are a `List`.
+
+> **Pending** metel-core#2598 with [platform text](types/text.md#platform-text), `args()` gives a `List<Box<text.os>>`, `run` takes `(&text.os, &[Box<text.os>])`, and `ProcessOutput`'s `stdout` and `stderr` are `List<u8>`.
 
 Command-line arguments and shell-free synchronous subprocess execution.
 
