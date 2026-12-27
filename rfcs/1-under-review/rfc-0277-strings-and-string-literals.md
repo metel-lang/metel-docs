@@ -400,6 +400,25 @@ While RFC-0202's discharger only evaluates, the body still needs `.yolo()`. With
 `ensures |r| (r <= self.len())` a fact at its call, so `s[0..n]` could be accepted as total: a planned extension, not a
 rule of this RFC.
 
+**What it costs** *(2026-12-27)*. Code that computes positions writes `get` and handles the `Option` where Rust
+writes `&s[a..b]`. A fixed-width field reader:
+
+```metel
+fun field(line: &str, at: u64, width: u64) -> Option<&str> {
+    line.get(at..at + width)                      // Rust: &line[at..at + width], which panics on a short line
+}
+let code := field(record, 0, 3).yolo();           // a deliberate panic, written as one
+```
+
+Most slicing in practice follows a search, which the total operations cover without positions
+(`line.split_once(",")`, `name.strip_suffix(".mtl")`). Panicking access is still reachable through bytes:
+`s.as_bytes()[i]` and `s.as_bytes()[a..b]` panic under the integrated array rules, so the rule holds for text and not
+yet for its bytes, until RFC-0124's open question 9 decides arrays. Starting without `[]` is the choice that can be
+revisited: adding a `[]` later, branded or clamping, breaks no program, and removing a panicking one would break many.
+In other languages, `s[a..b]` panics or throws in Rust, Go, Zig, Odin, Java, C#, Kotlin, Julia and Swift (whose
+positions are opaque); it clamps in Python's slices, JavaScript's `slice`, Elm and Gleam; Haskell's `Text` and Roc
+offer no integer access; Dafny and F* require a proof.
+
 **Beyond text.** The rule is proposed to RFC-0011 for every `Index` (an `Index` is a place and total; fallible access is
 `get`), and the question it raises for arrays, whose `a[i]` with a `u64` panics in the integrated spec, to RFC-0124.
 
@@ -647,7 +666,7 @@ lets a program write `T::from_literal("x")`, an addition.
 | Borrowed parts from `trim` and `split`, and iterations from `chars` and `split` | the second checker stage and the iteration protocol | return types change from `String` and `List` to `&str` and iterations (section 8) |
 | `Path` and its operations, a growable owner of platform text, building a `text.os` from bytes, and what a Windows host call does with WTF-8 that is not well-formed | the host libraries | `std::fs` may take a `Path` beside `&text.os` |
 | A `&str` constant used at run time (`Copy`, borrowing from nothing), which `constants.md` `legality-6` rejects today | the constants chapter | such a constant may be used at run time |
-| Literals of types that reject some texts (a C string), and `from_literal(comptime text: &str)` | comptime parameters, RFC-0293 and RFC-0132 | such a type gains literals; the "who calls it" stand-in becomes the ordinary stage rule, and `T::from_literal("x")` may be written  The handoff needs RFC-0293 to say how a literal of a type parameter is checked when the parameter is concrete, including through a generic function that forwards it; until then the check runs where the compiler builds the value |
+| Literals of types that reject some texts (a C string), and `from_literal(comptime text: &str)` | comptime parameters, RFC-0293 and RFC-0132 | such a type gains literals; the "who calls it" stand-in becomes the ordinary stage rule, and `T::from_literal("x")` may be written. The handoff needs RFC-0293 to say how a literal of a type parameter is checked when the parameter is concrete, including through a generic function that forwards it; until then the check runs where the compiler builds the value |
 | Allocation as an effect, and explicit allocators: whether `String` and `Box<str>` take an allocator parameter, as `Box<T, A>` may (RFC-0063, RFC-0143), and what an allocation that fails does | RFC-0245, the allocator RFCs, RFC-0289 | `String` may gain a parameter with the default allocator as its default; the rules of sections 1, 3 and 5 refer to `Box::new`'s behaviour and to the use of a literal, so they do not change |
 | `String` and `str` as library types | RFC-0124 and a rule for an unsized single-field type | none for users (section 7) |
 | Iteration by grapheme | a library | none |
@@ -713,6 +732,13 @@ platforms, and positions by scalar value walk the text, as today's `len` does.
    little (above 10 GB/s with SIMD), and the regret every camp shares is an escape hatch that came late, as Rust's
    `as_encoded_bytes` and Python's PEP 383 did. Not taken: a `&str` that may hold anything gives no guarantee to the
    many APIs that need one, and shipping `text.os` from the start answers the file-name case without that cost.
+
+9. **A clamping `[]`** *(considered 2026-12-27)*. `s[a..b]` would clamp both ends to the text and round each down to a
+   character boundary, as today's `substring` clamps and as Python's slices and JavaScript's `slice` do. It is total and
+   still a place, since it names bytes inside `s`, so section 4a's argument against a `[]` that returns an `Option`
+   does not apply to it. Not taken: it hides wrong positions (`s[0..n]` with `n` too large silently gives a shorter
+   text), rounding makes a result depend on how characters are encoded, and a caller cannot tell a clamped result from
+   an exact one. It stays possible later, as an addition.
 
 ## Open questions
 
