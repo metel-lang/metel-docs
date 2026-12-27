@@ -576,6 +576,35 @@ not closed (RFC-0243, Migration).
     field widen when the struct is borrowed exclusively, or only when the field is written? What happens to a stored
     fact when a mutator writes an invalid value and then exits early? And can `extend text.utf8: A` give `A`'s evidence
     to generic code, given that the fact can be lost?
+13. *(Added 2026-12-27, from the RFC-0277 integration; language owner.)* **Is entailment subtyping, and with what
+    variance?** RFC-0277 reaches `&text_os` from `&String` through `Deref`, which converts only the outermost reference:
+    `&[Box<str>]` does not become `&[Box<text_os>]`, nor `Box<str>` a `Box<text_os>`, nor `Option<&str>` an
+    `Option<&text_os>`. `Deref` cannot go deeper, because it is a function: converting the elements of a slice would
+    run user code on each and build a new list, so it is neither free nor a coercion. What can go deeper is a view with
+    no conversion step. A `text.utf8` has the bytes and metadata of a `text.os`, so a `&[Box<text.utf8>]` already *is*
+    a valid `&[Box<text.os>]`, and entailment (`utf8: os`, section 2c) could be subtyping: forgetting a refinement is
+    free.
+    - **Variance.** Shared and owned positions may be covariant: `&[Box<text.utf8>]` to `&[Box<text.os>]`,
+      `Box<text.utf8>` to `Box<text.os>`, `List<Box<text.utf8>>` to `List<Box<text.os>>`, `Option<&text.utf8>` to
+      `Option<&text.os>`, since nothing writes through them. Exclusive positions must be invariant:
+      `&var [Box<text.utf8>]` to `&var [Box<text.os>]` would let a callee store a name that is not UTF-8 in a slot
+      the caller still reads as `str`, the unsoundness of covariant mutable arrays (Java's `ArrayStoreException`).
+      Metel already tracks variance for anchors (`Reborrow` needs a type covariant in one anchor), which is the
+      precedent.
+    - **Types and facts.** Section 2c's facts on places end when a writable loan is created, so a narrowed place is
+      safe under `&var`. A slot whose *declared* type is refined, an element of `[Box<str>]`, carries no fact that can
+      end, so invariance is what protects it. The rule must say which positions are declared refined types and which
+      are narrowed facts.
+    - **Options.** (1) Keep conversion at the outermost reference, with trusted std helpers for the common cases
+      (`as_os_slice(&[Box<str>]) -> &[Box<text_os>]`, `Box<str>::into_os`): explicit, but one function per case. (2)
+      Entailment as subtyping with variance, stated here once for every refinement (`str`/`text_os`, a non-empty
+      list, a validated identifier); it adds subtyping between named types, which Metel's inference does not have
+      today, so inference must say where a subtype is accepted (the coercion positions of RFC-0172, or everywhere). (3)
+      A "same representation" marker aspect, as `CoerceUnsized` is, applied covariantly before this RFC: a second
+      mechanism that (2) would replace.
+    - **Direction** *(language owner, 2026-12-27)*: (2), with (1)'s helpers as the interim, removed when this RFC
+      lands; (3) is not taken. `Deref` stays as it is, so a conversion that runs code happens only at the outermost
+      reference, and one that reaches through containers is free.
 
 ---
 
