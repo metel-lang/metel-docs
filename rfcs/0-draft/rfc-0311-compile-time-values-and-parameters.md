@@ -39,6 +39,25 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/726'
 >   items (2.8).
 > - **Low:** the summary's call moved into `main`.
 
+> **Confirmation round (2026-12-28).** Of the 13 findings, 7 were resolved and 6 partly; the remainders are fixed.
+> - **New high, all fixed:**
+>   - `Structural`'s grants go through the existing mechanisms: primitives derive it as opaque host types, tuples and
+>     records have it field-wise, and the `derives` flow rules take it as a field-wise aspect (2.2).
+>   - Array patterns match by length, with a bare `..` rest, borrowed rests anchored to the scrutinee, and consuming
+>     by-value matches (2.6).
+>   - An implementation's methods match the aspect's in stage and supply (2.9.2).
+> - **Medium:**
+>   - The stage is fixed at the declaration (2.1).
+>   - `Deinit` is excluded by `requires !Deinit` (2.2).
+>   - Lookup for rigid value parameters is conservative (2.9.1).
+>   - The `array` and `structural` keys are registered (2.9.3).
+>   - Parameter dependencies are tracked through bindings and forwarding calls (2.5.2).
+>   - `Label` equality is an allowed operation (1.1).
+> - **Low:**
+>   - The examples follow the determinacy rule.
+>   - The summary type-checks.
+>   - The `[T; 0]` index error is checked first.
+
 ## Summary
 
 A **compile-time value** is one the compiler knows. Constants are compile-time values today (RFC-0297). This RFC
@@ -62,7 +81,7 @@ fun reverse<T: Copy, comptime N: u64>(arr: [T; N]) -> [T; N] {   // N: inferred 
 
 fun pad<T: Copy>(comptime n: u64, fill: T) -> [T; n] { [fill; n] } // n: written, nothing determines it
 
-enum Order derives Structural { Ascending, Descending }
+enum Order derives Clone, Copy, Structural { Ascending, Descending }
 
 fun sort(comptime order: Order, xs: &var [i64]) {                 // a written compile-time enum
     match (order) {                                               // a run-time match on a constant
@@ -74,7 +93,7 @@ fun sort(comptime order: Order, xs: &var [i64]) {                 // a written c
 struct Ring<T, comptime N: u64> { items: [Option<T>; N], head: u64 }
 
 fun main() {
-    let r: Ring<String, 16> := Ring(items = [None; 16], head = 0);
+    let r: Ring<u8, 16> := Ring(items = [None; 16], head = 0);   // Option<u8> is Copy, so it repeats
     let p := pad(4, 0u8);                                          // [u8; 4]
     var v := [3, 1, 2];
     sort(Order::Ascending, &var v);
@@ -118,10 +137,14 @@ constants.
    A drop that would run a `Deinit` is not allowed, so `[S(x = 0); 0]` for an `S` with one is `T0055`, as at a
    constant. A call is not allowed, `as` and an interpolated string included, nor an operator on a type that is not a
    primitive scalar (so `==` on an enum is not, until `==` dispatches through `Eq`).
-3. **Two operations added, for constants too.** Reading a field of a struct, tuple or record, and indexing a fixed
-   array with a `u64` by the built-in place projection (RFC-0124 section 3a; a key that is not std's is a call). An
-   index out of bounds is `T0056`. Both extend RFC-0297's list, which reads only whole constants; the constants
-   chapter's `T0055` list changes with them.
+3. **Three operations added, for constants too.** Reading a field of a struct, tuple or record; indexing a fixed
+   array with a `u64` by the built-in place projection (RFC-0124 section 3a; a key that is not std's is a call); and
+   `==` and `!=` on two `Label`s, which compare the labels themselves (RFC-0175 section 1). A literal index into a
+   `[T; 0]` keeps its static error
+   ([fixed-size-arrays.legality-9](../../reference/spec/types/arrays.md#spec.types.fixed-size-arrays.legality-9)),
+   checked first; an index out of bounds reached during evaluation is `T0056`. All three extend RFC-0297's list, which
+   reads only whole constants and operates only on primitive scalars; the constants chapter's `T0055` list changes with
+   them.
 4. **Widening.** RFC-0132 section 4 adds comptime function calls once its recursion and allocation questions are
    answered. That accepts more programs and rejects none.
 
@@ -130,9 +153,9 @@ constants.
 `comptime let NAME: T := expr;` declares an immutable local binding whose initializer must be comptime-known:
 
 ```metel
-fun last_index<comptime N: u64>() -> u64 {
-    comptime let LAST: u64 := N - 1;      // an error for N = 0, at the call that instantiates it
-    LAST
+fun last_index(comptime n: u64) -> u64 {
+    comptime let last: u64 := n - 1;      // an error for n = 0, at the call that instantiates it
+    last
 }
 ```
 
@@ -146,8 +169,8 @@ fun last_index<comptime N: u64>() -> u64 {
 
 1. **Closed values.** A `comptime let` whose initializer reads no parameter is computed once and is the same
    everywhere, as a constant is. It is computed and checked even in a declaration nothing calls.
-2. **Values that read a parameter** are computed once per instantiation, keyed by the binding and the instantiation's
-   arguments. Until then the value is an unknown of its type, as the parameter is.
+2. **Values that read a parameter**, directly or through another `comptime let` (section 2.5.2), are computed once per
+   instantiation, keyed by the binding and the instantiation's arguments. Until then the value is an unknown of its type, as the parameter is.
 3. **Every `comptime let` of an instantiation is computed**, whatever ordinary branch contains it. In
    `if (n > 0) { comptime let k: u64 := n - 1; .. }`, instantiating with `n = 0` is `T0056`: the condition is a run-time
    branch on a constant and does not guard compile-time evaluation. An ordinary `n - 1` in the same branch keeps its
@@ -191,6 +214,11 @@ stage follows from its type:
   error, with a fix-it removing it: the mark says nothing, and one parameter has one spelling. *(Language owner,
   2026-12-28; a warning was considered.)*
 
+**The stage is fixed at the declaration.** It is read from the parameter's type as written, before any substitution.
+`comptime x: P`, with `P` a type parameter bounded by `Structural`, is a compile-time parameter, and stays one when
+`P` is instantiated with `Label`; the error above applies only to a type that is static-only as written. An unmarked
+`x: P` is a run-time parameter, and instantiating `P` with a static-only type is the error of section 1.4.
+
 Type and row parameters are compile-time too and are RFC-0293's, not this RFC's.
 
 ### 2.2 Which types a parameter may have: `Structural`
@@ -204,19 +232,31 @@ A parameter's type must implement **`Structural`**, a marker aspect of std with 
 declaration properties](../../reference/spec/declarations/aspects/declaration-properties.md):
 
 ```text
-@lang::structural    declared derivable aspect Structural;
+@lang::structural    declared derivable aspect Structural requires !Deinit;
 ```
 
-A `Structural` type is one whose values the compiler compares field by field to decide type identity. It is granted
-the way `Copy` is ([Copy](../../reference/spec/ownership/copy.md)), and by the general rules for those properties,
-not rules of its own:
+A `Structural` type is one whose values the compiler compares field by field to decide type identity. It is a
+field-wise aspect granted the way `Copy` is ([Copy](../../reference/spec/ownership/copy.md)), through the same
+mechanisms, not rules of its own:
 
-- **Built in** for the integer types, `boolean`, `char` and `Label`.
-- **Structurally** for a tuple or record whose elements are `Structural`, and for `Array<T, N>` through its
-  declaration (`derives .., Structural(_T)`, section 2.9.3).
-- **Declared** on a struct or enum with `derives Structural`, conditionally on its type parameters where it has any:
+- **The primitive types.** The integer types, `boolean` and `char` are std's opaque host types and derive it in their
+  declarations, as they derive `Copy`. This widens
+  [opaque-host-types.legality-3](../../reference/spec/functions/native-functions.md#spec.functions.opaque-host-types.legality-3),
+  whose only derivable aspect is `Copy` today, to `Structural`. `Label`'s declaration (RFC-0175) derives it.
+- **Tuples and records** have it field-wise, exactly when every element does, by the rule that gives them `Copy`
+  field-wise.
+- **`Array<T, N>`** has it through its declaration, `derives .., Structural(_T)` (section 2.9.3).
+- **Structs and enums** declare it with `derives Structural`, with a flow where generic
+  ([declaration-clauses.legality-11 and 12](../../reference/spec/declarations/aspects/declaration-clauses.md#spec.declarations.aspects.declaration-clauses.legality-11),
+  which name `Copy` and `Clone` as the field-wise aspects and gain `Structural`):
   `enum Option<T> derives Clone(T), Copy(T), Structural(T)`. The derivation is rejected when a field or payload is not
-  `Structural` under the condition, or the type has a `Deinit` implementation.
+  `Structural` under the flow.
+- **`requires !Deinit`** excludes a type with a destructor as `Copy`'s `requires derived Clone, !Deinit` does, judged
+  per instantiation by the [super-aspect rules](../../reference/spec/declarations/aspects/super-aspects.md): with
+  `struct W<T: Discard> derives Structural(T)` and an `extend<T: Discard + !Structural> W<T>: Deinit`, the two are
+  disjoint and both are accepted. A super-aspect entry is not a dependency for
+  [stratification](../../reference/spec/declarations/aspects/negative-bounds.md#spec.declarations.aspects.negative-bounds.legality-11),
+  so this makes no cycle.
 - **Not by `extend`.** `Structural` is `declared`, so `extend X: Structural` is an error with a fix-it moving it into
   the declaration, as for every `declared` aspect
   ([legality-1](../../reference/spec/declarations/aspects/declaration-properties.md#spec.declarations.aspects.aspect-declaration-properties.legality-1)).
@@ -266,9 +306,10 @@ Following RFC-0293 sections 2 to 4, where a compile-time value parameter is writ
 4. **Type declarations.** `struct`, `enum`, `aspect` and `type` declarations have no written parameters. Their value
    parameters sit in `< >`, are always allowed there, and are supplied as generic arguments in a type (`Ring<String,
    16>`, `Marker<3>` for a fieldless `Marker`), or inferred from a construction where its fields determine them.
-5. **Methods.** In `extend<T, comptime N: u64> Ring<T, N> { fun rotate<comptime K: u64>(&var self) .. }`, the receiver
-   fixes the `extend` block's parameters, and a turbofish on the call (`ring.rotate::<3>()`) gives only the method's
-   own. A method's written compile-time parameters fill its argument slots.
+5. **Methods.** In `extend<T, comptime N: u64> Ring<T, N> { fun rotate(&var self, comptime k: u64) .. }`, the receiver
+   fixes the `extend` block's parameters and `ring.rotate(3)` writes the method's own. A method's inferred value
+   parameters follow item 2, and a turbofish on the call gives only the method's own inferred parameters, never the
+   block's.
 6. **Rigid and fresh.** Inside a generic body, a caller's own parameter passed as an argument is that rigid parameter,
    so `reverse::<T, N>(a)` in a body with `N` instantiates `reverse` at `N`; the callee's parameters are fresh at each
    call.
@@ -302,8 +343,17 @@ There is one way to call each function: the signature fixes the parameter's supp
    would arise by substitution. So a parameter that appears in a type of its declaration, a **type-bearing**
    parameter, takes as argument a closed value or a bare parameter of the caller: `pad(4, x)` and, in a body with
    `comptime n: u64`, `pad(n, x)` are accepted, and `pad(n + 1, x)` is an error, as is `pad(k, x)` after
-   `comptime let k: u64 := n + 1`. A `comptime let` that reads no parameter is closed. A parameter that appears only in
-   values takes any comptime-known argument. Equality of computed types is RFC-0272's. A closed length mentioning no
+   `comptime let k: u64 := n + 1`. The rule is applied to every type, written or inferred, and follows dependencies
+   through bindings:
+   - a `comptime let` **reads a parameter** when its initializer reads one or reads a `comptime let` that does, so
+     after `comptime let a: u64 := n; comptime let b: u64 := a + 1;`, `b` is computed from `n` and `[0u8; b]` is an
+     error, as written or as the inferred type of `let xs := [0u8; b];`; a `comptime let` that reads no parameter is
+     closed, and one that is a bare alias of a parameter (`a` above) counts as that parameter;
+   - a parameter is type-bearing also when its declaration's body passes it bare to a type-bearing parameter of
+     another declaration, so `fun g(comptime m: u64) { pad(m, 0u8); }` makes `m` type-bearing, and `g(n + 1)` is an
+     error as `pad(n + 1, x)` is.
+
+   A parameter that is not type-bearing takes any comptime-known argument. Equality of computed types is RFC-0272's. A closed length mentioning no
    parameter (`[u8; 2 * WIDTH]`) is evaluated as now.
 3. **Labels in rows**, `.{ .[l]: T, ..R }`, are RFC-0175's, which makes them the third place a parameter appears in a
    type, with the same restriction.
@@ -322,14 +372,24 @@ The rules that read a length's value treat a parameter as unknown:
 - **Indexing.** A literal index into a `[T; N]` is checked at run time; the static rejection of literal indices into
   `[T; 0]` ([legality-9](../../reference/spec/types/arrays.md#spec.types.fixed-size-arrays.legality-9)) needs a known
   zero.
-- **Patterns.** An array pattern against a `[T; N]` with a parameter length is matched as against the `[T]` it unsizes
-  to. Every array pattern is refutable there, since `N` may be any length, and a `match` is exhaustive as one over a
-  `[T]` is, for example with arms `[]` and `[first, ..rest]`. A named rest binds a view: `&[T]` or `&var [T]` when the
-  array is matched through a reference ([matching through a
-  reference](../../reference/spec/expressions/patterns/matching-through-a-reference.md)); by value, only the unnamed
-  `..` is allowed, since an owned rest would need the computed length `N - k`. Element bindings move or copy as in any
-  array pattern. *(Replaces the provisional rule of the first draft, which rejected exact patterns and did not settle
-  exhaustiveness.)*
+- **Patterns.** An array pattern against a `[T; N]` with a parameter length matches by length, since `N` may be any:
+  - **Coverage.** A pattern of `k` elements and no rest matches the length `k`; one with `k` elements and a rest
+    matches every length from `k` up. A `match` is exhaustive when its arms cover every length from `0` up, so
+    `[..]` alone covers, and so do `[]` with `[first, ..rest]`; a pattern is refutable unless it covers every length.
+  - **An unnamed rest.** The grammar's `RestPattern` gains a bare `..`, in every array pattern, for a rest that binds
+    nothing.
+  - **Through a reference** ([matching through a
+    reference](../../reference/spec/expressions/patterns/matching-through-a-reference.md)), a named rest binds a view,
+    `&[T]` or `&var [T]`, anchored to the scrutinee as a borrow of it is, and element bindings follow that chapter's
+    rule.
+  - **By value**, the match consumes the array: the bound elements move into their bindings and the other elements are
+    dropped in index order when the arm is entered. A named rest is an error, since it would own the computed length
+    `N - k`.
+  - **Known lengths** keep [fixed-size-arrays.legality-7](../../reference/spec/types/arrays.md#spec.types.fixed-size-arrays.legality-7),
+    which rejects an exact count that differs; a body is not rechecked after instantiation.
+
+  *(Replaces the first draft's rule, which rejected exact patterns, and the review round's "as against `[T]`", since a
+  bare `[T]` has no values, RFC-0124 section 2.)*
 - **Literals.** An array literal is a `[T; N]` only when its element count is that `N`.
 - **Arithmetic.** `N - 1` in run-time code is ordinary run-time arithmetic, which panics for `N = 0` when it runs; in a
   `comptime let` it is evaluated per instantiation (section 1.3).
@@ -364,16 +424,23 @@ collected by one pass (RFC-0132, "Relationship to frontend monomorphization", me
    length. For overlap ([Coherence](../../reference/spec/declarations/aspects/coherence.md)), a parameter unifies with
    every value of its type, so an implementation for `Ring<T, N>` overlaps one for `Ring<T, 3>`, as `T` overlaps `i64`.
    An implementation's target and its aspect's arguments are matched in one substitution, a parameter repeated in
-   both included.
+   both included, and a bare value parameter may be an aspect's argument in a bound (`where T: Read<N>`). For a rigid
+   value parameter, lookup is conservative as for a rigid type parameter: with `extend Key<0>: Mark;`, `Key<N>: !Mark`
+   does not hold in a body with `comptime N: u64`, because `N` may be `0`, and `Key<N>: Mark` does not hold either. As
+   RFC-0272 section 3 treats an unknown equality, a value that is not known to differ may match.
 2. **Aspects with value parameters.** `aspect Read<comptime K: u64> { type Item; fun read(&self) -> Self::Item; }` is
    one aspect per `K`. A type implementing `Read<1>` and `Read<2>` has two applicable aspects, so `s.read()` is
    ambiguous, `T0013`, as for one aspect applied to different type arguments
    ([static-dispatch-only.legality-1](../../reference/spec/declarations/aspects/index.md#spec.declarations.aspects.static-dispatch-only.legality-1)),
    and `s.Read<1>::read()` selects one
    ([aspect-qualified calls](../../reference/spec/functions/calls.md#aspect-qualified-calls)). A projection
-   `T::Item` through a bound `T: Read<1>` is that implementation's. A method with a written compile-time parameter is
-   left out of a `dyn` aspect's methods, as a generic method is
+   `T::Item` through a bound `T: Read<1>` is that implementation's. A method with a compile-time parameter, written or
+   inferred, is left out of a `dyn` aspect's methods, as a generic method is
    ([object safety](../../reference/spec/declarations/aspects/dyn-aspect.md#object-safety)).
+   An implementation's method matches the aspect's in each parameter's stage and supply as well as its type
+   ([implementing-an-aspect.legality-12](../../reference/spec/declarations/aspects/implementing-an-aspect.md)): for
+   `aspect A { fun m(&self, n: u64); }`, an implementation `fun m(&self, comptime n: u64)` is an error, since a call
+   through a bound may pass a run-time `n`.
 3. **`[T; N]` as `Array<T, N>`.** *(Language owner, 2026-12-28; keeping `[T; N]` a form of its own was considered.)*
    This RFC gives values as generic arguments, so it takes the
    desugaring RFC-0132 section 3.4 recorded (from RFC-0172). `[T; N]` is shorthand for `Array<T, N>`, declared in std
@@ -391,6 +458,13 @@ collected by one pass (RFC-0132, "Relationship to frontend monomorphization", me
    [copy.legality-3](../../reference/spec/ownership/copy.md#spec.ownership.copy.legality-3) forbids. This replaces the
    compiler's named rule (metel-core#1811, whose planned `extend` form changes to this declaration). An implementation
    written for `[T; N]` or `Array<T, N>` is one implementation. `[T]` stays shorthand for `Slice<T>`.
+
+   The keys `array` and `structural` join the closed table of lang keys
+   ([lang-items.legality-2](../../reference/spec/attributes/lang-items.md)), and the comparison of a keyed
+   declaration with its expected shape (legality-4) gains value binders, compared by position, type and stage, and
+   derive flows, compared as written. The array literal, repeat array and indexing build and read a `[T; N]` as the
+   keyed type's representation. RFC-0124 section 1's plan to grant array `Copy` by `extend` is replaced by this
+   declaration.
 4. **`List::from_array`** is declared with section 2: `fun from_array<comptime N: u64>(a: [T; N]) -> List<T>`. Moving
    the elements out of an owned array is the consuming operation RFC-0124 leaves to its implementation (#2606).
 
