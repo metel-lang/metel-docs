@@ -1877,10 +1877,11 @@ generated file as the exact source of truth.
   (RFC-0258) is spelled `f >=> g`, with the same meaning, precedence and associativity; `>->` becomes an error.
   `>=>` is matched in its operator slot, so `_ if c: Id<T>=> ..` still parses; a chain in a pipeline is bound first.
   Split from RFC-0309.
-- **RFC-0311** *(draft 2026-12-28, core)* — Compile-time length parameters. `comptime N: u64` in a generic list
-  stands for a length known at compile time: `[T; N]` written bare, `N` read as a `u64` value, inferred or written
-  as a generic argument, checked once at the declaration. Lets std write `[T; N]: Copy` (metel-core#1811) and
-  `List::from_array`; `[T; N]` becomes `Array<T, N>`. Split from RFC-0132 section 3 (metel-core#726).
+- **RFC-0311** *(draft 2026-12-28, core)* — Compile-time values and parameters. What is known at compile time,
+  local `comptime let`, and compile-time parameters of any comparable data type (integers, `boolean`, `char`, labels,
+  and structs, enums, tuples and arrays of them): written among the arguments or inferred in `< >` when determined
+  (RFC-0293's rule), checked once, instantiated per value. A `u64` parameter is a bare array length, `[T; N]`, so std
+  writes `[T; N]: Copy` (metel-core#1811). Takes RFC-0132 sections 1 and 3 (metel-core#726).
 - **RFC-0307** *(integrated 2026-12-24, implementation metel-core#2588; accepted 2026-12-24; under review 2026-12-24, tracking metel-core#2587; draft 2026-12-24, core)* — Unit result in written function types. `fun(i64)` means `fun(i64): ()`,
   as an omitted result already means `()` in declarations (RFC-0193) and is inferred in closures. Amends RFC-0240,
   which requires the result type. No new ambiguity: `:=`, `,`, `)`, `effects` and `where` end the type as before.

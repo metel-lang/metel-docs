@@ -99,7 +99,7 @@ Open RFCs by bucket: 33 core, 34 extended, 21 addition, 18 undecided.
 - **RFC-0304** — Loans of Cell Content (`0-draft` ; rfcs/0-draft/rfc-0304-loans-of-cell-content.md ; bucket core ; date 2026-12-23)
 - **RFC-0305** — Destruction Effects (`0-draft` ; rfcs/0-draft/rfc-0305-destruction-effects.md ; bucket core ; date 2026-12-23)
 - **RFC-0308** — Self-Referential Values and the Move Aspect (`0-draft` ; rfcs/0-draft/rfc-0308-self-referential-values-and-the-move-aspect.md ; bucket core ; date 2026-12-26)
-- **RFC-0311** — Compile-Time Length Parameters (`0-draft` ; rfcs/0-draft/rfc-0311-compile-time-length-parameters.md ; bucket core ; date 2026-12-28)
+- **RFC-0311** — Compile-Time Values and Parameters (`0-draft` ; rfcs/0-draft/rfc-0311-compile-time-values-and-parameters.md ; bucket core ; date 2026-12-28)
 
 ## Under Review (25)
 

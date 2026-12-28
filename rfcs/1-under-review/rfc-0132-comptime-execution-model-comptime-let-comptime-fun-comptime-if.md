@@ -154,6 +154,10 @@ on `typeinfo` and `emit`.
 
 ## 1. `comptime let`
 
+> **Moved to RFC-0311 (2026-12-28, language owner).** Sections 1, 1.1 and 1.2 (local `comptime let`, the comptime-known
+> expressions, when a value is computed) are restated in RFC-0311 and reviewed there. This RFC keeps `comptime fun`
+> (section 4), whose calls widen RFC-0311's comptime-known expressions, and `comptime if` (section 5).
+
 *(Moved verbatim in substance from RFC-0092 §0, which folded it in from RFC-0055.)*
 
 A binding whose initializer is evaluated at compile time:
@@ -378,10 +382,10 @@ one spelling for a module-level function (`fun`), is open.
 
 ## 3. Comptime-known non-type generic parameters — RFC-0053's deferred const generics
 
-> **Moved to RFC-0311 (2026-12-28, language owner).** Sections 3.1 to 3.5, the slice metel-core#726 needs, are
-> restated as their own RFC, RFC-0311 (Compile-Time Length Parameters), against the current spec, and are reviewed and
-> accepted there. The text below is kept as the record of how they were ratified. Section 3.6 (labels and the
-> function-parameter position) stays here.
+> **Moved to RFC-0311 (2026-12-28, language owner).** This section, 3.6 included, is restated in RFC-0311
+> (Compile-Time Values and Parameters) against the current spec, with RFC-0293's supply rule for value parameters and
+> any comparable data type as a parameter type, and is reviewed and accepted there. The text below is kept as the
+> record of how it was ratified.
 
 > **Status: ratified for #726's narrow slice, 2026-09-27 — see Open Question 7.** Reviewed
 > against alternatives for the first time since the 2026-08-13 split. §3.1 (spelling),
