@@ -119,6 +119,7 @@ Every sequence offers the same core, on `[T]` through any pointer to it and on `
 | `get_var` | `<I: SliceIndex<[T]>>(&var self, i: I) -> Option<&var I::Output>` | `None` |
 | `split_at` | `(&self, i: u64) -> Option<(&[T], &[T])>` | `None` when `i > len` |
 | `split_at_var` | `(&var self, i: u64) -> Option<(&var [T], &var [T])>` | `None` when `i > len` |
+| `replace` | `(&var self, i: u64, value: T) -> Option<T>` | `None`, and `value` is dropped |
 | `swap` | `(&var self, i: u64, j: u64)` | panics if either is out of range, before moving anything; `i == j` changes nothing |
 
 - **Indexing keeps its panic** *(language owner, 2026-12-28)*. `a[i]` out of bounds panics on arrays, slices, lists
@@ -130,7 +131,7 @@ Every sequence offers the same core, on `[T]` through any pointer to it and on `
   that do not overlap, each borrowing the receiver, so divide-and-conquer over one list needs no copy. Like the text
   operations that return a reference, it is trusted std code until anchors are checked across calls (metel-core#848).
 - **Moving an element out by index** is not allowed for a `T` that is not `Copy`, as for any place behind a
-  reference. `swap` and, on a list, `pop` move elements; more (`remove`, `insert`, `retain`) is library growth.
+  reference. `replace`, `swap` and, on a list, `pop` move elements; more (`remove`, `insert`, `retain`) is library growth.
 - **A list is indexed as `list[i]`**, and a box as `b[i]`, by section 3b's rule for every `Deref` type.
 - **Lengths are `u64`** *(language owner, 2026-12-28)*, as indices and text lengths are; `len()` on `[T]`, `[T; N]`
   and `List<T>` changes from `i64`.
@@ -148,9 +149,10 @@ Every sequence offers the same core, on `[T]` through any pointer to it and on `
 | `into_boxed_slice` | `(self) -> Box<[T]>` |
 
 `List::set` is removed *(language owner, 2026-12-28)*: `list[i] = v` assigns, and `list.get_var(i)` is the form
-that cannot fail. Its checked exchange, the old element returned or `None` out of range, is removed with it and
-not replaced: an assignment drops the old element, `get_var` lends the slot without moving its value out, and
-`swap` exchanges two elements of the same sequence. `get` and
+that cannot fail. Its checked exchange becomes `replace`, an operation of every sequence *(language owner,
+2026-12-28)*: `replace(i, value)` stores `value` at `i` and returns the old element, moved out, or returns `None` out
+of range. It moves the old element out where an assignment would drop it, so a hit needs no `T: Discard`; a miss
+drops `value`, which then needs it, as the assignment `b[i] = v` does. `get` and
 `len` move to the common table above, with `get` returning `Option<&T>`. The closure methods (`map`, `filter`,
 `fold`, `find`, `concat`) are unchanged by this RFC; their receivers follow the for-in design of metel-core#2455.
 `Box<[T]>` gains `into_list(self) -> List<T>`.
@@ -333,7 +335,7 @@ range of a `String`'s text) and every user type whose target can be indexed.
 
 `types/list.md` and `runtime.md`:
 - `List<T>`'s table follows section 3: `len` and `get` change, `List::from` takes a `&[T]`, `from_array` and
-  `into_boxed_slice` are added, `set` is removed;
+  `into_boxed_slice` are added, `set` is removed and `replace` added;
 - the storage contract of section 4 becomes rules.
 
 `types/box.md` gains `into_list`. `ownership/dereference.md`'s legality-1 gains the index base (section 3b), and
@@ -352,13 +354,13 @@ gain notes pointing here. Each new rule carries a Pending marker naming the impl
 `pending:` fixture.
 
 **The implementation** is one issue in the Rewrite backlog: the new operations, `u64` lengths, `get` returning a
-reference, and the removal of `set`. It builds on metel-core#2594, which moves the compiler to unsized `[T]`.
+reference, `replace`, and the removal of `set`. It builds on metel-core#2594, which moves the compiler to unsized `[T]`.
 Storage that moves on growth ships only with borrow conflicts (metel-core#847) and origins across calls
 (metel-core#848) checked, or with a run-time mechanism that keeps the old buffer alive while a view of it lives, as
 today's reference counting does: otherwise a reference could outlast the buffer it points into.
 
 **Programs.** `len()` returning `u64` changes code that compares a length with an `i64`, and `set` becomes an index
-assignment. There are no releases before B1, so the repository's programs are updated with the implementation.
+assignment or `replace`. There are no releases before B1, so the repository's programs are updated with the implementation.
 
 ## 6. Prior art
 
@@ -379,8 +381,10 @@ Metel's split is Rust's, with Rust's length type (`usize`, here `u64`) and its p
    most programs and integrated text would break. Deferred to metel-core#2605 *(language owner)*.
 2. **Keep `i64` lengths.** Avoids changing comparisons with `i64` counters, at the price of a cast at every
    `a[a.len() - 1]` and a difference from text. Not taken *(language owner)*.
-3. **Keep `List::set`.** It returns the old value, which an assignment does not; but `get_var` and `swap` cover what
-   it did, and two spellings of one assignment are one too many.
+3. **Keep `List::set`, or drop its exchange.** Its exchange, returning the old value, is an operation an assignment
+   cannot spell, so it stays as `replace` on every sequence; the name `set` suggested a plain assignment, which
+   `b[i] = v` already is. Dropping the exchange left no way to move a non-`Copy` element out of a sequence and put
+   another in its place. Not taken *(language owner)*.
 4. **Implicit conversion from `List<T>` to `Box<[T]>`.** It may move every element, so it is a method.
 5. **Separate names for range access** (`get_range`, or `slice`), or renaming text's `get(r)` to `get_range(r)`.
    Each keeps two names for one operation, or moves integrated text to a name that sequences need only because they

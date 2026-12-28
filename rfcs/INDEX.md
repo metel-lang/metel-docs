@@ -201,7 +201,7 @@ above it are.
   `Box<[T]>` (owning, fixed length), their conversions (`List::from(&[T])`, `from_array`, `into_boxed_slice`,
   `into_list`) and a common set of operations: `a[i]` keeps panicking; one `get`/`get_var`
   over a `SliceIndex` aspect takes an element index or a range, for text too; `split_at_var` added; lengths are
-  `u64`; `List::set` is removed; the base of an index looks through `Deref`, so `list[i]` works; `[]` is
+  `u64`; `List::set` becomes `replace` on every sequence; the base of an index looks through `Deref`, so `list[i]` works; `[]` is
   `SliceIndex`'s panicking form, so text gains `&s[a..b]` (amends RFC-0277 section 4a), and a `panicking_index`
   lint (metel-core#2605) lets a program choose never to panic. Growth may move a list's elements, which borrow
   checking makes unobservable; capacity is not part of the contract. Closes GAP-TYPES-002. A total `Index` is
