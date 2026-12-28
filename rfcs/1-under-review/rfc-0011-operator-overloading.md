@@ -14,6 +14,10 @@ bucket: extended
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
+> **Note (2026-12-28).** RFC-0124 section 3c proposes `SliceIndex<S>` as the meaning of `[]`: `a[k]` is the place
+> `*k.index(&a)`, panicking where `k.get(&a)` returns `None`, for sequences and for text's ranges. This RFC's
+> indexing aspect, if it keeps one, is that one; RFC-0277's proposal of a total `Index` is deferred to metel-core#2605.
+
 ## Summary
 
 Define the set of aspects that map to built-in operators (`+`, `-`, `*`, `/`, `%`, `==`, `<`, etc.), their method signatures, and how the compiler desugars operator expressions into aspect method calls.
