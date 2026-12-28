@@ -199,8 +199,9 @@ above it are.
   — Sequence Types: Fixed Arrays, Slices, and the Growable List — **the storage contract.** States the roles of
   `[T; N]` (inline, fixed), `&[T]`/`&var [T]` (views), `List<T>` (owning, growable, one global-heap buffer) and
   `Box<[T]>` (owning, fixed length), their conversions (`List::from(&[T])`, `from_array`, `into_boxed_slice`,
-  `into_list`) and a common set of operations: `a[i]` keeps panicking, `get`/`get_var`/`get_range`/`split_at_var`
-  return `Option`, lengths are `u64`, `List::set` is removed. Growth may move a list's elements, which borrow
+  `into_list`) and a common set of operations: `a[i]` keeps panicking; one `get`/`get_var`
+  over a `SliceIndex` aspect takes an element index or a range, for text too; `split_at_var` added; lengths are
+  `u64`; `List::set` is removed; the base of an index looks through `Deref`, so `list[i]` works. Growth may move a list's elements, which borrow
   checking makes unobservable; capacity is not part of the contract. Closes GAP-TYPES-002. A total `Index` is
   deferred to metel-core#2605; `List<T, A>` is RFC-0143's.
 - **RFC-0133** *(superseded 2026-12-04 by RFC-0124)* — From-Metel List: the
