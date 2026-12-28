@@ -7,6 +7,14 @@ bucket: core
 tracking: 'https://github.com/metel-lang/metel-core/issues/726'
 ---
 
+> **Builds on RFC-0312 (2026-12-29, language owner).** For the Storage contract stage the owner chose the minimum
+> that makes `[T; N]` work: RFC-0312 (Compile-Time Length Parameters), `comptime N: u64` lengths, `Array<T, N>`
+> declaring `Copy` and `Clone`, inference with today's turbofish. This RFC stays a draft for a later stage and widens
+> RFC-0312: what it adds is what is left out there (other parameter types, `Structural` and derivable `Eq`, written
+> parameters, `comptime let`, aspects with value parameters, array patterns against a parameter length). Two points
+> remain open from the 2026-12-28 discussion: making "type-bearing" depend on signatures only, and conditional
+> expressions in compile-time evaluation.
+
 > **Status — draft (2026-12-28).** Requested by the language owner. It first carried only `comptime N: u64` lengths
 > for metel-core#726 (Storage contract); the same day the owner widened it to compile-time values and parameters in
 > general, with three decisions:

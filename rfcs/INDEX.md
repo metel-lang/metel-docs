@@ -1881,7 +1881,11 @@ generated file as the exact source of truth.
   local `comptime let`, and compile-time parameters of any comparable data type (integers, `boolean`, `char`, labels,
   and structs, enums, tuples and arrays of them): written among the arguments or inferred in `< >` when determined
   (RFC-0293's rule), checked once, instantiated per value. A `u64` parameter is a bare array length, `[T; N]`, so std
-  writes `[T; N]: Copy` (metel-core#1811). Takes RFC-0132 sections 1 and 3 (metel-core#726).
+  writes `[T; N]: Copy` (metel-core#1811). Takes RFC-0132 sections 1 and 3 (metel-core#726). Builds on RFC-0312.
+- **RFC-0312** *(draft 2026-12-29, core)* — Compile-time length parameters. The minimum that makes `[T; N]` work:
+  `comptime N: u64` in a generic list, written bare as a length or type argument and read as a `u64`, inferred or
+  given by turbofish, checked once, instantiated per length; no computed lengths. `[T; N]` is the lang item
+  `Array<T, N>`, declaring `Copy` and `Clone` (metel-core#1811). Takes RFC-0132 sections 3.1 to 3.5 (metel-core#726).
 - **RFC-0307** *(integrated 2026-12-24, implementation metel-core#2588; accepted 2026-12-24; under review 2026-12-24, tracking metel-core#2587; draft 2026-12-24, core)* — Unit result in written function types. `fun(i64)` means `fun(i64): ()`,
   as an omitted result already means `()` in declarations (RFC-0193) and is inferred in closures. Amends RFC-0240,
   which requires the result type. No new ambiguity: `:=`, `,`, `)`, `effects` and `where` end the type as before.
