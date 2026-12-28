@@ -18,6 +18,13 @@ bucket: core
 > gains a range `[]` that panics where `get` returns `None`, amending RFC-0277 section 4a (section 3c); and a
 > `panicking_index` lint joins metel-core#2605, so a program can choose never to panic on an index.
 
+> **Revised after the review round (2026-12-28; 3 high, 8 medium, 1 low).** `SliceIndex`'s results are anchored to
+> the sequence; `[]` is defined from `get` and `get_var`, with no separate panicking methods, and when its loans start
+> is stated (section 3a); the base lookup chooses the implementation and its `Output` together (section 3b); the
+> literal rule is a defaulting step over inference variables; growth that moves a list's elements ships only with
+> borrow checking across calls (section 5); `from_array` waits for comptime parameters; storage with no allocation,
+> `swap`, the removal of `set` and the text changes are stated.
+
 ## Summary
 
 Metel has four ways to hold a run of `T`s. This RFC states what each one is for, how they convert, who owns the
@@ -44,6 +51,8 @@ is to state the contract as one, close the gap, and fix three inconsistencies th
 - An index is a `u64`, but `len()` returns `i64`, and `List::get` and `List::set` take an `i64`, so `a[a.len() - 1]`
   needs a cast. Text's `len()` is `u64` (RFC-0277).
 - `List::get` returns `Option<T>`, which moves or copies the element out of the list: wrong for a `List<String>`.
+  (`List::from` already takes a `&[T]` in the integrated list chapter; the interpreter's by-value form is the Pending
+  state of metel-core#2594.)
 - `List::set` exists, the spec says, "because index assignment through an immutable `[T]` is not allowed". With
   `&var [T]` (RFC-0172) it is allowed, so `set` is a second spelling of an assignment.
 
@@ -81,14 +90,17 @@ a capacity to carry, or an array whose length is known only at run time.
 | `Box<[T; N]>` | `Box<[T]>` | implicit, `CoerceUnsized` (integrated) |
 | `&List<T>`, `&var List<T>` | `&[T]`, `&var [T]` | `&*list` and `&var *list`, `list.as_slice()`, or the conversion through `Deref` where a `&[T]` is expected (integrated) |
 | `&[T]` | `List<T>` | `List::from(s)`, cloning each element; needs `T: Clone` |
-| `[T; N]` | `List<T>` | `List::from_array(a)`, moving the elements; new |
-| `List<T>` | `Box<[T]>` | `list.into_boxed_slice()`, keeping the elements in place when the buffer is full and moving them otherwise; new |
-| `Box<[T]>` | `List<T>` | `b.into_list()`, keeping the allocation; new |
+| `[T; N]` | `List<T>` | `List::from_array(a)`, moving the elements; new, once comptime parameters exist (metel-core#726) |
+| `List<T>` | `Box<[T]>` | `list.into_boxed_slice()`, keeping the elements in place when the buffer is exactly full and moving them otherwise; new |
+| `Box<[T]>` | `List<T>` | `b.into_list()`, keeping the allocation when there is one; new |
 
 Nothing else converts. In particular a `&[T]` does not convert to a `&[T; N]` (a checked `as_array` is a later
 library addition), a `List<T>` does not convert to a `[T]` value, which has none, and no conversion copies elements
 implicitly. `List::from` took a `[T]` by value and "copied" its elements; with unsized `[T]` it takes a `&[T]` and
-clones, which for a `Copy` element is a copy.
+clones, which for a `Copy` element is a copy; `List::from(&a)` is the cloning path from an array, and
+`List::from_array(a)` the moving one. `from_array` needs a comptime `N` inferred from its argument and a consuming
+native operation, since array elements may not be moved out one by one (`partial-moves`); it is specified with
+RFC-0132's parameters (metel-core#726) and is not part of the first implementation.
 
 ## 3. Operations
 
@@ -107,7 +119,7 @@ Every sequence offers the same core, on `[T]` through any pointer to it and on `
 | `get_var` | `<I: SliceIndex<[T]>>(&var self, i: I) -> Option<&var I::Output>` | `None` |
 | `split_at` | `(&self, i: u64) -> Option<(&[T], &[T])>` | `None` when `i > len` |
 | `split_at_var` | `(&var self, i: u64) -> Option<(&var [T], &var [T])>` | `None` when `i > len` |
-| `swap` | `(&var self, i: u64, j: u64)` | panics |
+| `swap` | `(&var self, i: u64, j: u64)` | panics if either is out of range, before moving anything; `i == j` changes nothing |
 
 - **Indexing keeps its panic** *(language owner, 2026-12-28)*. `a[i]` out of bounds panics on arrays, slices, lists
   and boxes, as the integrated spec states, and `get` is the form that cannot fail. Text gets the same rule for
@@ -136,48 +148,95 @@ Every sequence offers the same core, on `[T]` through any pointer to it and on `
 | `into_boxed_slice` | `(self) -> Box<[T]>` |
 
 `List::set` is removed *(language owner, 2026-12-28)*: `list[i] = v` assigns, and `list.get_var(i)` is the form
-that cannot fail. Nothing replaces its return of the old value; `swap` moves one element out in exchange for another. `get` and
+that cannot fail. Its checked exchange, the old element returned or `None` out of range, is removed with it and
+not replaced: an assignment drops the old element, `get_var` lends the slot without moving its value out, and
+`swap` exchanges two elements of the same sequence. `get` and
 `len` move to the common table above, with `get` returning `Option<&T>`. The closure methods (`map`, `filter`,
 `fold`, `find`, `concat`) are unchanged by this RFC; their receivers follow the for-in design of metel-core#2455.
 `Box<[T]>` gains `into_list(self) -> List<T>`.
 
-## 3a. One `get` for elements, ranges and text
+## 3a. One `get` for elements, ranges and text, and `[]` from it
 
 *(Language owner, 2026-12-28.)* `get` takes an element index or a range through one aspect, as Rust's `SliceIndex`
-does, so the name is the same for every sequence and for text:
+does, so the name is the same for every sequence and for text, and `[]` is defined from it, so that it panics exactly
+where `get` returns `None`:
 
 ```metel
+@lang::slice_index
 aspect SliceIndex<S: ~Sized> {
     type Output: ~Sized;
-    fun get(self, s: &S) -> Option<&Self::Output>;
-    fun get_var(self, s: &var S) -> Option<&var Self::Output>;
-    // and `index`, `index_var`: section 3c
+    fun get(self, s: &S) -> Option<&(s) Self::Output>;
+    fun get_var(self, s: &var S) -> Option<&var(s) Self::Output>;
 }
 extend<T> u64: SliceIndex<[T]> { type Output = T; .. }           // in range: i < len
 extend<T> Range<u64>: SliceIndex<[T]> { type Output = [T]; .. }  // in range: a <= b <= len
-extend Range<u64>: SliceIndex<str> { type Output = str; .. }     // and on character boundaries
+extend Range<u64>: SliceIndex<str> { type Output = str; .. }     // and both on character boundaries
 ```
 
-`[T]`'s `get<I: SliceIndex<[T]>>(&self, i: I) -> Option<&I::Output>` is `i.get(self)`, and `get_var` likewise.
-Text's `get(r)` and `get_var(r)` (RFC-0277) become the same generic methods over `SliceIndex<str>`, with
-`Range<u64>` their one implementation, so `s.get(1..3)` is written as before and
-`u64` is not an index of text, as RFC-0277 decided. The implementations are std's, and a user type may implement
-`SliceIndex` for its own sequence. `[]` is defined through the same aspect (section 3c).
+- **Anchors.** Each result borrows the sequence, `&(s)` and `&var(s)`, never the key: a key may hold references of
+  its own (a branded position), and without the annotation the result's anchor would be ambiguous (anchor elision,
+  `types/anchors.md`).
+- **The methods on the sequence.** `[T]`'s `get<I: SliceIndex<[T]>>(&self, i: I) -> Option<&I::Output>` is
+  `i.get(self)`, and `get_var` likewise; `str`'s `get` and `get_var` (RFC-0277) become the same generic methods over
+  `SliceIndex<str>`, so `s.get(1..3)` is written as before, and `u64` is not an index of text, as RFC-0277 decided.
+  The aspect is found by its lang key, as every std item a rule depends on is.
+- **Who implements it.** The implementations for `[T]` and `str` with `u64` and `Range<u64>` are std's. A module may
+  implement it for a key type of its own, for std's sequences (`extend<T> MyPos: SliceIndex<[T]>`, a branded
+  position) or for its own (`extend MyPos: SliceIndex<MySeq>`). It cannot implement `u64: SliceIndex<MySeq>`, since
+  type arguments do not count towards locality (`coherence.md`), so a sequence of its own that wants integer
+  indices gets them through `Deref` to a `[T]` (section 3b), and declares its own `get` and `get_var` forwarding to
+  the aspect if it wants them without `Deref`.
+
+**`[]` is defined from `get`.** After section 3b has found the base place `b` and the implementation, `b[k]` is
+the place reached by `k.get_var(&var b)` when the use is exclusive (an assignment, `&var`, a `var` method, a move
+out of a `Copy` element excepted) and by `k.get(&b)` otherwise; where it returns `None` the program panics, and where
+it returns `Some(r)` the place is `*r`. So `&b[k]`, `&var b[k]` and `b[k] = v` keep the meaning of the integrated
+rules: moving a non-`Copy` element out is still an error, and assigning an element still needs `T: Discard`, the new
+value written before the old one drops. There is no separate panicking method, so the law holds for every key, std's
+or a user's: a key whose `get` is wrong makes `[]` wrong in the same way.
+
+**When the loans start.** Where the base is a place the integrated rules index directly, a `[T; N]`, a `[T]` behind
+a reference, or the target of an `OwnsTarget` type such as `Box<[T]>`, and the key is std's, `b[k]` is the built-in
+place projection, with its bounds check at the access: the loan is that of the base place, and a two-phase use of it
+works as for any place. Where reaching the base or applying the key calls a method (a `deref_var` on the chain, or a
+user key's `get_var`), the exclusive loan starts at that call, as for any `&var self` method:
+
+```metel
+fun main() {
+    var a: [u64; 3] := [0, 1, 2];
+    a[a[0]] = a[1];               // the right side, then the key `a[0]`, then the exclusive access
+    var xs: List<Counter> := List::new();
+    xs.push(Counter::new());
+    let n := xs.len();
+    xs[0].add(n);                 // `xs[0].add(xs.len())` is an error: `deref_var` has started the loan
+}
+```
+
+Operands are evaluated in the integrated order: an assignment's right side first, then the base place, then the key,
+then the access, so a key that reads the same sequence is read before an exclusive access to it starts.
 
 **Literals.** `xs.get(0)` needs its `0` to be a `u64`, and today a bound does not give a literal its type
-(`types/primitives.md`, legality-3: the type is supplied by context, or `i64`). This RFC adds the general rule: where
-an unsuffixed numeric literal's expected type is a type parameter, and exactly one numeric type of the literal's kind
-satisfies the parameter's bounds, the literal takes that type; with none or several, the rule stands as it is. So
-`xs.get(0)` passes a `u64`, and `s.get(0)` on a text is the error that `u64` is not a `SliceIndex<str>`.
+(`types/primitives.md`, legality-3: the type is supplied by context, or `i64`). This RFC adds the general rule, as a
+defaulting step: when a numeric literal's type is an inference variable still unresolved after the other constraints
+of its expression are solved, and the obligations that mention it, directly or through a type that contains it,
+hold for exactly one numeric type of the literal's kind, the variable takes that type; otherwise it defaults as
+today. So `xs.get(0)` passes a `u64`, `s.get(1..3)` types the range's endpoints `u64` (the obligation is
+`Range<?n>: SliceIndex<str>`), and `same(0, 1u32)` still types `0` from unification first. A rigid type parameter is
+never chosen this way: in `fun zero<T: Tag>() -> T { 0 }` the literal is an error as today. `s.get(0)` on a text has
+no numeric type satisfying `SliceIndex<str>`, so `0` defaults to `i64` and the error names `i64` as not an index of
+`str`. As in Rust, a later implementation can change which default applies; std implements `SliceIndex` for no
+integer type but `u64`.
 
 ## 3b. The base of an index looks through `Deref`
 
 *(Language owner, 2026-12-28.)* A selector and a method call already look through `Deref` and `DerefVar`
 (`ownership/dereference.md`, legality-1), and through `&T` and `&var T` as a place projection. The base of an index
-does the same: where `a[i]` or `a[a..b]` needs a place it can index, a `[T; N]` or a `[T]`, and `a` is neither, `a`
-is replaced along the same chain, by `*a.deref()`, `*a.deref_var()` when the use is exclusive, or a place projection
-through a reference, taking the first type `S` for which the index's type implements `SliceIndex<S>` (section 3c),
-bounded by the same dereference limit.
+does the same. Starting from `a`, the chain is the integrated one: a reference's target as a place, an `OwnsTarget`
+type's target as a place, a `Deref` target by `*a.deref()` or, for an exclusive use, `*a.deref_var()`. At each type
+`S` reached, and for a `[T; N]` at the `[T]` it unsizes to as part of the same step, the lookup asks whether the
+key's type implements `SliceIndex<S>`; the first `S` that does is the base, and `[]` uses that implementation and its
+`Output`. The lookup does not restart if the use then fails, a write to a shared place or an `Output` of the wrong
+type. Each step counts towards the dereference limit shared with method lookup.
 
 ```metel
 fun main() {
@@ -187,52 +246,42 @@ fun main() {
     let s: &[i64] := &xs;
     assert(s[0] == 5);               // through the reference
     let part := &s[0..1];            // a &[i64]
+    let b: Box<[i64; 2]> := Box::new([1, 2]);
+    let head := &b[0..1];            // the box's target as a place, then unsized
 }
 ```
 
 `(*s)[0]` stays valid, as `(*x).m()` is beside `x.m()`. The rule is one clause added to the dereference chapter's
-legality-1, not a rule of `List`; it applies to `Box<[T]>`, `String` (whose chain reaches `str`, so `&name[0..3]`
-is a range of a `String`'s text) and every user type whose target can be indexed.
+legality-1, not a rule of `List`; it applies to `Box<[T]>`, `String` (whose chain stops at `str`, so `&name[0..3]` is a
+range of a `String`'s text) and every user type whose target can be indexed.
 
-## 3c. `[]` through `SliceIndex`, for text too
+## 3c. Text gets ranges
 
-*(Language owner, 2026-12-28.)* `[]` is not a rule of each type: it is `SliceIndex`'s panicking form, so every type
-that has `get` has `[]`, and it panics exactly where `get` returns `None`.
+*(Language owner, 2026-12-28.)* With `[]` defined from `SliceIndex`, every type that has `get` has `[]`.
 
-```metel
-aspect SliceIndex<S: ~Sized> {
-    type Output: ~Sized;
-    fun get(self, s: &S) -> Option<&Self::Output>;
-    fun get_var(self, s: &var S) -> Option<&var Self::Output>;
-    fun index(self, s: &S) -> &Self::Output;              // panics where `get` returns `None`
-    fun index_var(self, s: &var S) -> &var Self::Output;  // likewise
-}
-```
-
-- **`a[k]` is a place**: `*k.index(&a)`, or `*k.index_var(&var a)` when the use is exclusive (an assignment, `&var`,
-  a `var` method), after section 3b's chain has found the base. So `&a[k]`, `&var a[k]` and `a[k] = v` keep the
-  meaning of the integrated rules, and `[]` stays a place, as RFC-0277 section 4a requires of it. A `[T; N]` base is
-  indexed as the `[T]` it unsizes to; the static rejection of a literal index into `[T; 0]` stays.
-- **Text gains ranges, not elements.** `Range<u64>: SliceIndex<str>` gives `&s[a..b]`, which panics unless
-  `a <= b <= s.len()` and both are character boundaries; `s.get(a..b)` remains the form that cannot fail. `s[i]` is
-  an error, since `u64` is not an index of text: a byte is not a character. A `String` reaches it through its chain,
-  `&name[0..3]`.
+- **Text gains ranges, not elements.** `&s[a..b]` and `&var s[a..b]` panic unless `a <= b <= s.len()` and both are
+  character boundaries; `s.get(a..b)` remains the form that cannot fail. For `s := "héllo"`, `&s[1..3]` is `"é"`,
+  `&s[1..2]` panics, `&s[6..6]` is the empty text at the end, and `s[0]` is an error: `u64` is not an index of text,
+  since a byte is not a character. A `str` range is unsized, so `s[0..2] = ..` is an error, as for `[T]`.
 - **`text_os` gains nothing yet.** It has no positions: a valid range of platform text is not defined (on Windows its
   bytes are WTF-8, meaningful only inside the process). Its bytes stay indexable through `as_bytes()`.
-- **A user type** that implements `SliceIndex` for its sequence gets `get`, `get_var` and `[]` together; the
-  implementations are checked to agree only by the library's tests, as `Eq` and `Hash` are.
 - **RFC-0277 section 4a is amended.** Its rule that text has no `[]` that can fail gave text a path to a total `[]`
-  with no break. Text now takes the arrays' path instead: `[]` panics, and a program that must never panic on an
-  index uses the `panicking_index` lint of metel-core#2605. That lint fires on each `[]` not proved in range (a literal
-  on a `[T; N]` now; branded and proved positions later), a module or package may `@deny` it, and its default is
-  decided at B1. Making a panicking `[]` an error where it is not proved remains possible before B1, as a mechanical
-  rewrite to `get(k).yolo()`.
-- **RFC-0011** takes `SliceIndex` as the meaning of `[]`; its own `Index` aspect, if it keeps one, is this one.
+  with no break; text now takes the arrays' path. A program that must never panic on an index uses the
+  `panicking_index` lint of metel-core#2605, which fires on each `[]` not proved in range (a literal on a `[T; N]`
+  now; branded and proved positions later). The protection exists once #2605 activates `@deny`, which is a reserved
+  attribute today (`T0061`), and the lint's default is decided at B1. Before B1, a panicking `[]` can still become an
+  error where it is not proved; the rewrite is per use: a read `a[k]` becomes `*a.get(k).yolo()`, a borrow `&a[k]`
+  becomes `a.get(k).yolo()`, and a write `a[k] = v` becomes `*a.get_var(k).yolo() = v`.
+- **RFC-0011** takes `SliceIndex` as the meaning of `[]`; its own `Index` aspect, if it keeps one, is this one, and
+  RFC-0277's proposal of a total `Index` is metel-core#2605's.
 
 ## 4. `List<T>`'s storage
 
-- **One buffer.** A list's elements are contiguous, in one allocation in the global heap, in index order. Its
-  capacity, the number of elements the buffer holds before it grows, is at least its length.
+- **One buffer.** A list's elements are contiguous, in index order, in at most one allocation in the global heap.
+  Its capacity, the number of elements the buffer holds before it grows, is at least its length. A list with no
+  capacity, and a list or box whose elements have size zero, holds no allocation; `into_list` and
+  `into_boxed_slice` keep the element count and the elements' drop obligations in every case, and the allocation
+  when there is one. Computing a buffer's size from its length is checked: an overflow is an allocation failure.
 - **Growth moves the elements.** `push` may allocate a larger buffer, move the elements to it and free the old one.
   No reference into the list can observe that: `push` takes `&var self`, so no `&[T]` or `&T` borrowed from the list
   is live across it, and borrow checking rejects a program that tries (RFC-0122):
@@ -241,14 +290,27 @@ aspect SliceIndex<S: ~Sized> {
   fun main() {
       var xs: List<i64> := List::new();
       xs.push(1);
-      let first: &i64 := xs.get(0).unwrap();
-      xs.push(2);                 // error: `xs` is borrowed by `first`, used below
-      println(first.to_string());
+      xs.push(2);
+      match (xs.get(0)) {
+          Some(first) => {
+              xs.push(3);         // error: `xs` is borrowed by `first`, used below
+              println(first.to_string());
+          },
+          None => {},
+      }
+      match (xs.split_at_var(1)) {
+          Some((left, right)) => {
+              left[0] = right[0]; // both halves live together: they do not overlap
+          },
+          None => {},
+      }
+      xs.push(4);                 // accepted: neither half is used after this point
   }
   ```
 
-  The current interpreter does not check this (a gap recorded on `as_slice`, closed in the Storage contract stage by
-  this rule and the implementation issue below).
+  A half from `split_at_var`, or a view passed through a helper that returns it, holds the same loan and is rejected
+  across a `push` in the same way. Today's interpreter does not check this and is safe only because its storage is
+  reference-counted; section 5 makes the check a condition of the storage that moves.
 - **Capacity is not part of the contract.** How much a list grows by, and when it shrinks, is not specified and not
   observable except as performance; `with_capacity`, `reserve` and `capacity` are a later library addition. An
   allocation failure is handled as `Box`'s is (RFC-0289).
@@ -264,7 +326,8 @@ aspect SliceIndex<S: ~Sized> {
 ## 5. What changes
 
 **The spec.** `types/arrays.md`:
-- the two sentences saying the split is not final, and its Gap callout, are removed, and GAP-TYPES-002 is closed;
+- the two sentences saying the split is not final, and its Gap callout, are removed, and the GAP-TYPES-002 record
+  is closed (its Resolution names this RFC);
 - the common operations of section 3 become rules, with the panic of `a[i]` and of a range stated as dynamic
   semantics.
 
@@ -277,12 +340,22 @@ aspect SliceIndex<S: ~Sized> {
 its examples and those of `types/arrays.md` may drop the `*`. `types/primitives.md`'s legality-3 gains the literal
 rule of section 3a. `SliceIndex` is declared in std, and `types/text.md`'s `get` and `get_var` are restated over it;
 `types/text.md` gains the range `[]` of section 3c and loses its statement that text has no `[]` that can fail, and
-`types/arrays.md`'s index rules are restated as `SliceIndex`'s. RFC-0277 (section 4a) and RFC-0011 gain notes
-pointing here. Each new rule carries a Pending marker naming the implementation issue, and a
+`types/arrays.md`'s index rules are restated as `SliceIndex`'s. `types/text.md`'s range rule and the rejection of
+`s[a..b]` it states are replaced by section 3c's, with fixtures for an interior byte, an empty range at the end, a
+`&var` range and the continued rejection of `s[i]`. `attributes/lang-items.md`'s key table gains `slice_index`.
+`runtime.md`'s Array Methods table (`len` returns `u64`) changes with the List table. Examples that read a
+`get` result as a value change: `functions/error-propagation.md`'s `sum_first_two` reads `*xs.get(0)?`, and
+`expressions/references.md` passes `&[1, 2, 3]` to `List::from`. `reference/error-codes.md`'s `R0004` ("an array index is
+negative or ≥ the array length") becomes an index or range out of range, or a text range off a character boundary;
+an index is a `u64`, so "negative" goes. RFC-0277 (section 4a, and its table's `Range<u64>` row) and RFC-0011
+gain notes pointing here. Each new rule carries a Pending marker naming the implementation issue, and a
 `pending:` fixture.
 
 **The implementation** is one issue in the Rewrite backlog: the new operations, `u64` lengths, `get` returning a
 reference, and the removal of `set`. It builds on metel-core#2594, which moves the compiler to unsized `[T]`.
+Storage that moves on growth ships only with borrow conflicts (metel-core#847) and origins across calls
+(metel-core#848) checked, or with a run-time mechanism that keeps the old buffer alive while a view of it lives, as
+today's reference counting does: otherwise a reference could outlast the buffer it points into.
 
 **Programs.** `len()` returning `u64` changes code that compares a length with an `i64`, and `set` becomes an index
 assignment. There are no releases before B1, so the repository's programs are updated with the implementation.
