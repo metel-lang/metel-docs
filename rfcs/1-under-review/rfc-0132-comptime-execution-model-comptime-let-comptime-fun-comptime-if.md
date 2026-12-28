@@ -378,6 +378,11 @@ one spelling for a module-level function (`fun`), is open.
 
 ## 3. Comptime-known non-type generic parameters — RFC-0053's deferred const generics
 
+> **Moved to RFC-0311 (2026-12-28, language owner).** Sections 3.1 to 3.5, the slice metel-core#726 needs, are
+> restated as their own RFC, RFC-0311 (Compile-Time Length Parameters), against the current spec, and are reviewed and
+> accepted there. The text below is kept as the record of how they were ratified. Section 3.6 (labels and the
+> function-parameter position) stays here.
+
 > **Status: ratified for #726's narrow slice, 2026-09-27 — see Open Question 7.** Reviewed
 > against alternatives for the first time since the 2026-08-13 split. §3.1 (spelling),
 > §3.3 (bound-checking placement) and §3.4 (deferral boundary) survive unchanged from the
