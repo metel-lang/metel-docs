@@ -2,10 +2,24 @@
 id: rfc-0124
 title: "Sequence Types: Fixed Arrays, Slices, and the Growable List"
 date: '2026-07-25'
-status: under-review
+coverage:
+  "1": { spec: "spec.types.arrays.legality-1" }
+  "2": { spec: "spec.types.list-storage.dynamics-1", deferred: [{ ref: "rfc-0132", what: "`List::from_array`, which needs a comptime `N`" }] }
+  "3": { spec: "spec.types.sequence-operations.legality-1", deferred: [{ ref: "rfc-0279", what: "indexing that cannot fail, through branded and proved positions, and the `panicking_index` lint (metel-core#2605)" }] }
+  "3a": { spec: "spec.types.indexing.legality-1" }
+  "3b": { spec: "spec.ownership.dereference.deref-and-derefvar.legality-2" }
+  "3c": { spec: "spec.types.text.lengths-and-positions.legality-2" }
+  "4": { spec: "spec.types.list-storage.legality-1", deferred: [{ ref: "rfc-0143", what: "`List<T, A>` in another allocator, and what dropping its buffer uses" }] }
+  "5": { kind: untestable, reason: "Section 5 is the list of changes to the spec, the implementation (metel-core#2606) and programs." }
+  "6": { kind: untestable, reason: "Section 6 is prior art." }
+  "7": { kind: untestable, reason: "Section 7 lists the alternatives not taken." }
+  "8": { kind: untestable, reason: "Section 8 answers the former open questions by reference to other sections and RFCs." }
+status: integrated
 updated: '2026-12-28'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1292'
 bucket: core
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2606'
+impl_status: not-started
 ---
 
 > **Rewritten 2026-12-28 as the storage contract (metel-core#1292).** The earlier text was a list of open questions
@@ -24,6 +38,10 @@ bucket: core
 > literal rule is a defaulting step over inference variables; growth that moves a list's elements ships only with
 > borrow checking across calls (section 5); `from_array` waits for comptime parameters; storage with no allocation,
 > `swap`, the removal of `set` and the text changes are stated.
+
+> **Status — accepted (2026-12-28).** Accepted by the language owner after a review round and a confirmation round
+
+> **Status — integrated (2026-12-28).** Integrated into reference/spec: indexing, sequence operations, list storage, text ranges, the index base through Deref and literal defaulting
 
 ## Summary
 
@@ -455,5 +473,7 @@ None.
 
 ## Decision
 
-**Outcome:** *(pending)*
-**Target:** *(set when accepted)*
+**Outcome:** accepted (2026-12-28, language owner) after a review round (3 high, 8 medium, 1 low) and a confirmation
+round (1 high, 5 medium, 1 low), all addressed.
+**Target:** v0.18.0, Storage contract stage (design half); the implementation is metel-core#2606 in the Rewrite
+backlog.

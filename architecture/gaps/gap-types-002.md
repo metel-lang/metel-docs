@@ -5,7 +5,7 @@ summary: "How a growable `List<T>` allocates and grows its storage, and where it
 scope: "reference/spec/types/arrays.md"
 owner: language
 discovered_by: "metel-core#1235 records pass over the limit-phrasing lint of `reference/spec/types/index.md`"
-disposition: known
+disposition: resolved
 review: null
 ---
 
@@ -23,4 +23,7 @@ Programs must not depend on capacity, reallocation or aliasing behaviour beyond 
 
 ## Resolution
 
-No RFC or issue tracks it yet.
+Resolved by RFC-0124 (`3-integrated`, 2026-12-28), the storage contract: the roles of `[T; N]`, `&[T]` and `&var [T]`,
+`List<T>` and `Box<[T]>`, their conversions, and a list's storage (`spec.types.list-storage.legality-1`). Capacity and
+the growth policy stay unspecified on purpose; programs may not depend on them, which the rule states. The
+implementation is metel-core#2606.

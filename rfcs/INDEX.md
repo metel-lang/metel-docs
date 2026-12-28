@@ -195,7 +195,7 @@ above it are.
   for RFC-0124's still-open "is there a mutable slice" question (Open Question 1), not just
   a theoretical one.
 
-- **RFC-0124** *(under review 2026-12-15 for v0.18.0, metel-core#1292; rewritten 2026-12-28; opened 2026-07-25)*
+- **RFC-0124** *(integrated 2026-12-28, implementation metel-core#2606; accepted 2026-12-28; under review 2026-12-15 for v0.18.0, metel-core#1292; rewritten 2026-12-28; opened 2026-07-25)*
   — Sequence Types: Fixed Arrays, Slices, and the Growable List — **the storage contract.** States the roles of
   `[T; N]` (inline, fixed), `&[T]`/`&var [T]` (views), `List<T>` (owning, growable, one global-heap buffer) and
   `Box<[T]>` (owning, fixed length), their conversions (`List::from(&[T])`, `from_array`, `into_boxed_slice`,
