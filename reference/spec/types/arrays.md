@@ -91,8 +91,9 @@ An array index expression must have type `u64`.
 ##### Legality Rule {#spec.types.arrays.legality-3}
 
 A slice place, `*p` for a pointer `p` to a `[T]`, may also be indexed by a half-open range `a..b` of `u64`; the result
-is a place of type `[T]` ([unsized places](sized.md#spec.types.sized.unsized-places.legality-1)). This is the only
-index that is not a `u64`.
+is a place of type `[T]` ([unsized places](sized.md#spec.types.sized.unsized-places.legality-1)). `u64` and
+`Range<u64>` are std's two keys for a slice; a key of another type is a module's own
+[`SliceIndex`](#spec.types.indexing.legality-1) implementation.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="Range indexing of slices is not yet implemented." -->
 
@@ -111,7 +112,7 @@ the index does not fit: [`b[k]` is the place `k.get` reaches, and the program pa
 returns `None`](#spec.types.indexing.legality-2). So `get` is the form of every index that cannot fail, and `[]` the
 form that panics. An element index is a `u64` and a range a `Range<u64>`; text takes ranges only
 ([Text](text.md#spec.types.text.lengths-and-positions.legality-2)). [The base of an index looks through `Deref` as a
-method receiver does](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-1), so a list
+method receiver does](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-2), so a list
 is indexed `list[i]` and a box `b[i]`.
 
 <!-- doc-example: skip reason="pending: metel-core#2606 SliceIndex and indexing through Deref are not yet implemented" -->
@@ -157,13 +158,16 @@ module may implement `SliceIndex` for a key type of its own.
 
 ##### Legality Rule {#spec.types.indexing.legality-2}
 
-For an index `b[k]`, the base is found along the chain of [Dereference](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-1):
+For an index `b[k]`, the base is found along the chain of [Dereference](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-2):
 at each type `S` reached, and for a `[T; N]` at the `[T]` it unsizes to in the same step, the first `S` for which the
 type of `k` implements `SliceIndex<S>` is the base, and that implementation and its `Output` are used; the lookup does
 not restart if the use then fails. `b[k]` is the place `*r` for the `Some(r)` returned by `k.get_var(&var b)` when the
 use is exclusive (an assignment, `&var`, a call of a `&var self` method) and by `k.get(&b)` otherwise. Moving a
 non-`Copy` element out of it is an error, and assigning to it needs the element type to be `Discard`, as for every
 place behind a reference. A literal index into a `[T; 0]` stays [an error](#spec.types.fixed-size-arrays.legality-9).
+Where this chapter states that an index is a `u64` ([legality-2](#spec.types.arrays.legality-2)) or a range of one
+([legality-3](#spec.types.arrays.legality-3)), it states std's implementations: a key of any type that implements
+`SliceIndex<S>` for the base is accepted, and this rule takes precedence.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="Indexing through SliceIndex is not yet implemented." -->
 
@@ -216,7 +220,10 @@ Every sequence has the same core, on `[T]` through any pointer to it and on `[T;
 | `replace` | `(&var self, i: u64, value: T) -> Option<T>`, `T: Discard` | `None`, and `value` is dropped |
 | `swap` | `(&var self, i: u64, j: u64)` | panics, before moving anything |
 
-The two halves of `split_at_var` do not overlap and both borrow the receiver, so they may be used together. A
+The two halves of `split_at_var` do not overlap and both borrow the receiver, so they may be used together.
+
+> **Pending** metel-core#848 until anchors are checked across calls, `split_at_var` and the other operations that return a reference into their receiver are trusted std code, as the text operations are.
+ A
 `String` element cannot be moved out by an index; `replace`, `swap` and a list's `pop` move elements.
 
 <details>
@@ -227,8 +234,8 @@ The two halves of `split_at_var` do not overlap and both borrow the receiver, so
 `[T]` has `len(&self) -> u64`, `is_empty(&self) -> boolean`, `split_at(&self, i: u64) -> Option<(&[T], &[T])>`,
 `split_at_var(&var self, i: u64) -> Option<(&var [T], &var [T])>`, `swap(&var self, i: u64, j: u64)` and
 `replace(&var self, i: u64, value: T) -> Option<T>` with the bound `T: Discard`, and `[T; N]` has them through the
-`[T]` it unsizes to. The results of `split_at` and `split_at_var` borrow the receiver; the two parts of
-`split_at_var` are disjoint.
+`[T]` it unsizes to: method lookup on a `[T; N]` receiver, after the array's own type, takes that `[T]`. The results
+of `split_at` and `split_at_var` borrow the receiver; the two parts of `split_at_var` are disjoint.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The sequence operations are not yet implemented." -->
 
@@ -276,8 +283,9 @@ fun main() {
 }
 ```
 
-Indexing by a `u64` and `for-in` work on `[T; N]` as on a slice; range indexing applies only to a slice place, so a
-fixed array is borrowed and unsized first, `&(*(&a : &[i64]))[1..3]`. Array patterns match sized arrays:
+Indexing, range indexing and `for-in` work on `[T; N]` as on a slice: [the index lookup takes the `[T]` the array
+unsizes to](#spec.types.indexing.legality-2), so `&a[1..3]` is a `&[i64]`, and method lookup does the same, so
+`a.get(0)` and `a.len()` are `[T]`'s methods. Array patterns match sized arrays:
 
 ```metel
 fun sum(xs: [i64; 3]) -> i64 {
@@ -291,8 +299,6 @@ An unannotated literal such as `[1, 2, 3]` has type `[i64; 3]`: its length is st
 known and it owns its elements. Slices arise only from borrowing, never from a literal. The
 `&[T; N]` → `&[T]` conversion applies at the coercion positions where a `&[T]` is expected, such as a `let`/`var`
 target, a function argument and a return value.
-
-See the note under "Arrays" above — this split is not considered final.
 
 <details>
 <summary>Formal rules</summary>
@@ -411,6 +417,16 @@ with `N` of zero the result is dropped.
 <p class="rigor-backlink"><em>Tested by</em></p>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6ImZpeGVkX2FycmF5X3JlcGVhdF9ldmFsdWF0ZXNfb25jZS5tdGwiLCJzb3VyY2UiOiJmdW4gbWFpbigpIHtcbiAgICB2YXIgY2FsbHMgOj0gMDtcbiAgICB2YXIgY2FsbHNfcmVmOiAmdmFyIGk2NCA6PSAmdmFyIGNhbGxzO1xuICAgIHZhciBuZXh0IDo9IFsmdmFyIGNhbGxzX3JlZl0gdmFyIHx8IC0+IGk2NCB7XG4gICAgICAgICpjYWxsc19yZWYgKz0gMTtcbiAgICAgICAgKmNhbGxzX3JlZlxuICAgIH07XG4gICAgbGV0IHZhbHVlczogW2k2NDsgM10gOj0gW25leHQoKTsgM107XG4gICAgYXNzZXJ0KGNhbGxzID09IDEpO1xuICAgIGFzc2VydCh2YWx1ZXNbMF0gPT0gMSk7XG4gICAgYXNzZXJ0KHZhbHVlc1sxXSA9PSAxKTtcbiAgICBhc3NlcnQodmFsdWVzWzJdID09IDEpO1xufVxuIn1dLCJocmVmIjoiaHR0cHM6Ly9naXRodWIuY29tL21ldGVsLWxhbmcvbWV0ZWwtY29yZS9ibG9iL3YwLjE3LjAvbWV0ZWwtaW50ZXJwcmV0ZXIvdGVzdHMvaW50ZWdyYXRpb24vc291cmNlcy9ldmFsdWF0b3IvdHlwZXMvZml4ZWRfYXJyYXlfcmVwZWF0X2V2YWx1YXRlc19vbmNlLm10bCIsIm5hbWUiOiJmaXhlZF9hcnJheV9yZXBlYXRfZXZhbHVhdGVzX29uY2UubXRsIn0="></details>
 <!-- rfc.py:fixtures:end -->
+
+##### Dynamic Semantics {#spec.types.fixed-size-arrays.dynamics-2}
+
+Dropping a `[T; N]` drops its elements in index order.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The element drop order of arrays is not yet fixed by a fixture." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: The element drop order of arrays is not yet fixed by a fixture._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.types.fixed-size-arrays.legality-4}
 

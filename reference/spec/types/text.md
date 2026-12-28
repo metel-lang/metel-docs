@@ -292,8 +292,8 @@ so it is `false` for `i > n`. `find` returns the byte position of the first occu
 
 ##### Legality Rule {#spec.types.text.lengths-and-positions.legality-2}
 
-`[]` applied to a `str` place, or through the chain of a `String` or a `Box<str>`, takes a `Range<u64>` and is the
-[index](arrays.md#spec.types.indexing.legality-2) of `SliceIndex<str>`: it panics where `get` returns `None`. With an
+`[]` applied to a `str` place, or through the chain of a `String` or a `Box<str>`, takes a key whose type implements
+`SliceIndex<str>`, std's being `Range<u64>`, and is that [index](arrays.md#spec.types.indexing.legality-2): it panics where `get` returns `None`. With an
 index of an integer type it is an error. A `str` range is unsized, so it cannot be assigned as a whole. `split_once(&self, sep: &str) -> Option<(&str, &str)>`, `split_at(&self, i: u64) -> Option<(&str, &str)>`,
 `strip_prefix(&self, p: &str) -> Option<&str>` and `strip_suffix(&self, p: &str) -> Option<&str>` never panic, nor do
 `trim`, `split` and `lines`; the parts of the first four borrow the receiver.
@@ -456,7 +456,7 @@ reach through `Deref`; the standard library's reading functions take `&str`.
 | `len`, `is_empty` | `(&self) -> u64`, `(&self) -> boolean` | byte length, emptiness |
 | `contains`, `starts_with`, `ends_with` | `(&self, &str) -> boolean` | |
 | `find` | `(&self, &str) -> Option<u64>` | byte position of the first occurrence |
-| `get`, `get_var` | `(&self, Range<u64>) -> Option<&str>`, `(&var self, Range<u64>) -> Option<&var str>` | the part, or `None` |
+| `get`, `get_var` | `<I: SliceIndex<str>>(&self, I) -> Option<&I::Output>`, and `&var` likewise; std's key is `Range<u64>`, giving `&str` | the part, or `None` |
 | `is_char_boundary` | `(&self, u64) -> boolean` | whether a position is a character boundary |
 | `split_once`, `split_at` | `(&self, &str) -> Option<(&str, &str)>`, `(&self, u64) -> Option<(&str, &str)>` | the parts around a separator or a position |
 | `strip_prefix`, `strip_suffix` | `(&self, &str) -> Option<&str>` | the rest, or `None` |

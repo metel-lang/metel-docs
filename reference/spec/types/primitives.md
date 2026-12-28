@@ -55,7 +55,7 @@ Metel provides exact-width numeric types for low-level and systems programming. 
 | `f32` | 32-bit IEEE 754 |
 | `f64` | 64-bit IEEE 754 |
 
-Sized literals use a suffix: `42i32`, `3.14f32`, `255u8`. All casts between sized numeric types are explicit (`as`). Array indices must be `u64`; indexing with an `i64` requires an explicit `as u64` cast.
+Sized literals use a suffix: `42i32`, `3.14f32`, `255u8`. All casts between sized numeric types are explicit (`as`). Std's element indices are `u64` ([Indexing](arrays.md#spec.types.indexing.legality-1)); indexing with an `i64` requires an explicit `as u64` cast.
 
 **Unsuffixed literals are polymorphic.** When the expected type is known from context (annotation, function parameter, struct field, return type, or the other operand in arithmetic/comparison), an unsuffixed numeric literal [adopts that type automatically](#spec.types.sized-numeric-types.legality-3). When no context is available, the literal defaults to `i64` (integer) or `f64` (float).
 

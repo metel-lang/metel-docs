@@ -31,7 +31,7 @@ fun main() {
 | `push` | `(&var self, value: T)` | Append an element |
 | `pop` | `(&var self) -> Option<T>` | Remove and return the last element, or `None` |
 | `len` | `(&self) -> u64` | Number of elements |
-| `get` | `(&self, i: u64) -> Option<&T>` | Bounds-checked access, through the slice |
+| `get` | `<I: SliceIndex<[T]>>(&self, i: I) -> Option<&I::Output>` | Bounds-checked access, through the slice; std's keys are `u64` and `Range<u64>` |
 | `as_slice` | `(&self) -> &[T]` | Borrow the elements as a slice (no copy) |
 | `into_boxed_slice` | `(self) -> Box<[T]>` | The elements as a fixed-length box |
 
@@ -43,8 +43,8 @@ A list has every [sequence operation](arrays.md#spec.types.sequence-operations.l
 `len`, `get`, `replace` and `swap` among them, and is indexed `list[i]`; an element is assigned `list[i] = v` or
 exchanged with `list.replace(i, v)`.
 
-`List<T>` implements [`Deref<Target = [T]>`](../ownership/dereference.md), so `&*list` is a `&[T]`, as is
-`list.as_slice()`; neither copies, and the slice borrows the list. A `&List<T>` converts to a `&[T]` where one is
+`List<T>` implements [`Deref<Target = [T]>`](../ownership/dereference.md) and `DerefVar`, so `&*list` is a `&[T]`, as
+is `list.as_slice()`, and `&var *list` a `&var [T]`; neither copies, and the slice borrows the list. A `&List<T>` converts to a `&[T]` where one is
 expected, by the [conversion through `Deref`](../ownership/dereference.md#the-conversion-through-deref).
 
 <details>
@@ -180,7 +180,8 @@ allocation. A reference borrowed from a list's elements holds a loan of the list
 
 `push` may allocate a larger buffer, move the elements to it in order and free the old one. A new length or capacity
 is checked before the buffer's size in bytes is computed from it, and that product is checked too; an overflow of
-either is an allocation failure, handled as `Box`'s is. Dropping a list drops its elements in index order and then
+either is an allocation failure, handled as `Box`'s is; with elements of size zero no bytes are allocated, and only
+the length is checked. Dropping a list drops its elements in index order and then
 frees its buffer. `list.into_boxed_slice()` keeps the allocation when the buffer is exactly full and moves the elements
 to one of exact size otherwise, and `b.into_list()` on a `Box<[T]>` keeps the box's allocation, when it has one, as a
 list whose capacity is its length; both keep the element count and the elements.
