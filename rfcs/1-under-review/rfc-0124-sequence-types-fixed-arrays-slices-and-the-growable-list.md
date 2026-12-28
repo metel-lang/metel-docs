@@ -3,382 +3,255 @@ id: rfc-0124
 title: "Sequence Types: Fixed Arrays, Slices, and the Growable List"
 date: '2026-07-25'
 status: under-review
-updated: '2026-12-15'
+updated: '2026-12-28'
 tracking: 'https://github.com/metel-lang/metel-core/issues/1292'
 bucket: core
 ---
 
-> **Open Question 6 split out to RFC-0133, 2026-08-13 — and that is what unblocks this
-> RFC.** This document bundled two questions with fundamentally different tractability.
-> OQ1/OQ2/OQ4/OQ5 (mutable-slice spelling, the RFC-0067 dependency, `Value::Array`'s
-> representation, sequencing) all become actionable at a **known point** — when RFC-0067
-> settles, targeted ~v0.19.1. OQ6 (can `List<T>` be written in Metel source) has **no
-> known path**: two of its five prerequisites have no owning RFC at all. Carrying both
-> meant this RFC could neither be accepted — OQ2 is a stated precondition for its own
-> acceptance — nor scheduled, since OQ6 had no schedulable content. It sat `0-draft` and
-> untargeted from 2026-07-25 as a direct result.
->
-> **This RFC's remaining scope is the slice half**, and its path is now clear rather than
-> indefinite: settle OQ2's RFC-0067 dependency (the acceptance precondition), then OQ1's
-> mutable-slice spelling. OQ3 is answered by citation (RFC-0132 §3); OQ4 is being decided
-> in `metel-core#277`, which owns the representation change. The title's "and the Growable
-> List" is retained as history. (RFC-0133 was merged back as a short note in Open Question 6 on 2026-12-04, outside
-> this RFC's scope.)
->
-> Same split performed on RFC-0092 → RFC-0132 the same day, and on RFC-0012 →
-> RFC-0092/0093/0094/0095 before that. Third instance of one pattern: a tractable piece
-> trapped in a document with an intractable piece does not get worked on.
-
-> **Marked temporary and incomplete, 2026-08-03.** Nothing in the RFC record before this
-> note stated, in so many words, that Metel's current three-way sequence-type split
-> (`[T; N]` / `T[]` / `List<T>`) is temporary or incomplete — the closest is this RFC
-> itself, still `draft`, with no `target`. This note exists to make that explicit and
-> durably tracked, independent of whether or when this RFC is ever accepted.
-> **`List<T>` today is 100% native/Rust-backed**: every primitive operation in
-> `stdlib/core.mtl` (`new`, `push`, `pop`, `get`, `set`, `as_slice`) is
-> `native(@std.core.list_*)`, backed by `Value::Array(Rc<RefCell<Vec<Value>>>)` in the
-> evaluator (`src/evaluator/mod.rs`, `src/evaluator/builtins.rs`) — zero Metel-source
-> implementation of any kind, not even the growth logic. This is not asserted here as the
-> intended final shape; it is recorded because nothing in the accepted design record yet
-> supplies what a from-Metel `List` would need to exist instead. See Open Question 6
-> below, added the same day, for exactly what is missing and in what order it would need
-> to be solved. **This is deliberately not being resolved or shipped in v0.12.0** — no
-> `target` is set on this RFC, and none should be inferred from RFC-0126 or anything else
-> shipping nearby. The only thing this note commits to is that the gap is now named and
-> cited in one place, rather than silently carried forward as an unstated implementation
-> detail. Read together with the corrected RFC-0067 citation below (References) and
-> RFC-0126's own 2026-08-03 correction note.
-
-> **Narrowed 2026-07-27.** The role assignment this RFC argued for — `T[]` is a non-owning,
-> immutable, `Copy` borrowed view — turned out to already be settled (RFC-0054 said so in
-> `4-implemented`; nothing in this RFC's own prior-art survey found a live alternative), so
-> it was split out as **RFC-0126** rather than left waiting on the questions below. This RFC
-> now covers only what RFC-0126 does not decide: a mutable-slice spelling, the exact RFC-0067
-> lifetime-anchor dependency, `[T; N]` const generics, evaluator representation, and release
-> sequencing. Read RFC-0126 first — this document assumes its decision.
-
-> **Status — under review (2026-09-01).** Slice half only after the OQ6/RFC-0133 and RFC-0126 splits; path to acceptance is now RFC-0067 (OQ2) then the mutable-slice spelling (OQ1).
-
-> **Scope assessed as low strategic priority, 2026-09-28.** This RFC's full remaining chain
-> — RFC-0067 lifetime anchors, RFC-0122 borrow checking, and (per Open Question 7 below) a
-> `Sized`/unsized kind distinction, generalized unsizing coercions, and allocator-backed
-> dynamic-sized allocation for a `Box<[T]>`-equivalent — was reviewed end to end and judged
-> to carry too many prerequisites, spanning multiple RFCs and milestones out to v0.17.0+, to
-> be a near-term focus: `T[]` matching Rust's reference/unsized-kind model in full is not a
-> Metel-defining feature under current strategic objectives. This is a priority call, not a
-> design reversal — nothing above resolves differently because of it, and it does not affect
-> **`metel-core#1296`** (unannotated array literals incorrectly inferring `T[]` instead of
-> `[T; N]`), which is a plain implementation bug against the already-`4-implemented`
-> RFC-0126, unrelated to this RFC's own open questions.
-
-> **Interim model adopted, 2026-09-29.** The low-priority call above does not mean `T[]`'s
-> lifetime story stays an undocumented gap in the meantime. Open Question 2's sub-question
-> now states explicitly: `T[]` ships and stays Zig-model (bare, `Copy`, no compile-time
-> lifetime enforcement, safe today only because `Value::Array` is reference-counted) as
-> the deliberate interim design, with Rust's anchor-checked model named as the explicit
-> target for whenever RFC-0067 lands — not a silent shortfall discoverable only by reading
-> `GAP-OWNERSHIP-001`. See Open Question 2 below.
-
-> **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
-
-> **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
+> **Rewritten 2026-12-28 as the storage contract (metel-core#1292).** The earlier text was a list of open questions
+> around a design that RFC-0126, RFC-0172, RFC-0289 and RFC-0277 have since settled; section 8 answers each, and the
+> History section summarises the record (the full text is in git). Two choices were the language owner's
+> (2026-12-28): out-of-bounds indexing keeps panicking, and a total `Index` is deferred to metel-core#2605; lengths
+> and indices are `u64` everywhere.
 
 ## Summary
 
-Metel has three sequence types — `[T; N]`, `T[]`, and `List<T>`. RFC-0126 settled the role
-assignment (`T[]` is a borrowed view, `Copy`, produced only by borrowing; array literals type
-as `[T; N]`). What that RFC left open, and what this one is now scoped to:
+Metel has four ways to hold a run of `T`s. This RFC states what each one is for, how they convert, who owns the
+elements, and the operations every sequence offers, and it makes the split final:
 
-| open question | status here |
-|---|---|
-| Is there a mutable slice, and how is it spelled? | **follows from OQ2, 2026-12-25**: `&var [T]` — §Open Questions 1 |
-| Exact dependency on RFC-0067's lifetime anchors | **decided 2026-12-25**: option (a), `&[T]` over an unsized `[T]` (RFC-0172) — §Open Questions 2 |
-| Does `[T; N]: Copy` need const generics to leave the typechecker's hardcoded case (#263)? | **answered 2026-08-13 by RFC-0132 §3** — §Open Questions 3 |
-| `Value::Array`'s evaluator representation | open — §Open Questions 4 |
-| Release sequencing against #579 and #267 | open — §Open Questions 5 |
-| Can `List<T>` ever be built from `[T; N]`/`T[]` alone, or is native backing structurally permanent? | tracked by metel-core#276, not a question of this RFC — §Open Questions 6 |
-| Does `T[]` need a sigil, or gain lifetime-checking while staying bare? | **added 2026-09-28; staged 2026-09-29** — interim answered: bare, Zig-model, unchecked; **final choice decided 2026-12-25**: option (a), `&[T]` — sub-question of §Open Questions 2 |
-| What would `@a [T]` (Metel's `Box<[T]>` analogue) additionally require? | **answered 2026-12-25** by RFC-0172 sections 3 and 5, as `Box<[T]>`, whose rules are RFC-0289 section 6 since 2026-12-26 — §Open Questions 7 |
+| Type | Owns its elements | Length | Storage | Sized |
+|---|---|---|---|---|
+| `[T; N]` | yes | `N`, part of the type | inline, where the value is | yes |
+| `&[T]`, `&var [T]` | no: a shared or exclusive view | fixed when borrowed, in the reference | another value's | the reference is |
+| `List<T>` | yes | changes at run time | one buffer in the global heap | yes |
+| `Box<[T]>` | yes | fixed when made, in the box | one allocation in the global heap | the box is |
 
----
+`[T]` itself is unsized (RFC-0172): it is never held by value and appears only behind a pointer. Out-of-bounds `a[i]`
+panics, as today, and every sequence gains `get` and `get_var` returning `Option`. Lengths and indices are `u64`.
 
 ## Motivation
 
-RFC-0126 already argues the case for the view/`Copy` role assignment and the measured
-migration cost — that material is not repeated here. What remains is genuinely undecided,
-and none of it blocks accepting RFC-0126 on its own: a mutable-slice spelling can be added
-later without revisiting whether `T[]` is `Copy`; the RFC-0067 dependency affects *when*
-slices can be proven sound, not *what* they are; `[T; N]`'s const-generic story is orthogonal
-to `T[]` entirely; representation is an evaluator detail; and sequencing is scheduling.
+The spec says of the split that it "reflects the current design" and "is not considered final" (GAP-TYPES-002), and
+nothing tracks the gap. Since RFC-0172 and RFC-0289 were integrated, every part of the split has a rule; what is left
+is to state the contract as one, close the gap, and fix three inconsistencies the integrated text carries:
 
-**RFC-0122 has an open question about "observability on a cloning evaluator."** Same root
-cause as this RFC's neighbourhood, reached from the borrow checker's side — RFC-0126 landing
-narrows it, but the lifetime-anchor dependency below (Open Question 2) is what actually
-resolves it.
+- An index is a `u64`, but `len()` returns `i64`, and `List::get` and `List::set` take an `i64`, so `a[a.len() - 1]`
+  needs a cast. Text's `len()` is `u64` (RFC-0277).
+- `List::get` returns `Option<T>`, which moves or copies the element out of the list: wrong for a `List<String>`.
+- `List::set` exists, the spec says, "because index assignment through an immutable `[T]` is not allowed". With
+  `&var [T]` (RFC-0172) it is allowed, so `set` is a second spelling of an assignment.
 
----
+## 1. The roles
 
-## Prior art (extended from RFC-0126)
+**`[T; N]` is an inline, fixed-size array.** It owns its `N` elements and is stored where the value is: in a local,
+a field, another array or a box. Its length is part of its type, a constant expression of type `u64` (integrated).
+It is `Copy` when `T` is, by `extend<T: Copy, comptime N: u64> [T; N]: Copy;` once RFC-0132's comptime parameters are
+integrated (metel-core#726); until then the compiler's rule for it stands (#263). It is `Clone` when `T` is, and
+dropping it drops its elements in index order.
 
-RFC-0126 §Prior art already established that every language in Metel's neighbourhood
-converges on fixed/view/growable, with growable living in the library. What that table
-didn't ask is *what the growable one is built on* — extending it with that column is
-directly relevant to Open Question 6 below:
+**`[T]` is a run of `T`s whose length is not part of its type.** It is unsized (RFC-0172): it is never held by value,
+and a pointer to it carries the length as its metadata, a `u64`.
 
-| | fixed | view | growable | what the growable one is built on |
-|---|---|---|---|---|
-| **Rust** | `[T; N]` value, `Copy` if `T: Copy` | `&[T]` borrowed fat pointer, `Copy` | `Vec<T>` — std, owns, affine, `Drop` | `RawVec<T, A>` — capacity/growth logic factored out of `Vec` itself, generic over an `Allocator` type parameter (`Global` by default, but a real, substitutable parameter, not hidden) |
-| **Zig** | `[N]T` value | `[]T` fat pointer view | `std.ArrayList(T)` — std | holds an explicit `Allocator` handle, set at `.init(allocator)` and threaded through every growth call (the exact allocator-storage shape has varied across Zig versions — flagging this as the one detail here not independently re-verified against a specific release; the structural point, an explicit allocator parameter rather than an implicit global one, holds either way) |
-| **C++** | `T[N]`, `std::array` | `std::span` (C++20) | `std::vector<T, Allocator = std::allocator<T>>` | allocator-aware since C++98 — the allocator is the vector's second template parameter, defaulted but always present, and every growth operation is specified in terms of `Allocator::allocate`/`deallocate` |
+**`&[T]` and `&var [T]` are views.** A slice borrows the storage of a `[T; N]`, a `List<T>`, a `Box<[T]>` or another
+slice, and is checked as every reference is (RFC-0122, RFC-0067): `&[T]` is shared and `Copy`, `&var [T]` exclusive.
+Its length is fixed when it is made. Through a `&var [T]` an element may be assigned when `T: Discard` (integrated),
+but the slice cannot grow or shrink: growth is `List<T>`'s.
 
-**The pattern that matters for Open Question 6:** in every one of these, the growable
-container's *storage growth* is factored out into a distinct, explicit allocator
-abstraction — never resolved by the fixed-size or view types themselves, and never
-implicit-global-only by default. This is the same shape RFC-0063 was reaching for (the
-`Alloc` aspect, `@a T`; refused, and the owning pointer is now `Box<T, A>`, RFC-0289 and RFC-0143 section 9.4) — but, checked directly, RFC-0063 only specifies single-value
-allocation, never the batch/geometric-growth allocation this table shows every comparable
-`List`-equivalent actually needs. That gap is Open Question 6(c) below.
+**`List<T>` is the owning, growable sequence.** It owns its elements, in one contiguous buffer in the global heap
+(section 4). It is not `Copy`; it is `Clone` when `T` is. It implements `Deref<Target = [T]>` and
+`DerefVar` (integrated for `Deref`), so `&*list` is a `&[T]` and `&var *list` a `&var [T]`, and every slice operation
+applies to a list through them.
 
----
+**`Box<[T]>` is an owning, fixed-length heap sequence** (RFC-0289 section 6): a list that no longer grows, without
+a capacity to carry, or an array whose length is known only at run time.
 
-## Open Questions
+`String`, `str` and `text_os` are the text counterparts (RFC-0277), with their own rules for positions.
 
-1. **Is there a mutable slice, and how is it spelled?** *(Follows from open question 2's answer, 2026-12-25: with `[T]`
-   unsized, `&var [T]` is a `RefVar<'a, [T]>` like any exclusive reference, so the mutable slice exists and is spelled
-   so. What stays open here is only `split_at_mut` and its kin, below.)* `&var`-flavoured, or does mutation
-   require going through `List<T>`? RFC-0045's `&var`-on-field-paths and RFC-0110's explicit
-   dereference are the neighbouring decisions. RFC-0126 makes `T[]` immutable outright; this
-   question is only about whether a *separate* mutable-view type is worth adding, not about
-   reopening that immutability.
+## 2. Conversions
 
-   **Rust precedent, added 2026-10-01.** Rust's `&mut [T]` is the direct analogue: a fat
-   pointer (pointer + length) with exclusive, non-`Copy` borrow semantics, distinct from
-   `&[T]`'s shared, `Copy` one — the same split Metel already draws for `&T`/`&var T`, so
-   `&var [T]` is the natural spelling by that existing convention, not a new one. Two
-   properties of Rust's version carry over directly:
+| From | To | How |
+|---|---|---|
+| `&[T; N]`, `&var [T; N]` | `&[T]`, `&var [T]` | implicit, the unsizing conversion (integrated) |
+| `Box<[T; N]>` | `Box<[T]>` | implicit, `CoerceUnsized` (integrated) |
+| `&List<T>`, `&var List<T>` | `&[T]`, `&var [T]` | `&*list` and `&var *list`, `list.as_slice()`, or the conversion through `Deref` where a `&[T]` is expected (integrated) |
+| `&[T]` | `List<T>` | `List::from(s)`, cloning each element; needs `T: Clone` |
+| `[T; N]` | `List<T>` | `List::from_array(a)`, moving the elements; new |
+| `List<T>` | `Box<[T]>` | `list.into_boxed_slice()`, keeping the elements in place when the buffer is full and moving them otherwise; new |
+| `Box<[T]>` | `List<T>` | `b.into_list()`, keeping the allocation; new |
 
-   - **Exclusivity is enforced at the type level, not just spelled.** Only one `&mut [T]`
-     (and no concurrent `&[T]`) may alias the same backing storage at a time. For `&var [T]`
-     to be a real guarantee rather than a second unchecked spelling sitting next to today's
-     bare `T[]`, it needs the same anchor-checking Open Question 2 above already requires
-     for `[T]` itself — a mutable slice gets no separate path to soundness.
-   - **Length stays fixed at borrow time.** `&mut [T]` cannot grow or shrink its referent,
-     matching this RFC's existing split: element mutation goes through the view,
-     growth/reallocation stays `List<T>`'s job. Mutability of elements does not move that
-     boundary.
+Nothing else converts. In particular a `&[T]` does not convert to a `&[T; N]` (a checked `as_array` is a later
+library addition), a `List<T>` does not convert to a `[T]` value, which has none, and no conversion copies elements
+implicitly. `List::from` took a `[T]` by value and "copied" its elements; with unsized `[T]` it takes a `&[T]` and
+clones, which for a `Copy` element is a copy.
 
-   One pattern worth carrying forward once `&var [T]` exists, not deciding now:
-   `split_at_mut`, which splits one exclusive slice into two disjoint exclusive sub-slices
-   without violating exclusivity, since the two halves are provably non-overlapping.
-   Disjoint partial mutation of one list (e.g. divide-and-conquer over its two halves) is
-   common enough that whole-slice exclusivity alone won't serve it; Metel would want an
-   equivalent eventually, but it is downstream of `&var [T]` existing at all, not a blocker
-   for this question.
-2. **What is the relationship to RFC-0067's lifetime anchors?** *(Spelling sub-question decided 2026-12-25 (language
-   owner): option (a). `[T]` is unsized, as RFC-0172 (rewritten 2026-12-25) specifies, and a slice is `&[T]` or
-   `&var [T]`; the bare `T[]` view of the interim model below ends when RFC-0172 is integrated, and a tool rewrites
-   the corpus (RFC-0172 section 6).)* *(Origin part answered 2026-12-21, Memory model
-   settlement: a slice reference is `&('a) [T]`, std's `Ref<'a, [T]>` with `[T]` unsized (RFC-0172), and its origin is
-   its anchor like any reference's (RFC-0067 sections 1 and 8); `T[]` is checked as a `Copy` shared reference
-   (RFC-0122 section 8). The spelling sub-question below stays with this RFC.)* A slice is the first type
-   whose validity is scoped to another value's lifetime. This RFC probably *depends* on
-   RFC-0067 rather than merely touching it — confirming that is a precondition for this
-   RFC's own acceptance, independent of RFC-0126, which does not require it (a `Copy` view's
-   validity story can be as simple as "elaborated code never outlives the loop that borrowed
-   it" until this question is answered).
+## 3. Operations
 
-   **Sub-question, added 2026-09-28, staged answer added 2026-09-29 — does `T[]` need a
-   sigil, or does it stay bare and gain lifetime-checking implicitly?** There are two
-   distinct ways to attach an anchor to `T[]`, not one, and this RFC now adopts them in
-   sequence rather than picking once:
+Every sequence offers the same core, on `[T]` through any pointer to it and on `[T; N]` directly. `List<T>` and
+`Box<[T]>` reach the methods through their target, since method lookup follows the `Deref` chain (integrated):
+`list.get(0)` is `[T]`'s `get`.
 
-   **Now — Zig's model, adopted deliberately.** `T[]` (`[T]` per RFC-0171) stays bare: a
-   fat-pointer view with **no compile-time lifetime enforcement**, exactly like Zig's
-   `[]T`. This is not a placeholder standing in for "not implemented yet" — it is the
-   stated interim design, matching what the interpreter already does: `Value::Array` is
-   `Rc<RefCell<Vec<Value>>>`, so a `T[]` view keeps its backing storage alive by reference
-   counting regardless of what the type system can prove about scoping, the same way
-   Zig's slices rely on the programmer (or, here, the runtime) rather than a compile-time
-   check. `GAP-OWNERSHIP-001` tracks this explicitly, with a reproduced example of a
-   `T[]` borrowed from a function-local, stored in a struct field, and returned from the
-   function that borrowed it — typechecks and runs cleanly, with or without
-   `--move-check`, today. **No sigil, no ban: `T[]`-typed struct fields are legal now**,
-   same as `&T`/`&var T` ones (RFC-0122 §2d dropped the plan to reject those, 2026-09-29,
-   for the identical reason — the `Rc` backing already makes the stored case memory-safe,
-   just not yet lifetime-checked).
+| Operation | Signature | Out of range |
+|---|---|---|
+| index | `a[i]`, `i: u64`, a place | panics |
+| range | `&(*s)[i..j]`, `&var (*s)[i..j]`, a place of type `[T]` | panics unless `i <= j <= len` |
+| `len` | `(&self) -> u64` | |
+| `is_empty` | `(&self) -> boolean` | |
+| `get` | `(&self, i: u64) -> Option<&T>` | `None` |
+| `get_var` | `(&var self, i: u64) -> Option<&var T>` | `None` |
+| `get_range` | `(&self, r: Range<u64>) -> Option<&[T]>` | `None` |
+| `get_range_var` | `(&var self, r: Range<u64>) -> Option<&var [T]>` | `None` |
+| `split_at` | `(&self, i: u64) -> Option<(&[T], &[T])>` | `None` when `i > len` |
+| `split_at_var` | `(&var self, i: u64) -> Option<(&var [T], &var [T])>` | `None` when `i > len` |
+| `swap` | `(&var self, i: u64, j: u64)` | panics |
 
-   **Later — Rust's model, the explicitly planned target, not a silent gap.** Once
-   RFC-0067 (Lifetime Anchors) exists, `(a)` and `(b)` below are the two ways to attach
-   real static checking on top of the still-bare spelling above:
+- **Indexing keeps its panic** *(language owner, 2026-12-28)*. `a[i]` out of bounds panics on arrays, slices, lists
+  and boxes, as the integrated spec states, and `get` is the form that cannot fail. Text differs and stays as
+  RFC-0277 made it: a byte position need not be a character, so text has no `[]` that can fail. Indexing that
+  cannot fail, through a literal on a `[T; N]`, a branded position or a proved index, and RFC-0011's rule for
+  `Index`, are designed on metel-core#2605. Nothing here rules it out: a total form can be added beside `a[i]`.
+- **`split_at_var`** answers the question this RFC carried since 2026-10-01: one exclusive slice splits into two
+  that do not overlap, each borrowing the receiver, so divide-and-conquer over one list needs no copy. Like the text
+  operations that return a reference, it is trusted std code until anchors are checked across calls (metel-core#848).
+- **Moving an element out by index** is not allowed for a `T` that is not `Copy`, as for any place behind a
+  reference. `swap` and, on a list, `pop` move elements; more (`remove`, `insert`, `retain`) is library growth.
+- **A list is indexed through its target**: `(*list)[i]`, as a box is, `(*b)[i]`. Whether `list[i]` reaches the
+  target without the `*` is a question for every `Deref` type, not this RFC's.
+- **Lengths are `u64`** *(language owner, 2026-12-28)*, as indices and text lengths are; `len()` on `[T]`, `[T; N]`
+  and `List<T>` changes from `i64`.
 
-   **(a) Sigil requirement, Rust-exact.** Introduce an unsized `[T]` payload type — cannot
-   be a bare field, local, or return type on its own — and require every use site to spell
-   the borrow explicitly, `&[T]` / `&var [T]`, through the existing
-   `Reference`/`MutReference` machinery RFC-0067a already established. This reopens
-   RFC-0171's freshly `2-accepted` spelling (`[T]` / `[T; N]`, no sigil) before it
-   integrates, or lands as a second syntax break on top of it later.
+### `List<T>`'s own operations
 
-   **(b) Implicit reference semantics, no spelling change.** `T[]` stays bare, but is
-   defined in the type system as inherently carrying a region/lifetime the same way `&T`
-   will once anchors exist — checked identically, without a written sigil. This matches
-   the "now" posture's spelling exactly, so it is the lower-migration-cost option if (a)'s
-   `Box<[T]>`-composability motivation (below) does not apply here.
+| Operation | Signature |
+|---|---|
+| `List::new` | `() -> List<T>` |
+| `List::from` | `(s: &[T]) -> List<T>`, `T: Clone` |
+| `List::from_array` | `<comptime N: u64>(a: [T; N]) -> List<T>` |
+| `push` | `(&var self, value: T)` |
+| `pop` | `(&var self) -> Option<T>` |
+| `as_slice` | `(&self) -> &[T]` |
+| `into_boxed_slice` | `(self) -> Box<[T]>` |
 
-   What decides between them for Rust — needing `[T]` to compose with more than one pointer
-   kind, especially `Box<[T]>` for an owned-but-non-growable heap buffer — may not apply the
-   same way here, since `List<T>` already fills "owned, heap, growable" without a separate
-   unsized-payload type underneath it. See Open Question 7 for what `(a)`'s `Box<[T]>`
-   analogue would additionally require regardless of which way this resolves.
+`List::set` is removed: `(*list)[i] = v` assigns, and `list.get_var(i)` is the form that cannot fail. `get` and
+`len` move to the common table above, with `get` returning `Option<&T>`. The closure methods (`map`, `filter`,
+`fold`, `find`, `concat`) are unchanged by this RFC; their receivers follow the for-in design of metel-core#2455.
+`Box<[T]>` gains `into_list(self) -> List<T>`.
 
-   This question is genuinely deferred, not resolved: choosing (a) vs. (b) still needs
-   RFC-0067 to exist first, and nothing above picks between them. What is no longer open
-   is whether the interim state is acceptable to ship — it already has shipped, and this
-   section now says so plainly instead of leaving it an implicit gap discoverable only by
-   trying to write the rejection and finding none exists.
-3. **Does `[T; N]` need const-generic `N`?** Today only literal arities parse — measured
-   2026-07-25, `extend<T: Copy> [T; 2]: Copy;` works and `[T; N]` does not. Without const
-   generics, "fixed arrays are `Copy` when their elements are" cannot be written in stdlib
-   and stays hardcoded (#263), the same situation #581 and RFC-0061 describe for structural
-   impls. Unaffected by RFC-0126, which changes `T[]`'s role, not `[T; N]`'s.
-   **Answered by reference, 2026-08-13 — yes, and the mechanism now has an RFC.**
-   **RFC-0132 §3** (Comptime Execution Model) specifies comptime-known non-type generic
-   parameters — `extend<T: Copy, comptime N: u64> [T; N]: Copy;` — which is exactly what
-   this question asks for and what RFC-0053 deferred to "a future RFC." This question
-   therefore resolves by citation rather than needing design work here. Two caveats worth
-   carrying: RFC-0132 §3.1 spells it `comptime N: u64`, **not** RFC-0053's guessed
-   `<const N: u64>` (deliberate — Metel takes Zig's staging model, so `comptime` and
-   `const` would be two words for one concept); and RFC-0132 §3.4 excludes computed
-   arities (`[T; N + 1]`), which nothing in this RFC needs. See also RFC-0132 OQ5, which
-   asked whether the array half of #263 is genuinely unblocked by §3 alone or also needs
-   RFC-0061's structural-impl machinery — checked against the built interpreter and found
-   already fixed (GitHub #581 and #239, not the stale Codeberg "#296/#353" this sentence
-   itself cited until this correction), narrowing but not fully closing that risk. RFC-0132
-   OQ6 is the dependency in the reverse direction: if this
-   RFC revisits `[T; N]`'s role more broadly, §3 should follow that rather than precede it.
-4. **Is `Value::Array`'s `Rc<RefCell<Vec>>` representation retained?** A borrowed slice needs
-   no refcounting. Keeping it may simplify the tree-walking evaluator, at the cost of
-   representing something the type system would no longer admit once RFC-0126 lands.
-5. **Which release, and in what order against #579/#267?** RFC-0126's migration argues for
-   landing early (it unblocks six of #267's fixtures directly); the dependency on RFC-0067
-   (Open Question 2 above) argues for later, at least for a mutable-slice variant. The
-   sequencing decision that matters is against **#579**, since move checking is what would
-   otherwise bake in the pre-RFC-0126 model permanently.
-6. **Not a question of this RFC: a `List<T>` written in Metel.** *(Merged from RFC-0133 on 2026-12-04. Tracked by
-   metel-core#276, and it does not block acceptance here.)* `List<T>` is implemented natively. A version in Metel needs, in
-   this order:
+## 4. `List<T>`'s storage
 
-   - A buffer whose size is known only at run time. `[T; N]` cannot be it, because `N` is a compile-time constant by design
-     (RFC-0053), also as a `comptime` parameter. `[T]` cannot be it either, because it owns nothing.
-   - Allocation of such a buffer. RFC-0143 proposes it. RFC-0063, often cited for this, covered single values only and is
-     refused.
-   - The same operation in the interpreter, where a list grows through the host's own vector.
-   - Origins (RFC-0067, on top of RFC-0122), so that a slice of the list cannot outlive its buffer.
+- **One buffer.** A list's elements are contiguous, in one allocation in the global heap, in index order. Its
+  capacity, the number of elements the buffer holds before it grows, is at least its length.
+- **Growth moves the elements.** `push` may allocate a larger buffer, move the elements to it and free the old one.
+  No reference into the list can observe that: `push` takes `&var self`, so no `&[T]` or `&T` borrowed from the list
+  is live across it, and borrow checking rejects a program that tries (RFC-0122):
 
-   Rust (`RawVec<T, A>`), Zig (`ArrayList` with an explicit allocator) and C++ (`vector<T, Allocator>`) all keep the growth of
-   storage in a separate allocator abstraction. Staying native for good is a legitimate answer too, and nobody has
-   decided it.
-7. *(Answered 2026-12-25 by RFC-0172's rewrite: `Box<[T]>` through `CoerceUnsized` and the unsizing conversion, its
-   sections 3 and 5; dynamic-size allocation stays with RFC-0143. Since 2026-12-26 the rules for `Box<[T]>` are
-   RFC-0289 section 6. The text below is kept as history.)*
-   **Added 2026-09-28 — what would composability with a pointer/allocator type need,
-   the way Rust's `[T]` composes under `&[T]`, `Box<[T]>`, `Rc<[T]>`, and `Arc<[T]>`?**
-   Metel has no `Box<T>` generic; the nearest analogue is `@a T` (RFC-0063), a built-in
-   allocator-tagged pointer type, so the concrete target would be `@a [T]` rather than a
-   literal `Box<[T]>`. Checked directly (2026-09-28): no `Sized`/`?Sized`-equivalent kind
-   distinction exists anywhere in `metel-frontend`'s type checker, and no `Box` stdlib type
-   exists. Beyond Open Question 2's anchor dependency, `@a [T]` would additionally need:
+  ```metel
+  fun main() {
+      var xs: List<i64> := List::new();
+      xs.push(1);
+      let first: &i64 := xs.get(0).unwrap();
+      xs.push(2);                 // error: `xs` is borrowed by `first`, used below
+      println(first.to_string());
+  }
+  ```
 
-   - **A `Sized`/unsized kind distinction**, entirely absent today. Without it there is no
-     way to express "`[T]` may appear as `@a [T]`'s payload but not as a bare field/local" —
-     this is the foundational piece, prior to anything else in this list.
-   - **A generalized unsizing coercion.** Today's only instance is the one hardcoded check
-     for `[T; N] → T[]` (RFC-0053/RFC-0126,
-     `reject_dynamic_array_where_sized_expected` in
-     `metel-frontend/src/pipeline/type_checking/construction/mod.rs`), not a mechanism that
-     composes *through* a wrapper type — coercing `@a [T; N] → @a [T]` means synthesizing the
-     fat pointer's length at the coercion site, under the pointer, which nothing today does.
-   - **Dynamic-layout allocation**, sized by a runtime length rather than a compile-time
-     `size_of::<T>()`. This is the identical primitive that is missing for
-     `List<T>`'s own growth (its two prerequisites "have no owning RFC at all" — Open
-     Question 6 above) — the same gap, reachable from a different angle.
-   - **`Drop` running with that length available at deallocation time**, to free the right
-     byte count and run the right number of element destructors. Blocked on
-     `LIMIT-EVALUATION-005` (destructor invocation is not implemented at all yet, planned
-     v0.15.0) independent of arrays entirely.
+  The current interpreter does not check this (a gap recorded on `as_slice`, closed in the Storage contract stage by
+  this rule and the implementation issue below).
+- **Capacity is not part of the contract.** How much a list grows by, and when it shrinks, is not specified and not
+  observable except as performance; `with_capacity`, `reserve` and `capacity` are a later library addition. An
+  allocation failure is handled as `Box`'s is (RFC-0289).
+- **Dropping a list** drops its elements in index order and then frees the buffer. For drop checking it uses what
+  dropping its `T`s uses, the integrated fact for std's buffers in the global heap
+  (`borrow-checking.liveness.legality-4`).
+- **Allocators.** A list in another allocator, `List<T, A>`, and the general rule for what dropping its buffer uses
+  are RFC-0143's (section 6.4, Raw storage, typed handles and custody, v0.20.0). This RFC fixes `List<T>` in the
+  global heap only.
+- **Native.** `List<T>` is implemented natively by std; a `List<T>` written in Metel is metel-core#276, which this
+  contract neither needs nor blocks.
 
-   One asymmetry favors Metel over a from-scratch Rust-style design: `@a T` is already a
-   built-in pointer-shaped type constructor, not an ordinary generic struct wearing an
-   opt-in `?Sized` bound the way `Box<T>` is — the "does the type system know this wrapper is
-   a pointer" half of the problem Rust solves with a trait bound is already true by
-   construction for `@a T`.
+## 5. What changes
 
-   See the RFC-level scope note above: this whole composability question is deliberately not
-   being pursued as a near-term priority.
-8. **Added 2026-12-23 — the drop fact of `List<T>`'s buffer.** Drop checking trusts std's storage types to use, when
-   dropped, only what dropping their elements uses (`spec.ownership.borrow-checking.liveness.legality-4`, RFC-0122). This
-   RFC declares that fact for `List<T>`'s element buffer in the global heap, which the spec states today
-   (`liveness.legality-4` is limited to the global heap; a buffer in another allocator stays a type whose destruction
-   is not known, RFC-0143 open question 10). A further buffer type std exposes for user containers to build on with no
-   `deinit` of their own (metel-core#276) gets the fact only by a declaration of its own, naming the type and its
-   allocator: a buffer of `i64` over a borrowed arena must not have an empty drop-use set, or a reset could free its
-   storage before its release code runs. The field's declared type (`[T]`) does not decide it: the storage clause
-   applies first (`liveness.legality-2`, clause 1). **Proposed 2026-12-24 (RFC-0143 section 6.4):** `List<T, A>` holds
-   an `OwnedBuffer<T, A>` and has no `deinit`. It is checked by its fields, and the fact becomes an instance of one rule:
-   the buffer uses what dropping its `T`s uses plus `A`'s anchors. So an arena buffer of `i64` uses the arena's
-   anchor, and no per-type declaration is needed.
-9. **Added 2026-12-27 (from RFC-0277 section 4a) — does `a[i]` keep panicking?** The integrated spec panics on an
-   out-of-bounds `a[i]` and `(*s)[a..b]` (`types/arrays.md`). RFC-0277 gives text no `[]` that can fail, and proposes
-   to RFC-0011 that every `Index` be a total place, with fallible access through `get` and `get_var`. Applied here,
-   `a[i]` with a plain `u64` would go away: it would stay for a literal on a `[T; N]` (checked when compiling, with
-   comptime sizes), and later for an index carrying the array's brand (RFC-0279) or proved by a contract, and every
-   other access would be `a.get(i)`, with `.yolo()` for a deliberate panic; a range, `&(*s)[i..j]`, would become
-   `s.get(i..j) -> Option<&[T]>` and `get_var`. Keeping the panic for arrays would make built-in array and slice
-   indexing an exception to RFC-0011's total `Index`, stated there. That is a break in integrated text and in
-   most programs; this RFC decides whether to take it, keep the panic, or keep it for arrays and refuse it for text.
+**The spec.** `types/arrays.md`:
+- the two sentences saying the split is not final, and its Gap callout, are removed, and GAP-TYPES-002 is closed;
+- the common operations of section 3 become rules, with the panic of `a[i]` and of a range stated as dynamic
+  semantics.
 
----
+`types/list.md` and `runtime.md`:
+- `List<T>`'s table follows section 3: `len` and `get` change, `List::from` takes a `&[T]`, `from_array` and
+  `into_boxed_slice` are added, `set` is removed;
+- the storage contract of section 4 becomes rules.
+
+`types/box.md` gains `into_list`. Each new rule carries a Pending marker naming the implementation issue, and a
+`pending:` fixture.
+
+**The implementation** is one issue in the Rewrite backlog: the new operations, `u64` lengths, `get` returning a
+reference, and the removal of `set`. It builds on metel-core#2594, which moves the compiler to unsized `[T]`.
+
+**Programs.** `len()` returning `u64` changes code that compares a length with an `i64`, and `set` becomes an index
+assignment. There are no releases before B1, so the repository's programs are updated with the implementation.
+
+## 6. Prior art
+
+| | fixed | view | growable | boxed | out-of-range `[]` |
+|---|---|---|---|---|---|
+| Rust | `[T; N]` | `&[T]`, `&mut [T]` | `Vec<T>` | `Box<[T]>` | panics; `get` returns `Option` |
+| Zig | `[N]T` | `[]T` | `std.ArrayList(T)` | an allocated `[]T` | safety-checked panic |
+| Swift | none | `ArraySlice<T>` | `Array<T>` | none | traps |
+| Go | `[N]T` | `[]T` (also grows) | `[]T` with `append` | none | panics |
+| C++ | `std::array` | `std::span` | `std::vector` | `unique_ptr<T[]>` | undefined (`[]`); `at` throws |
+
+Metel's split is Rust's, with Rust's length type (`usize`, here `u64`) and its panicking `[]` beside `get`.
+
+## 7. Alternatives considered
+
+1. **A total `Index` now** (RFC-0277's proposal to RFC-0011). `a[i]` would remain only where it is known in range,
+   and every other access would be `get`. Until brands or proofs exist almost every index would become `get`, and
+   most programs and integrated text would break. Deferred to metel-core#2605 *(language owner)*.
+2. **Keep `i64` lengths.** Avoids changing comparisons with `i64` counters, at the price of a cast at every
+   `a[a.len() - 1]` and a difference from text. Not taken *(language owner)*.
+3. **Keep `List::set`.** It returns the old value, which an assignment does not; but `get_var` and `swap` cover what
+   it did, and two spellings of one assignment are one too many.
+4. **Implicit conversion from `List<T>` to `Box<[T]>`.** It may move every element, so it is a method.
+
+## 8. The former open questions
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | A mutable slice, and its spelling | `&var [T]` (RFC-0172); `split_at_var` added (section 3) |
+| 2 | The relationship to RFC-0067's anchors | a slice is a reference, its origin its anchor (RFC-0067, RFC-0122 section 8); `[T]` unsized, so `&[T]`, the spelling decided 2026-12-25 |
+| 3 | Const-generic `N` for `[T; N]: Copy` | RFC-0132's comptime parameters (metel-core#726) |
+| 4 | `Value::Array`'s representation | not a question of the spec; the new pipeline represents slices as it chooses |
+| 5 | Release order against #579 and #267 | moot: v0.18.0 is a spec release, and the move check is on by default since v0.17.0 |
+| 6 | A `List<T>` written in Metel | metel-core#276, outside this RFC |
+| 7 | What `Box<[T]>` needs | RFC-0172 sections 3 and 5 and RFC-0289 section 6 |
+| 8 | The drop fact of `List<T>`'s buffer | the integrated global-heap fact (section 4); `List<T, A>` is RFC-0143's |
+| 9 | Whether `a[i]` keeps panicking | it does; a total `Index` is metel-core#2605 |
+
+## Open questions
+
+None.
+
+## History
+
+- 2026-07-25: drafted with the questions of fixed arrays, views and the growable list together.
+- 2026-07-27: the role of `T[]` as a `Copy` borrowed view split out as RFC-0126 (`4-implemented`).
+- 2026-08-13: the question of a `List<T>` written in Metel split out as RFC-0133, merged back as a note on
+  2026-12-04 (now metel-core#276).
+- 2026-09-28 and 2026-09-29: judged low priority; the bare, unchecked `T[]` adopted as the interim model.
+- 2026-12-15: scheduled into v0.18.0's Storage contract stage.
+- 2026-12-21 to 2026-12-27: slices given origins (Memory model settlement); `[T]` made unsized and spelled `&[T]`
+  (RFC-0172); `Box<[T]>` specified (RFC-0289); the drop fact and the indexing question added.
+- 2026-12-28: rewritten as the storage contract.
 
 ## References
 
-- **RFC-0126 (T[] as a Copy Borrowed View), `4-implemented` (#593)** — split from this RFC;
-  the role assignment, prior art, and migration-cost estimate live there. Its implementation
-  is concrete evidence for this RFC's own Open Question 1 below: `int_01_statistics.mtl`'s
-  bubble sort needed a real algorithm rewrite, not just a retype, because no mutable-slice
-  spelling exists yet.
-- RFC-0054 (Standard `List<T>` Type), `4-implemented` — assigned growth to `List<T>` and
-  declared `T[]` the immutable read-only view; RFC-0126 is that assignment taken at face
-  value.
-- RFC-0071 (Ownership and Move Semantics), `3-integrated` — §2's `Copy` rules are what
-  RFC-0126 unblocks.
-- RFC-0122 (Borrow Checking), `1-under-review`, target v0.19.0 — shares the cloning-evaluator problem; Open Question 2 here is its likely
-  resolution path. `#847`'s own scope explicitly lists "escape and outlives checking for
-  locals, parameters, returns, reborrows and closures," directly reaching Open Question 2's
-  escaping-`T[]` example.
-- `GAP-OWNERSHIP-001`, extended 2026-09-28 and again 2026-09-29 — documents the
-  escaping-reference/escaping-`T[]` hole (Open Question 2) as a known, tracked gap,
-  explicitly resolving against both RFC-0122 (local borrows) and RFC-0067 (stored
-  references, including `T[]` and reference-typed struct/enum fields).
-- `metel-core#274` — now scoped to adding static stored-reference checking once RFC-0067
-  exists (revised 2026-09-29; previously an interim ban on reference-typed struct/enum
-  fields that was never implemented — see RFC-0122 §2d), cited in Open Question 2,
-  pending the same RFC-0067 dependency this RFC has.
-- `LIMIT-EVALUATION-005` — destructor invocation not implemented, cited in Open Question 7
-  as a prerequisite for the `Drop` handling of `@a [T]`, now `Box<[T]>` (RFC-0289 section 6), independent of arrays.
-- RFC-0067 (Lifetime Anchors), `1-under-review` (reverted from `2-accepted` 2026-08-02;
-  corrected here 2026-08-03 — this line and RFC-0126's own References both cited the
-  stale status) — the likely dependency for slice validity (Open Question 2) and, more
-  deeply, for Open Question 6(e). Now blocked on RFC-0122 settling first; implementation
-  targeted v0.19.1, not before.
-- RFC-0063 (Allocator Handles), `2-accepted` — **not, on inspection, where a `List<T>`'s
-  buffer comes from** (corrected 2026-08-03: RFC-0063 never mentions `List`, and its
-  specified surface is single-value allocation only; its own §9 items 3-4 call the
-  `Alloc.alloc` signature "undecided and unspecified" and state no lower-level primitive
-  layer exists for custom allocators at all). Cited here only as the nearest existing
-  design a batch/buffer-allocation primitive would need to extend — see Open
-  Question 6(c).
-- Issues #579 (sequencing, Open Question 5), #581 (structural impls, related to Open
-  Question 3 via the `[T; N]` blanket), #263 (`[T; N]`'s hardcoded `Copy` rule, Open
-  Question 3).
+- RFC-0053 (fixed-size arrays), RFC-0054 (`List<T>`), RFC-0126 (`T[]` as a borrowed view): the roles this RFC states.
+- RFC-0172 (sized and unsized kinds), RFC-0289 (`Box<T>`), RFC-0277 (text): the integrated design it builds on.
+- RFC-0067 and RFC-0122: origins and borrow checking for slices.
+- RFC-0132 (metel-core#726): comptime array sizes.
+- RFC-0143: allocators and `List<T, A>`.
+- RFC-0011 and metel-core#2605: `Index`, and indexing that cannot fail.
+- metel-core#1292 (this contract), #2594 (unsized `[T]` in the compiler), #276 (a `List<T>` in Metel), #2455
+  (for-in through `Iterable`).
 
 ---
 

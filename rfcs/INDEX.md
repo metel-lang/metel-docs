@@ -195,17 +195,14 @@ above it are.
   for RFC-0124's still-open "is there a mutable slice" question (Open Question 1), not just
   a theoretical one.
 
-- **RFC-0124** *(under review 2026-12-15 for v0.18.0, metel-core#1292; was draft again 2026-12-04, was under review 2026-09-01, #932; opened 2026-07-25, narrowed 2026-07-27, OQ6 split out 2026-08-13)*
-  — Sequence Types: Fixed Arrays, Slices, and the Growable List — **now the slice half
-  only.** Covers: whether a mutable slice exists and how it is spelled (OQ1), and the exact
-  dependency on RFC-0067's lifetime anchors (OQ2 — a stated precondition for this RFC's own
-  acceptance). Its other three questions have all left: OQ3 (does `[T; N]`'s `Copy` rule
-  need const generics) is **answered by citation** to RFC-0128 §3; OQ4 (`Value::Array`'s
-  representation) is being decided in `metel-core#277`, which owns the change; OQ6 (can
-  `List<T>` be written in Metel source) moved to **RFC-0133**. What is left has a *known*
-  unblock point — RFC-0067 settling in v0.19.1 — where before it had none, which is the
-  whole point of the split. Title's "and the Growable List" retained as history.
-
+- **RFC-0124** *(under review 2026-12-15 for v0.18.0, metel-core#1292; rewritten 2026-12-28; opened 2026-07-25)*
+  — Sequence Types: Fixed Arrays, Slices, and the Growable List — **the storage contract.** States the roles of
+  `[T; N]` (inline, fixed), `&[T]`/`&var [T]` (views), `List<T>` (owning, growable, one global-heap buffer) and
+  `Box<[T]>` (owning, fixed length), their conversions (`List::from(&[T])`, `from_array`, `into_boxed_slice`,
+  `into_list`) and a common set of operations: `a[i]` keeps panicking, `get`/`get_var`/`get_range`/`split_at_var`
+  return `Option`, lengths are `u64`, `List::set` is removed. Growth may move a list's elements, which borrow
+  checking makes unobservable; capacity is not part of the contract. Closes GAP-TYPES-002. A total `Index` is
+  deferred to metel-core#2605; `List<T, A>` is RFC-0143's.
 - **RFC-0133** *(superseded 2026-12-04 by RFC-0124)* — From-Metel List: the
   Runtime-Sized Buffer Gap — can `List<T>` ever be implemented in Metel source, or is
   native/Rust backing structurally permanent? **Proposes no design, deliberately.** Records
