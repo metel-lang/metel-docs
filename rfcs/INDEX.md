@@ -1873,6 +1873,10 @@ generated file as the exact source of truth.
   one-element tuple `.(a)`, so parentheses only group and the trailing-comma rule goes; a tuple scrutinee is
   `match .(a, b) { .. }`. Amends RFC-0151 and RFC-0231; lands with the parser and a parser-based rewrite of the
   repository's programs, in a three-step cutover. The composition rename it first carried is RFC-0310.
+- **RFC-0310** *(draft 2026-12-28, core)* — The composition operator `>=>`. Function composition `f >-> g`
+  (RFC-0258) is spelled `f >=> g`, with the same meaning, precedence and associativity; `>->` becomes an error.
+  `>=>` is matched in its operator slot, so `_ if c: Id<T>=> ..` still parses; a chain in a pipeline is bound first.
+  Split from RFC-0309.
 - **RFC-0307** *(integrated 2026-12-24, implementation metel-core#2588; accepted 2026-12-24; under review 2026-12-24, tracking metel-core#2587; draft 2026-12-24, core)* — Unit result in written function types. `fun(i64)` means `fun(i64): ()`,
   as an omitted result already means `()` in declarations (RFC-0193) and is inferred in closures. Amends RFC-0240,
   which requires the result type. No new ambiguity: `:=`, `,`, `)`, `effects` and `where` end the type as before.
