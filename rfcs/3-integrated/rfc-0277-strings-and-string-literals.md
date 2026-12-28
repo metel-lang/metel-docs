@@ -381,6 +381,11 @@ their text, with which `[]` cannot fail.
 
 ## 4a. Slicing that cannot panic *(decided 2026-12-27, language owner)*
 
+> **Amended by RFC-0124 (proposed 2026-12-28, language owner).** `[]` becomes `SliceIndex`'s panicking form for every
+> type, so text gains a range `&s[a..b]` that panics where `s.get(a..b)` returns `None`; `s[i]` stays an error, and
+> `text_os` gains no `[]`. A program that must never panic on an index denies the `panicking_index` lint
+> (metel-core#2605). The rest of this section, `get`, the total operations and branded positions, stands.
+
 An operation that looks harmless should not end the program. Rust's `&s[a..b]` panics on a bad range or a position inside
 a character, and so did this RFC's first proposal; today's `substring` is total, clamping. Text gets no `[]` that can fail.
 

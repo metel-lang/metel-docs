@@ -14,7 +14,9 @@ bucket: core
 > (2026-12-28): out-of-bounds indexing keeps panicking, and a total `Index` is deferred to metel-core#2605; lengths
 > and indices are `u64` everywhere. Three more followed the same day: one `get` over an index aspect, `SliceIndex`,
 > for elements and ranges and for text (section 3a); `List::set` removed; and the base of an index looks through
-> `Deref` as a method receiver does (section 3b).
+> `Deref` as a method receiver does (section 3b). Then: `[]` is defined through `SliceIndex` for every type, so text
+> gains a range `[]` that panics where `get` returns `None`, amending RFC-0277 section 4a (section 3c); and a
+> `panicking_index` lint joins metel-core#2605, so a program can choose never to panic on an index.
 
 ## Summary
 
@@ -30,7 +32,8 @@ elements, and the operations every sequence offers, and it makes the split final
 
 `[T]` itself is unsized (RFC-0172): it is never held by value and appears only behind a pointer. Out-of-bounds `a[i]`
 panics, as today, and every sequence gains `get` and `get_var` returning `Option`, generic over an index aspect so
-that one name takes an element index or a range. `list[i]` indexes a list. Lengths and indices are `u64`.
+that one name takes an element index or a range. `[]` is that aspect's panicking form, for every sequence and for
+text's ranges, and `list[i]` indexes a list. Lengths and indices are `u64`.
 
 ## Motivation
 
@@ -107,10 +110,10 @@ Every sequence offers the same core, on `[T]` through any pointer to it and on `
 | `swap` | `(&var self, i: u64, j: u64)` | panics |
 
 - **Indexing keeps its panic** *(language owner, 2026-12-28)*. `a[i]` out of bounds panics on arrays, slices, lists
-  and boxes, as the integrated spec states, and `get` is the form that cannot fail. Text differs and stays as
-  RFC-0277 made it: a byte position need not be a character, so text has no `[]` that can fail. Indexing that
-  cannot fail, through a literal on a `[T; N]`, a branded position or a proved index, and RFC-0011's rule for
-  `Index`, are designed on metel-core#2605. Nothing here rules it out: a total form can be added beside `a[i]`.
+  and boxes, as the integrated spec states, and `get` is the form that cannot fail. Text gets the same rule for
+  ranges (section 3c). Indexing that cannot fail, through a literal on a `[T; N]`, a branded position or a proved
+  index, and the `panicking_index` lint, are designed on metel-core#2605. Nothing here rules it out: a total form can
+  be added beside `a[i]`.
 - **`split_at_var`** answers the question this RFC carried since 2026-10-01: one exclusive slice splits into two
   that do not overlap, each borrowing the receiver, so divide-and-conquer over one list needs no copy. Like the text
   operations that return a reference, it is trusted std code until anchors are checked across calls (metel-core#848).
@@ -148,6 +151,7 @@ aspect SliceIndex<S: ~Sized> {
     type Output: ~Sized;
     fun get(self, s: &S) -> Option<&Self::Output>;
     fun get_var(self, s: &var S) -> Option<&var Self::Output>;
+    // and `index`, `index_var`: section 3c
 }
 extend<T> u64: SliceIndex<[T]> { type Output = T; .. }           // in range: i < len
 extend<T> Range<u64>: SliceIndex<[T]> { type Output = [T]; .. }  // in range: a <= b <= len
@@ -158,8 +162,7 @@ extend Range<u64>: SliceIndex<str> { type Output = str; .. }     // and on chara
 Text's `get(r)` and `get_var(r)` (RFC-0277) become the same generic methods over `SliceIndex<str>`, with
 `Range<u64>` their one implementation, so `s.get(1..3)` is written as before and
 `u64` is not an index of text, as RFC-0277 decided. The implementations are std's, and a user type may implement
-`SliceIndex` for its own sequence. `a[i]` and `&(*s)[a..b]` stay the built-in indexing of section 3; whether `[]`
-is routed through `SliceIndex` is RFC-0011's and metel-core#2605's.
+`SliceIndex` for its own sequence. `[]` is defined through the same aspect (section 3c).
 
 **Literals.** `xs.get(0)` needs its `0` to be a `u64`, and today a bound does not give a literal its type
 (`types/primitives.md`, legality-3: the type is supplied by context, or `i64`). This RFC adds the general rule: where
@@ -173,7 +176,8 @@ satisfies the parameter's bounds, the literal takes that type; with none or seve
 (`ownership/dereference.md`, legality-1), and through `&T` and `&var T` as a place projection. The base of an index
 does the same: where `a[i]` or `a[a..b]` needs a place it can index, a `[T; N]` or a `[T]`, and `a` is neither, `a`
 is replaced along the same chain, by `*a.deref()`, `*a.deref_var()` when the use is exclusive, or a place projection
-through a reference, taking the first type that can be indexed and bounded by the same dereference limit.
+through a reference, taking the first type `S` for which the index's type implements `SliceIndex<S>` (section 3c),
+bounded by the same dereference limit.
 
 ```metel
 fun main() {
@@ -187,8 +191,43 @@ fun main() {
 ```
 
 `(*s)[0]` stays valid, as `(*x).m()` is beside `x.m()`. The rule is one clause added to the dereference chapter's
-legality-1, not a rule of `List`; it applies to `Box<[T]>`, `String` (whose chain, `str` then `text_os`, has no type that can be indexed, so text indexing is still an
-error) and every user type whose target can be indexed.
+legality-1, not a rule of `List`; it applies to `Box<[T]>`, `String` (whose chain reaches `str`, so `&name[0..3]`
+is a range of a `String`'s text) and every user type whose target can be indexed.
+
+## 3c. `[]` through `SliceIndex`, for text too
+
+*(Language owner, 2026-12-28.)* `[]` is not a rule of each type: it is `SliceIndex`'s panicking form, so every type
+that has `get` has `[]`, and it panics exactly where `get` returns `None`.
+
+```metel
+aspect SliceIndex<S: ~Sized> {
+    type Output: ~Sized;
+    fun get(self, s: &S) -> Option<&Self::Output>;
+    fun get_var(self, s: &var S) -> Option<&var Self::Output>;
+    fun index(self, s: &S) -> &Self::Output;              // panics where `get` returns `None`
+    fun index_var(self, s: &var S) -> &var Self::Output;  // likewise
+}
+```
+
+- **`a[k]` is a place**: `*k.index(&a)`, or `*k.index_var(&var a)` when the use is exclusive (an assignment, `&var`,
+  a `var` method), after section 3b's chain has found the base. So `&a[k]`, `&var a[k]` and `a[k] = v` keep the
+  meaning of the integrated rules, and `[]` stays a place, as RFC-0277 section 4a requires of it. A `[T; N]` base is
+  indexed as the `[T]` it unsizes to; the static rejection of a literal index into `[T; 0]` stays.
+- **Text gains ranges, not elements.** `Range<u64>: SliceIndex<str>` gives `&s[a..b]`, which panics unless
+  `a <= b <= s.len()` and both are character boundaries; `s.get(a..b)` remains the form that cannot fail. `s[i]` is
+  an error, since `u64` is not an index of text: a byte is not a character. A `String` reaches it through its chain,
+  `&name[0..3]`.
+- **`text_os` gains nothing yet.** It has no positions: a valid range of platform text is not defined (on Windows its
+  bytes are WTF-8, meaningful only inside the process). Its bytes stay indexable through `as_bytes()`.
+- **A user type** that implements `SliceIndex` for its sequence gets `get`, `get_var` and `[]` together; the
+  implementations are checked to agree only by the library's tests, as `Eq` and `Hash` are.
+- **RFC-0277 section 4a is amended.** Its rule that text has no `[]` that can fail gave text a path to a total `[]`
+  with no break. Text now takes the arrays' path instead: `[]` panics, and a program that must never panic on an
+  index uses the `panicking_index` lint of metel-core#2605. That lint fires on each `[]` not proved in range (a literal
+  on a `[T; N]` now; branded and proved positions later), a module or package may `@deny` it, and its default is
+  decided at B1. Making a panicking `[]` an error where it is not proved remains possible before B1, as a mechanical
+  rewrite to `get(k).yolo()`.
+- **RFC-0011** takes `SliceIndex` as the meaning of `[]`; its own `Index` aspect, if it keeps one, is this one.
 
 ## 4. `List<T>`'s storage
 
@@ -236,7 +275,10 @@ error) and every user type whose target can be indexed.
 
 `types/box.md` gains `into_list`. `ownership/dereference.md`'s legality-1 gains the index base (section 3b), and
 its examples and those of `types/arrays.md` may drop the `*`. `types/primitives.md`'s legality-3 gains the literal
-rule of section 3a. `SliceIndex` is declared in std, and `types/text.md`'s `get` and `get_var` are restated over it. Each new rule carries a Pending marker naming the implementation issue, and a
+rule of section 3a. `SliceIndex` is declared in std, and `types/text.md`'s `get` and `get_var` are restated over it;
+`types/text.md` gains the range `[]` of section 3c and loses its statement that text has no `[]` that can fail, and
+`types/arrays.md`'s index rules are restated as `SliceIndex`'s. RFC-0277 (section 4a) and RFC-0011 gain notes
+pointing here. Each new rule carries a Pending marker naming the implementation issue, and a
 `pending:` fixture.
 
 **The implementation** is one issue in the Rewrite backlog: the new operations, `u64` lengths, `get` returning a
@@ -259,7 +301,7 @@ Metel's split is Rust's, with Rust's length type (`usize`, here `u64`) and its p
 
 ## 7. Alternatives considered
 
-1. **A total `Index` now** (RFC-0277's proposal to RFC-0011). `a[i]` would remain only where it is known in range,
+1. **A total `Index` now** (RFC-0277's proposal to RFC-0011; the lint of section 3c is the opt-in form). `a[i]` would remain only where it is known in range,
    and every other access would be `get`. Until brands or proofs exist almost every index would become `get`, and
    most programs and integrated text would break. Deferred to metel-core#2605 *(language owner)*.
 2. **Keep `i64` lengths.** Avoids changing comparisons with `i64` counters, at the price of a cast at every
@@ -273,6 +315,10 @@ Metel's split is Rust's, with Rust's length type (`usize`, here `u64`) and its p
 6. **`(*list)[i]`, or indexing as `List`'s own operation.** The first leaves a `*` at most indices of lists, boxes
    and slices; the second is a local exception that `Box<[T]>` and every user `Deref` type would repeat. Not taken
    *(language owner)*.
+7. **Text without `[]` until positions are proved** (RFC-0277 section 4a as integrated). Keeps a path to a total `[]`
+   with no break, at the price of one rule for arrays and another for text. **A clamping `[]` for text**, as
+   Python's slices: never fails, but silently gives a different part. **`[]` through `SliceIndex` except for text**:
+   a stated exception. Not taken *(language owner)*.
 
 ## 8. The former open questions
 
@@ -286,7 +332,7 @@ Metel's split is Rust's, with Rust's length type (`usize`, here `u64`) and its p
 | 6 | A `List<T>` written in Metel | metel-core#276, outside this RFC |
 | 7 | What `Box<[T]>` needs | RFC-0172 sections 3 and 5 and RFC-0289 section 6 |
 | 8 | The drop fact of `List<T>`'s buffer | the integrated global-heap fact (section 4); `List<T, A>` is RFC-0143's |
-| 9 | Whether `a[i]` keeps panicking | it does; a total `Index` is metel-core#2605 |
+| 9 | Whether `a[i]` keeps panicking | it does, and text's ranges join it (section 3c); a total `Index` and the `panicking_index` lint are metel-core#2605 |
 
 ## Open questions
 
