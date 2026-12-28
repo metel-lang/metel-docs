@@ -382,10 +382,10 @@ one spelling for a module-level function (`fun`), is open.
 
 ## 3. Comptime-known non-type generic parameters — RFC-0053's deferred const generics
 
-> **Moved to RFC-0311 (2026-12-28, language owner).** This section, 3.6 included, is restated in RFC-0311
-> (Compile-Time Values and Parameters) against the current spec, with RFC-0293's supply rule for value parameters and
-> any comparable data type as a parameter type, and is reviewed and accepted there. The text below is kept as the
-> record of how it was ratified.
+> **Moved (2026-12-28, language owner).** Sections 3.1 to 3.5 are restated in RFC-0311 (Compile-Time Values and
+> Parameters) against the current spec, with RFC-0293's supply rule for value parameters and any `Structural` type as
+> a parameter type, and are reviewed and accepted there. Section 3.6a to 3.6c, label parameters, go to RFC-0175, which
+> owns `Label`; section 3.6d is superseded by RFC-0293. The text below is kept as the record of how it was ratified.
 
 > **Status: ratified for #726's narrow slice, 2026-09-27 — see Open Question 7.** Reviewed
 > against alternatives for the first time since the 2026-08-13 split. §3.1 (spelling),

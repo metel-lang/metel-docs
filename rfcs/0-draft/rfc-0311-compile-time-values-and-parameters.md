@@ -11,15 +11,19 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/726'
 > for metel-core#726 (Storage contract); the same day the owner widened it to compile-time values and parameters in
 > general, with three decisions:
 > - It takes RFC-0132 section 1 (`comptime let`, the comptime-known expressions, when a value is computed) and all of
->   section 3 (compile-time parameters, labels and the parameter position included). `comptime fun` and `comptime if`
+>   section 3 (compile-time value parameters and the parameter position). `comptime fun` and `comptime if`
 >   stay in RFC-0132 with their open questions.
+> - *(Later the same day.)* **Labels and other types whose values exist only at compile time are not part of it.**
+>   Label parameters (RFC-0132 section 3.6a to 3.6c) go to RFC-0175, which owns `Label`. The stage of such types,
+>   what their values may reach, and the owner's decision that `comptime` on such a parameter is an error go to
+>   RFC-0293, whose section 1 states them static by sort.
 > - It adopts RFC-0293's stage and supply rule for value parameters (section 2.3). RFC-0293 keeps types, rows,
 >   brands, origins, resolved parameters and the Core change.
 > - A parameter may have any comparable data type (section 2.2), marked by the `Structural` aspect.
 >
 > The text is restated against the spec as it stands: module-level constants are `let` declarations computed at
 > compile time (RFC-0297), lengths are `u64`, and lookup on `[T; N]` goes through `[T]` (RFC-0124). The provisional
-> decisions were settled by the owner the same day: a redundant `comptime` is an error (2.1), user types opt in with
+> decisions were settled by the owner the same day: a redundant `comptime` is an error (recorded for RFC-0293), user types opt in with
 > `derives Structural`, kept open to becoming automatic (2.2), computed arguments in `< >` are parenthesized (2.4), and
 > `[T; N]` is the lang item `Array<T, N>` (2.9).
 
@@ -33,7 +37,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/726'
 >     matched as a `[T]` (2.6).
 >   - `[T; N]: Copy` by `extend` conflicted with declaration-site `Copy`. `Array<T, N>` is now a compiler-owned lang
 >     item declared with `derives Clone(T), Copy(T)` (2.9).
-> - **Medium:** the evaluation schedule and instantiation limit (1.3); static-only values inside run-time types (1.4);
+> - **Medium:** the evaluation schedule and instantiation limit (1.3); static-only values inside run-time types (1.4, later moved to RFC-0293 with labels);
 >   eligibility checked at the declaration (2.2); canonical identity and privacy (2.2); determinacy for calls, types
 >   and methods (2.3); aspects with value arguments (2.9); the sort-aware argument grammar (2.4); closures and function
 >   items (2.8).
@@ -52,7 +56,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/726'
 >   - Lookup for rigid value parameters is conservative (2.9.1).
 >   - The `array` and `structural` keys are registered (2.9.3).
 >   - Parameter dependencies are tracked through bindings and forwarding calls (2.5.2).
->   - `Label` equality is an allowed operation (1.1).
+>   - `Label` equality is an allowed operation (1.1); removed later with labels.
 > - **Low:**
 >   - The examples follow the determinacy rule.
 >   - The summary type-checks.
@@ -62,10 +66,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/726'
 
 A **compile-time value** is one the compiler knows. Constants are compile-time values today (RFC-0297). This RFC
 adds two more: a local `comptime let` binding, and a **compile-time parameter**, a parameter of a declaration whose
-argument is a compile-time value. A parameter of a type that exists at both stages is marked `comptime`; a type that
-exists only at compile time, such as `Label`, needs no mark. A parameter type is any type whose values can be compared
-structurally, marked by the aspect `Structural`: integers, `boolean`, `char`, labels, tuples, records and arrays of
-them, and structs and enums that derive it.
+argument is a compile-time value, marked `comptime`. A parameter type is any type whose values can be compared
+structurally, marked by the aspect `Structural`: integers, `boolean`, `char`, tuples, records and arrays of them, and
+structs and enums that derive it. Types whose values exist only at compile time, such as RFC-0175's `Label`, are not
+this RFC's.
 
 A compile-time parameter is written by the caller among the arguments, or inferred in `< >` when argument types
 determine it. The declaration is checked once, for every value, and instantiated once per distinct value. A `u64`
@@ -107,10 +111,8 @@ fun main() {
   them by a named rule), `List::from_array` (deferred from RFC-0124), or a `Ring<T, N>`.
 - **Compile-time configuration.** A mode, a flag or a small table chosen per instantiation, checked once and costing
   nothing at run time.
-- **Labels.** The record model passes a field label to a function (`get(.name, user)`, RFC-0175); a label is a
-  compile-time value whose type exists only at compile time.
-- **One rule.** RFC-0132 defined comptime values, `u64` lengths and label parameters in three places with three
-  admissible sets; RFC-0293 then said where any parameter is written. This RFC states the value half once.
+- **One rule.** RFC-0132 defined comptime values and `u64` lengths in two places with two admissible sets; RFC-0293
+  then said where any parameter is written. This RFC states the value half once.
 
 ## 1. Compile-time values
 
@@ -126,7 +128,7 @@ constants.
      fixed only per instantiation;
    - a named function used as a value, whose own type has no fields (RFC-0275 section 3).
 
-   Literals, label literals (`.name`, `.0`) included, read nothing. An ordinary `let` or `var`, and an ordinary
+   Literals read nothing. An ordinary `let` or `var`, and an ordinary
    parameter, are not comptime-known inputs even when their value could be computed: being comptime-known follows from
    how a binding is declared, not from constant propagation.
 2. **Operations.** A comptime-known expression is evaluated by the dynamic semantics on values the compiler holds,
@@ -137,12 +139,11 @@ constants.
    A drop that would run a `Deinit` is not allowed, so `[S(x = 0); 0]` for an `S` with one is `T0055`, as at a
    constant. A call is not allowed, `as` and an interpolated string included, nor an operator on a type that is not a
    primitive scalar (so `==` on an enum is not, until `==` dispatches through `Eq`).
-3. **Three operations added, for constants too.** Reading a field of a struct, tuple or record; indexing a fixed
-   array with a `u64` by the built-in place projection (RFC-0124 section 3a; a key that is not std's is a call); and
-   `==` and `!=` on two `Label`s, which compare the labels themselves (RFC-0175 section 1). A literal index into a
+3. **Two operations added, for constants too.** Reading a field of a struct, tuple or record, and indexing a fixed
+   array with a `u64` by the built-in place projection (RFC-0124 section 3a; a key that is not std's is a call). A literal index into a
    `[T; 0]` keeps its static error
    ([fixed-size-arrays.legality-9](../../reference/spec/types/arrays.md#spec.types.fixed-size-arrays.legality-9)),
-   checked first; an index out of bounds reached during evaluation is `T0056`. All three extend RFC-0297's list, which
+   checked first; an index out of bounds reached during evaluation is `T0056`. Both extend RFC-0297's list, which
    reads only whole constants and operates only on primitive scalars; the constants chapter's `T0055` list changes with
    them.
 4. **Widening.** RFC-0132 section 4 adds comptime function calls once its recursion and allocation questions are
@@ -185,21 +186,11 @@ fun last_index(comptime n: u64) -> u64 {
    instantiations do not close, `fun spin(comptime n: u64) { spin(n + 1) }`, is an error once the chain of new
    instantiations exceeds the implementation's limit, naming the chain. The limit is not part of the language.
 
-### 1.4 Values that exist only at compile time
+### 1.4 Types that exist only at compile time
 
-A **static-only** type is one whose values exist only at compile time: `Label` (RFC-0175), `std::meta`'s kinds
-(RFC-0095), and any type holding one in a field, element or payload after substitution (`(Label, i64)`). Its values
-are all comptime-known:
-
-- An expression of a static-only type whose inputs are not comptime-known is an error naming the run-time input.
-- A static-only value never reaches run-time code: it is not stored in a run-time binding, returned from a run-time
-  function, captured by a closure that runs at run time, or passed to a run-time parameter. `let x := l;` in a run-time
-  function is an error; `let x := (.name, 1);` is too.
-- A type parameter of a run-time function is not instantiated with a static-only type: `id(.name)` through
-  `fun id<T>(x: T) -> T` is an error at the call, since `id`'s body is run-time code holding a `T`.
-- An operation on static-only values whose result is a run-time type is comptime-known and folds to its value:
-  `l == .name` is a `boolean` constant of the instantiation. A static-only argument of a type, as in `Tag<.name>`, is
-  erased with the type's other static arguments and holds no run-time slot.
+Types whose values exist only at compile time, `Label` (RFC-0175) and `std::meta`'s kinds (RFC-0095), are not part
+of this RFC. Their stage, which follows from their sort with no `comptime` mark, and where their values may go, are
+RFC-0293's (section 1); the types themselves are their owners'. *(Language owner, 2026-12-28.)*
 
 ## 2. Compile-time parameters
 
@@ -210,14 +201,11 @@ stage follows from its type:
 
 - a type whose values exist at run time too (`u64`, `boolean`, an enum) gives a run-time parameter unless it is marked
   `comptime`: `comptime n: u64`;
-- a static-only type gives a compile-time parameter without a mark: `l: Label`. Writing `comptime` there is an
-  error, with a fix-it removing it: the mark says nothing, and one parameter has one spelling. *(Language owner,
-  2026-12-28; a warning was considered.)*
+- a type whose values exist only at compile time is not this RFC's (section 1.4).
 
-**The stage is fixed at the declaration.** It is read from the parameter's type as written, before any substitution.
-`comptime x: P`, with `P` a type parameter bounded by `Structural`, is a compile-time parameter, and stays one when
-`P` is instantiated with `Label`; the error above applies only to a type that is static-only as written. An unmarked
-`x: P` is a run-time parameter, and instantiating `P` with a static-only type is the error of section 1.4.
+**The stage is fixed at the declaration,** read from the parameter as written: `comptime x: P`, with `P` a type
+parameter bounded by `Structural`, is a compile-time parameter whatever `P` is instantiated with, and an unmarked
+`x: P` is a run-time one.
 
 Type and row parameters are compile-time too and are RFC-0293's, not this RFC's.
 
@@ -242,7 +230,8 @@ mechanisms, not rules of its own:
 - **The primitive types.** The integer types, `boolean` and `char` are std's opaque host types and derive it in their
   declarations, as they derive `Copy`. This widens
   [opaque-host-types.legality-3](../../reference/spec/functions/native-functions.md#spec.functions.opaque-host-types.legality-3),
-  whose only derivable aspect is `Copy` today, to `Structural`. `Label`'s declaration (RFC-0175) derives it.
+  whose only derivable aspect is `Copy` today, to `Structural`. Whether a compile-time-only type such as `Label` is
+  `Structural` is its owner's question (RFC-0175).
 - **Tuples and records** have it field-wise, exactly when every element does, by the rule that gives them `Copy`
   field-wise.
 - **`Array<T, N>`** has it through its declaration, `derives .., Structural(_T)` (section 2.9.3).
@@ -355,8 +344,6 @@ There is one way to call each function: the signature fixes the parameter's supp
 
    A parameter that is not type-bearing takes any comptime-known argument. Equality of computed types is RFC-0272's. A closed length mentioning no
    parameter (`[u8; 2 * WIDTH]`) is evaluated as now.
-3. **Labels in rows**, `.{ .[l]: T, ..R }`, are RFC-0175's, which makes them the third place a parameter appears in a
-   type, with the same restriction.
 
 ### 2.6 Checking once
 
@@ -489,29 +476,30 @@ New errors, with codes assigned at integration:
 - `derives Structural` on a type with a field that is not, or with a `Deinit`;
 - a value parameter in `< >` that is not determined, suggesting it be written;
 - a type computed from a parameter, written or by substitution, naming RFC-0272's scope;
-- a static-only value reaching run-time code, or a static-only type argument to a run-time function;
-- `comptime` on a parameter whose type is static-only;
 - an instantiation chain past the limit;
 - a `comptime let` initializer that is not comptime-known.
 
 Kept: `T0055` for an operation a constant may not perform, `T0056` for a failed evaluation (an overflow, a division
 by zero, an index out of bounds), `T0057` for a non-`Copy` value used at run time, `T0051` for a value that depends on
 itself, `T0012` for a repeat array over a non-`Copy` element, `T0013` for an ambiguous method, `T0001` for two
-different lengths. A redundant `comptime` on a static-only parameter is a new error, with a fix-it.
+different lengths.
 
 ## Relationship to other RFCs
 
-- **RFC-0132.** This RFC takes sections 1, 1.1, 1.2 and 3, with 3.6. Its section 2 is RFC-0297's already. RFC-0132
+- **RFC-0132.** This RFC takes sections 1, 1.1, 1.2 and 3.1 to 3.5. Section 3.6a to 3.6c, label parameters, go to
+  RFC-0175, and section 3.6d, the parameter position, is superseded by RFC-0293, whose rule section 2.3 states for
+  value parameters. Its section 2 is RFC-0297's already. RFC-0132
   keeps `comptime fun`, `comptime if` and Open Questions 1 to 3. Its Open Question 5 (whether the blanket `Copy`
   implementation suffices) is answered by section 2.9: `Copy` is declared, not implemented. Open Question 7 is answered
   by the ratification carried here.
-- **RFC-0293.** This RFC states its sections 1 to 4, 7 and 8 for value parameters; RFC-0293 keeps the rest and
-  supersedes RFC-0132 section 3.6d's equivalence of the two positions, which section 2.3 follows.
+- **RFC-0293.** This RFC states its sections 1 to 4, 7 and 8 for value parameters of types that exist at both
+  stages; RFC-0293 keeps the rest: types, rows, brands, origins, types that exist only at compile time and what
+  their values may reach, and the owner's decision that `comptime` on a parameter of such a type is an error.
 - **RFC-0297.** Constants are compile-time values. Section 1.1 adds field reads and built-in indexing to their
   operations, which the constants chapter and `T0055` take at integration.
-- **RFC-0175.** Owns `Label`, label literals in rows and `.[l]`. Its label parameters are section 2's: written
-  `l: Label` without `comptime`, supplied by RFC-0293's rule, so its older binder spellings and its label-only
-  `where a != b` are restated against this RFC when it is reviewed.
+- **RFC-0175.** Owns `Label`, label literals, label parameters (from RFC-0132 section 3.6a to 3.6c), `.[l]` in rows,
+  and label equality at compile time. It may follow this RFC's rules where they fit, for example the restriction on
+  types computed from a parameter for `.[f(l)]`, but this RFC does not decide them.
 - **RFC-0272.** Owns types computed from parameters; section 2.5.2 is the boundary.
 - **RFC-0124.** `[T; N]`'s lookup through `[T]`; `List::from_array` (section 2.9.4).
 - **RFC-0275.** Function items have their own types; a closure does not capture a compile-time parameter (2.8).
