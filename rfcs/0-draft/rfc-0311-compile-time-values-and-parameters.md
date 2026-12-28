@@ -15,11 +15,13 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/726'
 >   stay in RFC-0132 with their open questions.
 > - It adopts RFC-0293's stage and supply rule for value parameters (section 2.3). RFC-0293 keeps types, rows,
 >   brands, origins, resolved parameters and the Core change.
-> - A parameter may have any comparable data type (section 2.2).
+> - A parameter may have any comparable data type (section 2.2), marked by the `Structural` aspect.
 >
 > The text is restated against the spec as it stands: module-level constants are `let` declarations computed at
-> compile time (RFC-0297), lengths are `u64`, and lookup on `[T; N]` goes through `[T]` (RFC-0124). Decisions marked
-> **Provisional** are the owner's to confirm.
+> compile time (RFC-0297), lengths are `u64`, and lookup on `[T; N]` goes through `[T]` (RFC-0124). The provisional
+> decisions were settled by the owner the same day: a redundant `comptime` is an error (2.1), user types opt in with
+> `derives Structural`, kept open to becoming automatic (2.2), computed arguments in `< >` are parenthesized (2.4), and
+> `[T; N]` is the lang item `Array<T, N>` (2.9).
 
 > **Review round (2026-12-28): 4 high, 8 medium, 1 low; all addressed.**
 > - **High:**
@@ -43,7 +45,8 @@ A **compile-time value** is one the compiler knows. Constants are compile-time v
 adds two more: a local `comptime let` binding, and a **compile-time parameter**, a parameter of a declaration whose
 argument is a compile-time value. A parameter of a type that exists at both stages is marked `comptime`; a type that
 exists only at compile time, such as `Label`, needs no mark. A parameter type is any type whose values can be compared
-structurally: integers, `boolean`, `char`, labels, and structs, enums, tuples, records and arrays of them.
+structurally, marked by the aspect `Structural`: integers, `boolean`, `char`, labels, tuples, records and arrays of
+them, and structs and enums that derive it.
 
 A compile-time parameter is written by the caller among the arguments, or inferred in `< >` when argument types
 determine it. The declaration is checked once, for every value, and instantiated once per distinct value. A `u64`
@@ -59,7 +62,7 @@ fun reverse<T: Copy, comptime N: u64>(arr: [T; N]) -> [T; N] {   // N: inferred 
 
 fun pad<T: Copy>(comptime n: u64, fill: T) -> [T; n] { [fill; n] } // n: written, nothing determines it
 
-enum Order { Ascending, Descending }
+enum Order derives Structural { Ascending, Descending }
 
 fun sort(comptime order: Order, xs: &var [i64]) {                 // a written compile-time enum
     match (order) {                                               // a run-time match on a constant
@@ -184,41 +187,59 @@ stage follows from its type:
 
 - a type whose values exist at run time too (`u64`, `boolean`, an enum) gives a run-time parameter unless it is marked
   `comptime`: `comptime n: u64`;
-- a static-only type gives a compile-time parameter without a mark: `l: Label`. **Provisional:** writing `comptime`
-  there is a warning that it says nothing, and the mark is dropped before signatures are compared.
+- a static-only type gives a compile-time parameter without a mark: `l: Label`. Writing `comptime` there is an
+  error, with a fix-it removing it: the mark says nothing, and one parameter has one spelling. *(Language owner,
+  2026-12-28; a warning was considered.)*
 
 Type and row parameters are compile-time too and are RFC-0293's, not this RFC's.
 
-### 2.2 Which types a parameter may have
+### 2.2 Which types a parameter may have: `Structural`
 
-A parameter's type must be a **comparable data type**:
+*(Language owner, 2026-12-28: an opt-in aspect, kept open to becoming automatic. Qualifying by structure, with or
+without a visibility condition, qualifying only with all fields public (C++20's structural types), and no user types
+were considered.)*
 
-- an integer type, `boolean`, `char`, or a static-only type with equality (`Label`);
-- a tuple, record or fixed array whose elements are comparable data types;
-- a struct or enum whose fields and payloads, with the arguments the parameter's type gives it, all are, that has no
-  `Deinit` implementation, and **Provisional:** whose fields are all visible where the parameter is declared.
+A parameter's type must implement **`Structural`**, a marker aspect of std with no methods, declared as a lang item
+(key `structural`, [Lang items](../../reference/spec/attributes/lang-items.md)). A `Structural` type is one whose
+values the compiler compares field by field to decide type identity. It is granted the way `Copy` is
+([Copy](../../reference/spec/ownership/copy.md)):
 
-**Not:** floating-point types (`NaN` is not equal to itself, so equality cannot be identity), references, views,
-pointers, `Box`, `List`, `String` and other types that own storage, functions and closures, and a type parameter.
+- **Built in** for the integer types, `boolean`, `char` and `Label`.
+- **Structurally** for a tuple, record or fixed array whose elements are `Structural`.
+- **Declared** on a struct or enum with `derives Structural`, conditionally on its type parameters where it has any:
+  `enum Option<T> derives Clone(T), Copy(T), Structural(T)`. The declaration is rejected when a field or payload is not
+  `Structural` under the condition, or the type has a `Deinit` implementation.
 
-**Checked at the declaration.** The parameter's type is judged where it is declared, with the binders declared before
-it in scope:
+**Never:** floating-point types (`NaN` is not equal to itself, so equality cannot be identity), references, views,
+pointers, `Box`, `List`, `String` and other types that own storage, functions and closures.
+
+**The test is a bound.** `comptime x: P` requires `P: Structural`, checked where the parameter is declared, as any
+bound is, with the binders declared before it in scope:
 
 - `comptime x: Option<u8>` and, after `comptime n: u64`, `comptime a: [u8; n]` are accepted;
-- `comptime x: T` is rejected, and so is `comptime p: Pair<T>` when `Pair`'s field has type `T`, because `T` is a type
-  parameter and may be anything.
+- `comptime x: T` is accepted when `T: Structural` is a bound in scope, `fun pick<P: Structural>(comptime x: P)`, and
+  rejected otherwise; `comptime p: Pair<T>` likewise needs `Pair<T>: Structural`.
 
-Checking `Deinit` reads only whether the type has a `Deinit` implementation, which its own module declares, not the
-full set of implementations, so judging a parameter type in an implementation's header makes no cycle with that
-implementation.
+A generic parameter type is thus an ordinary bound, and its argument is judged at the call, after substitution.
+
+**Kept open to becoming automatic.** A later RFC may make `Structural` implemented automatically for every type that
+could derive it. That only adds implementations, so it is compatible if no program can depend on a type lacking one.
+This RFC guarantees it:
+
+- **No negative bound.** `T: !Structural` is an error, so no implementation, overload or coherence judgment turns on
+  a type's not being `Structural`.
+- **No written implementation.** `extend X: Structural` is an error: the aspect comes only from `derives` and the
+  built-in rules, so an automatic rule replaces their source and conflicts with nothing.
+
+How a type would then keep its representation out of other modules' type identity, an opt-out such as
+`derives !Structural`, is that RFC's question.
 
 **Identity.** Two arguments are the **same** when they are structurally equal, compared in a canonical form: records
 by label, whatever order they were written in; tuples and arrays by position; structs by field; enums by declaration,
-variant and payload. That equality is the compiler's and calls no `Eq` implementation. Since a struct's private
-fields take part in it, the visibility condition keeps a type whose fields a module cannot see out of that module's
-parameter types. Diagnostics print a value of a type with private fields by the expression that produced it, not
-field by field. A struct or enum qualifies by its structure, with no opt-in; the alternative is an opt-in derive, as
-Rust's `ConstParamTy`, which adds a declaration to every such type.
+variant and payload. That equality is the compiler's and calls no `Eq` implementation. Private fields take part in it:
+deriving `Structural` is the author's statement that the representation decides identity, as for Rust's
+`ConstParamTy`. Diagnostics print a value of a type with private fields by the expression that produced it, not field
+by field.
 
 ### 2.3 Written or inferred
 
@@ -252,8 +273,8 @@ There is one way to call each function: the signature fixes the parameter's supp
    value is an error naming the parameter. Section 2.5.2 restricts arguments of parameters that appear in types.
 2. **In `< >`**, each argument is parsed as both a type and an expression where it can be either, and resolved by the
    sort of the parameter it fills once names are resolved (RFC-0293 open question 7, decided). An argument parsed only
-   as a type is a type; one parsed only as an expression must fill a value parameter. **Provisional:** an expression
-   there is a literal, a path (`Order::Ascending`, a constant, a parameter) or a parenthesized expression, so `<`, `>`
+   as a type is a type; one parsed only as an expression must fill a value parameter. *(Language owner, 2026-12-28;
+   Rust's braces and literal-or-path only were considered.)* An expression there is a literal, a path (`Order::Ascending`, a constant, a parameter) or a parenthesized expression, so `<`, `>`
    and `>>` keep closing the list: `Ring<T, (2 * WIDTH)>`, `Flags<(1 < 2)>`, `Outer<Flag<true>>`. A parenthesized
    argument that is also a grouped type, `(u8)`, is resolved by the sort like any other. Row arguments keep their
    grammar, and a turbofish keeps being written only before a call
@@ -345,7 +366,8 @@ collected by one pass (RFC-0132, "Relationship to frontend monomorphization", me
    `T::Item` through a bound `T: Read<1>` is that implementation's. A method with a written compile-time parameter is
    left out of a `dyn` aspect's methods, as a generic method is
    ([object safety](../../reference/spec/declarations/aspects/dyn-aspect.md#object-safety)).
-3. **`[T; N]` as `Array<T, N>`.** **Provisional:** this RFC gives values as generic arguments, so it takes the
+3. **`[T; N]` as `Array<T, N>`.** *(Language owner, 2026-12-28; keeping `[T; N]` a form of its own was considered.)*
+   This RFC gives values as generic arguments, so it takes the
    desugaring RFC-0132 section 3.4 recorded (from RFC-0172). `[T; N]` is shorthand for `Array<T, N>`, declared in std
    as a compiler-owned lang item like `Slice` and `Str`
    ([Lang items](../../reference/spec/attributes/lang-items.md)):
@@ -381,17 +403,20 @@ collected by one pass (RFC-0132, "Relationship to frontend monomorphization", me
 New errors, with codes assigned at integration:
 
 - an argument that is not comptime-known, naming the parameter and the run-time input;
-- a parameter type that is not comparable data, naming the field, element or type parameter that is not;
+- a parameter type that is not `Structural`, naming the field, element or type parameter that is not;
+- `derives Structural` on a type with a field that is not, or with a `Deinit`; `extend X: Structural`; and
+  `T: !Structural`;
 - a value parameter in `< >` that is not determined, suggesting it be written;
 - a type computed from a parameter, written or by substitution, naming RFC-0272's scope;
 - a static-only value reaching run-time code, or a static-only type argument to a run-time function;
+- `comptime` on a parameter whose type is static-only;
 - an instantiation chain past the limit;
 - a `comptime let` initializer that is not comptime-known.
 
 Kept: `T0055` for an operation a constant may not perform, `T0056` for a failed evaluation (an overflow, a division
 by zero, an index out of bounds), `T0057` for a non-`Copy` value used at run time, `T0051` for a value that depends on
 itself, `T0012` for a repeat array over a non-`Copy` element, `T0013` for an ambiguous method, `T0001` for two
-different lengths. A redundant `comptime` on a static-only parameter is a warning.
+different lengths. A redundant `comptime` on a static-only parameter is a new error, with a fix-it.
 
 ## Relationship to other RFCs
 
@@ -425,7 +450,9 @@ different lengths. A redundant `comptime` on a static-only parameter is a warnin
 
 ## Open Questions
 
-None blocking. The **Provisional** decisions in sections 2.1, 2.2, 2.4 and 2.9.3 are the owner's to confirm.
+None blocking.
+
+1. **The aspect's name.** `Structural` is proposed; the name is open until acceptance.
 
 ---
 
