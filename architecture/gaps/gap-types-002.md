@@ -20,6 +20,8 @@ Programs must not depend on capacity, reallocation or aliasing behaviour beyond 
 ## Affects
 
 - `spec.types.arrays.legality-1`
+- `spec.types.list-storage.legality-1`
+- `RFC-0124`
 
 ## Resolution
 
