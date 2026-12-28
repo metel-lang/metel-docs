@@ -99,7 +99,7 @@ Open RFCs by bucket: 32 core, 34 extended, 21 addition, 18 undecided.
 - **RFC-0304** — Loans of Cell Content (`0-draft` ; rfcs/0-draft/rfc-0304-loans-of-cell-content.md ; bucket core ; date 2026-12-23)
 - **RFC-0305** — Destruction Effects (`0-draft` ; rfcs/0-draft/rfc-0305-destruction-effects.md ; bucket core ; date 2026-12-23)
 - **RFC-0308** — Self-Referential Values and the Move Aspect (`0-draft` ; rfcs/0-draft/rfc-0308-self-referential-values-and-the-move-aspect.md ; bucket core ; date 2026-12-26)
-- **RFC-0309** — Tuple Spelling .( ) and the Composition Operator >=> (`0-draft` ; rfcs/0-draft/rfc-0309-tuple-spelling-and-the-composition-operator.md ; bucket core ; date 2026-12-28)
+- **RFC-0309** — Tuple Spelling .( ) (`0-draft` ; rfcs/0-draft/rfc-0309-tuple-spelling.md ; bucket core ; date 2026-12-28)
 
 ## Under Review (24)
 

@@ -1868,11 +1868,11 @@ generated file as the exact source of truth.
   `Move` is a default aspect (`T: ~Move`, `extend T: !Move;`); owners are frozen, literals build dependents from earlier
   fields, values without `Move` are built in their result location, dependents drop first. Owns RFC-0067 question 7 and
   the custody part of metel-core#2116.
-- **RFC-0309** *(draft 2026-12-28, core)* — Tuple spelling `.( )` and the composition operator `>=>`. Tuples are
-  written with a leading dot in values, types and patterns, `.(1, "a")`, `.(i64, String)`, `let .(x, y) := p;`; the
-  empty tuple is `.()` only and a one-element tuple `.(a)`, so parentheses only group and the trailing-comma rule goes;
-  a tuple scrutinee is `match .(a, b) { .. }`. Composition `f >-> g` (RFC-0258) is spelled `f >=> g`, same meaning.
-  Amends RFC-0151, RFC-0231 and RFC-0258; lands with the parser and a parser-based rewrite of the repository's programs.
+- **RFC-0309** *(draft 2026-12-28, core)* — Tuple spelling `.( )`. Tuples are written with a leading dot in values,
+  types and patterns, `.(1, "a")`, `.(i64, String)`, `let .(x, y) := p;`; the empty tuple is `.()` only and a
+  one-element tuple `.(a)`, so parentheses only group and the trailing-comma rule goes; a tuple scrutinee is
+  `match .(a, b) { .. }`. Amends RFC-0151 and RFC-0231; lands with the parser and a parser-based rewrite of the
+  repository's programs, in a three-step cutover. The composition rename it first carried is RFC-0310.
 - **RFC-0307** *(integrated 2026-12-24, implementation metel-core#2588; accepted 2026-12-24; under review 2026-12-24, tracking metel-core#2587; draft 2026-12-24, core)* — Unit result in written function types. `fun(i64)` means `fun(i64): ()`,
   as an omitted result already means `()` in declarations (RFC-0193) and is inferred in closures. Amends RFC-0240,
   which requires the result type. No new ambiguity: `:=`, `,`, `)`, `effects` and `where` end the type as before.

@@ -1,30 +1,30 @@
 ---
 id: rfc-0309
-title: "Tuple Spelling .( ) and the Composition Operator >=>"
+title: "Tuple Spelling .( )"
 date: '2026-12-28'
 status: draft
 bucket: core
 ---
 
-> **Status — draft (2026-12-28).** Two surface changes requested by the language owner, with the open choices decided
+> **Status — draft (2026-12-28).** A surface change requested by the language owner, with the open choices decided
 > the same day: the empty tuple is `.()` only; the spelling covers values, types and patterns; a tuple scrutinee is
 > written `match .(a, b) { .. }`; and the change lands as this RFC, then the parser, the repository's programs and the
 > spec in one step.
 
-> **Revised after the review round (2026-12-28; 4 high, 4 medium, 3 low).** `>=>` is matched in its operator slot,
-> not by a global longest match (section 2); an explicit `-> .()` stays valid (section 1); grouping patterns stay
+> **Revised after the review round (2026-12-28; 4 high, 4 medium, 3 low).** An explicit `-> .()` stays valid (section 1); grouping patterns stay
 > (section 1); the empty record pattern `.{}` is made valid; the rewrite works on concrete spans with a queue for what
 > a parse cannot reach, and the cutover runs in three steps so that each CI checks a matching pair (section 4).
 > Three choices are provisional, for the language owner: the three-step cutover, printing values in the new
 > spelling, and accepting `.{}` as a pattern.
 
+> **Split (2026-12-28, language owner).** This RFC first also renamed the composition operator `>->` to `>=>`; that
+> part, with its review findings (the operator slot, the pipeline form, RFC-0306's closure rule), is now RFC-0310.
+
 ## Summary
 
-1. A tuple is written with a leading dot, as a record is: `.(1, "a")` is a value, `.(i64, String)` a type, and
-   `let .(x, y) := p;` a pattern. The empty tuple is `.()`, and a one-element tuple is `.(a)`, with no trailing comma.
-   Parentheses without a dot only group: `(a)` is `a`, and `()` alone is an error.
-2. Function composition is written `>=>`: `trim >=> to_lower >=> collapse_spaces`. It replaces `>->` (RFC-0258) with
-   the same meaning, precedence and associativity.
+A tuple is written with a leading dot, as a record is: `.(1, "a")` is a value, `.(i64, String)` a type, and
+`let .(x, y) := p;` a pattern. The empty tuple is `.()`, and a one-element tuple is `.(a)`, with no trailing comma.
+Parentheses without a dot only group: `(a)` is `a`, and `()` alone is an error.
 
 Nothing else changes: tuple field access stays `.0`, a tuple is still the row with numeric labels (RFC-0151), and
 `.()` is the same type and value as `.{}` (RFC-0231).
@@ -40,11 +40,6 @@ grouping (RFC-0151), a rule Python and Rust share and that readers stumble on. W
 written `.{ .. }` in values, types and patterns. `.( .. )` writes the positional row the way `.{ .. }` writes the
 labelled one, so the dot marks a row in both, and the empty tuple `.()` sits beside the empty record `.{}`, which
 RFC-0231 already made the same type.
-
-**`>=>` for composition** *(language owner)*. `>->` reads in two parts, a `>` and an arrow `->`, and the arrow is
-the one that introduces a type. `>=>` reads as one arrow, is a known spelling for composition (Haskell's `>=>`, the
-"fish", composes effectful functions, as Metel's composition does), and leaves `->` to types. It is free: RFC-0258
-considered `>=>` for fallible stages and dropped it in favour of `?` on a stage.
 
 ## 1. Tuples
 
@@ -92,23 +87,7 @@ considered `>=>` for fallible stages and dropped it in favour of `?` on a stage.
   float. In types, `Box<.(i64)>.{ .value }` is the projection of `Box`, and `.(i64).{ .0 }` is an error, since a
   projection needs a named base.
 
-## 2. Composition
-
-`f >=> g` is RFC-0258's `f >-> g` under a new token: one closure, `?` on a stage, left-associative, between the range
-and additive levels. RFC-0306's rule carries over: within an operand of `>=>` that is not delimited, a braceless
-closure body is an error (`id >=> |n: i64| choose(n) >=> trace`), and `.( .. )` delimits as parentheses do. A chain
-is applied in a pipeline by binding it first, `let both := f >=> g; x |> both()`, since a pipeline stage is a written
-call and not a parenthesized callee (RFC-0258 section 4's `x |> (f >-> g)()` is not valid).
-
-**`>=>` is matched in its operator slot, not by a global longest match.** The grammar is scannerless, so the
-composition operator is recognised only where an operator may follow an operand. A type closes its own `>` first, so
-`match (true) { _ if true: Id<boolean>=> {}, _ => {} }` keeps parsing as a guard ending in a type and an arm arrow,
-and `x: Id<i64>==1` as a type then `==`. Where an operand is followed by `>=>`, it composes: `f>=>g` and `f >=> g`.
-`a>=b` stays a comparison, and `a >= >b` and `x > => y` were never valid. These are regression cases of the parser
-change. The only text that changes meaning is the former `>->`, which becomes an error with a diagnostic suggesting
-`>=>`.
-
-## 3. Grammar
+## 2. Grammar
 
 ```text
 TupleExpr        → ".(" ( Expression ( "," Expression )* ","? )? ")"
@@ -118,15 +97,13 @@ GroupedPattern   → "(" Pattern ")"
 RecordPattern    → ".{" RecordFieldPatternList? "}"        // `.{}` becomes valid
 GroupedExpr      → "(" Expression ")"
 MatchScrutinee   → "(" Expression ")" | TupleExpr
-CompositionExpr  → TermExpression ( ">=>" TermExpression )*
 ```
 
 `TupleOrParen`, `OneElementTupleComma` and the unit forms `"()"` of expressions, types and patterns are removed;
-`GroupedType` and the grouping alternative of today's tuple pattern stay, as `GroupedPattern`. `>=>` is recognised
-only at `CompositionExpr`'s operator position (section 2). The grammar documentation source, `grammar-doc.toml`,
+`GroupedType` and the grouping alternative of today's tuple pattern stay, as `GroupedPattern`. The grammar documentation source, `grammar-doc.toml`,
 changes with the Pest rules, and `grammar.md` is regenerated from them.
 
-## 4. What changes
+## 3. What changes
 
 There are no releases before B1 (language owner, 2026-12-27), so no migration tool is offered to users. The
 repository's own programs are rewritten by a tool of the repository.
@@ -135,7 +112,7 @@ repository's own programs are rewritten by a tool of the repository.
 
 - **Concrete spans in the old grammar.** The tool walks the old grammar's parse tree and edits by byte span: a tuple
   expression, type or pattern gains its dot, a one-element tuple loses its comma, `()` as a unit becomes `.()`, a
-  grouping keeps its parentheses, and `>->` becomes `>=>`. It never works from the lowered tree, which erases
+  grouping keeps its parentheses. It never works from the lowered tree, which erases
   distinctions such as `()` against `.{}`.
 - **Interpolations.** Code inside `${ .. }` is reparsed by the parser from the unescaped text; the tool does the same
   and maps each edit back to the original bytes, escapes included. A string's own text is never edited:
@@ -150,8 +127,8 @@ repository's own programs are rewritten by a tool of the repository.
 **Rendering and diagnostics.** A tuple and the unit print in the new spelling *(provisional)*: `println(.{})` prints
 `.()`, and a one-element tuple prints `.(5)`, so output and source agree and a fix-it can quote a value. RFC-0151
 sections 5 and 5a and `types/tuples.md` change with it, and so do the fixtures that assert the old output. The
-diagnostics that print tuple types, the unit or `>->` change, including the interpolation path's `P0001`, and so do
-`reference/error-codes.md` and the hard-coded composition name in `rfc.py`.
+diagnostics that print tuple types or the unit change, including the interpolation path's `P0001`, and so does
+`reference/error-codes.md`.
 
 **The standard library** and its documentation change together: `stdlib/core.mtl`, `stdlib/fs.mtl` and the
 `runtime.md` signatures they must match (`check_stdlib_docs`).
@@ -165,26 +142,25 @@ first. So:
 2. **The spec moves.** The docs PR rewrites the spec, its examples and RFC-0309's integration. Its examples check
    against the rolling binary from step 1, which accepts the new spelling. A pin bump then gives core the new spec.
 3. **Core drops the old spelling.** The rewrite tool runs over core's programs, the old forms become the errors of
-   sections 1 and 2, and core CI checks the result against the pin from step 2. A final check confirms that the
-   pinned spec's examples pass on the new binary.
+   section 1, and core CI checks the result against the pin from step 2. A final check confirms that the
+   pinned spec's examples pass on the new binary. If RFC-0310 is accepted at the same time, the two cutovers may
+   share their steps.
 
 **Other consumers.** The website's syntax highlighting (`metel-website`) and `metel-lsp` (RFC-0225) are told of the
-change, with the guard-and-arrow case of section 2 and the leading dot as test cases; neither is in this
-repository.
+change, with the leading dot and its boundaries (section 1) as test cases; neither is in this repository.
 
-**RFCs.** RFC-0151, RFC-0156, RFC-0231, RFC-0232, RFC-0247, RFC-0258 and RFC-0306 gain a note pointing here; their
+**RFCs.** RFC-0151, RFC-0156, RFC-0231, RFC-0232, RFC-0247 and RFC-0306 gain a note pointing here; their
 examples keep the old spelling as history.
 
 ## Prior art
 
-| Language | Tuple | Empty | One element | Composition |
-|---|---|---|---|---|
-| Rust, Python | `(a, b)` | `()` | `(a,)` | none |
-| Swift | `(a, b)` | `()` | none | none |
-| Haskell | `(a, b)` | `()` | none | `.`, `>>>`, and `>=>` for effectful functions |
-| F#, OCaml | `a, b` | `()` | none | `>>` |
-| Erlang | `{a, b}` | `{}` | `{a}` | none |
-| Zig | anonymous struct `.{ a, b }` | `.{}` | `.{a}` | none |
+| Language | Tuple | Empty | One element |
+|---|---|---|---|
+| Rust, Python | `(a, b)` | `()` | `(a,)` |
+| Swift, Haskell | `(a, b)` | `()` | none |
+| F#, OCaml | `a, b` | `()` | none |
+| Erlang | `{a, b}` | `{}` | `{a}` |
+| Zig | anonymous struct `.{ a, b }` | `.{}` | `.{a}` |
 
 Zig's leading dot for anonymous literals is the closest precedent for `.( )`; Erlang shows a one-element tuple needs
 no comma once tuples have their own brackets.
@@ -196,7 +172,6 @@ no comma once tuples have their own brackets.
    beside every other tuple. Not taken (language owner).
 3. **Tuples as anonymous records, `.{ a, b }`.** One bracket for both rows; but `.{ x }` is already a record with the
    field `x` (field shorthand), so a positional row needs a bracket of its own.
-4. **Keep `>->`**, or another spelling from RFC-0258's table. `>=>` was chosen by the language owner.
 
 ## Open questions
 
