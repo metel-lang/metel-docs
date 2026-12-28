@@ -289,6 +289,8 @@ rather than panicking.
 
 > **Pending** metel-core#2594 these methods are still declared on a by-value `[T]` view; with unsized `[T]` they take the slice as `&self`.
 
+> **Pending** metel-core#2606 `len` still returns `i64`; it returns `u64`, and the slice gains `is_empty`, `get`, `get_var`, `split_at`, `split_at_var`, `replace` and `swap` ([sequence operations](types/arrays.md#spec.types.sequence-operations.legality-1)).
+
 `[T]` and `[T; N]` both expose the following methods (for example, [`.len()` returns the number of elements for either](#spec.runtime.array-methods.dynamics-1)):
 
 | Method    | Signature       | Description                        |
@@ -399,11 +401,13 @@ is present.
 
 > **Pending** metel-core#2594 `List::from` still takes a `[T]` and `.as_slice()` still returns a `[T]` view; with unsized `[T]` they take and return `&[T]`, and `List<T>` implements `Deref<Target = [T]>`.
 
+> **Pending** metel-core#2606 `List::from` clones from a `&[T]` (`T: Clone`); `.len()` returns `u64`; `.get(i)` takes a `u64` and returns an `Option<&T>`, through the slice; `.set` is removed, replaced by `list[i] = v` and the slice's `.replace(i, v)`; and `.into_boxed_slice()` is added ([List storage](types/list.md#spec.types.list-storage.dynamics-1)).
+
 `List<T>` is the growable collection type in `std::core`, available unqualified; [its collection and iteration methods are methods of `List<T>`](#spec.runtime.list-t.dynamics-2), not free functions.
 
-`.set(i, value)` exists because index assignment through an immutable
-`[T]` is not allowed. It gives in-place algorithms, such as bubble sort, an operation for
-replacing an element in a `List<T>`.
+`.set(i, value)` remains in the current interpreter, where index assignment through a by-value `[T]` view is not
+allowed. With `&var [T]`, an element is assigned `list[i] = v` and exchanged with `list.replace(i, v)`, and `.set` is
+removed.
 
 | Method / function    | Signature                          | Description                                  |
 |----------------------|------------------------------------|----------------------------------------------|

@@ -242,10 +242,14 @@ so a position can index `as_bytes()`. Searching returns byte positions. [The par
 bounds or cuts a character, so a part is always valid UTF-8. `chars()` and `char_indices()` iterate; no function finds
 the character at a number.
 
-[Text has no `[]` with an integer or a range of integers](#spec.types.text.lengths-and-positions.legality-2). `s[a..b]`
-would be a place, and a place cannot be absent, so a range that may be invalid would have to end the program. Slicing
-that follows a search uses the operations that cannot fail, `split_once`, `strip_prefix`, `strip_suffix`, `split_at`,
-`trim`, `split` and `lines`, and a deliberate panic is written `s.get(0..2).yolo()`.
+[Text is indexed by ranges, not by integers](#spec.types.text.lengths-and-positions.legality-2): `&s[a..b]` and
+`&var s[a..b]` are places, through [`SliceIndex<str>`](arrays.md#spec.types.indexing.legality-1) as every index is,
+and the program panics where `s.get(a..b)` returns `None`; `s[i]` is an error, since a byte is not a character. A
+`String` reaches its text's ranges through `Deref`, `&name[0..3]`. Slicing that follows a search uses the operations
+that cannot fail, `split_once`, `strip_prefix`, `strip_suffix`, `split_at`, `trim`, `split` and `lines`, and `get` is
+the form of a range that cannot fail.
+
+> **Pending** metel-core#2606 range indexing of text is not yet implemented.
 
 <!-- doc-example: skip reason="pending: metel-core#2598 str is not yet implemented" -->
 ```metel
@@ -255,6 +259,8 @@ fun main() {
     assert(s.get(0..1).yolo() == "h");
     assert(s.get(1..2).is_none());           // 2 is inside é
     assert(s.get(1..3).yolo() == "é");
+    assert(&s[1..3] == "é");                 // `&s[1..2]` panics: 2 is inside é
+    assert(&s[6..6] == "");                  // the empty text at the end
     match (s.strip_prefix("hé")) {
         Some { value } => assert(value == "llo"),
         None => assert(false),
@@ -269,9 +275,9 @@ fun main() {
 
 `len(&self) -> u64` is the number of bytes. A position `i` of a text of length `n` is a character boundary when `i` is
 `0`, `n`, or less than `n` with the byte at `i` not a UTF-8 continuation byte. A range `a..b` is valid for the text
-when `a <= b <= n` and both `a` and `b` are character boundaries. `get(&self, r: Range<u64>) -> Option<&str>` and
-`get_var(&var self, r: Range<u64>) -> Option<&var str>` give the part `a..b` for a valid range and `None` otherwise;
-each result borrows the receiver. `is_char_boundary(&self, i: u64) -> boolean` is whether `i` is a character boundary,
+when `a <= b <= n` and both `a` and `b` are character boundaries. `get` and `get_var`, generic over
+[`SliceIndex<str>`](arrays.md#spec.types.indexing.legality-1) whose one std implementation is `Range<u64>`, give the
+part `a..b`, a `&str` or `&var str`, for a valid range and `None` otherwise; each result borrows the receiver. `is_char_boundary(&self, i: u64) -> boolean` is whether `i` is a character boundary,
 so it is `false` for `i > n`. `find` returns the byte position of the first occurrence, a character boundary.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="str is not yet implemented." -->
@@ -286,15 +292,16 @@ so it is `false` for `i > n`. `find` returns the byte position of the first occu
 
 ##### Legality Rule {#spec.types.text.lengths-and-positions.legality-2}
 
-`[]` applied to a `str` place, a `String` or a `Box<str>` with an index of an integer type or a range of one is an
-error. `split_once(&self, sep: &str) -> Option<(&str, &str)>`, `split_at(&self, i: u64) -> Option<(&str, &str)>`,
+`[]` applied to a `str` place, or through the chain of a `String` or a `Box<str>`, takes a key whose type implements
+`SliceIndex<str>`, std's being `Range<u64>`, and is that [index](arrays.md#spec.types.indexing.legality-2): it panics where `get` returns `None`. With an
+index of an integer type it is an error. A `str` range is unsized, so it cannot be assigned as a whole. `split_once(&self, sep: &str) -> Option<(&str, &str)>`, `split_at(&self, i: u64) -> Option<(&str, &str)>`,
 `strip_prefix(&self, p: &str) -> Option<&str>` and `strip_suffix(&self, p: &str) -> Option<&str>` never panic, nor do
 `trim`, `split` and `lines`; the parts of the first four borrow the receiver.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="str is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/3-integrated/rfc-0277-strings-and-string-literals.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md), [rfc-0277](../../../rfcs/3-integrated/rfc-0277-strings-and-string-literals.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -449,7 +456,7 @@ reach through `Deref`; the standard library's reading functions take `&str`.
 | `len`, `is_empty` | `(&self) -> u64`, `(&self) -> boolean` | byte length, emptiness |
 | `contains`, `starts_with`, `ends_with` | `(&self, &str) -> boolean` | |
 | `find` | `(&self, &str) -> Option<u64>` | byte position of the first occurrence |
-| `get`, `get_var` | `(&self, Range<u64>) -> Option<&str>`, `(&var self, Range<u64>) -> Option<&var str>` | the part, or `None` |
+| `get`, `get_var` | `<I: SliceIndex<str>>(&self, I) -> Option<&I::Output>`, and `&var` likewise; std's key is `Range<u64>`, giving `&str` | the part, or `None` |
 | `is_char_boundary` | `(&self, u64) -> boolean` | whether a position is a character boundary |
 | `split_once`, `split_at` | `(&self, &str) -> Option<(&str, &str)>`, `(&self, u64) -> Option<(&str, &str)>` | the parts around a separator or a position |
 | `strip_prefix`, `strip_suffix` | `(&self, &str) -> Option<&str>` | the rest, or `None` |

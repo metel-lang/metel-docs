@@ -39,9 +39,12 @@ another slice (`&(*s)[1..3]`). It is checked as every reference is: a `&[T]` is 
 exclusive, through which an element may be assigned when its type is `Discard`. Array literals produce `[T; N]`
 (below), not `[T]`.
 
-The three-way split between `[T]`, `[T; N]`, and `List<T>` below reflects the current design.
-
-> **Gap** GAP-TYPES-002
+Four types hold a run of `T`s. `[T; N]` owns its elements inline, where the value is, with the length in its type.
+`&[T]` and `&var [T]` are views of another value's elements, with the length fixed when borrowed. A
+[`List<T>`](list.md) owns a growable run in one buffer in the global heap, and a [`Box<[T]>`](box.md) owns a run whose
+length is fixed when it is made. `&[T; N]` and `Box<[T; N]>` unsize to `&[T]` and `Box<[T]>`; `List::from(&s)` clones
+a slice's elements into a list, `list.into_boxed_slice()` and `b.into_list()` convert between the owning forms, and
+nothing else converts.
 
 <details>
 <summary>Formal rules</summary>
@@ -56,7 +59,7 @@ the elements out.
 <!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=6c1eab27cca7 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md), [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md), [rfc-0171](../../../rfcs/4-implemented/rfc-0171-prefix-array-type-syntax-t-and-t-n.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md), [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md), [rfc-0171](../../../rfcs/4-implemented/rfc-0171-prefix-array-type-syntax-t-and-t-n.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -88,13 +91,173 @@ An array index expression must have type `u64`.
 ##### Legality Rule {#spec.types.arrays.legality-3}
 
 A slice place, `*p` for a pointer `p` to a `[T]`, may also be indexed by a half-open range `a..b` of `u64`; the result
-is a place of type `[T]` ([unsized places](sized.md#spec.types.sized.unsized-places.legality-1)). This is the only
-index that is not a `u64`.
+is a place of type `[T]` ([unsized places](sized.md#spec.types.sized.unsized-places.legality-1)). `u64` and
+`Range<u64>` are std's two keys for a slice; a key of another type is a module's own
+[`SliceIndex`](#spec.types.indexing.legality-1) implementation.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="Range indexing of slices is not yet implemented." -->
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2594: Range indexing of slices is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
+## Indexing
+
+> **Pending** metel-core#2606 indexing through `SliceIndex`, the index base through `Deref`, and the text ranges are not yet implemented; today `[]` applies to arrays and slices directly.
+
+`[]` is defined from one aspect, [`SliceIndex<S>`](#spec.types.indexing.legality-1), whose `get` returns `None` where
+the index does not fit: [`b[k]` is the place `k.get` reaches, and the program panics where it
+returns `None`](#spec.types.indexing.legality-2). So `get` is the form of every index that cannot fail, and `[]` the
+form that panics. An element index is a `u64` and a range a `Range<u64>`; text takes ranges only
+([Text](text.md#spec.types.text.lengths-and-positions.legality-2)). [The base of an index looks through `Deref` as a
+method receiver does](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-2), so a list
+is indexed `list[i]` and a box `b[i]`.
+
+<!-- doc-example: skip reason="pending: metel-core#2606 SliceIndex and indexing through Deref are not yet implemented" -->
+```metel
+fun main() {
+    var xs: List<i64> := List::new();
+    xs.push(1);
+    xs.push(2);
+    xs[0] = 5;                          // through DerefVar
+    let s: &[i64] := &xs;
+    assert(s[0] == 5);
+    let part: &[i64] := &s[0..1];
+    match (s.get(7)) {                  // `s[7]` would panic
+        Some { value } => assert(false),
+        None => {},
+    }
+    xs[xs.len() - 1] = 9;               // the key runs before the access
+}
+```
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.types.indexing.legality-1}
+
+The standard library declares, with the lang key `slice_index`,
+`aspect SliceIndex<S: ~Sized> { type Output: ~Sized; fun get(self, s: &S) -> Option<&(s) Self::Output>; fun get_var(self, s: &var S) -> Option<&var(s) Self::Output>; }`.
+Its implementations `u64: SliceIndex<[T]>` (`Output = T`, in range when `i < len`), `Range<u64>: SliceIndex<[T]>`
+(`Output = [T]`, in range when `a <= b <= len`) and `Range<u64>: SliceIndex<str>` (`Output = str`, in range when the
+range is valid for the text) are std's. `[T]` and `str` have `get<I: SliceIndex<S>>(&self, i: I) -> Option<&I::Output>`
+and `get_var` likewise, each `i.get(self)` or `i.get_var(self)`. Other implementations follow the orphan rule: a
+module may implement `SliceIndex` for a key type of its own.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="SliceIndex is not yet declared." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: SliceIndex is not yet declared._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.indexing.legality-2}
+
+For an index `b[k]`, the base is found along the chain of [Dereference](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-2):
+at each type `S` reached, and for a `[T; N]` at the `[T]` it unsizes to in the same step, the first `S` for which the
+type of `k` implements `SliceIndex<S>` is the base, and that implementation and its `Output` are used; the lookup does
+not restart if the use then fails. `b[k]` is the place `*r` for the `Some(r)` returned by `k.get_var(&var b)` when the
+use is exclusive (an assignment, `&var`, a call of a `&var self` method) and by `k.get(&b)` otherwise. Moving a
+non-`Copy` element out of it is an error, and assigning to it needs the element type to be `Discard`, as for every
+place behind a reference. A literal index into a `[T; 0]` stays [an error](#spec.types.fixed-size-arrays.legality-9).
+Where this chapter states that an index is a `u64` ([legality-2](#spec.types.arrays.legality-2)) or a range of one
+([legality-3](#spec.types.arrays.legality-3)), it states std's implementations: a key of any type that implements
+`SliceIndex<S>` for the base is accepted, and this rule takes precedence.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="Indexing through SliceIndex is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: Indexing through SliceIndex is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.indexing.legality-3}
+
+Where the base is a `[T; N]`, a `[T]` behind a reference or the target of an `OwnsTarget` type, and the
+implementation is one of std's, `b[k]` is the built-in place projection: its loan is that of the base place. Where
+reaching the base or applying the key calls a method, a `deref_var` or `deref` on the chain or the `get_var` or `get`
+of a key that is not std's, the loan starts at that call. `xs[0].add(xs.len())` on a `List` is an error, since the
+access's `deref_var` starts the exclusive loan before the argument reads `xs`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="Indexing through SliceIndex is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: Indexing through SliceIndex is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Dynamic Semantics {#spec.types.indexing.dynamics-1}
+
+An index is evaluated in the order of the integrated rules: an assignment's right-hand side first, then the base
+place, then the key, then the access; the chain's calls and the key's `get` or `get_var` belong to the access and run
+after the key. Where the access's `get` or `get_var` returns `None`, the program panics.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="Indexing through SliceIndex is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: Indexing through SliceIndex is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
+## Sequence operations
+
+> **Pending** metel-core#2606 these operations are not yet implemented, and `len()` still returns `i64`.
+
+Every sequence has the same core, on `[T]` through any pointer to it and on `[T; N]` directly; a `List<T>` and a
+`Box<[T]>` reach it through their target, since method lookup follows the `Deref` chain:
+
+| Operation | Signature | Out of range |
+|---|---|---|
+| `len` | `(&self) -> u64` | |
+| `is_empty` | `(&self) -> boolean` | |
+| `get`, `get_var` | through [`SliceIndex`](#spec.types.indexing.legality-1) | `None` |
+| `split_at` | `(&self, i: u64) -> Option<(&[T], &[T])>` | `None` when `i > len` |
+| `split_at_var` | `(&var self, i: u64) -> Option<(&var [T], &var [T])>` | `None` when `i > len` |
+| `replace` | `(&var self, i: u64, value: T) -> Option<T>`, `T: Discard` | `None`, and `value` is dropped |
+| `swap` | `(&var self, i: u64, j: u64)` | panics, before moving anything |
+
+The two halves of `split_at_var` do not overlap and both borrow the receiver, so they may be used together.
+
+> **Pending** metel-core#848 until anchors are checked across calls, `split_at_var` and the other operations that return a reference into their receiver are trusted std code, as the text operations are.
+ A
+`String` element cannot be moved out by an index; `replace`, `swap` and a list's `pop` move elements.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.types.sequence-operations.legality-1}
+
+`[T]` has `len(&self) -> u64`, `is_empty(&self) -> boolean`, `split_at(&self, i: u64) -> Option<(&[T], &[T])>`,
+`split_at_var(&var self, i: u64) -> Option<(&var [T], &var [T])>`, `swap(&var self, i: u64, j: u64)` and
+`replace(&var self, i: u64, value: T) -> Option<T>` with the bound `T: Discard`, and `[T; N]` has them through the
+`[T]` it unsizes to: method lookup on a `[T; N]` receiver, after the array's own type, takes that `[T]`. The results
+of `split_at` and `split_at_var` borrow the receiver; the two parts of `split_at_var` are disjoint.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The sequence operations are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: The sequence operations are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Dynamic Semantics {#spec.types.sequence-operations.dynamics-1}
+
+`split_at(i)` and `split_at_var(i)` give the parts `0..i` and `i..len`, or `None` when `i > len`. `swap(i, j)` checks
+both indices before moving either, panics if either is out of range, and changes nothing when `i == j`.
+`replace(i, value)` stores `value` at `i` and returns the old element, or returns `None` and drops `value` when `i`
+is out of range.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The sequence operations are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: The sequence operations are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>
@@ -120,8 +283,9 @@ fun main() {
 }
 ```
 
-Indexing by a `u64` and `for-in` work on `[T; N]` as on a slice; range indexing applies only to a slice place, so a
-fixed array is borrowed and unsized first, `&(*(&a : &[i64]))[1..3]`. Array patterns match sized arrays:
+Indexing, range indexing and `for-in` work on `[T; N]` as on a slice: [the index lookup takes the `[T]` the array
+unsizes to](#spec.types.indexing.legality-2), so `&a[1..3]` is a `&[i64]`, and method lookup does the same, so
+`a.get(0)` and `a.len()` are `[T]`'s methods. Array patterns match sized arrays:
 
 ```metel
 fun sum(xs: [i64; 3]) -> i64 {
@@ -135,8 +299,6 @@ An unannotated literal such as `[1, 2, 3]` has type `[i64; 3]`: its length is st
 known and it owns its elements. Slices arise only from borrowing, never from a literal. The
 `&[T; N]` → `&[T]` conversion applies at the coercion positions where a `&[T]` is expected, such as a `let`/`var`
 target, a function argument and a return value.
-
-See the note under "Arrays" above — this split is not considered final.
 
 <details>
 <summary>Formal rules</summary>
@@ -255,6 +417,16 @@ with `N` of zero the result is dropped.
 <p class="rigor-backlink"><em>Tested by</em></p>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6ImZpeGVkX2FycmF5X3JlcGVhdF9ldmFsdWF0ZXNfb25jZS5tdGwiLCJzb3VyY2UiOiJmdW4gbWFpbigpIHtcbiAgICB2YXIgY2FsbHMgOj0gMDtcbiAgICB2YXIgY2FsbHNfcmVmOiAmdmFyIGk2NCA6PSAmdmFyIGNhbGxzO1xuICAgIHZhciBuZXh0IDo9IFsmdmFyIGNhbGxzX3JlZl0gdmFyIHx8IC0+IGk2NCB7XG4gICAgICAgICpjYWxsc19yZWYgKz0gMTtcbiAgICAgICAgKmNhbGxzX3JlZlxuICAgIH07XG4gICAgbGV0IHZhbHVlczogW2k2NDsgM10gOj0gW25leHQoKTsgM107XG4gICAgYXNzZXJ0KGNhbGxzID09IDEpO1xuICAgIGFzc2VydCh2YWx1ZXNbMF0gPT0gMSk7XG4gICAgYXNzZXJ0KHZhbHVlc1sxXSA9PSAxKTtcbiAgICBhc3NlcnQodmFsdWVzWzJdID09IDEpO1xufVxuIn1dLCJocmVmIjoiaHR0cHM6Ly9naXRodWIuY29tL21ldGVsLWxhbmcvbWV0ZWwtY29yZS9ibG9iL3YwLjE3LjAvbWV0ZWwtaW50ZXJwcmV0ZXIvdGVzdHMvaW50ZWdyYXRpb24vc291cmNlcy9ldmFsdWF0b3IvdHlwZXMvZml4ZWRfYXJyYXlfcmVwZWF0X2V2YWx1YXRlc19vbmNlLm10bCIsIm5hbWUiOiJmaXhlZF9hcnJheV9yZXBlYXRfZXZhbHVhdGVzX29uY2UubXRsIn0="></details>
 <!-- rfc.py:fixtures:end -->
+
+##### Dynamic Semantics {#spec.types.fixed-size-arrays.dynamics-2}
+
+Dropping a `[T; N]` drops its elements in index order.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The element drop order of arrays is not yet fixed by a fixture." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: The element drop order of arrays is not yet fixed by a fixture._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.types.fixed-size-arrays.legality-4}
 

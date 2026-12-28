@@ -22,7 +22,7 @@ fun main() {
 | Form | Description |
 |------|-------------|
 | `List::new()` | Empty list |
-| `List::from(arr)` | Construct from a `&[T]` — copies elements |
+| `List::from(arr)` | Construct from a `&[T]` — clones each element (`T: Clone`) |
 
 **Methods:**
 
@@ -30,14 +30,21 @@ fun main() {
 |--------|-----------|-------------|
 | `push` | `(&var self, value: T)` | Append an element |
 | `pop` | `(&var self) -> Option<T>` | Remove and return the last element, or `None` |
-| `len` | `(&self) -> i64` | Number of elements |
-| `get` | `(&self, index: i64) -> Option<T>` | Bounds-checked access |
+| `len` | `(&self) -> u64` | Number of elements |
+| `get` | `<I: SliceIndex<[T]>>(&self, i: I) -> Option<&I::Output>` | Bounds-checked access, through the slice; std's keys are `u64` and `Range<u64>` |
 | `as_slice` | `(&self) -> &[T]` | Borrow the elements as a slice (no copy) |
+| `into_boxed_slice` | `(self) -> Box<[T]>` | The elements as a fixed-length box |
 
 > **Pending** metel-core#2594 `as_slice` still returns a `[T]` view, `List::from` takes a `[T]`, and `List<T>` does not yet implement `Deref`.
 
-`List<T>` implements [`Deref<Target = [T]>`](../ownership/dereference.md), so `&*list` is a `&[T]`, as is
-`list.as_slice()`; neither copies, and the slice borrows the list. A `&List<T>` converts to a `&[T]` where one is
+> **Pending** metel-core#2606 `len` still returns `i64`, `get` still takes an `i64` and returns the element by value, `set` still exists, and `into_boxed_slice` is not yet implemented.
+
+A list has every [sequence operation](arrays.md#spec.types.sequence-operations.legality-1) through its target,
+`len`, `get`, `replace` and `swap` among them, and is indexed `list[i]`; an element is assigned `list[i] = v` or
+exchanged with `list.replace(i, v)`.
+
+`List<T>` implements [`Deref<Target = [T]>`](../ownership/dereference.md) and `DerefVar`, so `&*list` is a `&[T]`, as
+is `list.as_slice()`, and `&var *list` a `&var [T]`; neither copies, and the slice borrows the list. A `&List<T>` converts to a `&[T]` where one is
 expected, by the [conversion through `Deref`](../ownership/dereference.md#the-conversion-through-deref).
 
 <details>
@@ -121,5 +128,72 @@ implementation or by `.as_slice()`, which returns a `&[T]` borrowing the list.
 <p class="rigor-backlink"><em>Tested by</em></p>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6IjM4X2J1aWx0aW5zLm10bCIsInNvdXJjZSI6ImZ1biBtYWluKCkge1xuICAgIC8vIHRvX3N0cmluZyBtZXRob2RcbiAgICBhc3NlcnQoMC50b19zdHJpbmcoKSAgICAgPT0gXCIwXCIpO1xuICAgIGFzc2VydCg0Mi50b19zdHJpbmcoKSAgICA9PSBcIjQyXCIpO1xuICAgIGFzc2VydCgoLTcpLnRvX3N0cmluZygpICA9PSBcIi03XCIpO1xuICAgIGFzc2VydCgxLjUudG9fc3RyaW5nKCkgICA9PSBcIjEuNVwiKTtcbiAgICBhc3NlcnQoMC4wLnRvX3N0cmluZygpICAgPT0gXCIwXCIpO1xuICAgIGFzc2VydCh0cnVlLnRvX3N0cmluZygpICA9PSBcInRydWVcIik7XG4gICAgYXNzZXJ0KGZhbHNlLnRvX3N0cmluZygpID09IFwiZmFsc2VcIik7XG4gICAgLy8gU3RyaW5nOjpsZW5cbiAgICBhc3NlcnQoXCJcIi5sZW4oKSAgICAgICAgPT0gMCk7XG4gICAgYXNzZXJ0KFwiaGVsbG9cIi5sZW4oKSAgID09IDUpO1xuICAgIGFzc2VydChcImFiY1wiLmxlbigpICAgICA9PSAzKTtcbiAgICAvLyBzdHJpbmcgY29uY2F0ZW5hdGlvblxuICAgIGFzc2VydChcImZvb1wiICsgXCJiYXJcIiA9PSBcImZvb2JhclwiKTtcbiAgICBhc3NlcnQoXCJcIiArIFwieHl6XCIgICAgPT0gXCJ4eXpcIik7XG4gICAgYXNzZXJ0KFwiYWJjXCIgKyBcIlwiICAgID09IFwiYWJjXCIpO1xuICAgIGFzc2VydChcImhlbGxvXCIgKyBcIiwgXCIgKyBcIndvcmxkXCIgPT0gXCJoZWxsbywgd29ybGRcIik7XG4gICAgbGV0IHdobyA6PSBcIndvcmxkXCI7XG4gICAgYXNzZXJ0KFwiaGVsbG8sICR7d2hvfVwiID09IFwiaGVsbG8sIHdvcmxkXCIpO1xuICAgIGFzc2VydChcIm49JHs0Mn1cIiA9PSBcIm49NDJcIik7XG4gICAgYXNzZXJ0KFwiZmxhZz0ke3RydWV9XCIgPT0gXCJmbGFnPXRydWVcIik7XG4gICAgYXNzZXJ0KFwidmFsdWU9JHtcXFwieFxcXCJ9XCIgPT0gXCJ2YWx1ZT14XCIpO1xuICAgIGFzc2VydChcInBhaXI9JHtcXFwieFxcXCIgKyBcXFwieVxcXCJ9XCIgPT0gXCJwYWlyPXh5XCIpO1xuICAgIGFzc2VydChcIlxcJHt2YWx1ZX1cIiA9PSBcIlxcJHt2YWx1ZX1cIik7XG4gICAgYXNzZXJ0KFwiJDVcIiA9PSBcIiQ1XCIpO1xuICAgIC8vIExpc3Q8VD46IG5ldywgcHVzaCwgbGVuLCBnZXQsIHBvcCwgYXNfc2xpY2UsIGZyb21cbiAgICB2YXIgbHN0OiBMaXN0PGk2ND4gOj0gTGlzdDo6bmV3KCk7XG4gICAgYXNzZXJ0KCgmbHN0KS5sZW4oKSA9PSAwKTtcbiAgICBsc3QucHVzaCgxMCk7XG4gICAgbHN0LnB1c2goMjApO1xuICAgIGxzdC5wdXNoKDMwKTtcbiAgICBhc3NlcnQoKCZsc3QpLmxlbigpID09IDMpO1xuICAgIC8vIGdldCByZXR1cm5zIE9wdGlvbjxUPiAoYm91bmRzLWNoZWNrZWQpXG4gICAgbWF0Y2ggKCgmbHN0KS5nZXQoMSkpIHtcbiAgICAgICAgT3B0aW9uOjpTb21lIHsgdmFsdWUgfSA9PiBhc3NlcnQodmFsdWUgPT0gMjApLFxuICAgICAgICBOb25lID0+IGFzc2VydChmYWxzZSksXG4gICAgfTtcbiAgICBtYXRjaCAoKCZsc3QpLmdldCg5OSkpIHtcbiAgICAgICAgT3B0aW9uOjpTb21lIHsgdmFsdWUgfSA9PiBhc3NlcnQoZmFsc2UpLFxuICAgICAgICBOb25lID0+IGFzc2VydCh0cnVlKSxcbiAgICB9O1xuICAgIC8vIHBvcCByZW1vdmVzIGFuZCByZXR1cm5zIHRoZSBsYXN0IGVsZW1lbnRcbiAgICBtYXRjaCAobHN0LnBvcCgpKSB7XG4gICAgICAgIE9wdGlvbjo6U29tZSB7IHZhbHVlIH0gPT4gYXNzZXJ0KHZhbHVlID09IDMwKSxcbiAgICAgICAgTm9uZSA9PiBhc3NlcnQoZmFsc2UpLFxuICAgIH07XG4gICAgYXNzZXJ0KCgmbHN0KS5sZW4oKSA9PSAyKTtcbiAgICAvLyBhc19zbGljZSByZXR1cm5zIGEgW1RdIHZpZXdcbiAgICBsc3QucHVzaCg5OSk7XG4gICAgbGV0IHNsIDo9ICgmbHN0KS5hc19zbGljZSgpO1xuICAgIGFzc2VydChzbFswXSA9PSAxMCk7XG4gICAgYXNzZXJ0KHNsWzJdID09IDk5KTtcbiAgICAvLyBMaXN0Ojpmcm9tIGNvcGllcyBhbiBleGlzdGluZyBbVF0gYXJyYXlcbiAgICBsZXQgc3JjOiBbaTY0XSA6PSBbMSwgMiwgMywgNCwgNV07XG4gICAgbGV0IGxzdDIgOj0gTGlzdDo6ZnJvbShzcmMpO1xuICAgIGFzc2VydChsc3QyLmxlbigpID09IDUpO1xuICAgIC8vIEJ1aWxkaW5nIGEgbGlzdCB3aXRoIGEgbG9vcCB0aGVuIGNvbnZlcnRpbmcgdG8gW1RdXG4gICAgdmFyIGJ1aWx0OiBMaXN0PGk2ND4gOj0gTGlzdDo6bmV3KCk7XG4gICAgdmFyIGkgOj0gMTtcbiAgICB3aGlsZSAoaSA8PSA1KSB7XG4gICAgICAgIGJ1aWx0LnB1c2goaSAqIGkpO1xuICAgICAgICBpICs9IDE7XG4gICAgfVxuICAgIGFzc2VydCgoJmJ1aWx0KS5sZW4oKSA9PSA1KTtcbiAgICBsZXQgYnVpbHRfYXJyIDo9ICgmYnVpbHQpLmFzX3NsaWNlKCk7XG4gICAgYXNzZXJ0KGJ1aWx0X2FyclswXSA9PSAxKTtcbiAgICBhc3NlcnQoYnVpbHRfYXJyWzRdID09IDI1KTtcbiAgICAvLyBnZXQgYXQgYm91bmRhcnkgaW5kaWNlc1xuICAgIHZhciBib3VuZGFyeTogTGlzdDxpNjQ+IDo9IExpc3Q6Om5ldygpO1xuICAgIGJvdW5kYXJ5LnB1c2goMTAwKTtcbiAgICBib3VuZGFyeS5wdXNoKDIwMCk7XG4gICAgYm91bmRhcnkucHVzaCgzMDApO1xuICAgIG1hdGNoICgoJmJvdW5kYXJ5KS5nZXQoMCkpIHtcbiAgICAgICAgT3B0aW9uOjpTb21lIHsgdmFsdWUgfSA9PiBhc3NlcnQodmFsdWUgPT0gMTAwKSxcbiAgICAgICAgTm9uZSA9PiBhc3NlcnQoZmFsc2UpLFxuICAgIH07XG4gICAgbWF0Y2ggKCgmYm91bmRhcnkpLmdldCgyKSkge1xuICAgICAgICBPcHRpb246OlNvbWUgeyB2YWx1ZSB9ID0+IGFzc2VydCh2YWx1ZSA9PSAzMDApLFxuICAgICAgICBOb25lID0+IGFzc2VydChmYWxzZSksXG4gICAgfTtcbiAgICAvLyBwb3Agb24gZW1wdHkgbGlzdCByZXR1cm5zIE5vbmVcbiAgICB2YXIgZW1wdHlfbHN0OiBMaXN0PGk2ND4gOj0gTGlzdDo6bmV3KCk7XG4gICAgbWF0Y2ggKGVtcHR5X2xzdC5wb3AoKSkge1xuICAgICAgICBPcHRpb246OlNvbWUgeyB2YWx1ZSB9ID0+IGFzc2VydChmYWxzZSksXG4gICAgICAgIE5vbmUgPT4gYXNzZXJ0KHRydWUpLFxuICAgIH07XG4gICAgLy8gcG9wIHVudGlsIGVtcHR5LCB2ZXJpZnlpbmcgZWFjaCB2YWx1ZVxuICAgIHZhciBkcmFpbjogTGlzdDxpNjQ+IDo9IExpc3Q6Om5ldygpO1xuICAgIGRyYWluLnB1c2goNyk7XG4gICAgZHJhaW4ucHVzaCg4KTtcbiAgICBkcmFpbi5wdXNoKDkpO1xuICAgIG1hdGNoIChkcmFpbi5wb3AoKSkge1xuICAgICAgICBPcHRpb246OlNvbWUgeyB2YWx1ZSB9ID0+IGFzc2VydCh2YWx1ZSA9PSA5KSxcbiAgICAgICAgTm9uZSA9PiBhc3NlcnQoZmFsc2UpLFxuICAgIH07XG4gICAgbWF0Y2ggKGRyYWluLnBvcCgpKSB7XG4gICAgICAgIE9wdGlvbjo6U29tZSB7IHZhbHVlIH0gPT4gYXNzZXJ0KHZhbHVlID09IDgpLFxuICAgICAgICBOb25lID0+IGFzc2VydChmYWxzZSksXG4gICAgfTtcbiAgICBtYXRjaCAoZHJhaW4ucG9wKCkpIHtcbiAgICAgICAgT3B0aW9uOjpTb21lIHsgdmFsdWUgfSA9PiBhc3NlcnQodmFsdWUgPT0gNyksXG4gICAgICAgIE5vbmUgPT4gYXNzZXJ0KGZhbHNlKSxcbiAgICB9O1xuICAgIG1hdGNoIChkcmFpbi5wb3AoKSkge1xuICAgICAgICBPcHRpb246OlNvbWUgeyB2YWx1ZSB9ID0+IGFzc2VydChmYWxzZSksXG4gICAgICAgIE5vbmUgPT4gYXNzZXJ0KHRydWUpLFxuICAgIH07XG4gICAgYXNzZXJ0KGRyYWluLmxlbigpID09IDApO1xuICAgIC8vIHB1c2ggYWZ0ZXIgcG9wXG4gICAgdmFyIHJldXNlOiBMaXN0PGk2ND4gOj0gTGlzdDo6bmV3KCk7XG4gICAgcmV1c2UucHVzaCgxKTtcbiAgICByZXVzZS5wdXNoKDIpO1xuICAgIHJldXNlLnBvcCgpO1xuICAgIHJldXNlLnB1c2goOTkpO1xuICAgIGFzc2VydCgoJnJldXNlKS5sZW4oKSA9PSAyKTtcbiAgICBtYXRjaCAoKCZyZXVzZSkuZ2V0KDEpKSB7XG4gICAgICAgIE9wdGlvbjo6U29tZSB7IHZhbHVlIH0gPT4gYXNzZXJ0KHZhbHVlID09IDk5KSxcbiAgICAgICAgTm9uZSA9PiBhc3NlcnQoZmFsc2UpLFxuICAgIH07XG4gICAgLy8gTGlzdDo6ZnJvbSBvbiBlbXB0eSBhcnJheVxuICAgIGxldCBlbXB0eV9zcmM6IFtpNjRdIDo9IFtdO1xuICAgIGxldCBsc3RfZnJvbV9lbXB0eSA6PSBMaXN0Ojpmcm9tKGVtcHR5X3NyYyk7XG4gICAgYXNzZXJ0KGxzdF9mcm9tX2VtcHR5LmxlbigpID09IDApO1xuICAgIC8vIGFzX3NsaWNlIG9uIGVtcHR5IGxpc3QgcHJvZHVjZXMgZW1wdHkgYXJyYXlcbiAgICBsZXQgZW1wdHlfc2xpY2UgOj0gKCZlbXB0eV9sc3QpLmFzX3NsaWNlKCk7XG4gICAgYXNzZXJ0KGVtcHR5X3NsaWNlLmxlbigpID09IDApO1xuICAgIC8vIExpc3Q8U3RyaW5nPlxuICAgIHZhciB3b3JkczogTGlzdDxTdHJpbmc+IDo9IExpc3Q6Om5ldygpO1xuICAgIHdvcmRzLnB1c2goXCJoZWxsb1wiKTtcbiAgICB3b3Jkcy5wdXNoKFwid29ybGRcIik7XG4gICAgYXNzZXJ0KCgmd29yZHMpLmxlbigpID09IDIpO1xuICAgIG1hdGNoICgoJndvcmRzKS5nZXQoMCkpIHtcbiAgICAgICAgT3B0aW9uOjpTb21lIHsgdmFsdWUgfSA9PiBhc3NlcnQodmFsdWUgPT0gXCJoZWxsb1wiKSxcbiAgICAgICAgTm9uZSA9PiBhc3NlcnQoZmFsc2UpLFxuICAgIH07XG4gICAgbWF0Y2ggKHdvcmRzLnBvcCgpKSB7XG4gICAgICAgIE9wdGlvbjo6U29tZSB7IHZhbHVlIH0gPT4gYXNzZXJ0KHZhbHVlID09IFwid29ybGRcIiksXG4gICAgICAgIE5vbmUgPT4gYXNzZXJ0KGZhbHNlKSxcbiAgICB9O1xuICAgIGFzc2VydCgoJndvcmRzKS5sZW4oKSA9PSAxKTtcbiAgICAvLyBMaXN0PGY2ND5cbiAgICB2YXIgZmxvYXRzOiBMaXN0PGY2ND4gOj0gTGlzdDo6bmV3KCk7XG4gICAgZmxvYXRzLnB1c2goMS41KTtcbiAgICBmbG9hdHMucHVzaCgyLjUpO1xuICAgIGZsb2F0cy5wdXNoKDMuNSk7XG4gICAgYXNzZXJ0KCgmZmxvYXRzKS5sZW4oKSA9PSAzKTtcbiAgICBtYXRjaCAoKCZmbG9hdHMpLmdldCgxKSkge1xuICAgICAgICBPcHRpb246OlNvbWUgeyB2YWx1ZSB9ID0+IGFzc2VydCh2YWx1ZSA9PSAyLjUpLFxuICAgICAgICBOb25lID0+IGFzc2VydChmYWxzZSksXG4gICAgfTtcbiAgICAvLyBMaXN0PGJvb2xlYW4+XG4gICAgdmFyIGZsYWdzOiBMaXN0PGJvb2xlYW4+IDo9IExpc3Q6Om5ldygpO1xuICAgIGZsYWdzLnB1c2godHJ1ZSk7XG4gICAgZmxhZ3MucHVzaChmYWxzZSk7XG4gICAgZmxhZ3MucHVzaCh0cnVlKTtcbiAgICBhc3NlcnQoKCZmbGFncykubGVuKCkgPT0gMyk7XG4gICAgbWF0Y2ggKCgmZmxhZ3MpLmdldCgyKSkge1xuICAgICAgICBPcHRpb246OlNvbWUgeyB2YWx1ZSB9ID0+IGFzc2VydCh2YWx1ZSA9PSB0cnVlKSxcbiAgICAgICAgTm9uZSA9PiBhc3NlcnQoZmFsc2UpLFxuICAgIH07XG4gICAgLy8gZm9yLWluIG92ZXIgYXNfc2xpY2UgcmVzdWx0XG4gICAgdmFyIHN1bV9sc3Q6IExpc3Q8aTY0PiA6PSBMaXN0OjpuZXcoKTtcbiAgICBzdW1fbHN0LnB1c2goMTApO1xuICAgIHN1bV9sc3QucHVzaCgyMCk7XG4gICAgc3VtX2xzdC5wdXNoKDMwKTtcbiAgICB2YXIgdG90YWwgOj0gMDtcbiAgICBmb3IgKHggaW4gc3VtX2xzdC5hc19zbGljZSgpKSB7XG4gICAgICAgIHRvdGFsICs9IHg7XG4gICAgfVxuICAgIGFzc2VydCh0b3RhbCA9PSA2MCk7XG59XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL2V2YWx1YXRvci9idWlsdGlucy8zOF9idWlsdGlucy5tdGwiLCJuYW1lIjoiMzhfYnVpbHRpbnMubXRsIn0="></details>
 <!-- rfc.py:fixtures:end -->
+
+</details>
+
+## List storage
+
+> **Pending** metel-core#2606 the current interpreter keeps a list's elements in reference-counted storage that never moves them, and does not check a loan across a `push`; storage that moves ships only with metel-core#847 and metel-core#848, or with the same rules enforced at run time.
+
+[A list's elements are contiguous, in index order, in at most one allocation in the global
+heap](#spec.types.list-storage.legality-1). Its capacity is at least its length; how much it grows by and when it
+shrinks are not specified, and not observable except as performance. [`push` may move the elements to a larger
+buffer](#spec.types.list-storage.dynamics-1). No reference into the list can see that: `push` takes `&var self`, so
+no `&[T]` or `&T` borrowed from the list is live across it.
+
+<!-- doc-example: skip reason="pending: metel-core#2606 a loan across push is not yet checked" -->
+```metel
+fun main() {
+    var xs: List<i64> := List::new();
+    xs.push(1);
+    match (xs.get(0)) {
+        Some { value } => {
+            xs.push(2);                  // error: `xs` is borrowed by `value`, used below
+            println(value.to_string());
+        },
+        None => {},
+    }
+}
+```
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.types.list-storage.legality-1}
+
+A `List<T>` holds its elements contiguously, in index order, in at most one allocation in the global heap, and its
+capacity is at least its length. A list with no capacity, and a list whose elements have size zero, holds no
+allocation. A reference borrowed from a list's elements holds a loan of the list, so a `&var self` method of the list,
+`push` included, is an error while it is live.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The list storage contract is not yet checked." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: The list storage contract is not yet checked._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Dynamic Semantics {#spec.types.list-storage.dynamics-1}
+
+`push` may allocate a larger buffer, move the elements to it in order and free the old one. A new length or capacity
+is checked before the buffer's size in bytes is computed from it, and that product is checked too; an overflow of
+either is an allocation failure, handled as `Box`'s is; with elements of size zero no bytes are allocated, and only
+the length is checked. Dropping a list drops its elements in index order and then
+frees its buffer. `list.into_boxed_slice()` keeps the allocation when the buffer is exactly full and moves the elements
+to one of exact size otherwise, and `b.into_list()` on a `Box<[T]>` keeps the box's allocation, when it has one, as a
+list whose capacity is its length; both keep the element count and the elements.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The list storage contract is not yet checked." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: The list storage contract is not yet checked._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 </details>

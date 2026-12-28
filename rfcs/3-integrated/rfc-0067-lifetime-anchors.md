@@ -3,7 +3,7 @@ id: rfc-0067
 title: "Lifetime Anchors"
 date: '2026-06-28'
 coverage:
-  "1": { spec: "spec.types.anchors.reference-types.legality-1", deferred: [{ ref: "rfc-0124", what: "`&[T]` as a slice reference" }] }
+  "1": { spec: "spec.types.anchors.reference-types.legality-1" }
   "2": { spec: "spec.types.anchors.anchor-lists.legality-1" }
   "3": { kind: blocked, reason: "Opened anchors are unpacked from brand existentials, which enter the specification with RFC-0274.", ref: "rfc-0274" }
   "4": { kind: blocked, reason: "Cell content is lent only by RFC-0290's scoped access, which enters with RFC-0290.", ref: "rfc-0290" }

@@ -32,6 +32,10 @@ borrows its receiver exclusively while it is used.
 when it needs a place of type `T` and the receiver's type has `Deref<Target = T>`, the compiler inserts `deref`, or
 `deref_var` for an exclusive use. `rc.value` and `g.field = 3` need no special case. Through `&T` and `&var T`, auto-dereference
 is a place projection `(*p).f`, not a call, so disjoint fields stay disjoint for the borrow checker.
+[The base of an index looks through the same chain](#spec.ownership.dereference.deref-and-derefvar.legality-2), so a
+list is indexed `list[i]` and a slice reference `s[i]`, as `(*s)[i]` is.
+
+> **Pending** metel-core#2606 the base of an index does not yet look through `Deref`.
 
 A value reached through several owners, such as an `Rc<T>`, gives `Deref` and not `DerefVar`: it is never changed
 through an exclusive dereference, which would need a count check.
@@ -58,6 +62,22 @@ is exclusive. Through `&T` and `&var T` the dereference is a place projection.
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2571: Deref and DerefVar are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.ownership.dereference.deref-and-derefvar.legality-2}
+
+The base of an index `a[k]` is found along the chain of [method lookup](#spec.ownership.dereference.the-conversion-through-deref.legality-2),
+a `deref_var` taken for an exclusive use, and stops at the first type the key indexes
+([Indexing](../types/arrays.md#spec.types.indexing.legality-2)); each step counts towards the same dereference limit.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="Indexing through Deref is not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: Indexing through Deref is not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 </details>

@@ -363,7 +363,8 @@ A type `S` unsizes to a type `U` exactly in these cases, each with the metadata 
 1. `[T; N]` unsizes to `[T]`, for every `T` and `N`, with the metadata `N`.
 
 No other pair unsizes: an unsized `S` does not unsize further, and the relation is not reflexive or transitive. The
-relation is used only by the [unsizing conversion](#spec.types.sized.unsizing.legality-1).
+relation is used by the [unsizing conversion](#spec.types.sized.unsizing.legality-1), and by index and method lookup
+on a `[T; N]` ([Indexing](arrays.md#spec.types.indexing.legality-2)), which take the `[T]` it unsizes to.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The unsizing conversion is not yet implemented." -->
 

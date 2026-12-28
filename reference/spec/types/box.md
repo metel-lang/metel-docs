@@ -259,7 +259,12 @@ rule. `Eq`, `Ord`, `Hash` and `Display` are implemented for `Box<T>` where `T` h
 [`Box<[T; N]>` converts to `Box<[T]>`](#spec.types.box.unsized-targets.legality-1) by the
 [unsizing conversion](sized.md#spec.types.sized.unsizing.legality-1). The array stays in place and the box carries its
 length. `Box<str>` and `Box<text_os>`, owned texts, are built by the standard library rather than by `Box::new`, which
-takes a sized value ([Text](text.md#spec.types.text.the-text-types.legality-2)).
+takes a sized value ([Text](text.md#spec.types.text.the-text-types.legality-2)). A `Box<[T]>` has every
+[sequence operation](arrays.md#spec.types.sequence-operations.legality-1) through its target and is indexed `b[i]`;
+`b.into_list()` turns it into a [`List<T>`](list.md#spec.types.list-storage.dynamics-1) keeping its allocation, and
+`list.into_boxed_slice()` is the reverse.
+
+> **Pending** metel-core#2606 `into_list`, `into_boxed_slice` and indexing a box without `*` are not yet implemented.
 
 <!-- doc-example: skip reason="pending: metel-core#2596 Box is not yet implemented" -->
 ```metel
