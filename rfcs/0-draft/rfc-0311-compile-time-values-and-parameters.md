@@ -200,15 +200,26 @@ without a visibility condition, qualifying only with all fields public (C++20's 
 were considered.)*
 
 A parameter's type must implement **`Structural`**, a marker aspect of std with no methods, declared as a lang item
-(key `structural`, [Lang items](../../reference/spec/attributes/lang-items.md)). A `Structural` type is one whose
-values the compiler compares field by field to decide type identity. It is granted the way `Copy` is
-([Copy](../../reference/spec/ownership/copy.md)):
+(key `structural`, [Lang items](../../reference/spec/attributes/lang-items.md)) with the two existing [aspect
+declaration properties](../../reference/spec/declarations/aspects/declaration-properties.md):
+
+```text
+@lang::structural    declared derivable aspect Structural;
+```
+
+A `Structural` type is one whose values the compiler compares field by field to decide type identity. It is granted
+the way `Copy` is ([Copy](../../reference/spec/ownership/copy.md)), and by the general rules for those properties,
+not rules of its own:
 
 - **Built in** for the integer types, `boolean`, `char` and `Label`.
-- **Structurally** for a tuple, record or fixed array whose elements are `Structural`.
+- **Structurally** for a tuple or record whose elements are `Structural`, and for `Array<T, N>` through its
+  declaration (`derives .., Structural(_T)`, section 2.9.3).
 - **Declared** on a struct or enum with `derives Structural`, conditionally on its type parameters where it has any:
-  `enum Option<T> derives Clone(T), Copy(T), Structural(T)`. The declaration is rejected when a field or payload is not
+  `enum Option<T> derives Clone(T), Copy(T), Structural(T)`. The derivation is rejected when a field or payload is not
   `Structural` under the condition, or the type has a `Deinit` implementation.
+- **Not by `extend`.** `Structural` is `declared`, so `extend X: Structural` is an error with a fix-it moving it into
+  the declaration, as for every `declared` aspect
+  ([legality-1](../../reference/spec/declarations/aspects/declaration-properties.md#spec.declarations.aspects.aspect-declaration-properties.legality-1)).
 
 **Never:** floating-point types (`NaN` is not equal to itself, so equality cannot be identity), references, views,
 pointers, `Box`, `List`, `String` and other types that own storage, functions and closures.
@@ -222,17 +233,14 @@ bound is, with the binders declared before it in scope:
 
 A generic parameter type is thus an ordinary bound, and its argument is judged at the call, after substitution.
 
-**Kept open to becoming automatic.** A later RFC may make `Structural` implemented automatically for every type that
-could derive it. That only adds implementations, so it is compatible if no program can depend on a type lacking one.
-This RFC guarantees it:
-
-- **No negative bound.** `T: !Structural` is an error, so no implementation, overload or coherence judgment turns on
-  a type's not being `Structural`.
-- **No written implementation.** `extend X: Structural` is an error: the aspect comes only from `derives` and the
-  built-in rules, so an automatic rule replaces their source and conflicts with nothing.
-
-How a type would then keep its representation out of other modules' type identity, an opt-out such as
-`derives !Structural`, is that RFC's question.
+**Kept open to becoming automatic.** A later RFC may grant `Structural` automatically to every type that could
+derive it. Nothing here is special to that end: `Structural` follows the general rules for `declared` and `derivable`
+aspects, and `T: !Structural` is a [negative bound](../../reference/spec/declarations/aspects/negative-bounds.md) like
+any other. Granting it automatically then adds implementations, which raises the question any new implementation does
+for a negative bound, and that RFC answers it as such. Since the aspect comes only from declarations, the automatic
+rule would replace that one source and conflict with no written implementation. How a type would keep its
+representation out of other modules' type identity, an opt-out, is also that RFC's question. *(Language owner,
+2026-12-28: no rule specific to this aspect.)*
 
 **Identity.** Two arguments are the **same** when they are structurally equal, compared in a canonical form: records
 by label, whatever order they were written in; tuples and arrays by position; structs by field; enums by declaration,
@@ -373,7 +381,7 @@ collected by one pass (RFC-0132, "Relationship to frontend monomorphization", me
    ([Lang items](../../reference/spec/attributes/lang-items.md)):
 
    ```text
-   @lang::array    struct Array<_T, comptime _N: u64> derives Clone(_T), Copy(_T) { .. }   // N elements, inline
+   @lang::array    struct Array<_T, comptime _N: u64> derives Clone(_T), Copy(_T), Structural(_T) { .. }   // N elements, inline
    ```
 
    Its representation is the compiler's: `N` elements in index order, with no header. Unsizing to `[T]`, the lookup
@@ -404,8 +412,7 @@ New errors, with codes assigned at integration:
 
 - an argument that is not comptime-known, naming the parameter and the run-time input;
 - a parameter type that is not `Structural`, naming the field, element or type parameter that is not;
-- `derives Structural` on a type with a field that is not, or with a `Deinit`; `extend X: Structural`; and
-  `T: !Structural`;
+- `derives Structural` on a type with a field that is not, or with a `Deinit`;
 - a value parameter in `< >` that is not determined, suggesting it be written;
 - a type computed from a parameter, written or by substitution, naming RFC-0272's scope;
 - a static-only value reaching run-time code, or a static-only type argument to a run-time function;
