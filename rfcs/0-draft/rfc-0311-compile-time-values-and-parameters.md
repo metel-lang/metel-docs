@@ -13,13 +13,29 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/726'
 > - It takes RFC-0132 section 1 (`comptime let`, the comptime-known expressions, when a value is computed) and all of
 >   section 3 (compile-time parameters, labels and the parameter position included). `comptime fun` and `comptime if`
 >   stay in RFC-0132 with their open questions.
-> - It adopts RFC-0293's stage and supply rule for value parameters (section 3). RFC-0293 keeps types, rows, brands,
->   origins, resolved parameters and the Core change.
+> - It adopts RFC-0293's stage and supply rule for value parameters (section 2.3). RFC-0293 keeps types, rows,
+>   brands, origins, resolved parameters and the Core change.
 > - A parameter may have any comparable data type (section 2.2).
 >
 > The text is restated against the spec as it stands: module-level constants are `let` declarations computed at
 > compile time (RFC-0297), lengths are `u64`, and lookup on `[T; N]` goes through `[T]` (RFC-0124). Decisions marked
 > **Provisional** are the owner's to confirm.
+
+> **Review round (2026-12-28): 4 high, 8 medium, 1 low; all addressed.**
+> - **High:**
+>   - A call could build a computed type the RFC excludes (`pad(n + 1, x)`). A parameter that appears in a type now
+>     takes a closed value or a bare parameter (2.5).
+>   - Being comptime-known is a property of an expression's inputs. The operations evaluated are the constants' (1.1),
+>     which this RFC extends with field reads and built-in indexing.
+>   - A rest pattern did not make a match exhaustive, and its binding had no type. A parameter-length array is now
+>     matched as a `[T]` (2.6).
+>   - `[T; N]: Copy` by `extend` conflicted with declaration-site `Copy`. `Array<T, N>` is now a compiler-owned lang
+>     item declared with `derives Clone(T), Copy(T)` (2.9).
+> - **Medium:** the evaluation schedule and instantiation limit (1.3); static-only values inside run-time types (1.4);
+>   eligibility checked at the declaration (2.2); canonical identity and privacy (2.2); determinacy for calls, types
+>   and methods (2.3); aspects with value arguments (2.9); the sort-aware argument grammar (2.4); closures and function
+>   items (2.8).
+> - **Low:** the summary's call moved into `main`.
 
 ## Summary
 
@@ -27,7 +43,7 @@ A **compile-time value** is one the compiler knows. Constants are compile-time v
 adds two more: a local `comptime let` binding, and a **compile-time parameter**, a parameter of a declaration whose
 argument is a compile-time value. A parameter of a type that exists at both stages is marked `comptime`; a type that
 exists only at compile time, such as `Label`, needs no mark. A parameter type is any type whose values can be compared
-structurally: integers, `boolean`, `char`, labels, and structs, enums, tuples and arrays of them.
+structurally: integers, `boolean`, `char`, labels, and structs, enums, tuples, records and arrays of them.
 
 A compile-time parameter is written by the caller among the arguments, or inferred in `< >` when argument types
 determine it. The declaration is checked once, for every value, and instantiated once per distinct value. A `u64`
@@ -45,26 +61,30 @@ fun pad<T: Copy>(comptime n: u64, fill: T) -> [T; n] { [fill; n] } // n: written
 
 enum Order { Ascending, Descending }
 
-fun sorted<comptime order: Order>(xs: &var [i64]) {               // a compile-time enum
-    comptime let up: boolean := order == Order::Ascending;
-    ..
+fun sort(comptime order: Order, xs: &var [i64]) {                 // a written compile-time enum
+    match (order) {                                               // a run-time match on a constant
+        Order::Ascending => ..,
+        Order::Descending => ..,
+    }
 }
 
 struct Ring<T, comptime N: u64> { items: [Option<T>; N], head: u64 }
 
-extend<T: Copy, comptime N: u64> [T; N]: Copy;
-
-let r: Ring<String, 16> := Ring::new();
-let p := pad(4, 0u8);                                              // [u8; 4]
+fun main() {
+    let r: Ring<String, 16> := Ring(items = [None; 16], head = 0);
+    let p := pad(4, 0u8);                                          // [u8; 4]
+    var v := [3, 1, 2];
+    sort(Order::Ascending, &var v);
+}
 ```
 
 ## Motivation
 
 - **Fixed-size storage.** Without a length parameter a function over fixed arrays is written once per length or takes
-  a slice and loses the length. std cannot write `[T; N]: Copy` and `Clone` (metel-core#1811; the compiler grants them
-  by a named rule), `List::from_array` (deferred from RFC-0124), or a `Ring<T, N>`.
-- **Compile-time configuration.** A mode, a flag or a small table chosen per instantiation (`sorted<Ascending>`),
-  checked once and costing nothing at run time.
+  a slice and loses the length. std cannot declare `[T; N]`'s `Copy` and `Clone` (metel-core#1811; the compiler grants
+  them by a named rule), `List::from_array` (deferred from RFC-0124), or a `Ring<T, N>`.
+- **Compile-time configuration.** A mode, a flag or a small table chosen per instantiation, checked once and costing
+  nothing at run time.
 - **Labels.** The record model passes a field label to a function (`get(.name, user)`, RFC-0175); a label is a
   compile-time value whose type exists only at compile time.
 - **One rule.** RFC-0132 defined comptime values, `u64` lengths and label parameters in three places with three
@@ -74,56 +94,86 @@ let p := pad(4, 0u8);                                              // [u8; 4]
 
 ### 1.1 What is known at compile time
 
-An expression is **comptime-known** when it is one of:
+Being known at compile time is a property of the values an expression reads, and evaluating it follows the rules for
+constants.
 
-1. a literal, of a numeric type, `boolean`, `char` or a string type, or a label literal (`.name`, `.0`);
-2. a reference to a constant, a module-level `let` (RFC-0297);
-3. a reference to a `comptime let` binding in scope (section 1.2);
-4. a reference to a compile-time parameter in scope (section 2), inside the declaration that has it; it is known
-   though its value is fixed only per instantiation;
-5. an operation a constant's initializer may perform, on comptime-known operands: an operator on primitive scalars, a
-   field access, an index, and the construction of a struct, enum variant, tuple, record or array, repeat arrays
-   included ([Constants](../../reference/spec/declarations/variables/constants.md#spec.declarations.variables.constants.legality-3));
-6. a reference to a named function as a value, whose own type has no fields (RFC-0275 section 3).
+1. **Inputs.** An expression is **comptime-known** when every name it reads is one of:
+   - a constant, a module-level `let` (RFC-0297);
+   - a `comptime let` binding in scope (section 1.2);
+   - a compile-time parameter in scope (section 2), inside the declaration that has it; it is known though its value is
+     fixed only per instantiation;
+   - a named function used as a value, whose own type has no fields (RFC-0275 section 3).
 
-**Nothing else.** A call is not comptime-known, `as` and interpolated strings included, as for a constant. RFC-0132
-section 4 adds comptime function calls once its recursion and allocation questions are answered, which accepts more
-programs and rejects none. An ordinary `let` or `var`, and an ordinary parameter, are not comptime-known even when
-their value could be computed: being comptime-known is a property of how a binding is declared, not found by constant
-propagation.
+   Literals, label literals (`.name`, `.0`) included, read nothing. An ordinary `let` or `var`, and an ordinary
+   parameter, are not comptime-known inputs even when their value could be computed: being comptime-known follows from
+   how a binding is declared, not from constant propagation.
+2. **Operations.** A comptime-known expression is evaluated by the dynamic semantics on values the compiler holds,
+   with the operations a constant's initializer may perform
+   ([constants.legality-3](../../reference/spec/declarations/variables/constants.md#spec.declarations.variables.constants.legality-3)),
+   judged as for a constant: an operation that is evaluated and not allowed is `T0055`, and an overflow or a division
+   by zero is `T0056` ([legality-4](../../reference/spec/declarations/variables/constants.md#spec.declarations.variables.constants.legality-4)).
+   A drop that would run a `Deinit` is not allowed, so `[S(x = 0); 0]` for an `S` with one is `T0055`, as at a
+   constant. A call is not allowed, `as` and an interpolated string included, nor an operator on a type that is not a
+   primitive scalar (so `==` on an enum is not, until `==` dispatches through `Eq`).
+3. **Two operations added, for constants too.** Reading a field of a struct, tuple or record, and indexing a fixed
+   array with a `u64` by the built-in place projection (RFC-0124 section 3a; a key that is not std's is a call). An
+   index out of bounds is `T0056`. Both extend RFC-0297's list, which reads only whole constants; the constants
+   chapter's `T0055` list changes with them.
+4. **Widening.** RFC-0132 section 4 adds comptime function calls once its recursion and allocation questions are
+   answered. That accepts more programs and rejects none.
 
 ### 1.2 `comptime let`
 
 `comptime let NAME: T := expr;` declares an immutable local binding whose initializer must be comptime-known:
 
 ```metel
-fun table<comptime N: u64>() -> [u64; N] {
-    comptime let LAST: u64 := N - 1;
-    [LAST; N]
+fun last_index<comptime N: u64>() -> u64 {
+    comptime let LAST: u64 := N - 1;      // an error for N = 0, at the call that instantiates it
+    LAST
 }
 ```
 
 - It is scoped as a `let` is, and has no mutable form: there is no `comptime var`.
 - It is a value, not a place, used as a constant is: in run-time code only when its type is `Copy` and holds no view or
-  reference ([constants.legality-6](../../reference/spec/declarations/variables/constants.md#spec.declarations.variables.constants.legality-6)).
+  reference, otherwise `T0057` ([constants.legality-6](../../reference/spec/declarations/variables/constants.md#spec.declarations.variables.constants.legality-6)).
 - At module level it stays an error, `T0054`, and is written `let` (RFC-0297 section 5).
 - The separator is `:=`, as for every kept binding (RFC-0136).
 
 ### 1.3 When a value is computed
 
-1. **A value that depends on no parameter** is computed once and is the same everywhere, as a constant is.
-2. **A value that depends on a parameter** is computed per instantiation. Until then it is an unknown of its type, as
-   the parameter is.
-3. **A computation that fails**, an overflow or a division by zero, is an error where the value is needed: at the
-   constant, or at the call or type that caused the instantiation, with a note at the failing expression
-   ([constants.legality-4](../../reference/spec/declarations/variables/constants.md#spec.declarations.variables.constants.legality-4)).
-4. **A value that needs itself** is an error naming the chain, as for constants.
+1. **Closed values.** A `comptime let` whose initializer reads no parameter is computed once and is the same
+   everywhere, as a constant is. It is computed and checked even in a declaration nothing calls.
+2. **Values that read a parameter** are computed once per instantiation, keyed by the binding and the instantiation's
+   arguments. Until then the value is an unknown of its type, as the parameter is.
+3. **Every `comptime let` of an instantiation is computed**, whatever ordinary branch contains it. In
+   `if (n > 0) { comptime let k: u64 := n - 1; .. }`, instantiating with `n = 0` is `T0056`: the condition is a run-time
+   branch on a constant and does not guard compile-time evaluation. An ordinary `n - 1` in the same branch keeps its
+   run-time semantics and is not evaluated at compile time. `comptime if` (RFC-0132 section 5) is the construct that
+   guards evaluation.
+4. **A failure** is reported where the value is needed: at the constant, or at the call or type that caused the
+   instantiation, with a note at the failing expression and the chain of instantiations that led there.
+5. **A value that needs itself**, directly or through a signature or a type, is `T0051` naming the chain, as for
+   constants: `let A: [u64; N] := [1]; let N: u64 := A[0];` needs `A`'s type to compute `N`
+   ([module graph](../../reference/spec/modules/module-graph.md#checking-order)).
+6. **Instantiation is bounded.** A function that calls itself with the same arguments is ordinary recursion. One whose
+   instantiations do not close, `fun spin(comptime n: u64) { spin(n + 1) }`, is an error once the chain of new
+   instantiations exceeds the implementation's limit, naming the chain. The limit is not part of the language.
 
 ### 1.4 Values that exist only at compile time
 
-A type whose values exist only at compile time (a **static-only** type: `Label`, RFC-0175; `std::meta`'s kinds,
-RFC-0095) has only comptime-known values. An expression of such a type whose inputs are not comptime-known is an error
-naming the run-time input, and such a value is never returned to, stored in or captured by run-time code.
+A **static-only** type is one whose values exist only at compile time: `Label` (RFC-0175), `std::meta`'s kinds
+(RFC-0095), and any type holding one in a field, element or payload after substitution (`(Label, i64)`). Its values
+are all comptime-known:
+
+- An expression of a static-only type whose inputs are not comptime-known is an error naming the run-time input.
+- A static-only value never reaches run-time code: it is not stored in a run-time binding, returned from a run-time
+  function, captured by a closure that runs at run time, or passed to a run-time parameter. `let x := l;` in a run-time
+  function is an error; `let x := (.name, 1);` is too.
+- A type parameter of a run-time function is not instantiated with a static-only type: `id(.name)` through
+  `fun id<T>(x: T) -> T` is an error at the call, since `id`'s body is run-time code holding a `T`.
+- An operation on static-only values whose result is a run-time type is comptime-known and folds to its value:
+  `l == .name` is a `boolean` constant of the instantiation. A static-only argument of a type, as in `Tag<.name>`, is
+  erased with the type's other static arguments and holds no run-time slot.
 
 ## 2. Compile-time parameters
 
@@ -134,8 +184,8 @@ stage follows from its type:
 
 - a type whose values exist at run time too (`u64`, `boolean`, an enum) gives a run-time parameter unless it is marked
   `comptime`: `comptime n: u64`;
-- a static-only type gives a compile-time parameter without a mark: `l: Label`. Writing `comptime` there is accepted
-  and says nothing; **Provisional:** it is a warning, not an error.
+- a static-only type gives a compile-time parameter without a mark: `l: Label`. **Provisional:** writing `comptime`
+  there is a warning that it says nothing, and the mark is dropped before signatures are compared.
 
 Type and row parameters are compile-time too and are RFC-0293's, not this RFC's.
 
@@ -145,56 +195,89 @@ A parameter's type must be a **comparable data type**:
 
 - an integer type, `boolean`, `char`, or a static-only type with equality (`Label`);
 - a tuple, record or fixed array whose elements are comparable data types;
-- a struct or enum whose fields and payloads all are, and that has no `Deinit` implementation.
+- a struct or enum whose fields and payloads, with the arguments the parameter's type gives it, all are, that has no
+  `Deinit` implementation, and **Provisional:** whose fields are all visible where the parameter is declared.
 
 **Not:** floating-point types (`NaN` is not equal to itself, so equality cannot be identity), references, views,
-pointers, `Box`, `List`, `String` and other types that own storage, functions and closures, and type parameters.
+pointers, `Box`, `List`, `String` and other types that own storage, functions and closures, and a type parameter.
 
-Two arguments are the **same** when they are structurally equal: same type, same variant, equal fields in order. That
-equality is the compiler's and does not call an `Eq` implementation. **Provisional:** a struct or enum qualifies by
-its structure, with no opt-in. The alternative is an opt-in derive, as Rust's `ConstParamTy`, which keeps a type's
-fields out of other modules' type identities but adds a declaration to every such type.
+**Checked at the declaration.** The parameter's type is judged where it is declared, with the binders declared before
+it in scope:
+
+- `comptime x: Option<u8>` and, after `comptime n: u64`, `comptime a: [u8; n]` are accepted;
+- `comptime x: T` is rejected, and so is `comptime p: Pair<T>` when `Pair`'s field has type `T`, because `T` is a type
+  parameter and may be anything.
+
+Checking `Deinit` reads only whether the type has a `Deinit` implementation, which its own module declares, not the
+full set of implementations, so judging a parameter type in an implementation's header makes no cycle with that
+implementation.
+
+**Identity.** Two arguments are the **same** when they are structurally equal, compared in a canonical form: records
+by label, whatever order they were written in; tuples and arrays by position; structs by field; enums by declaration,
+variant and payload. That equality is the compiler's and calls no `Eq` implementation. Since a struct's private
+fields take part in it, the visibility condition keeps a type whose fields a module cannot see out of that module's
+parameter types. Diagnostics print a value of a type with private fields by the expression that produced it, not
+field by field. A struct or enum qualifies by its structure, with no opt-in; the alternative is an opt-in derive, as
+Rust's `ConstParamTy`, which adds a declaration to every such type.
 
 ### 2.3 Written or inferred
 
 Following RFC-0293 sections 2 to 4, where a compile-time value parameter is written decides how the caller supplies it:
 
-1. **Written,** among the function's parameters, in any position: `fun pad<T>(comptime n: u64, fill: T)`, called
-   `pad(4, x)`. The argument is passed like the others.
-2. **Inferred,** in `< >`: `fun reverse<T, comptime N: u64>(arr: [T; N])`, called `reverse(a)`. A value parameter may be
-   inferred only when it is **determined**: it occurs bare as the length of an array in a parameter's type, as a bare
-   argument of a nominal type in a parameter's type (`&Ring<T, N>`), or in the result type, when the call has an
-   expected type. A value parameter in `< >` that is not determined is an error at the declaration, suggesting it be
-   written; RFC-0293 applies the same rule to types.
+1. **Written,** among a function's parameters, in any position: `fun pad<T>(comptime n: u64, fill: T)`, called
+   `pad(4, x)`. The argument fills an ordinary argument slot.
+2. **Inferred,** in a function's `< >`: `fun reverse<T, comptime N: u64>(arr: [T; N])`, called `reverse(a)`. A value
+   parameter may be inferred only when it is **determined**, after aliases are expanded: it occurs bare as an array
+   length in a parameter's type, as a bare argument of a nominal type in a parameter's type (`&Ring<T, N>`), or in
+   the result type. One determined only by the result type is inferred when the call has an expected type; otherwise
+   the call gives it by hand. A value parameter in `< >` that is not determined is an error at the declaration,
+   suggesting it be written. RFC-0293 applies the same rule to types.
 3. **Given by hand.** An inferred parameter may be supplied explicitly, positionally with the type arguments:
    `reverse::<i64, 3>(a)`.
-4. **In a type declaration**, `struct`, `enum`, `aspect` and `type`, there are no written parameters: value parameters
-   sit in `< >` and are supplied as generic arguments, `Ring<String, 16>`, or inferred from a construction.
+4. **Type declarations.** `struct`, `enum`, `aspect` and `type` declarations have no written parameters. Their value
+   parameters sit in `< >`, are always allowed there, and are supplied as generic arguments in a type (`Ring<String,
+   16>`, `Marker<3>` for a fieldless `Marker`), or inferred from a construction where its fields determine them.
+5. **Methods.** In `extend<T, comptime N: u64> Ring<T, N> { fun rotate<comptime K: u64>(&var self) .. }`, the receiver
+   fixes the `extend` block's parameters, and a turbofish on the call (`ring.rotate::<3>()`) gives only the method's
+   own. A method's written compile-time parameters fill its argument slots.
+6. **Rigid and fresh.** Inside a generic body, a caller's own parameter passed as an argument is that rigid parameter,
+   so `reverse::<T, N>(a)` in a body with `N` instantiates `reverse` at `N`; the callee's parameters are fresh at each
+   call.
 
 There is one way to call each function: the signature fixes the parameter's supply.
 
 ### 2.4 Arguments
 
 1. **Comptime-known.** An argument is a comptime-known expression of the parameter's type (section 1.1); a run-time
-   value is an error naming the parameter.
-2. **In `< >`**, an argument is parsed as a type or an expression and resolved by the parameter's sort (RFC-0293 open
-   question 7, decided). **Provisional:** an expression there is a literal, a path (`Order::Ascending`, a constant, a
-   parameter) or a parenthesized expression, so `<` and `>` keep their meaning: `Ring<T, (2 * WIDTH)>`,
-   `Grid<(Point(x = 1, y = 2))>`. A written argument in `( )` is any comptime-known expression.
+   value is an error naming the parameter. Section 2.5.2 restricts arguments of parameters that appear in types.
+2. **In `< >`**, each argument is parsed as both a type and an expression where it can be either, and resolved by the
+   sort of the parameter it fills once names are resolved (RFC-0293 open question 7, decided). An argument parsed only
+   as a type is a type; one parsed only as an expression must fill a value parameter. **Provisional:** an expression
+   there is a literal, a path (`Order::Ascending`, a constant, a parameter) or a parenthesized expression, so `<`, `>`
+   and `>>` keep closing the list: `Ring<T, (2 * WIDTH)>`, `Flags<(1 < 2)>`, `Outer<Flag<true>>`. A parenthesized
+   argument that is also a grouped type, `(u8)`, is resolved by the sort like any other. Row arguments keep their
+   grammar, and a turbofish keeps being written only before a call
+   ([turbofish.legality-3](../../reference/spec/functions/calls.md#spec.functions.turbofish.legality-3)).
+3. **In `( )`**, a written argument is any comptime-known expression.
 
 ### 2.5 Using a parameter
 
 1. **As a value.** The parameter is a comptime-known value of its type. Run-time code reads and compares it (RFC-0293
-   section 7): `if n > 4`, `order == Order::Ascending`, `[fill; n]`, an index or a loop bound. It is a value, not a
-   place.
+   section 7): `if n > 4`, `match (order)`, `[fill; n]`, an index or a loop bound. It is a value, not a place, and it
+   is used in run-time code as a constant is: a type that is not `Copy`, or holds a view, is `T0057` there.
 2. **In a type.** A parameter appears in a type in two places only:
    - a `u64` parameter written bare as an array length, `[T; N]`, in every type position;
    - a bare generic argument of a nominal type, `Ring<T, N>`, `Grid<P>`.
 
-   A type that computes from a parameter (`[T; N + 1]`, `Ring<T, (2 * N)>`) is an error: equality of such types is
-   RFC-0272's. A closed length mentioning no parameter (`[u8; 2 * WIDTH]`) is evaluated as now.
+   A type that computes from a parameter is an error, whether it is written (`[T; N + 1]`, `Ring<T, (2 * N)>`) or
+   would arise by substitution. So a parameter that appears in a type of its declaration, a **type-bearing**
+   parameter, takes as argument a closed value or a bare parameter of the caller: `pad(4, x)` and, in a body with
+   `comptime n: u64`, `pad(n, x)` are accepted, and `pad(n + 1, x)` is an error, as is `pad(k, x)` after
+   `comptime let k: u64 := n + 1`. A `comptime let` that reads no parameter is closed. A parameter that appears only in
+   values takes any comptime-known argument. Equality of computed types is RFC-0272's. A closed length mentioning no
+   parameter (`[u8; 2 * WIDTH]`) is evaluated as now.
 3. **Labels in rows**, `.{ .[l]: T, ..R }`, are RFC-0175's, which makes them the third place a parameter appears in a
-   type.
+   type, with the same restriction.
 
 ### 2.6 Checking once
 
@@ -210,9 +293,17 @@ The rules that read a length's value treat a parameter as unknown:
 - **Indexing.** A literal index into a `[T; N]` is checked at run time; the static rejection of literal indices into
   `[T; 0]` ([legality-9](../../reference/spec/types/arrays.md#spec.types.fixed-size-arrays.legality-9)) needs a known
   zero.
-- **Array patterns.** **Provisional:** a pattern against a parameter length must have a rest, `[first, ..rest]`; an
-  exact pattern `[a, b, c]` is an error, since it matches one `N` only.
+- **Patterns.** An array pattern against a `[T; N]` with a parameter length is matched as against the `[T]` it unsizes
+  to. Every array pattern is refutable there, since `N` may be any length, and a `match` is exhaustive as one over a
+  `[T]` is, for example with arms `[]` and `[first, ..rest]`. A named rest binds a view: `&[T]` or `&var [T]` when the
+  array is matched through a reference ([matching through a
+  reference](../../reference/spec/expressions/patterns/matching-through-a-reference.md)); by value, only the unnamed
+  `..` is allowed, since an owned rest would need the computed length `N - k`. Element bindings move or copy as in any
+  array pattern. *(Replaces the provisional rule of the first draft, which rejected exact patterns and did not settle
+  exhaustiveness.)*
 - **Literals.** An array literal is a `[T; N]` only when its element count is that `N`.
+- **Arithmetic.** `N - 1` in run-time code is ordinary run-time arithmetic, which panics for `N = 0` when it runs; in a
+  `comptime let` it is evaluated per instantiation (section 1.3).
 - **Branches.** `if n > 4 { .. }` is a run-time branch on a constant: both arms are checked, and an implementation may
   drop the dead one. Choosing which code is checked is `comptime if`'s (RFC-0132 section 5).
 
@@ -224,24 +315,54 @@ different arguments are distinct: `Ring<T, 16>` is not `Ring<T, 32>`. A compile-
 representation; each instantiation sees its argument as a constant. Instantiations of value and type parameters are
 collected by one pass (RFC-0132, "Relationship to frontend monomorphization", metel-core#288).
 
-### 2.8 Functions as values
+### 2.8 Functions and closures
 
-As RFC-0293 section 8 says: a function with a written compile-time parameter is a value of its own type (RFC-0275
-section 3), called directly with its compile-time arguments checked at that call, but it does not convert to a written
-function type, whose calls happen at run time. `|x| pad(4, x)` fixes the argument and converts.
+1. **Function items.** As RFC-0293 section 8 says, a function with a written compile-time parameter is a value of its
+   own type (RFC-0275 section 3), called directly with its compile-time arguments checked at that call. It does not
+   convert to a written function type, and it does not implement the call aspects
+   ([callable types](../../reference/spec/functions/callable-types.md)), so a generic `apply<F: Fn(u64) -> R>(f: F)`
+   cannot receive it and pass a run-time argument. `|x| pad(4, x)` fixes the argument and does.
+2. **Closures.** A closure in a declaration with a compile-time parameter reads the parameter as the instantiation's
+   constant: `fun wrap(comptime n: u64) -> fun(): u64 { || n }`. The closure is instantiated with its enclosing
+   declaration, and the parameter is not a field of its environment (RFC-0275 section 1). A closure that passes it on,
+   `|| pad(n, 0u8)`, passes a compile-time argument.
+3. **Nested functions** see the enclosing declaration's compile-time parameters exactly when they see its type
+   parameters, by the existing scope rules.
 
-### 2.9 Implementations
+### 2.9 Implementations, aspects and arrays
 
-1. **Over every value.** `extend<T: Copy, comptime N: u64> [T; N]: Copy;` implements an aspect for every length. For
-   overlap ([Coherence](../../reference/spec/declarations/aspects/coherence.md)), a parameter unifies with every value
-   of its type, so an implementation for `[T; N]` overlaps one for `[T; 3]`, as `T` overlaps `i64`.
-2. **std's arrays.** std declares `[T; N]: Copy` when `T: Copy`, and `[T; N]: Clone` when `T: Clone`, cloning in index
-   order, replacing the compiler's named rule (metel-core#1811). That a fixed array is `Copy` when its elements are
-   stays true; this says who provides it.
+1. **Over every value.** `extend<comptime N: u64> Ring<String, N>: Display { .. }` implements an aspect for every
+   length. For overlap ([Coherence](../../reference/spec/declarations/aspects/coherence.md)), a parameter unifies with
+   every value of its type, so an implementation for `Ring<T, N>` overlaps one for `Ring<T, 3>`, as `T` overlaps `i64`.
+   An implementation's target and its aspect's arguments are matched in one substitution, a parameter repeated in
+   both included.
+2. **Aspects with value parameters.** `aspect Read<comptime K: u64> { type Item; fun read(&self) -> Self::Item; }` is
+   one aspect per `K`. A type implementing `Read<1>` and `Read<2>` has two applicable aspects, so `s.read()` is
+   ambiguous, `T0013`, as for one aspect applied to different type arguments
+   ([static-dispatch-only.legality-1](../../reference/spec/declarations/aspects/index.md#spec.declarations.aspects.static-dispatch-only.legality-1)),
+   and `s.Read<1>::read()` selects one
+   ([aspect-qualified calls](../../reference/spec/functions/calls.md#aspect-qualified-calls)). A projection
+   `T::Item` through a bound `T: Read<1>` is that implementation's. A method with a written compile-time parameter is
+   left out of a `dyn` aspect's methods, as a generic method is
+   ([object safety](../../reference/spec/declarations/aspects/dyn-aspect.md#object-safety)).
 3. **`[T; N]` as `Array<T, N>`.** **Provisional:** this RFC gives values as generic arguments, so it takes the
-   desugaring RFC-0132 section 3.4 recorded (from RFC-0172): `[T; N]` is shorthand for `Array<T, N>`, the lang item
-   with key `array` ([Lang items](../../reference/spec/attributes/lang-items.md)). An implementation written for either
-   spelling is one implementation. `[T]` stays shorthand for `Slice<T>`.
+   desugaring RFC-0132 section 3.4 recorded (from RFC-0172). `[T; N]` is shorthand for `Array<T, N>`, declared in std
+   as a compiler-owned lang item like `Slice` and `Str`
+   ([Lang items](../../reference/spec/attributes/lang-items.md)):
+
+   ```text
+   @lang::array    struct Array<_T, comptime _N: u64> derives Clone(_T), Copy(_T) { .. }   // N elements, inline
+   ```
+
+   Its representation is the compiler's: `N` elements in index order, with no header. Unsizing to `[T]`, the lookup
+   through `[T]`, element-wise drop in index order and indexing keep their rules. `Copy` and `Clone` come from the
+   declaration, the way `Option`'s do ([Copy](../../reference/spec/ownership/copy.md)): `Copy` when `T` is, and one
+   `Clone`, element by element in index order, when `T` is `Clone`. No `extend .. : Copy` is written, which
+   [copy.legality-3](../../reference/spec/ownership/copy.md#spec.ownership.copy.legality-3) forbids. This replaces the
+   compiler's named rule (metel-core#1811, whose planned `extend` form changes to this declaration). An implementation
+   written for `[T; N]` or `Array<T, N>` is one implementation. `[T]` stays shorthand for `Slice<T>`.
+4. **`List::from_array`** is declared with section 2: `fun from_array<comptime N: u64>(a: [T; N]) -> List<T>`. Moving
+   the elements out of an owned array is the consuming operation RFC-0124 leaves to its implementation (#2606).
 
 ## 3. What this does not include
 
@@ -260,27 +381,34 @@ function type, whose calls happen at run time. `|x| pad(4, x)` fixes the argumen
 New errors, with codes assigned at integration:
 
 - an argument that is not comptime-known, naming the parameter and the run-time input;
-- a parameter type that is not comparable data, naming the field or element that is not;
+- a parameter type that is not comparable data, naming the field, element or type parameter that is not;
 - a value parameter in `< >` that is not determined, suggesting it be written;
-- a computed type from a parameter, naming RFC-0272's scope;
-- an exact array pattern against a parameter length;
-- a static-only value reaching run-time code;
-- a `comptime let` initializer that is not comptime-known; one that fails keeps the constants' codes (`T0055`, the
-  overflow and division errors).
+- a type computed from a parameter, written or by substitution, naming RFC-0272's scope;
+- a static-only value reaching run-time code, or a static-only type argument to a run-time function;
+- an instantiation chain past the limit;
+- a `comptime let` initializer that is not comptime-known.
 
-A repeat array over a non-`Copy` element keeps `T0012`; two different lengths keep `T0001`.
+Kept: `T0055` for an operation a constant may not perform, `T0056` for a failed evaluation (an overflow, a division
+by zero, an index out of bounds), `T0057` for a non-`Copy` value used at run time, `T0051` for a value that depends on
+itself, `T0012` for a repeat array over a non-`Copy` element, `T0013` for an ambiguous method, `T0001` for two
+different lengths. A redundant `comptime` on a static-only parameter is a warning.
 
 ## Relationship to other RFCs
 
 - **RFC-0132.** This RFC takes sections 1, 1.1, 1.2 and 3, with 3.6. Its section 2 is RFC-0297's already. RFC-0132
   keeps `comptime fun`, `comptime if` and Open Questions 1 to 3. Its Open Question 5 (whether the blanket `Copy`
-  implementation suffices) is answered by section 2.9, and Open Question 7 by the ratification carried here.
+  implementation suffices) is answered by section 2.9: `Copy` is declared, not implemented. Open Question 7 is answered
+  by the ratification carried here.
 - **RFC-0293.** This RFC states its sections 1 to 4, 7 and 8 for value parameters; RFC-0293 keeps the rest and
   supersedes RFC-0132 section 3.6d's equivalence of the two positions, which section 2.3 follows.
-- **RFC-0297.** Constants are compile-time values, and their initializer's operations are section 1.1's.
-- **RFC-0175.** Owns `Label`, label literals in rows and `.[l]`; its label parameters are section 2's.
-- **RFC-0272.** Owns types computed from parameters.
-- **RFC-0124.** `List::from_array` is written with section 2.
+- **RFC-0297.** Constants are compile-time values. Section 1.1 adds field reads and built-in indexing to their
+  operations, which the constants chapter and `T0055` take at integration.
+- **RFC-0175.** Owns `Label`, label literals in rows and `.[l]`. Its label parameters are section 2's: written
+  `l: Label` without `comptime`, supplied by RFC-0293's rule, so its older binder spellings and its label-only
+  `where a != b` are restated against this RFC when it is reviewed.
+- **RFC-0272.** Owns types computed from parameters; section 2.5.2 is the boundary.
+- **RFC-0124.** `[T; N]`'s lookup through `[T]`; `List::from_array` (section 2.9.4).
+- **RFC-0275.** Function items have their own types; a closure does not capture a compile-time parameter (2.8).
 
 ## Alternatives
 
@@ -290,10 +418,14 @@ A repeat array over a non-`Copy` element keeps `T0012`; two different lengths ke
 - **Integer parameters only**, or primitives only: considered; the owner chose comparable data.
 - **Constant propagation**, so an ordinary `let` of a literal is known: makes being comptime-known depend on an
   analysis instead of a declaration.
+- **`[T; N]: Copy` by a blanket `extend`**, the first draft's form: conflicts with declaring `Copy` where a type is
+  declared.
+- **Exact patterns rejected** against a parameter length, the first draft's rule: did not settle exhaustiveness or the
+  rest's type; matching as a slice does both.
 
 ## Open Questions
 
-None blocking. The **Provisional** decisions in sections 2.1, 2.2, 2.4, 2.6 and 2.9 are the owner's to confirm.
+None blocking. The **Provisional** decisions in sections 2.1, 2.2, 2.4 and 2.9.3 are the owner's to confirm.
 
 ---
 
