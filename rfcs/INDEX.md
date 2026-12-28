@@ -1868,12 +1868,12 @@ generated file as the exact source of truth.
   `Move` is a default aspect (`T: ~Move`, `extend T: !Move;`); owners are frozen, literals build dependents from earlier
   fields, values without `Move` are built in their result location, dependents drop first. Owns RFC-0067 question 7 and
   the custody part of metel-core#2116.
-- **RFC-0309** *(draft 2026-12-28, core)* — Tuple spelling `.( )`. Tuples are written with a leading dot in values,
+- **RFC-0309** *(under review 2026-12-28, tracking metel-core#2600; draft 2026-12-28, core)* — Tuple spelling `.( )`. Tuples are written with a leading dot in values,
   types and patterns, `.(1, "a")`, `.(i64, String)`, `let .(x, y) := p;`; the empty tuple is `.()` only and a
   one-element tuple `.(a)`, so parentheses only group and the trailing-comma rule goes; a tuple scrutinee is
   `match .(a, b) { .. }`. Amends RFC-0151 and RFC-0231; lands with the parser and a parser-based rewrite of the
   repository's programs, in a three-step cutover. The composition rename it first carried is RFC-0310.
-- **RFC-0310** *(draft 2026-12-28, core)* — The composition operator `>=>`. Function composition `f >-> g`
+- **RFC-0310** *(under review 2026-12-28, tracking metel-core#2601; draft 2026-12-28, core)* — The composition operator `>=>`. Function composition `f >-> g`
   (RFC-0258) is spelled `f >=> g`, with the same meaning, precedence and associativity; `>->` becomes an error.
   `>=>` is matched in its operator slot, so `_ if c: Id<T>=> ..` still parses; a chain in a pipeline is bound first.
   Split from RFC-0309.

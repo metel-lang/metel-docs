@@ -2,13 +2,17 @@
 id: rfc-0310
 title: "The Composition Operator >=>"
 date: '2026-12-28'
-status: draft
+status: under-review
 bucket: core
+updated: '2026-12-28'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2601'
 ---
 
 > **Status — draft (2026-12-28).** Requested by the language owner. Split the same day from RFC-0309, which first
 > carried both this rename and the tuple spelling `.( )`, after a review round on the combined text; its composition
 > findings are resolved here (the operator slot, the pipeline form, RFC-0306's closure rule, the cutover).
+
+> **Status — under review (2026-12-28).** Moved to review by the language owner; the cutover remains provisional
 
 ## Summary
 

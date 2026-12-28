@@ -2,8 +2,10 @@
 id: rfc-0309
 title: "Tuple Spelling .( )"
 date: '2026-12-28'
-status: draft
+status: under-review
 bucket: core
+updated: '2026-12-28'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2600'
 ---
 
 > **Status — draft (2026-12-28).** A surface change requested by the language owner, with the open choices decided
@@ -19,6 +21,8 @@ bucket: core
 
 > **Split (2026-12-28, language owner).** This RFC first also renamed the composition operator `>->` to `>=>`; that
 > part, with its review findings (the operator slot, the pipeline form, RFC-0306's closure rule), is now RFC-0310.
+
+> **Status — under review (2026-12-28).** Moved to review by the language owner after one review round; three provisional choices remain
 
 ## Summary
 
