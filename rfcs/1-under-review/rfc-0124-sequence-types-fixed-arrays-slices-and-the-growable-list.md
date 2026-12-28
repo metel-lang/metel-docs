@@ -91,8 +91,8 @@ a capacity to carry, or an array whose length is known only at run time.
 | `&List<T>`, `&var List<T>` | `&[T]`, `&var [T]` | `&*list` and `&var *list`, `list.as_slice()`, or the conversion through `Deref` where a `&[T]` is expected (integrated) |
 | `&[T]` | `List<T>` | `List::from(s)`, cloning each element; needs `T: Clone` |
 | `[T; N]` | `List<T>` | `List::from_array(a)`, moving the elements; new, once comptime parameters exist (metel-core#726) |
-| `List<T>` | `Box<[T]>` | `list.into_boxed_slice()`, keeping the elements in place when the buffer is exactly full and moving them otherwise; new |
-| `Box<[T]>` | `List<T>` | `b.into_list()`, keeping the allocation when there is one; new |
+| `List<T>` | `Box<[T]>` | `list.into_boxed_slice()`, keeping the allocation when the buffer is exactly full and moving the elements to one of exact size otherwise; new |
+| `Box<[T]>` | `List<T>` | `b.into_list()`, keeping the allocation, when there is one, as a list whose capacity is its length; new |
 
 Nothing else converts. In particular a `&[T]` does not convert to a `&[T; N]` (a checked `as_array` is a later
 library addition), a `List<T>` does not convert to a `[T]` value, which has none, and no conversion copies elements
@@ -119,7 +119,7 @@ Every sequence offers the same core, on `[T]` through any pointer to it and on `
 | `get_var` | `<I: SliceIndex<[T]>>(&var self, i: I) -> Option<&var I::Output>` | `None` |
 | `split_at` | `(&self, i: u64) -> Option<(&[T], &[T])>` | `None` when `i > len` |
 | `split_at_var` | `(&var self, i: u64) -> Option<(&var [T], &var [T])>` | `None` when `i > len` |
-| `replace` | `(&var self, i: u64, value: T) -> Option<T>` | `None`, and `value` is dropped |
+| `replace` | `(&var self, i: u64, value: T) -> Option<T>`, `T: Discard` | `None`, and `value` is dropped |
 | `swap` | `(&var self, i: u64, j: u64)` | panics if either is out of range, before moving anything; `i == j` changes nothing |
 
 - **Indexing keeps its panic** *(language owner, 2026-12-28)*. `a[i]` out of bounds panics on arrays, slices, lists
@@ -151,8 +151,9 @@ Every sequence offers the same core, on `[T]` through any pointer to it and on `
 `List::set` is removed *(language owner, 2026-12-28)*: `list[i] = v` assigns, and `list.get_var(i)` is the form
 that cannot fail. Its checked exchange becomes `replace`, an operation of every sequence *(language owner,
 2026-12-28)*: `replace(i, value)` stores `value` at `i` and returns the old element, moved out, or returns `None` out
-of range. It moves the old element out where an assignment would drop it, so a hit needs no `T: Discard`; a miss
-drops `value`, which then needs it, as the assignment `b[i] = v` does. `get` and
+of range, dropping `value`. That miss is why the method is bounded `T: Discard`, at every call, as the
+assignment `b[i] = v` is: whether a call hits is known only when it runs. A sequence of elements that are not
+`Discard` exchanges through `swap`. `get` and
 `len` move to the common table above, with `get` returning `Option<&T>`. The closure methods (`map`, `filter`,
 `fold`, `find`, `concat`) are unchanged by this RFC; their receivers follow the for-in design of metel-core#2455.
 `Box<[T]>` gains `into_list(self) -> List<T>`.
@@ -193,7 +194,8 @@ extend Range<u64>: SliceIndex<str> { type Output = str; .. }     // and both on 
 the place reached by `k.get_var(&var b)` when the use is exclusive (an assignment, `&var`, a `var` method, a move
 out of a `Copy` element excepted) and by `k.get(&b)` otherwise; where it returns `None` the program panics, and where
 it returns `Some(r)` the place is `*r`. So `&b[k]`, `&var b[k]` and `b[k] = v` keep the meaning of the integrated
-rules: moving a non-`Copy` element out is still an error, and assigning an element still needs `T: Discard`, the new
+rules, including the static rejection of every literal index into a `[T; 0]` (`fixed-size-arrays.legality-9`,
+with its negative fixture), which no run-time panic replaces: moving a non-`Copy` element out is still an error, and assigning an element still needs `T: Discard`, the new
 value written before the old one drops. There is no separate panicking method, so the law holds for every key, std's
 or a user's: a key whose `get` is wrong makes `[]` wrong in the same way.
 
@@ -210,12 +212,16 @@ fun main() {
     var xs: List<Counter> := List::new();
     xs.push(Counter::new());
     let n := xs.len();
-    xs[0].add(n);                 // `xs[0].add(xs.len())` is an error: `deref_var` has started the loan
+    xs[0].add(n);                 // `xs[0].add(xs.len())` is an error: the access has started the loan
+    xs[xs.len() - 1].add(1);      // accepted: the key runs before the access
 }
 ```
 
 Operands are evaluated in the integrated order: an assignment's right side first, then the base place, then the key,
-then the access, so a key that reads the same sequence is read before an exclusive access to it starts.
+then the access. The calls of section 3b's chain and the key's `get` or `get_var` belong to the access: they run
+after the key is evaluated, so a key that reads the same sequence is read before any exclusive loan on it starts.
+`xs[xs.len() - 1] = 9` on a non-empty list is accepted: `xs.len()` runs, then `deref_var`, then the store. Its fixture
+stands beside the array's.
 
 **Literals.** `xs.get(0)` needs its `0` to be a `u64`, and today a bound does not give a literal its type
 (`types/primitives.md`, legality-3: the type is supplied by context, or `i64`). This RFC adds the general rule, as a
@@ -254,8 +260,8 @@ fun main() {
 ```
 
 `(*s)[0]` stays valid, as `(*x).m()` is beside `x.m()`. The rule is one clause added to the dereference chapter's
-legality-1, not a rule of `List`; it applies to `Box<[T]>`, `String` (whose chain stops at `str`, so `&name[0..3]` is a
-range of a `String`'s text) and every user type whose target can be indexed.
+legality-1, not a rule of `List`; it applies to `Box<[T]>`, `String` (whose chain reaches `str`, where std's `Range<u64>` key stops it, so `&name[0..3]`
+is a range of a `String`'s text; a user key implemented only for `text_os` would go on to it) and every user type whose target can be indexed.
 
 ## 3c. Text gets ranges
 
@@ -273,7 +279,10 @@ range of a `String`'s text) and every user type whose target can be indexed.
   now; branded and proved positions later). The protection exists once #2605 activates `@deny`, which is a reserved
   attribute today (`T0061`), and the lint's default is decided at B1. Before B1, a panicking `[]` can still become an
   error where it is not proved; the rewrite is per use: a read `a[k]` becomes `*a.get(k).yolo()`, a borrow `&a[k]`
-  becomes `a.get(k).yolo()`, and a write `a[k] = v` becomes `*a.get_var(k).yolo() = v`.
+  becomes `a.get(k).yolo()`, a write `a[k] = v` becomes `*a.get_var(k).yolo() = v`, and an exclusive borrow `&var a[k]` becomes
+`a.get_var(k).yolo()`. That last call starts its loan where it runs, not where the borrow is used, so a call such as
+`bump(&var a[0], a[1])`, valid on an array whose index is a built-in place, needs its other arguments evaluated
+first: `let x := a[1]; bump(a.get_var(0).yolo(), x)`. The rewrite tool does that hoisting, or reports the call.
 - **RFC-0011** takes `SliceIndex` as the meaning of `[]`; its own `Index` aspect, if it keeps one, is this one, and
   RFC-0277's proposal of a total `Index` is metel-core#2605's.
 
@@ -281,9 +290,11 @@ range of a `String`'s text) and every user type whose target can be indexed.
 
 - **One buffer.** A list's elements are contiguous, in index order, in at most one allocation in the global heap.
   Its capacity, the number of elements the buffer holds before it grows, is at least its length. A list with no
-  capacity, and a list or box whose elements have size zero, holds no allocation; `into_list` and
-  `into_boxed_slice` keep the element count and the elements' drop obligations in every case, and the allocation
-  when there is one. Computing a buffer's size from its length is checked: an overflow is an allocation failure.
+  capacity, and a list or box whose elements have size zero, holds no allocation. `into_list` and
+  `into_boxed_slice` keep the element count and the elements' drop obligations in every case; which allocation they
+  keep is section 2's. A new length or capacity is checked before the buffer's size in bytes is computed from it,
+  and that product is checked too: an overflow of either is an allocation failure. With elements of size zero no
+  bytes are allocated, and only the length is checked.
 - **Growth moves the elements.** `push` may allocate a larger buffer, move the elements to it and free the old one.
   No reference into the list can observe that: `push` takes `&var self`, so no `&[T]` or `&T` borrowed from the list
   is live across it, and borrow checking rejects a program that tries (RFC-0122):
@@ -294,14 +305,15 @@ range of a `String`'s text) and every user type whose target can be indexed.
       xs.push(1);
       xs.push(2);
       match (xs.get(0)) {
-          Some(first) => {
-              xs.push(3);         // error: `xs` is borrowed by `first`, used below
-              println(first.to_string());
+          Some { value } => {
+              xs.push(3);         // error: `xs` is borrowed by `value`, used below
+              println(value.to_string());
           },
           None => {},
       }
       match (xs.split_at_var(1)) {
-          Some((left, right)) => {
+          Some { value } => {
+              let (left, right) := value;
               left[0] = right[0]; // both halves live together: they do not overlap
           },
           None => {},
@@ -312,7 +324,7 @@ range of a `String`'s text) and every user type whose target can be indexed.
 
   A half from `split_at_var`, or a view passed through a helper that returns it, holds the same loan and is rejected
   across a `push` in the same way. Today's interpreter does not check this and is safe only because its storage is
-  reference-counted; section 5 makes the check a condition of the storage that moves.
+  reference-counted and never moves its elements; section 5 makes the check a condition of the storage that moves.
 - **Capacity is not part of the contract.** How much a list grows by, and when it shrinks, is not specified and not
   observable except as performance; `with_capacity`, `reserve` and `capacity` are a later library addition. An
   allocation failure is handled as `Box`'s is (RFC-0289).
@@ -356,8 +368,9 @@ gain notes pointing here. Each new rule carries a Pending marker naming the impl
 **The implementation** is one issue in the Rewrite backlog: the new operations, `u64` lengths, `get` returning a
 reference, `replace`, and the removal of `set`. It builds on metel-core#2594, which moves the compiler to unsized `[T]`.
 Storage that moves on growth ships only with borrow conflicts (metel-core#847) and origins across calls
-(metel-core#848) checked, or with a run-time mechanism that keeps the old buffer alive while a view of it lives, as
-today's reference counting does: otherwise a reference could outlast the buffer it points into.
+(metel-core#848) checked, or with run-time enforcement of the same rules: a growth that would move the elements while
+a view of them is live is refused at run time. Keeping the old buffer alive is not enough, since growth moves the
+elements out of it, so a view of a `List<String>` would read slots with no value in them.
 
 **Programs.** `len()` returning `u64` changes code that compares a length with an `i64`, and `set` becomes an index
 assignment or `replace`. There are no releases before B1, so the repository's programs are updated with the implementation.
