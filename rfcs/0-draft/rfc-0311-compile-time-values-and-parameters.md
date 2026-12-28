@@ -139,14 +139,17 @@ constants.
    by zero is `T0056` ([legality-4](../../reference/spec/declarations/variables/constants.md#spec.declarations.variables.constants.legality-4)).
    A drop that would run a `Deinit` is not allowed, so `[S(x = 0); 0]` for an `S` with one is `T0055`, as at a
    constant. A call is not allowed, `as` and an interpolated string included, nor an operator on a type that is not a
-   primitive scalar, except `==` and `!=` on a type whose `Eq` is derived (item 3).
-3. **Three operations added, for constants too.** Reading a field of a struct, tuple or record; indexing a fixed
-   array with a `u64` by the built-in place projection (RFC-0124 section 3a; a key that is not std's is a call); and
-   `==` and `!=` on a type whose `Eq` is derived (section 2.2a), which the compiler evaluates field by field, so no
-   user code runs: `order == Order::Ascending` is a constant expression. A literal index into a
+   primitive scalar: `==` on an enum is a call to `Eq::eq`, which compile-time code may make once RFC-0132 section 4
+   allows calls whose callee can be evaluated at compile time, derived or written. A run-time `match` on a parameter
+   needs no such call.
+3. **Two operations added, for constants too.** Reading a field of a struct, tuple or record, and indexing a fixed
+   array with a `u64` by the built-in place projection (RFC-0124 section 3a; a key that is not std's is a call).
+   *(Language owner, 2026-12-28: `==` on a type with a derived `Eq` was briefly admitted here and removed. No language
+   allows compile-time `==` only for derived equality; the general rule is a call whose callee can be evaluated,
+   RFC-0132 section 4's.)* A literal index into a
    `[T; 0]` keeps its static error
    ([fixed-size-arrays.legality-9](../../reference/spec/types/arrays.md#spec.types.fixed-size-arrays.legality-9)),
-   checked first; an index out of bounds reached during evaluation is `T0056`. All three extend RFC-0297's list, which
+   checked first; an index out of bounds reached during evaluation is `T0056`. Both extend RFC-0297's list, which
    reads only whole constants and operates only on primitive scalars; the constants chapter's `T0055` list changes with
    them.
 4. **Widening.** RFC-0132 section 4 adds comptime function calls once its recursion and allocation questions are
