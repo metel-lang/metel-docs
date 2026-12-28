@@ -84,7 +84,7 @@ dropping it drops its elements in index order.
 
 > **Note (2026-12-28).** RFC-0311 (draft), which takes RFC-0132's compile-time parameters, grants array `Copy` and
 > `Clone` in a declaration instead of an `extend`, which `Copy` forbids: `[T; N]` is the lang item `Array<T, N>`,
-> declared `derives Clone(_T), Copy(_T), Structural(_T)`.
+> declared `derives Clone(_T), Copy(_T), Eq(_T), Structural(_T)`.
 
 **`[T]` is a run of `T`s whose length is not part of its type.** It is unsized (RFC-0172): it is never held by value,
 and a pointer to it carries the length as its metadata, a `u64`.

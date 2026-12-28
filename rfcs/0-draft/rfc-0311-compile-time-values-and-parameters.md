@@ -19,12 +19,13 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/726'
 >   RFC-0293, whose section 1 states them static by sort.
 > - It adopts RFC-0293's stage and supply rule for value parameters (section 2.3). RFC-0293 keeps types, rows,
 >   brands, origins, resolved parameters and the Core change.
-> - A parameter may have any comparable data type (section 2.2), marked by the `Structural` aspect.
+> - A parameter may have any comparable data type (section 2.2), marked by the `Structural` aspect, which requires a
+>   derived `Eq`; this RFC makes `Eq` derivable (section 2.2a).
 >
 > The text is restated against the spec as it stands: module-level constants are `let` declarations computed at
 > compile time (RFC-0297), lengths are `u64`, and lookup on `[T; N]` goes through `[T]` (RFC-0124). The provisional
 > decisions were settled by the owner the same day: a redundant `comptime` is an error (recorded for RFC-0293), user types opt in with
-> `derives Structural`, kept open to becoming automatic (2.2), computed arguments in `< >` are parenthesized (2.4), and
+> `derives Structural`, which requires a derived `Eq`, kept open to becoming automatic (2.2), computed arguments in `< >` are parenthesized (2.4), and
 > `[T; N]` is the lang item `Array<T, N>` (2.9).
 
 > **Review round (2026-12-28): 4 high, 8 medium, 1 low; all addressed.**
@@ -85,7 +86,7 @@ fun reverse<T: Copy, comptime N: u64>(arr: [T; N]) -> [T; N] {   // N: inferred 
 
 fun pad<T: Copy>(comptime n: u64, fill: T) -> [T; n] { [fill; n] } // n: written, nothing determines it
 
-enum Order derives Clone, Copy, Structural { Ascending, Descending }
+enum Order derives Clone, Copy, Eq, Structural { Ascending, Descending }
 
 fun sort(comptime order: Order, xs: &var [i64]) {                 // a written compile-time enum
     match (order) {                                               // a run-time match on a constant
@@ -138,12 +139,14 @@ constants.
    by zero is `T0056` ([legality-4](../../reference/spec/declarations/variables/constants.md#spec.declarations.variables.constants.legality-4)).
    A drop that would run a `Deinit` is not allowed, so `[S(x = 0); 0]` for an `S` with one is `T0055`, as at a
    constant. A call is not allowed, `as` and an interpolated string included, nor an operator on a type that is not a
-   primitive scalar (so `==` on an enum is not, until `==` dispatches through `Eq`).
-3. **Two operations added, for constants too.** Reading a field of a struct, tuple or record, and indexing a fixed
-   array with a `u64` by the built-in place projection (RFC-0124 section 3a; a key that is not std's is a call). A literal index into a
+   primitive scalar, except `==` and `!=` on a type whose `Eq` is derived (item 3).
+3. **Three operations added, for constants too.** Reading a field of a struct, tuple or record; indexing a fixed
+   array with a `u64` by the built-in place projection (RFC-0124 section 3a; a key that is not std's is a call); and
+   `==` and `!=` on a type whose `Eq` is derived (section 2.2a), which the compiler evaluates field by field, so no
+   user code runs: `order == Order::Ascending` is a constant expression. A literal index into a
    `[T; 0]` keeps its static error
    ([fixed-size-arrays.legality-9](../../reference/spec/types/arrays.md#spec.types.fixed-size-arrays.legality-9)),
-   checked first; an index out of bounds reached during evaluation is `T0056`. Both extend RFC-0297's list, which
+   checked first; an index out of bounds reached during evaluation is `T0056`. All three extend RFC-0297's list, which
    reads only whole constants and operates only on primitive scalars; the constants chapter's `T0055` list changes with
    them.
 4. **Widening.** RFC-0132 section 4 adds comptime function calls once its recursion and allocation questions are
@@ -220,29 +223,41 @@ A parameter's type must implement **`Structural`**, a marker aspect of std with 
 declaration properties](../../reference/spec/declarations/aspects/declaration-properties.md):
 
 ```text
-@lang::structural    declared derivable aspect Structural requires !Deinit;
+@lang::structural    declared derivable aspect Structural requires derived Eq, !Deinit;
 ```
+
+*(Language owner, 2026-12-28: `Structural` requires a derived `Eq`, and this RFC makes `Eq` derivable, section 2.2a.
+Computing identity by calling `Eq` was considered and rejected: a hand-written `eq` need not be reflexive or
+transitive, it would be a call at compile time, and instantiation needs a canonical form and unification, which a
+yes-or-no `eq` does not give. Requiring `Eq` without `derived`, so that a hand-written `Eq` could disagree with
+identity, was also considered.)*
+
+**Identity and `==` agree.** The compiler still decides identity structurally (below). The `derived` entry, which
+means what it means for `Copy`'s `requires derived Clone` ([super-aspects](../../reference/spec/declarations/aspects/super-aspects.md)),
+makes `derives Structural` require `derives Eq` in the same declaration. A derived `Eq` compares field by field, so two
+arguments are the same type argument exactly when `==` says they are equal.
 
 A `Structural` type is one whose values the compiler compares field by field to decide type identity. It is a
 field-wise aspect granted the way `Copy` is ([Copy](../../reference/spec/ownership/copy.md)), through the same
 mechanisms, not rules of its own:
 
 - **The primitive types.** The integer types, `boolean` and `char` are std's opaque host types and derive it in their
-  declarations, as they derive `Copy`. This widens
+  declarations, with `Eq`, as they derive `Copy` (section 2.2a). This widens
   [opaque-host-types.legality-3](../../reference/spec/functions/native-functions.md#spec.functions.opaque-host-types.legality-3),
-  whose only derivable aspect is `Copy` today, to `Structural`. Whether a compile-time-only type such as `Label` is
+  whose only derivable aspect is `Copy` today, to `Eq` and `Structural`. Whether a compile-time-only type such as `Label` is
   `Structural` is its owner's question (RFC-0175).
-- **Tuples and records** have it field-wise, exactly when every element does, by the rule that gives them `Copy`
-  field-wise.
-- **`Array<T, N>`** has it through its declaration, `derives .., Structural(_T)` (section 2.9.3).
+- **Tuples and records** have it and a derived `Eq` field-wise, exactly when every element does, by the rule that
+  gives them `Copy` field-wise.
+- **`Array<T, N>`** has it through its declaration, `derives .., Eq(_T), Structural(_T)` (section 2.9.3).
 - **Structs and enums** declare it with `derives Structural`, with a flow where generic
   ([declaration-clauses.legality-11 and 12](../../reference/spec/declarations/aspects/declaration-clauses.md#spec.declarations.aspects.declaration-clauses.legality-11),
-  which name `Copy` and `Clone` as the field-wise aspects and gain `Structural`):
-  `enum Option<T> derives Clone(T), Copy(T), Structural(T)`. The derivation is rejected when a field or payload is not
-  `Structural` under the flow.
+  which name `Copy` and `Clone` as the field-wise aspects and gain `Eq` and `Structural`):
+  `enum Option<T> derives Clone(T), Copy(T), Eq(T), Structural(T)`. The derivation is rejected when a field or payload
+  is not `Structural` under the flow, and `derives Structural` without `derives Eq` is the error of a missing derived
+  super-aspect, with a fix-it adding it.
 - **`requires !Deinit`** excludes a type with a destructor as `Copy`'s `requires derived Clone, !Deinit` does, judged
   per instantiation by the [super-aspect rules](../../reference/spec/declarations/aspects/super-aspects.md): with
-  `struct W<T: Discard> derives Structural(T)` and an `extend<T: Discard + !Structural> W<T>: Deinit`, the two are
+  `struct W<T: Discard> derives Eq(T), Structural(T)` and an `extend<T: Discard + !Structural> W<T>: Deinit`, the two are
   disjoint and both are accepted. A super-aspect entry is not a dependency for
   [stratification](../../reference/spec/declarations/aspects/negative-bounds.md#spec.declarations.aspects.negative-bounds.legality-11),
   so this makes no cycle.
@@ -277,6 +292,29 @@ variant and payload. That equality is the compiler's and calls no `Eq` implement
 deriving `Structural` is the author's statement that the representation decides identity, as for Rust's
 `ConstParamTy`. Diagnostics print a value of a type with private fields by the expression that produced it, not field
 by field.
+
+### 2.2a `Eq` is derivable
+
+`Eq` ([Lang items](../../reference/spec/attributes/lang-items.md), key `eq`) gains the `derivable` property, so
+`derives Eq` is legal on a struct, an enum and an opaque host type, with a flow where generic, as `Clone`'s:
+
+```text
+@lang::eq    derivable aspect Eq { fun eq(&self, other: &Self) -> boolean; }
+```
+
+- **A struct** is equal when its fields are, compared with their own `Eq` in declaration order, stopping at the first
+  that differs.
+- **An enum** is equal when both values are the same variant and their payloads are equal, compared the same way.
+- **An opaque host type** is equal when its representations are: the integer types, `boolean` and `char` derive it.
+  The floating-point types keep their IEEE 754 `Eq`, written by std, which is not derived, so they are not
+  `Structural`.
+- **Tuples, records and `Array<T, N>`** have a derived `Eq` field-wise and in index order, exactly when their elements
+  are `Eq`.
+- **A field that is not `Eq`** under the flow rejects the derivation, as for `Clone`.
+
+`Eq` is not `declared`: a hand-written `extend T: Eq` stays legal, and such a type has `Eq` but no derived `Eq`, so it
+cannot derive `Structural`. Which `==` expressions dispatch through `Eq` is the operators chapter's, unchanged here;
+deriving `Eq` gives the aspect, as a hand-written implementation does.
 
 ### 2.3 Written or inferred
 
@@ -435,7 +473,7 @@ collected by one pass (RFC-0132, "Relationship to frontend monomorphization", me
    ([Lang items](../../reference/spec/attributes/lang-items.md)):
 
    ```text
-   @lang::array    struct Array<_T, comptime _N: u64> derives Clone(_T), Copy(_T), Structural(_T) { .. }   // N elements, inline
+   @lang::array    struct Array<_T, comptime _N: u64> derives Clone(_T), Copy(_T), Eq(_T), Structural(_T) { .. }   // N elements, inline
    ```
 
    Its representation is the compiler's: `N` elements in index order, with no header. Unsizing to `[T]`, the lookup
@@ -473,7 +511,9 @@ New errors, with codes assigned at integration:
 
 - an argument that is not comptime-known, naming the parameter and the run-time input;
 - a parameter type that is not `Structural`, naming the field, element or type parameter that is not;
-- `derives Structural` on a type with a field that is not, or with a `Deinit`;
+- `derives Structural` on a type with a field that is not, or with a `Deinit`; without `derives Eq`, the existing
+  missing-derived-super-aspect error;
+- `derives Eq` on a type with a field that is not `Eq`, under the flow;
 - a value parameter in `< >` that is not determined, suggesting it be written;
 - a type computed from a parameter, written or by substitution, naming RFC-0272's scope;
 - an instantiation chain past the limit;
@@ -501,6 +541,9 @@ different lengths.
   and label equality at compile time. It may follow this RFC's rules where they fit, for example the restriction on
   types computed from a parameter for `.[f(l)]`, but this RFC does not decide them.
 - **RFC-0272.** Owns types computed from parameters; section 2.5.2 is the boundary.
+- **The aspects chapters.** Section 2.2a makes `Eq` derivable: the `eq` lang item gains `derivable`, the field-wise
+  aspects of the declaration-clause flow rules gain `Eq` and `Structural`, and opaque host types may derive `Eq` and
+  `Structural` as well as `Copy`. The spec takes these at integration.
 - **RFC-0124.** `[T; N]`'s lookup through `[T]`; `List::from_array` (section 2.9.4).
 - **RFC-0275.** Function items have their own types; a closure does not capture a compile-time parameter (2.8).
 
