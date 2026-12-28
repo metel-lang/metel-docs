@@ -457,9 +457,7 @@ different lengths. A redundant `comptime` on a static-only parameter is a new er
 
 ## Open Questions
 
-None blocking.
-
-1. **The aspect's name.** `Structural` is proposed; the name is open until acceptance.
+None. The aspect's name, `Structural`, was confirmed by the owner on 2026-12-28.
 
 ---
 
