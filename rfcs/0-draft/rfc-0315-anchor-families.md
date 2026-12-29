@@ -5,6 +5,7 @@ date: '2026-12-27'
 status: draft
 updated: '2026-12-27'
 bucket: core
+tracking: 'https://github.com/metel-lang/metel-core/issues/2624'
 ---
 
 > **Draft (2026-12-27).** Nothing here is accepted or implemented. Syntax not already in the spec is illustrative.
