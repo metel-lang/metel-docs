@@ -8,6 +8,7 @@ coverage:
   "3": { spec: "spec.types.length-parameters.legality-3" }
   "4": { spec: "spec.types.length-parameters.legality-5" }
   "5": { spec: "spec.types.length-parameters.dynamics-1" }
+  "5.3": { spec: "spec.types.length-parameters.legality-8" }
   "6": { spec: "spec.types.length-parameters.legality-6" }
   "7": { spec: "spec.types.length-parameters.legality-7" }
 status: integrated
@@ -321,6 +322,7 @@ None.
 ## Decision
 
 **Outcome:** accepted (2026-12-29, language owner) after a review round (2 high, 7 medium, 1 low), all addressed.
+Integration confirmation round (2026-12-29): 1 high, 6 medium, 1 low, all fixed in the spec text.
 **Target:** v0.18.0, Storage contract stage (design half), closing metel-core#726; the implementation is
 metel-core#2608 in the Rewrite backlog, with array `Copy` and `Clone` in std (#1811) and `List::from_array` (#2606).
 **Formal model:** RFC-0312 adds a length binder to Core's generic parameters; its formal sketch is deferred to

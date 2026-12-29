@@ -286,7 +286,8 @@ fun main() {
 
 Indexing, range indexing and `for-in` work on `[T; N]` as on a slice: [the index lookup takes the `[T]` the array
 unsizes to](#spec.types.indexing.legality-2), so `&a[1..3]` is a `&[i64]`, and method lookup does the same, so
-`a.get(0)` and `a.len()` are `[T]`'s methods. Array patterns match sized arrays:
+`a.get(0)` and `a.len()` are `[T]`'s methods. Array patterns match arrays of known length (against a [length
+parameter](#spec.types.length-parameters.legality-5) they are an error):
 
 ```metel
 fun sum(xs: [i64; 3]) -> i64 {
@@ -548,12 +549,15 @@ a parameter, `[T; N + 1]`, is an error. The productions this chapter adds to the
 GenericParam      → "comptime" IDENTIFIER ":" Type     // a further alternative
 BracketArrayType  → "[" Type ( ";" Expression )? "]"   // INT becomes Expression
 RepeatArray       → "[" Expression ";" Expression "]"
+TypeArg           → RowArg | Type | Expression          // TypeArgs lists TypeArg; resolved by the parameter's kind
 ```
 
 [An argument is a literal, a closed constant expression or a length parameter of the caller written
 bare](#spec.types.length-parameters.legality-3). It is inferred where `N` stands bare in a parameter's type or from
 an expected result type that gives the length, or given with a full-list [turbofish](../functions/calls.md#turbofish).
-In `< >`, an argument that is not a literal or a path is parenthesized, `Ring<u8, (2 * WIDTH)>`.
+In `< >`, an argument that is not a literal or a path is parenthesized, `Ring<u8, (2 * WIDTH)>`. [A generic function
+used as a value, a closure and a local function](#spec.types.length-parameters.legality-8) treat a length parameter
+as they treat a type parameter.
 
 <!-- doc-example: skip reason="pending: metel-core#2608 length parameters are not yet implemented" -->
 ```metel
@@ -615,7 +619,9 @@ A length parameter written bare is an array length, a repeat count, a generic ar
 expression of type `u64` that is a value, not a place. After name resolution, every length in a type, every repeat
 count and every length argument, written or inferred, is a closed `u64` constant expression or a single length
 parameter; anything that computes from a parameter is an error. The rule is checked on each argument before a type
-alias is expanded. Where [legality-3](#spec.types.fixed-size-arrays.legality-3),
+alias is expanded, and takes precedence over the expansion order of
+[type-aliases.legality-1](../declarations/type-aliases.md#spec.declarations.type-aliases.legality-1): with
+`type Ignore<comptime K: u64> := u8;`, `Ignore<(N + 1)>` is an error although the alias erases `K`. Where [legality-3](#spec.types.fixed-size-arrays.legality-3),
 [legality-8](#spec.types.fixed-size-arrays.legality-8) and [legality-10](#spec.types.fixed-size-arrays.legality-10)
 require a constant expression as a length or count, a length parameter is admitted, and this rule takes precedence.
 
@@ -637,7 +643,10 @@ unification, from a parameter's type where `N` stands bare and from an expected 
 an expected type that only unsizes gives none. A turbofish gives the full list of the callee's own generic
 parameters, types and lengths, in declaration order. In `< >`, an argument that parses as both a type and an
 expression keeps both readings until the parameter it fills is known, and an expression that is not a literal or a
-path is parenthesized. A caller's own length parameter passed bare is that rigid parameter.
+path is parenthesized. A caller's own length parameter passed bare is that rigid parameter, and the callee's
+parameters are fresh at each call. A length argument that is not a `u64` is `T0001`; a turbofish shorter than the
+full list is [turbofish.legality-1](../functions/calls.md#spec.functions.turbofish.legality-1)'s arity error; a
+length parameter that neither the arguments, the expected type nor a turbofish determines is an error naming it.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
 
@@ -666,10 +675,11 @@ The receiver fixes the block's parameters, and a turbofish on a method call give
 
 A declaration with a length parameter is checked once, with the parameter an unknown `u64`. In its body, `[T; N]` is
 the same type as `[T; M]` only when `N` and `M` are the same parameter, and never the same as a type with a known
-length. A repeat array over a parameter count needs a `Copy` element. A literal index into a `[T; N]` is checked at
+length. Arithmetic on `N`, such as `N - 1`, is ordinary `u64` arithmetic evaluated at run time. A repeat array over a parameter count needs a `Copy` element. A literal index into a `[T; N]` is checked at
 run time; [legality-9](#spec.types.fixed-size-arrays.legality-9) applies to a known zero length, through either
 spelling. An array literal is a `[T; N]` only when its element count is that `N`. An array pattern against a `[T; N]`
-with a parameter length, after references are peeled and aliases expanded, is an error.
+with a parameter length, after references are peeled and aliases expanded, is an error; the diagnostic suggests
+testing `N == 0`, `get` or a loop over a borrow of the array.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
 
@@ -701,11 +711,18 @@ methods.
 ##### Legality Rule {#spec.types.length-parameters.legality-7}
 
 `[T; N]` is shorthand for `Array<T, N>`, the type declared with the lang key `array`, and an implementation written
-for either spelling is one implementation. The keyed declaration has a type binder and a length binder, no ordinary
-fields, and the derive entries `Clone(_T), Copy(_T)`; its storage is `N` elements in index order, inline, with no
+for either spelling is one implementation. The keyed declaration has exactly one type binder followed by one
+length binder of type `u64`, no ordinary fields, and exactly the derive entries `Clone(_T), Copy(_T)`; length
+binders are compared with the reference declaration by position and type, and this takes precedence over the
+`..` of the key legend and over [lang-items.legality-4](../attributes/lang-items.md#spec.attributes.lang-items.legality-4); its storage is `N` elements in index order, inline, with no
 header. An `Array` value is made only by an array literal, a repeat array or a conversion that produces one;
-constructing it as a struct, projecting a field of it and matching it with a struct pattern are errors. It is `Copy`
-when `T` is and `Clone`, element by element in index order, when `T` is `Clone`, for every length.
+constructing it as a struct, projecting a field of it and matching it with a struct pattern are errors, through
+either spelling and through aliases. It is `Copy` when `T` is and `Clone`, element by element in index order, when
+`T` is `Clone`, for every length; this replaces arrays in the compiler's grant of
+[clone.legality-2](../ownership/clone.md#spec.ownership.clone.legality-2). `[T; N]` does not implement
+`Iterable<T>`; a loop over an owned array is [built in](#spec.types.length-parameters.dynamics-2), and this takes
+precedence over [iterable-t.legality-1](../runtime.md#spec.runtime.built-in-aspects.iterable-t.legality-1) and
+the for-in chapter.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Array<T, N> is not yet a lang item." -->
 
@@ -715,6 +732,26 @@ when `T` is and `Clone`, element by element in index order, when `T` is `Clone`,
 
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: Array<T, N> is not yet a lang item._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.length-parameters.legality-8}
+
+A generic function with a length parameter used as a value is instantiated where it is used, as for type
+parameters ([first-class-functions.legality-2](../functions/first-class-functions.md#spec.functions.first-class-functions.legality-2)):
+an expected function type whose result is `[u8; 4]` fixes `N = 4` for `zeros`, and an expected type that gives no
+length leaves `N` undetermined, which is an error. A closure reads an enclosing length parameter as a constant and
+does not capture it. A local named function sees enclosing length parameters as
+[local-functions.legality-1](../functions/declarations.md#spec.functions.local-functions.legality-1) says it sees type
+parameters, and otherwise declares its own.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: Length parameters are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
 ##### Dynamic Semantics {#spec.types.length-parameters.dynamics-1}
