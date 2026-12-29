@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**309 RFCs total.** 81 draft, 26 under review, 0 accepted, 23 integrated (130 live), 112 implemented, 38 superseded, 29 refused (179 settled).
+**312 RFCs total.** 84 draft, 26 under review, 0 accepted, 23 integrated (133 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
-Open RFCs by bucket: 34 core, 34 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 36 core, 34 extended, 22 addition, 18 undecided.
 
-## Draft (81)
+## Draft (84)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-22)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -61,7 +61,7 @@ Open RFCs by bucket: 34 core, 34 extended, 21 addition, 18 undecided.
 - **RFC-0201** — Pattern Synonyms (`0-draft` ; rfcs/0-draft/rfc-0201-pattern-synonyms.md ; bucket addition ; date 2026-11-01)
 - **RFC-0202** — Predicates and Refinement Types (`0-draft` ; rfcs/0-draft/rfc-0202-refinement-types.md ; bucket extended ; date 2026-11-01 ; updated 2026-12-04)
 - **RFC-0203** — List Comprehensions (`0-draft` ; rfcs/0-draft/rfc-0203-list-comprehensions.md ; bucket undecided ; date 2026-11-01)
-- **RFC-0205** — Hole Sections and Operator Functions (`0-draft` ; rfcs/0-draft/rfc-0205-hole-sections-and-operator-functions.md ; bucket addition ; date 2026-11-01 ; updated 2026-12-04)
+- **RFC-0205** — Hole Sections and Operator Functions (`0-draft` ; rfcs/0-draft/rfc-0205-hole-sections-and-operator-functions.md ; bucket addition ; date 2026-11-01 ; updated 2026-12-27)
 - **RFC-0214** — Aspect Impls for Residuals (`0-draft` ; rfcs/0-draft/rfc-0214-aspect-impls-for-residuals.md ; bucket extended ; date 2026-11-04 ; updated 2026-12-04)
 - **RFC-0216** — Constructing Rows and Residuals from Per-Field Results (`0-draft` ; rfcs/0-draft/rfc-0216-constructing-rows-and-residuals-from-per-field-results.md ; bucket extended ; date 2026-11-05 ; updated 2026-11-07)
 - **RFC-0220** — Binding-Level Linear Qualifiers (`0-draft` ; rfcs/0-draft/rfc-0220-binding-level-linear-qualifiers.md ; bucket addition ; date 2026-11-06 ; updated 2026-12-04)
@@ -100,6 +100,9 @@ Open RFCs by bucket: 34 core, 34 extended, 21 addition, 18 undecided.
 - **RFC-0305** — Destruction Effects (`0-draft` ; rfcs/0-draft/rfc-0305-destruction-effects.md ; bucket core ; date 2026-12-23)
 - **RFC-0308** — Self-Referential Values and the Move Aspect (`0-draft` ; rfcs/0-draft/rfc-0308-self-referential-values-and-the-move-aspect.md ; bucket core ; date 2026-12-26)
 - **RFC-0311** — Compile-Time Values and Parameters (`0-draft` ; rfcs/0-draft/rfc-0311-compile-time-values-and-parameters.md ; bucket core ; date 2026-12-28)
+- **RFC-0314** — Placeholder Arguments (`0-draft` ; rfcs/0-draft/rfc-0314-placeholder-arguments.md ; bucket addition ; date 2026-12-27 ; updated 2026-12-27)
+- **RFC-0315** — Anchor Families (`0-draft` ; rfcs/0-draft/rfc-0315-anchor-families.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
+- **RFC-0316** — Generic Associated Types (`0-draft` ; rfcs/0-draft/rfc-0316-generic-associated-types.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
 
 ## Under Review (26)
 

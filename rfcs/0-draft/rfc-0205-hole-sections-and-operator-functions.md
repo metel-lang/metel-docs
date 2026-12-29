@@ -3,7 +3,7 @@ id: rfc-0205
 title: "Hole Sections and Operator Functions"
 date: '2026-11-01'
 status: draft
-updated: '2026-12-04'
+updated: '2026-12-27'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2142'
 bucket: addition
 ---
@@ -11,6 +11,10 @@ bucket: addition
 > **Status — under review (2026-11-22).** Taken to review as part of the metel-core v0.17.0 plan (#2142)
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
+
+> **Amended (2026-12-27).** Shares one rule for `_` with RFC-0314 (placeholder arguments): a `_` belongs to the innermost
+> call or section around it, and a whole argument of a call belongs to the call. Section 1's rules 1, 3 and 4 are reworded,
+> rules 6 to 8 are new, and open question 3 is narrowed.
 
 ## Summary
 
@@ -52,8 +56,9 @@ borrowing. A hole marker avoids all three.
 section := '(' expr-containing-holes ')'
 ```
 
-An expression in parentheses that contains one or more bare `_` in *expression position*
-becomes a closure with one parameter per `_`, left to right. The holes are the closure
+An expression in grouping parentheses that contains one or more holes becomes a closure with one parameter per
+hole, left to right. A hole is a bare `_` in *expression position* that is not a whole argument of a call; that one is a
+placeholder of the call (RFC-0314). The holes are the closure
 parameters:
 
 | Written | Means |
@@ -66,15 +71,23 @@ parameters:
 
 Rules:
 
-1. The section extends to the **nearest enclosing parentheses** only; `f((_ + 1))` is one
-   section, `f(_ + 1)` is a call with a bare `_`, which is an error.
+1. The section extends to the **nearest enclosing grouping parentheses** only. The parentheses of an argument list do not
+   delimit one: `f((_ + 1))` passes a section, and `f(_ + 1)` is an error.
 2. Parameter and return types are **inferred from context**; a section never takes annotations.
    Where context does not fix them (`let f := (_ + 1);`), it is a type error that asks for an
    annotated closure.
-3. **Capture follows closure defaults** (move by default, RFC-0157). A section may mention outer
-   names, and the standard capture list rules apply to the generated closure.
-4. Sections do not nest holes: a `_` belongs to the innermost enclosing section.
+3. **A section captures only `Copy` locals, by value.** A closure that uses a local that is not `Copy` needs a capture list
+   (`spec.functions.closures.legality-6`), and a section has no place to write one. Using such a local in a section is
+   `T0026`, and the diagnostic suggests a closure with a capture list. Module-level names are not captures and are unrestricted.
+4. **Innermost wins.** A `_` belongs to the innermost call or section around it (RFC-0314 section 3). A section therefore
+   does not reach into a call's arguments: in `(f(_) + 1)` the `_` is a placeholder of `f`, and adding 1 to a function is an
+   error. The diagnostic suggests `f >-> (_ + 1)` or `|x| f(x) + 1`.
 5. `_` as a *pattern* wildcard is unaffected; the two are told apart by position.
+6. Parentheses around a call whose only `_` are placeholders just group: `(clamp(_, 0, 3))` is `clamp(_, 0, 3)`. `(_)` alone is an error.
+7. A call whose receiver is a hole cannot also have a placeholder: `(_.insert(0, _))` is an error, and is written
+   `|xs, v| xs.insert(0, v)`.
+8. The body of a section runs at every call, as a closure's does: `(_ * rate())` calls `rate` each time. A placeholder call
+   evaluates its written arguments once.
 
 ### 2. Operator functions
 
@@ -106,8 +119,10 @@ let total := List::from([1, 2, 3, 4])
 ## Interactions
 
 - **RFC-0240 (function type spelling):** sections produce values of `fun(A): B`.
-- **RFC-0134 / RFC-0153 / RFC-0157 (closure qualifiers, default capture):** governs capture of
-  sections.
+- **RFC-0134 / RFC-0153 / RFC-0157 (closure qualifiers, default capture):** govern the closure a section becomes; rule 3
+  limits what it may capture.
+- **RFC-0314 (placeholder arguments):** `clamp(_, 0, 3)` fixes the arguments of a call; a section abstracts over an
+  operator expression or a receiver. They combine: `filter(_, (_ % 2 == 1))`.
 - **RFC-0011 (operator overloading, under review):** `ops::*` are the operator aspects' methods, so
   section 2 depends on that RFC (or on a hardcoded set of primitive operators until it lands).
   Section 1 does not.
@@ -136,12 +151,14 @@ let total := List::from([1, 2, 3, 4])
 1. Should sections infer the parameter type from a *single* method call (`(_.len())`) when the
    context is ambiguous? That needs bidirectional inference not present in the two-pass checker.
 2. Do hole sections need a hole-count limit (for example three) for readability?
-3. Is it a problem that `f(_ + 1)` is an error while `f((_ + 1))` is a section? The extra
-   parentheses are the cost of an unambiguous boundary; the alternative is to let a call's
-   argument list delimit a section.
+3. Is it a problem that `f(_ + 1)` is an error while `f((_ + 1))` is a section? Rule 4 would allow a larger argument to
+   delimit its own section, as Scala does, so this can be relaxed later. The cost is that `f(_)`, a function made from `f`,
+   and `f(_ + 1)`, a call of `f`, would look alike.
 4. Should `ops::*` be a module or a set of associated functions on the operator aspects?
 5. Does a section's inferred closure count as `Copy`/`Clone` under RFC-0162's outcome when it
    captures nothing?
+6. A hole inside inner grouping parentheses belongs to those, so `((_ + 1) * 2)` multiplies a function by 2 and is an error.
+   Should the outermost grouping parentheses of an expression delimit the section instead?
 
 ---
 

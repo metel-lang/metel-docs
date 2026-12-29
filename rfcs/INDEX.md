@@ -1704,7 +1704,21 @@ implementation).
 - **RFC-0258** *(under review 2026-12-02, #2269; v0.17.0; narrowed 2026-12-03)* — Function
   composition. `f >-> g` means one closure that calls the stages in order, with `?` on a stage for fallible functions.
   Depends on RFC-0262 for the inferred call capability.
-- **RFC-0205** *(draft 2026-11-01)* — Hole sections (`(_ * 10)`) and operator functions (`ops::add`).
+- **RFC-0205** *(draft 2026-11-01)* — Hole sections (`(_ * 10)`) and operator functions (`ops::add`). A `_` that is a
+  whole argument of a call is a placeholder (RFC-0314) instead.
+- **RFC-0314** *(draft 2026-12-27, addition)* — Placeholder arguments. Explicit partial application: `clamp(_, 0, 3)` is a
+  function over the parameters marked `_`, and `connect(_, ..)` combines with defaults; a missing argument stays `T0004`. It
+  means one closure that captures the other arguments, as a `>->` chain does (RFC-0258), so `once`, `var`, `Copy` and loans
+  follow from the closure rules. Shares one rule with RFC-0205's sections: a `_` belongs to the innermost call or section.
+  Omitted arguments (`clamp(5)` as a function) and currying are rejected alternatives.
+- **RFC-0315** *(draft 2026-12-27, core)* — Anchor families. A type parameter `R<'_>` stands for a type with one anchor left
+  open, so `GcHeap<Ring>` (RFC-0139) and `Private<Memo>` (RFC-0290) have rules instead of a convention: what may be passed
+  (`Ring`, `Pair<'a, '_>`), when two are equal, how one is inferred, and what `for<'g> R<'g>: A` means. Erased, one
+  representation. Not higher-kinded types: `F<A>` with a parameter `F` stays an error.
+- **RFC-0316** *(draft 2026-12-27, core)* — Generic associated types. An associated type may take anchor and type parameters,
+  `type Item<'a> where Self: 'a;` and `type Mapped<U>;`, and is always used applied. Answers RFC-0082 open question 2 and
+  supplies what RFC-0242's generic `Project` waits for. A definition may project only from a proper part of the implementing
+  type, so reduction ends. No accepted RFC is blocked on it.
   Independent of RFC-0204.
 - **RFC-0206** *(implemented 2026-11-16, #1808; accepted 2026-11-05, #1785)* — Copy and Clone: a sealed implicit copy and an explicit clone. `Clone` is the explicit duplication aspect with Rust's signature; `Copy` is a std-declared aspect, with RFC-0212's properties over RFC-0213's super-aspect relation, granted only in the declaration (`copy struct P`, the one-word form of `derives Copy`), whose implicit copy is the representation copy (it runs no user code) and which brings a provided `Clone`. Settled against RFC-0089's multiplicity lattice (`affine` default, `Drop` and `Linear` exclude `Copy`); exact per-instantiation condition; built-in kinds are std impls or compiler rules. A user-writable hook (the earlier `ImplicitClone` design) is a deferred extension.
 
