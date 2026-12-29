@@ -172,6 +172,8 @@ aspect Iterable<T> {
 > built-in case of [`for-in`](expressions/control-flow/for-loops.md), which binds elements in place rather than
 > returning owned ones from `next`. User-defined types may implement it to be usable in `for-in`.
 
+> **Pending** metel-core#2608 `[T; N]` no longer implements `Iterable<T>`: a loop over an owned array is built in ([Length parameters](types/arrays.md#spec.types.length-parameters.legality-7)), which takes precedence over the rule below.
+
 <details>
 <summary>Formal rules</summary>
 

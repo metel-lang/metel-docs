@@ -27,6 +27,8 @@ pattern position](#spec.declarations.type-aliases.legality-4) when it names a pl
 and [lexically scoped](#spec.declarations.type-aliases.legality-5) when declared inside a
 body.
 
+> **Pending** metel-core#2608 a length argument of an alias is checked before the alias is expanded, so `Ignore<(N + 1)>` is an error even when the alias erases its parameter ([Length parameters](../types/arrays.md#spec.types.length-parameters.legality-2)).
+
 <details>
 <summary>Formal rules</summary>
 

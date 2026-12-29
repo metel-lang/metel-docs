@@ -24,6 +24,8 @@ fun main() {
 | `List::new()` | Empty list |
 | `List::from(arr)` | Construct from a `&[T]` — clones each element (`T: Clone`) |
 
+> **Pending** metel-core#2606 `List::from_array`, `fun from_array<comptime N: u64>(a: [T; N]) -> List<T>`, consumes the array and moves its elements into the list, in index order ([Length parameters](arrays.md#length-parameters)).
+
 **Methods:**
 
 | Method | Signature | Description |

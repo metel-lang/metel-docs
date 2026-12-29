@@ -17,6 +17,8 @@ A type may implement `Copy` only if every one of its fields — or, for an enum,
 in every variant — is itself `Copy`. Fixed-size arrays and tuples are `Copy` when their
 elements are.
 
+> **Pending** metel-core#2608 arrays are `Copy` by a compiler rule; they become so through the declaration of `Array<T, N>`, `derives Clone(_T), Copy(_T)` ([Length parameters](../types/arrays.md#spec.types.length-parameters.legality-7)).
+
 `Option<T>` is `Copy` when `T` is, and `Result<T, E>` when `T` and `E` are: the standard library grants it in their declarations (`derives Clone(T), Copy(T)`, and `(T, E)`), so an `Option<i64>` is copied and an `Option<String>` moves.
 
 **References:** `&T` is `Copy`. `&var T` is not — an exclusive reference must remain unique,

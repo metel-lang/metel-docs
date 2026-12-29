@@ -297,6 +297,8 @@ incur its effects.
 > **Gap** GAP-FUNCTIONS-005
 
 When a generic function's type parameters cannot be inferred from the arguments, they [can be specified explicitly with turbofish syntax: `name::<T, U>(args)`](#spec.functions.turbofish.legality-1).
+A turbofish also gives a function's [length parameters](../types/arrays.md#spec.types.length-parameters.legality-3), in
+the same full list: `zeros::<4>()`.
 
 ```metel
 fun identity<T>(x: T) -> T { x }

@@ -2,9 +2,21 @@
 id: rfc-0312
 title: "Compile-Time Length Parameters"
 date: '2026-12-29'
-status: draft
+coverage:
+  "1": { spec: "spec.types.length-parameters.legality-1" }
+  "2": { spec: "spec.types.length-parameters.legality-2" }
+  "3": { spec: "spec.types.length-parameters.legality-3" }
+  "4": { spec: "spec.types.length-parameters.legality-5" }
+  "5": { spec: "spec.types.length-parameters.dynamics-1" }
+  "5.3": { spec: "spec.types.length-parameters.legality-8" }
+  "6": { spec: "spec.types.length-parameters.legality-6" }
+  "7": { spec: "spec.types.length-parameters.legality-7" }
+status: integrated
 bucket: core
 tracking: 'https://github.com/metel-lang/metel-core/issues/726'
+updated: '2026-12-29'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2608'
+impl_status: not-started
 ---
 
 > **Status — draft (2026-12-29).** Requested by the language owner for the Storage contract stage (metel-core#726):
@@ -28,6 +40,12 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/726'
 >   - owned iteration with a loop-owned cursor (7.3);
 >   - zero lengths and derive flows (7.2).
 > - **Low:** function items and local functions (5.3).
+
+> **Status — under review (2026-12-29).** Reviewed 2026-12-29: one round, 2 high, 7 medium, 1 low, all addressed.
+
+> **Status — accepted (2026-12-29).** Accepted by the language owner, 2026-12-29.
+
+> **Status — integrated (2026-12-29).** Integrated into types/arrays.md (Length parameters), lang-items, calls, for-in, copy and clone, 2026-12-29.
 
 ## Summary
 
@@ -303,4 +321,9 @@ None.
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** accepted (2026-12-29, language owner) after a review round (2 high, 7 medium, 1 low), all addressed.
+Integration confirmation round (2026-12-29): 1 high, 6 medium, 1 low, all fixed in the spec text.
+**Target:** v0.18.0, Storage contract stage (design half), closing metel-core#726; the implementation is
+metel-core#2608 in the Rewrite backlog, with array `Copy` and `Clone` in std (#1811) and `List::from_array` (#2606).
+**Formal model:** RFC-0312 adds a length binder to Core's generic parameters; its formal sketch is deferred to
+metel-core#2083, as the stage allows for Core-changing RFCs.

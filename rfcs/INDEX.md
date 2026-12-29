@@ -1882,7 +1882,7 @@ generated file as the exact source of truth.
   and structs, enums, tuples and arrays of them): written among the arguments or inferred in `< >` when determined
   (RFC-0293's rule), checked once, instantiated per value. A `u64` parameter is a bare array length, `[T; N]`, so std
   writes `[T; N]: Copy` (metel-core#1811). Takes RFC-0132 sections 1 and 3 (metel-core#726). Builds on RFC-0312.
-- **RFC-0312** *(draft 2026-12-29, core)* — Compile-time length parameters. The minimum that makes `[T; N]` work:
+- **RFC-0312** *(integrated 2026-12-29, implementation metel-core#2608; accepted 2026-12-29; under review 2026-12-29, tracking metel-core#726; draft 2026-12-29, core)* — Compile-time length parameters. The minimum that makes `[T; N]` work:
   `comptime N: u64` in a generic list, written bare as a length or type argument and read as a `u64`, inferred or
   given by turbofish, checked once, instantiated per length; no computed lengths. `[T; N]` is the lang item
   `Array<T, N>`, declaring `Copy` and `Clone` (metel-core#1811). Takes RFC-0132 sections 3.1 to 3.5 (metel-core#726).

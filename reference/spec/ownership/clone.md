@@ -24,6 +24,8 @@ a consequence of its fields.
 | closures | when `Copy` |
 | written function types | never (they are move-only), except a callable object written with `+ Copy` |
 
+> **Pending** metel-core#2608 the compiler provides arrays' `Clone`; they get it from the declaration of `Array<T, N>`, `derives Clone(_T)`, element by element in index order, and leave the compiler's built-in kinds ([Length parameters](../types/arrays.md#spec.types.length-parameters.legality-7)).
+
 <details>
 <summary>Formal rules</summary>
 
