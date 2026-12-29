@@ -364,7 +364,19 @@ for an aspect that requires one (RFC-0172 section 2b), so `fun area_of<S: Shape 
 `&Dyn<Shape>`. An aspect with a method that rule 5 excludes is not implemented: `Dyn<Mixer>` offers `weight` and does
 not satisfy `T: Mixer`. This answers open question 4. std writes it once RFC-0237 exists; until then the compiler
 provides it. An aspect with a method that rule 5a admits is not implemented by `Dyn<A>` either, since that method returns
-`Box<Dyn<A>>`, not `Self`; it is still callable through the object. The implementation counts for coherence as a
+`Box<Dyn<A>>`, not `Self`; it is still callable through the object.
+
+*Note (2026-12-29).* This reaches the aspects that rule 6a is for. With `aspect Shape requires Clone`, `clone` returns
+`Self`, so `Dyn<Shape>` does not implement `Clone`, and therefore not `Shape`: a `Box<Dyn<Shape>>` is `Clone` (rule
+6a) and every method of `Shape` is callable through it, but `fun area_of<S: Shape + ~Sized>(s: &S)` does not accept a
+`&Dyn<Shape>`. `Clone` does not require `Sized` (`spec.attributes.lang-items`), and an aspect's `Self` starts without
+it (RFC-0172 section 2d), so nothing else excludes it. A program that wants both splits the aspect:
+`aspect Shape { .. }` for the methods, and `aspect CloneShape requires Shape + Clone {}` as the principal of the boxed
+objects that are cloned, so that `Dyn<Shape>` implements `Shape`. Whether the provided implementation should instead
+cover an aspect whose only excluded methods are rule 5a's, with each returning `Box<Dyn<A>>` in place of `Self`, is
+open question 11.
+
+The implementation counts for coherence as a
 written one would
 (`spec.declarations.aspects.coherence.legality-6`): `extend<T: ~Sized> T: LocalAspect` covers `Dyn<LocalAspect>` too,
 so it overlaps the provided implementation and is an error; a blanket implementation that requires `Sized`, as
@@ -607,6 +619,10 @@ Downcasts, reflection on a hidden type, implicit opening at any generic call, an
 10. ~~Methods with a pointer receiver, called through an object.~~ Deferred 2026-12-29 to its own RFC,
     metel-core#2612, with the proposal recorded there (a `DispatchFromDyn`-like marker). The spec allows only `self`,
     `&self` and `&var self`.
+11. **`Dyn<A>` implementing an aspect with `-> Self` methods** (added 2026-12-29, section 8 rule 6). Today `Dyn<Shape>`
+    does not implement `Shape` when `Shape requires Clone`, and the program splits the aspect. Should the provided
+    implementation cover such an aspect, its rule 5a methods returning `Box<Dyn<A>>` where the aspect says `Self`? That
+    would make `Dyn<A>`'s implementation differ from the aspect's signature, which no written implementation may do.
 
 ## Decision
 
