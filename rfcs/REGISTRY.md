@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**309 RFCs total.** 82 draft, 25 under review, 0 accepted, 23 integrated (130 live), 112 implemented, 38 superseded, 29 refused (179 settled).
+**309 RFCs total.** 81 draft, 26 under review, 0 accepted, 23 integrated (130 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
 Open RFCs by bucket: 34 core, 34 extended, 21 addition, 18 undecided.
 
-## Draft (82)
+## Draft (81)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-22)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -100,9 +100,8 @@ Open RFCs by bucket: 34 core, 34 extended, 21 addition, 18 undecided.
 - **RFC-0305** — Destruction Effects (`0-draft` ; rfcs/0-draft/rfc-0305-destruction-effects.md ; bucket core ; date 2026-12-23)
 - **RFC-0308** — Self-Referential Values and the Move Aspect (`0-draft` ; rfcs/0-draft/rfc-0308-self-referential-values-and-the-move-aspect.md ; bucket core ; date 2026-12-26)
 - **RFC-0311** — Compile-Time Values and Parameters (`0-draft` ; rfcs/0-draft/rfc-0311-compile-time-values-and-parameters.md ; bucket core ; date 2026-12-28)
-- **RFC-0313** — Bitwise Operators and Integer Literal Bases (`0-draft` ; rfcs/0-draft/rfc-0313-bitwise-operators-and-integer-literal-bases.md ; bucket core ; date 2026-12-29)
 
-## Under Review (25)
+## Under Review (26)
 
 - **RFC-0011** — Operator Overloading Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0011-operator-overloading.md ; bucket extended ; date 2026-05-21 ; updated 2026-12-15)
 - **RFC-0062** — Ord Comparison Aspect (`1-under-review` ; rfcs/1-under-review/rfc-0062-ord-comparison-aspect.md ; bucket addition ; date 2026-06-11 ; updated 2026-12-15)
@@ -129,6 +128,7 @@ Open RFCs by bucket: 34 core, 34 extended, 21 addition, 18 undecided.
 - **RFC-0298** — Library Attributes and Metadata (`1-under-review` ; rfcs/1-under-review/rfc-0298-library-attributes-and-metadata.md ; bucket extended ; date 2026-12-17)
 - **RFC-0309** — Tuple Spelling .( ) (`1-under-review` ; rfcs/1-under-review/rfc-0309-tuple-spelling.md ; bucket core ; date 2026-12-28 ; updated 2026-12-28)
 - **RFC-0310** — The Composition Operator >=> (`1-under-review` ; rfcs/1-under-review/rfc-0310-the-composition-operator.md ; bucket core ; date 2026-12-28 ; updated 2026-12-28)
+- **RFC-0313** — Bitwise Operators and Integer Literal Bases (`1-under-review` ; rfcs/1-under-review/rfc-0313-bitwise-operators-and-integer-literal-bases.md ; bucket core ; date 2026-12-29)
 
 ## Accepted (0)
 

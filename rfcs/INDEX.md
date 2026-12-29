@@ -1882,6 +1882,10 @@ generated file as the exact source of truth.
   and structs, enums, tuples and arrays of them): written among the arguments or inferred in `< >` when determined
   (RFC-0293's rule), checked once, instantiated per value. A `u64` parameter is a bare array length, `[T; N]`, so std
   writes `[T; N]: Copy` (metel-core#1811). Takes RFC-0132 sections 1 and 3 (metel-core#726). Builds on RFC-0312.
+- **RFC-0313** *(under review 2026-12-29, tracking metel-core#2623; draft 2026-12-29, core)* — Bitwise operators and
+  integer literal bases. `&`, `|`, `^`, `<<`, `>>` and `!` on integers, with compound assignment, through
+  RFC-0011-shaped aspects (`!` one `Not` for `boolean` and integers); above comparison, parenthesized when mixed with
+  arithmetic or each other; two's complement stated; a shift out of range panics; `0x`, `0o`, `0b` literals.
 - **RFC-0312** *(integrated 2026-12-29, implementation metel-core#2608; accepted 2026-12-29; under review 2026-12-29, tracking metel-core#726; draft 2026-12-29, core)* — Compile-time length parameters. The minimum that makes `[T; N]` work:
   `comptime N: u64` in a generic list, written bare as a length or type argument and read as a `u64`, inferred or
   given by turbofish, checked once, instantiated per length; no computed lengths. `[T; N]` is the lang item

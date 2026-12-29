@@ -2,13 +2,14 @@
 id: rfc-0313
 title: "Bitwise Operators and Integer Literal Bases"
 date: '2026-12-29'
-status: draft
+status: under-review
 bucket: core
 tracking: 'https://github.com/metel-lang/metel-core/issues/2623'
 ---
 
-> **Status — draft (2026-12-29).** Drafted at the language owner's request for the v0.18.0 stage Numeric and operator
-> model (metel-core#2623). Nothing here is accepted or implemented.
+> **Status — under review (2026-12-29).** Drafted at the language owner's request and committed the same day to the
+> v0.18.0 stage Numeric and operator model (metel-core#2623), so it is under review (PROCESS.md). Nothing here is
+> accepted or implemented.
 
 ## Summary
 
