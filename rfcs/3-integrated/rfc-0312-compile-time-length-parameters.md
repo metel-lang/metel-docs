@@ -8,7 +8,6 @@ coverage:
   "3": { spec: "spec.types.length-parameters.legality-3" }
   "4": { spec: "spec.types.length-parameters.legality-5" }
   "5": { spec: "spec.types.length-parameters.dynamics-1" }
-  "5.3": { spec: "spec.types.length-parameters.legality-8" }
   "6": { spec: "spec.types.length-parameters.legality-6" }
   "7": { spec: "spec.types.length-parameters.legality-7" }
 status: integrated
