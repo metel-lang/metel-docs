@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**308 RFCs total.** 82 draft, 25 under review, 0 accepted, 22 integrated (129 live), 112 implemented, 38 superseded, 29 refused (179 settled).
+**308 RFCs total.** 81 draft, 25 under review, 0 accepted, 23 integrated (129 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
-Open RFCs by bucket: 34 core, 34 extended, 21 addition, 18 undecided.
+Open RFCs by bucket: 33 core, 34 extended, 21 addition, 18 undecided.
 
-## Draft (82)
+## Draft (81)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-22)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -100,7 +100,6 @@ Open RFCs by bucket: 34 core, 34 extended, 21 addition, 18 undecided.
 - **RFC-0305** — Destruction Effects (`0-draft` ; rfcs/0-draft/rfc-0305-destruction-effects.md ; bucket core ; date 2026-12-23)
 - **RFC-0308** — Self-Referential Values and the Move Aspect (`0-draft` ; rfcs/0-draft/rfc-0308-self-referential-values-and-the-move-aspect.md ; bucket core ; date 2026-12-26)
 - **RFC-0311** — Compile-Time Values and Parameters (`0-draft` ; rfcs/0-draft/rfc-0311-compile-time-values-and-parameters.md ; bucket core ; date 2026-12-28)
-- **RFC-0312** — Compile-Time Length Parameters (`0-draft` ; rfcs/0-draft/rfc-0312-compile-time-length-parameters.md ; bucket core ; date 2026-12-29)
 
 ## Under Review (25)
 
@@ -134,7 +133,7 @@ Open RFCs by bucket: 34 core, 34 extended, 21 addition, 18 undecided.
 
 *(none)*
 
-## Integrated (22)
+## Integrated (23)
 
 - **RFC-0067** — Lifetime Anchors (`3-integrated` ; rfcs/3-integrated/rfc-0067-lifetime-anchors.md ; date 2026-06-28 ; updated 2026-12-23 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/848)
 - **RFC-0071** — Ownership and Move Semantics (`3-integrated` ; rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md ; date 2026-06-28 ; updated 2026-11-02 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/795)
@@ -158,6 +157,7 @@ Open RFCs by bucket: 34 core, 34 extended, 21 addition, 18 undecided.
 - **RFC-0303** — Anchor-Generic Callable Types (`3-integrated` ; rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md ; date 2026-12-22 ; updated 2026-12-24 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/848)
 - **RFC-0306** — Block Expressions and Expression Bodies (`3-integrated` ; rfcs/3-integrated/rfc-0306-block-expressions-and-expression-bodies.md ; date 2026-12-24 ; updated 2026-12-24 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2586)
 - **RFC-0307** — Unit Result in Written Function Types (`3-integrated` ; rfcs/3-integrated/rfc-0307-unit-result-in-written-function-types.md ; date 2026-12-24 ; updated 2026-12-24 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2588)
+- **RFC-0312** — Compile-Time Length Parameters (`3-integrated` ; rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md ; date 2026-12-29 ; updated 2026-12-29 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2608)
 
 ## Implemented (112)
 

@@ -150,6 +150,7 @@ enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 @lang::reborrow aspect Reborrow { }
 @lang::sized    aspect Sized { }                            // a default aspect: implied, suppressed with ~Sized
 @lang::slice    struct Slice<_T> { .. }                     // the unsized [T]
+@lang::array    struct Array<_T, comptime _N: u64> derives Clone(_T), Copy(_T) { .. }   // [T; N], N elements inline
 @lang::slice_index aspect SliceIndex<_S: ~Sized> { type Output: ~Sized; fun get(self, s: &_S) -> Option<&(s) Self::Output>; fun get_var(self, s: &var _S) -> Option<&var(s) Self::Output>; }
 @lang::coerce_unsized aspect CoerceUnsized { }
 @lang::box      struct Box<_T: ~Sized> { .. }               // the owning heap pointer
@@ -160,6 +161,10 @@ enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 > **Pending** metel-core#2598 the standard library does not yet declare the keys `str`, `text_os` and `from_string_literal`; they are required once the text types ship.
 
 > **Pending** metel-core#2606 the standard library does not yet declare the key `slice_index`.
+
+> **Pending** metel-core#2608 the standard library does not yet declare the key `array`, whose declaration has a
+> length binder ([Length parameters](../types/arrays.md#spec.types.length-parameters.legality-7)); a keyed declaration's
+> length binders are compared with its expected shape by position and type.
 
 | Key | Item | What the compiler relies on |
 |---|---|---|
@@ -182,6 +187,7 @@ enum _<_T, _E> { @lang::ok _ { pub _: _T }, @lang::err _ { pub _: _E }, .. }
 | `deref`, `deref_var` | `Deref`, `DerefVar` | Auto-dereference of library types ([Dereference](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-1)) |
 | `sized` | `Sized` | The default aspect of sized types, implied for type parameters and associated types ([Sized and unsized types](../types/sized.md)) |
 | `slice` | `Slice<T>` | The unsized type `[T]` ([Sized and unsized types](../types/sized.md)) |
+| `array` | `Array<T, N>` | The fixed-size array `[T; N]` ([Length parameters](../types/arrays.md#spec.types.length-parameters.legality-7)) |
 | `slice_index` | `SliceIndex<S>` | `[]` and `get` on sequences and text ([Indexing](../types/arrays.md#spec.types.indexing.legality-1)) |
 | `coerce_unsized` | `CoerceUnsized` | The pointer types that convert to an unsized target ([Sized and unsized types](../types/sized.md#spec.types.sized.pointers-to-unsized-values.legality-1)) |
 | `box` | `Box<T>` | The owning heap pointer, its class, drop and representation ([Box](../types/box.md#spec.types.box.the-type.legality-1)) |

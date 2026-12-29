@@ -82,7 +82,7 @@ It is `Copy` when `T` is, by `extend<T: Copy, comptime N: u64> [T; N]: Copy;` on
 integrated (metel-core#726); until then the compiler's rule for it stands (#263). It is `Clone` when `T` is, and
 dropping it drops its elements in index order.
 
-> **Note (2026-12-29).** RFC-0312 (draft), which takes RFC-0132's length parameters, grants array `Copy` and `Clone`
+> **Note (2026-12-29).** RFC-0312 (integrated 2026-12-29), which takes RFC-0132's length parameters, grants array `Copy` and `Clone`
 > in a declaration instead of an `extend`, which `Copy` forbids: `[T; N]` is the lang item `Array<T, N>`, declared
 > `derives Clone(_T), Copy(_T)`. RFC-0311 (draft) would add `Eq(_T)` and `Structural(_T)`.
 

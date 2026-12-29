@@ -42,7 +42,10 @@ binding may be reassigned by the loop body or step expression.
 ## For-In
 
 [`for-in` works on any type implementing the `Iterable<T>` aspect](../../runtime.md#spec.runtime.built-in-aspects.iterable-t.legality-1). The loop variable
-receives type `T`. `[T; N]` and `Range` (produced by `..` and `..=`) implement `Iterable<T>` by default. A loop over
+receives type `T`. `[T; N]` and `Range` (produced by `..` and `..=`) implement `Iterable<T>` by default.
+
+> **Pending** metel-core#2608 a loop over an owned `[T; N]` becomes built in, with the cursor in the loop, and the array no longer implements `Iterable<T>` ([Length parameters](../../types/arrays.md#spec.types.length-parameters.dynamics-2)).
+ A loop over
 a slice `&[T]` is built in rather than a call of `next`: each binding names an element in place, in the borrowed
 slice, so with move checking enabled a non-`Copy` binding may be read or borrowed but not consumed.
 
