@@ -18,6 +18,13 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 > closure or a path meets it. It is never a capture item, has no path in source, and has a declaration identity that its
 > own type (section 3) keys on.
 >
+> **Takes RFC-0274 section 9 (2026-12-29, language owner).** Treating a written function type as `Dyn` of a callable
+> aspect, the parameter rule (a function type written directly as a parameter's type is generic over the closure, and
+> nothing else is, per RFC-0274 open question 8), the table of positions, and the change of
+> `spec.functions.callable-types.legality-10` from slot to view for written function types move here from RFC-0274,
+> because they rest on each closure having a sized type of its own (this RFC's section 3). RFC-0274 keeps written
+> function types at their current rules until then.
+>
 > **Status — under review (2026-12-07).** Committed to the v0.17.0 stage Function types with RFC-0262
 
 ## Summary
@@ -324,6 +331,11 @@ or in a block" in place of its list of module-level items, and the local-functio
 5. The syntax of section 5, how it separates the parameters of construction from those of the call, and whether the single
    declaration is worth having.
 6. Does a named environment need written generic parameters and origins, and can a module add implementations to it?
+7. **`copy` outside a parameter's type** (added 2026-12-29, RFC-0286). With `+ Copy` withdrawn from objects, `copy
+   fun(A): B` as a parameter's type is the bound `F: Call<..> + Copy`, and names no object. Elsewhere, as in
+   `&copy fun(A): B`, `Box<copy fun(A): B>` or a field, it would be `Dyn<Call<..> + Copy>`, which is now an error. Is
+   `copy` there an error, a bound on the hidden closure that the object does not use, or the principal
+   `aspect CopyCall requires Call<..> + Copy`, which makes a boxed closure `Clone` by RFC-0274 section 8 rule 6a?
 
 ## Decision
 

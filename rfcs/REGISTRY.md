@@ -13,9 +13,9 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**311 RFCs total.** 84 draft, 25 under review, 0 accepted, 23 integrated (132 live), 112 implemented, 38 superseded, 29 refused (179 settled).
+**312 RFCs total.** 84 draft, 26 under review, 0 accepted, 23 integrated (133 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
-Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
+Open RFCs by bucket: 36 core, 34 extended, 22 addition, 18 undecided.
 
 ## Draft (84)
 
@@ -104,7 +104,7 @@ Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
 - **RFC-0315** — Anchor Families (`0-draft` ; rfcs/0-draft/rfc-0315-anchor-families.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
 - **RFC-0316** — Generic Associated Types (`0-draft` ; rfcs/0-draft/rfc-0316-generic-associated-types.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
 
-## Under Review (25)
+## Under Review (26)
 
 - **RFC-0011** — Operator Overloading Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0011-operator-overloading.md ; bucket extended ; date 2026-05-21 ; updated 2026-12-15)
 - **RFC-0062** — Ord Comparison Aspect (`1-under-review` ; rfcs/1-under-review/rfc-0062-ord-comparison-aspect.md ; bucket addition ; date 2026-06-11 ; updated 2026-12-15)
@@ -126,11 +126,12 @@ Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
 - **RFC-0274** — Existential Types (`1-under-review` ; rfcs/1-under-review/rfc-0274-existential-types.md ; bucket core ; date 2026-12-04 ; updated 2026-12-22)
 - **RFC-0275** — Closure Environments (`1-under-review` ; rfcs/1-under-review/rfc-0275-closure-environments.md ; bucket core ; date 2026-12-04 ; updated 2026-12-23)
 - **RFC-0283** — Panic Unwinding and Destructor Semantics (`1-under-review` ; rfcs/1-under-review/rfc-0283-panic-unwinding-and-destructor-semantics.md ; bucket core ; date 2026-12-09 ; updated 2026-12-09)
-- **RFC-0286** — Added Aspects on Aspect Objects (`1-under-review` ; rfcs/1-under-review/rfc-0286-added-aspects-on-aspect-objects.md ; bucket core ; date 2026-12-10 ; updated 2026-12-21)
+- **RFC-0286** — Added Aspects on Aspect Objects (`1-under-review` ; rfcs/1-under-review/rfc-0286-added-aspects-on-aspect-objects.md ; bucket core ; date 2026-12-10 ; updated 2026-12-29)
 - **RFC-0290** — Shared Mutation as an Effect (`1-under-review` ; rfcs/1-under-review/rfc-0290-shared-mutation-as-an-effect.md ; bucket core ; date 2026-12-14 ; updated 2026-12-23)
 - **RFC-0298** — Library Attributes and Metadata (`1-under-review` ; rfcs/1-under-review/rfc-0298-library-attributes-and-metadata.md ; bucket extended ; date 2026-12-17)
 - **RFC-0309** — Tuple Spelling .( ) (`1-under-review` ; rfcs/1-under-review/rfc-0309-tuple-spelling.md ; bucket core ; date 2026-12-28 ; updated 2026-12-28)
 - **RFC-0310** — The Composition Operator >=> (`1-under-review` ; rfcs/1-under-review/rfc-0310-the-composition-operator.md ; bucket core ; date 2026-12-28 ; updated 2026-12-28)
+- **RFC-0313** — Bitwise Operators and Integer Literal Bases (`1-under-review` ; rfcs/1-under-review/rfc-0313-bitwise-operators-and-integer-literal-bases.md ; bucket core ; date 2026-12-29)
 
 ## Accepted (0)
 
