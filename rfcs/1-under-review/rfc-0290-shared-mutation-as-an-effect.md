@@ -35,6 +35,19 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 > Adversarial review of the merged anchors the same day: the ban on hiding a domain brand is RFC-0067's packing rule, and
 > brands opened through shared references are not counted as distinct (sections 1, 3).
 
+> **Soundness pitfalls (2026-12-29, language owner, after the prior-art study in metel-docs-internal
+> `reports/rfc-0290-prior-art-2026-12-29/`).** Six fixes:
+> - `Cell<'d, T>` and `Domain<'d>` are invariant in `'d` (section 2);
+> - an opened brand is fresh per opening, not per place in the source (section 3, rule 1a);
+> - a negative bound is checked again when its row or its brand is instantiated (section 3, rule 3);
+> - a distinctness bound, when introduced, is an error where it cannot be proved, never a warning (section 3);
+> - continuations are one-shot, so no lend or entry is resumed twice, and the check reads rows, not the stack
+>   (section 3, with RFC-0245 section 6 and RFC-0140 section 2);
+> - brands are parametric: nothing tells them apart at run time or compile time (RFC-0291 section 2, rule 8).
+>
+> Whether a computation whose row lacks `Diverge` must terminate when it calls functions read from cells (Landin's
+> knot, Koka's `div` side condition) is open, pending the termination decision (open question 20).
+
 ## Summary
 
 A value that is shared and still changes lives in a **mutation domain**. A domain is named by a generative brand `'d`
@@ -125,6 +138,14 @@ effect Write<'d> effects .{} {
 }
 // Mutate<'d> is both: the row entries Read<'d> and Write<'d>, which most signatures write
 ```
+
+**Invariant in the brand** *(2026-12-29)*. `Cell<'d, T>` and `Domain<'d>` are invariant in `'d`, whatever the variance
+that inference would give a parameter used only as a brand (RFC-0274 section 6a). Otherwise
+`fun f<'a, 'b>(c: Cell<'a, T>) -> Cell<'b, T> where 'a: 'b` would turn a cell of one domain into a cell of another, and a
+lend under one brand would no longer exclude writes to the cell. An opened brand is already invariant and never unifies
+with another (RFC-0067 section 3, rule 5); this rule extends that to brand parameters. A type that holds a `Cell<'d, ..>`
+is invariant in `'d` through RFC-0274 section 6a. GhostCell's proof had to restrict the rule of RustBelt that equated two
+lifetimes, and qcell's covariant markers let two brands meet (RUSTSEC-2022-0007).
 
 - **The handlers do nothing beyond the operation.** `effects .{}` on `Read<'d>` and `Write<'d>` bounds what a handler
   does besides the operation itself (RFC-0245 rule 7a). The store that `replace` makes is the `Write<'d>` entry, which
@@ -231,8 +252,14 @@ closure's **effective row**: there is no count at run time and no panic, which i
 Two requirements hold whatever is performed. **Unwinding comes before release:** a continuation that is abandoned
 unwinds its frames first, running the closure's drops while the lend is active (rule 3), and only then does `with` or
 `with_var` release the lend, or `enter` clear its flag (section 6a, rule 2). **A lend or entry frame is never resumed
-twice:** a continuation whose frames include a `with`, `with_var`, `enter` or `try_enter` call is not `Clone` (RFC-0140
-section 2). Resuming a lend twice would run the rest of a `once` closure twice and end one lend twice. Resuming an entry
+twice:** continuations are one-shot (RFC-0245 section 6, RFC-0140 section 2, both as amended 2026-12-29), so no
+continuation is resumed twice and none is `Clone`. The rule reads the body's row, never the dynamic stack: a handler
+outside an entry cannot see whether the frames it captured hold one, which is how Links shipped a soundness bug until it
+tracked control-flow linearity in types (Tang, Hillerström, Lindley and Morris, POPL 2024). A later class of operation
+that may resume more than once must be declared on the operation, is tracked in rows like the others, and is rejected
+where its handler lies outside an active lend or entry, as rule 4 rejects `ctl` across a lend. *(Before 2026-12-29: a
+continuation whose frames include a `with`, `with_var`, `enter` or `try_enter` call is not `Clone`, which RFC-0140
+computed from the values live across the operation.)* Resuming a lend twice would run the rest of a `once` closure twice and end one lend twice. Resuming an entry
 twice would let the first resumption clear the flag while the second still runs under the entry's brand, so a new
 entry could open a second brand over the same cells and lend one of them while the second resumption writes it.
 
@@ -316,6 +343,18 @@ RFC-0245 section 1 gives every argument of an entry:
    from every brand parameter in scope: a brand opened by `domain` (section 1), by entering a private domain (section
    6a), by a `let` (RFC-0291) or by opening an existential (RFC-0274) is fresh.
 2. **Otherwise two brands may be equal,** and an entry over one counts against a negative bound over the other.
+3. **Instantiation** *(2026-12-29)*. `E: !{ Write<'d> }` holds for a row `R` when every entry `Write<'b>` or
+   `Mutate<'b>` of `R` has a `'b` distinct from `'d` by rules 1 and 2, and every row variable of `R` carries a bound that
+   implies `!{ Write<'d> }`. It is checked where `E` is instantiated, and checked again where `'d` is, since a brand
+   parameter instantiated with another may become equal to an entry's brand. Deterministic Parallel Java broke on
+   effect arguments substituted without this check and fixed it by capturing each as a fresh parameter (Bocchino's
+   thesis, chapter 7).
+
+**Fresh per opening** *(rule 1a, 2026-12-29)*. An opened brand is fresh for each dynamic opening, not for each place in
+the source: a `with` or `let` in a loop or a recursive function opens a new brand each time it runs. It is sound without
+a run-time identity because no value whose type mentions the brand leaves the rest of the opening's block (RFC-0291
+section 2, rules 3 and 4), so two openings never share a value, and no opening's extent runs twice, since continuations
+are one-shot (below).
 
 A private entry is the one opening through `&self`, and a shared opening alone is not counted distinct (RFC-0274 section
 3): two entries could reach one `Private` through aliases, such as two `Rc`s. Its brand is distinct for a specific
@@ -335,7 +374,10 @@ Brands are erased and code generic over a brand is compiled once (RFC-0274 secti
 signature, never at instantiation. Brands left out of parameters (section 6b, rule 1) are fresh parameters, not opened
 brands, so they may be equal. A function that lends one brand while writing another opens one of them itself, or keeps
 it in a private domain. A declared bound `where 'd # 'e`, proved by each caller, is deferred (metel-core#2576); it reuses RFC-0270's
-disjointness over anchors read as sets.
+disjointness over anchors read as sets. When it is introduced, a bound that cannot be proved at a call is an error, never
+a warning (Deterministic Parallel Java only warned): it is proved by two different openings (rule 1) or by a bound in
+scope. Nothing can tell brands apart beyond these rules: brands are parametric (RFC-0291 section 2, rule 8), so no
+comptime query, implementation choice or run-time test observes whether two brands are equal.
 
 **Destructors.** A lend excludes the writes that a destructor run inside it would perform only if destructor effects are
 in the rows it checks, the closure's own drops and those of every function it calls. RFC-0305 (Destruction Effects)
@@ -810,6 +852,10 @@ carried over (metel-core#2576).
 19. **The `.Private` marker.** Is it named `.Private`, after the type, or for what it means (`.State`, `.Persist`)? A memo
    table whose method is pure in its results performs it all the same; does std offer a trusted form that asserts a
    private domain's results do not depend on its state, as an unsafe obligation (RFC-0026)?
+20. **Termination through cells.** If a row without `Diverge` promises termination (RFC-0245 section 7), a closure
+    stored in a cell that reads the cell and calls its content loops with no recursive call in the source (Landin's
+    knot). Koka requires `div` whenever a heap's type holds functions that read it (Leijen 2014, section 2.7). Which rule
+    does Metel adopt?
 
 ## Appendix A: worked examples (2026-12-20)
 

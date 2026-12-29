@@ -104,6 +104,16 @@ let arena := Arena::new();
    RFC-0274's `open` block. This keeps the brand's name obvious.
 7. **Assignment.** `var a := Arena::new(); a = Arena::new();` is rejected: the new value has another brand. A variable that
    must hold different arenas holds a brand existential, `var a: exists<'b> Arena<'b>`, and is opened where used.
+8. **Brands are parametric** *(2026-12-29, RFC-0290's soundness review)*. Brands are erased, and code generic over a brand
+   is compiled once, so nothing may tell two brands apart beyond the checker's rules for distinctness:
+   - comptime code (RFC-0132) does not observe a brand: `typeinfo` and type equality see a brand parameter, never which
+     brand it is;
+   - an implementation header names no specific brand and repeats no brand parameter (`extend<'d> Pair<'d, 'd>: A` is
+     an error), and the overlap check treats brand parameters as possibly equal, so implementations for `Pair<'d, 'd>`
+     and `Pair<'d, 'e>` could not both exist;
+   - a run-time type identity, if one is added, excludes every type that mentions a brand.
+
+   Rust's `Any` can cast between erased brands, which a 2025 request for compiler-supported brands lists as a hazard.
 
 Only brand existentials open implicitly. Whether type existentials also open at `let` is left to RFC-0274.
 

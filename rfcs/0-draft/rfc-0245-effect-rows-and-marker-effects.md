@@ -346,6 +346,13 @@ configuration, logging); the class is part of the declaration, so a handler cann
 admits only `fun` and `final ctl` operations handled outside it, since a `ctl` handler may store the continuation past
 its clause (RFC-0290 section 3, rule 4; GAP-OWNERSHIP-005).
 
+**The classification is one-shot** *(2026-12-29, language owner)*. No class resumes more than once, and a continuation is
+never `Clone` (RFC-0140 section 2, as amended). A class that resumes more than once, for backtracking or
+nondeterminism, is deferred: it would be declared on the operation, tracked in rows like the others, and rejected where
+its handler lies outside an active lend or private-domain entry (RFC-0290 section 3). Because the class is in the row, a
+handler's type says whether its continuation may run twice; Links, which assumed it from the stack, had a soundness bug
+until it tracked this in types (Tang et al., POPL 2024).
+
 **Rule 8 (control survives handling).** A body is **control-transparent** when every operation it performs, including operations
 it handles itself, is `fun`. Handling a `ctl` or `final ctl` operation inside a block removes its label from the row but does
 **not** make the block control-transparent: the label disappearing must not hide that the handler may abort. A policy that
