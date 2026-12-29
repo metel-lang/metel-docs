@@ -434,6 +434,28 @@ type, and `Never` also describes operations such as `panic` that are not infinit
 The checker may reject terminating programs and does not try to decide termination. It provides no running-time bound: a huge finite
 computation can still stall a UI, and blocking IO needs its own policy.
 
+**Totality** *(2026-12-29, language owner)*. The promise is used by refinements, contracts and proofs (RFC-0202), so it must
+be real totality: a body that refinements, contracts or proofs may use has a row without `Diverge` **and** the no-panic
+guarantee of section 8, since a panic inhabits every type and would prove anything. Two rules close the ways to recurse with
+no recursive call in the source:
+
+- **Calls through state** (Landin's knot). Reading a cell of domain `'d` (RFC-0290) adds `Diverge` when the content type may
+  mention `'d`: a callable or a `Dyn` object whose row holds `Read<'d>` or `Write<'d>`, a stored continuation, or a type
+  that holds cells of `'d`. A type parameter or an abstract row may mention `'d` unless a bound says it does not. A closure
+  that reads a slot and calls what it holds, once stored in that slot, otherwise loops with every row honest. Koka adds `div`
+  on the same condition (Leijen 2014, section 2.7). Every shared mutable store is a cell (RFC-0290 section 7), and an
+  exclusive reference cannot tie the knot, since storing a closure that holds `&var slot` into `slot` is a loan conflict.
+- **Strict positivity.** A recursive type may not occur to the left of a function arrow within its own definition, directly
+  or through a callable, a `Dyn` object or a reference to one: `struct Fix { f: Box<Dyn<Call<.{ &Fix }, i64>>> }` encodes a
+  fixed-point combinator. Such a type is accepted only if every call through the offending function adds `Diverge`. A type
+  parameter's positivity is inferred from its uses, as its variance is (RFC-0274 section 6a), so `Wrap<F>` instantiated with
+  a function type over `Wrap` is caught where it is instantiated. This is the rule of Agda, Rocq and Lean.
+
+Handlers add no way to recurse: continuations are one-shot (section 6), so a handler cannot duplicate work, and an operation
+performed again in a clause makes progress only when the computation does. Comptime evaluation has its own quota (RFC-0132).
+Arithmetic that panics (RFC-0142, RFC-0313) breaks the no-panic half; how refinements, contracts and proofs use it is
+metel-core#2628.
+
 ### 8. Panic, and a no-panic guarantee *(open)*
 
 Whether `Panic` is a tracked label is **left open** by this RFC. Panics are effects in the algebraic sense (RFC-0014: non-resumable,

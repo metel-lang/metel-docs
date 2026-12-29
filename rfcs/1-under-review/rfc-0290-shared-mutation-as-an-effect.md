@@ -45,8 +45,9 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 >   (section 3, with RFC-0245 section 6 and RFC-0140 section 2);
 > - brands are parametric: nothing tells them apart at run time or compile time (RFC-0291 section 2, rule 8).
 >
-> Whether a computation whose row lacks `Diverge` must terminate when it calls functions read from cells (Landin's
-> knot, Koka's `div` side condition) is open, pending the termination decision (open question 20).
+> **Termination (2026-12-29, language owner).** Reading a cell whose content may mention its own domain adds `Diverge`
+> (RFC-0245 section 7, *Totality*), since rows without `Diverge` serve refinements, contracts and proofs. This answers
+> open question 20.
 
 ## Summary
 
@@ -142,7 +143,12 @@ effect Write<'d> effects .{} {
 **Invariant in the brand** *(2026-12-29)*. `Cell<'d, T>` and `Domain<'d>` are invariant in `'d`, whatever the variance
 that inference would give a parameter used only as a brand (RFC-0274 section 6a). Otherwise
 `fun f<'a, 'b>(c: Cell<'a, T>) -> Cell<'b, T> where 'a: 'b` would turn a cell of one domain into a cell of another, and a
-lend under one brand would no longer exclude writes to the cell. An opened brand is already invariant and never unifies
+lend under one brand would no longer exclude writes to the cell.
+
+**Reading may diverge** *(2026-12-29)*. `get`, `with` and `with_var` on a `Cell<'d, T>` whose `T` may mention `'d` (a
+callable or object whose row reaches `'d`, a stored continuation, a type holding cells of `'d`) also perform `Diverge`
+(RFC-0245 section 7, *Totality*). A listener list that mutates its own domain (appendix A.4) therefore has `Diverge` in
+its rows, which is the truth: a listener that emits again can loop. Cells of plain data are unaffected. An opened brand is already invariant and never unifies
 with another (RFC-0067 section 3, rule 5); this rule extends that to brand parameters. A type that holds a `Cell<'d, ..>`
 is invariant in `'d` through RFC-0274 section 6a. GhostCell's proof had to restrict the rule of RustBelt that equated two
 lifetimes, and qcell's covariant markers let two brands meet (RUSTSEC-2022-0007).
@@ -852,10 +858,10 @@ carried over (metel-core#2576).
 19. **The `.Private` marker.** Is it named `.Private`, after the type, or for what it means (`.State`, `.Persist`)? A memo
    table whose method is pure in its results performs it all the same; does std offer a trusted form that asserts a
    private domain's results do not depend on its state, as an unsafe obligation (RFC-0026)?
-20. **Termination through cells.** If a row without `Diverge` promises termination (RFC-0245 section 7), a closure
-    stored in a cell that reads the cell and calls its content loops with no recursive call in the source (Landin's
-    knot). Koka requires `div` whenever a heap's type holds functions that read it (Leijen 2014, section 2.7). Which rule
-    does Metel adopt?
+20. ~~**Termination through cells.**~~ Answered 2026-12-29 (language owner): Koka's rule. Reading a cell whose content
+    may mention its own domain adds `Diverge` (section 2, RFC-0245 section 7). Earlier question: if a row without
+    `Diverge` promises termination, a closure stored in a cell that reads the cell and calls its content loops with no
+    recursive call in the source (Landin's knot); which rule does Metel adopt?
 
 ## Appendix A: worked examples (2026-12-20)
 
