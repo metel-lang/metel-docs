@@ -429,12 +429,38 @@ them are this RFC's, and enter the spec with it:
     the principal from `Call` to `CallMut` to `CallOnce` keeps it as well, since a callable's table holds an entry for
     each call form its principal allows, as Rust's vtable for `Fn` holds `call_mut` and `call_once`.
 11. **Programs.** `dyn A` by value becomes `Box<Dyn<A>>` (section 8 rule 4, RFC-0289 section 6).
-12. **Integration.** With this RFC: `spec.declarations.aspects.dyn-aspect` (`legality-1`, `legality-6`), owned objects
-    by value end with section 8, and `dyn` is respelled `Dyn<A>` across the spec; an `&var` of a callable object is a
-    view, not a slot (item 8); `types/anchors.md` gains RFC-0067 section 3 (opened anchors) and the outlives rule over
-    opened anchors (section 2). `spec.functions.callable-types` `legality-6` and `legality-10` keep their meaning for
-    written function types until RFC-0275 (section 9). Until this RFC is integrated, RFC-0172's unsizing applies to `[T]`
-    only.
+12. **Integration.** With this RFC, following section 10's audiences:
+    - **The everyday chapter,** `declarations/aspects/dyn-aspect.md`, is rewritten around `Dyn<A>`: `&Dyn<A>`,
+      `&var Dyn<A>`, `Box<Dyn<A>>` and `&var Box<Dyn<A>>`, coercion, calls through an object, markers and widening.
+      `legality-1` and `legality-6` change: owned objects by value end with section 8, and `dyn` is respelled `Dyn<A>`
+      across the spec. An `&var` of a callable object is a view, not a slot (item 8).
+    - **A new library chapter,** `types/existentials.md`, holds the general type `exists<..>`, packing, opening,
+      brands, sized existentials and hidden unsized types. It is introduced as the mechanism under `Dyn<A>`, and
+      under the domains, arenas and `Private` of RFC-0290 and RFC-0291. The everyday chapter links to it and does not
+      depend on it.
+    - **`types/anchors.md`** gains RFC-0067 section 3 (opened anchors) as a library section, and the outlives rule over
+      opened anchors (section 2).
+    - **Checker rules** go where their subject is: variance with conversions, the escape judgment with packing,
+      coherence with coherence.
+    - **Written function types** keep the meaning of `spec.functions.callable-types` `legality-6` and `legality-10`
+      until RFC-0275 (section 9).
+
+    Until this RFC is integrated, RFC-0172's unsizing applies to `[T]` only.
+
+## 10. Audiences
+
+*(Added 2026-12-29, language owner: the three tiers of metel-core#2618.)* The rules of this RFC are for three readers.
+The everyday programs of the usability audit (metel-docs-internal `reports/usability/`, 2026-12-29) need only the
+first tier.
+
+| Tier | Who needs it | Rules |
+|---|---|---|
+| **Programmer** | anyone using objects | `Dyn<A>` as the spelling (section 8 rule 4); `&Dyn<A>`, `&var Dyn<A>` and `Box<Dyn<A>>`, and their coercion sites (sections 6, 7, 8 rule 3); calls through an object, including consuming ones through a `Box` (section 8 rule 5); an `&var Dyn<A>` as a view and `&var Box<Dyn<A>>` as a slot (section 9a item 8); one principal plus markers (section 1, RFC-0286 sections 1 to 4); forgetting markers (section 6, RFC-0286 section 7); `Dyn<A>` meeting a bound `S: A + ~Sized` (section 8 rule 6) |
+| **Library author** | writers of `Private`, domains, arenas, GC heaps, typed handles | the type `exists<..> Body` and its equality (section 1); brands as hidden parameters (section 1); written packing, `pack<C>` (section 2); opening and its rules 1 to 7 (section 3); `Copy` and `Clone` of existentials, and brands that forbid them (section 4); the two kinds of borrowed existential (section 5); sized existentials and their evidence (section 8 rule 1); the `~Sized` binder and hidden unsized types (section 9a items 2 and 3); RFC-0067 section 3 |
+| **Checker** | met through an error | the escape judgment (section 2); an exclusive opening keeping its loan (section 3 rule 5); sizedness for every witness (section 8 rule 1); variance (section 6a); representation kept inside containers (section 6); coherence of the provided implementation (section 8 rule 6); metadata, packing as unsizing, destruction and obligations (section 8 rule 2, section 9a items 4, 5, 7, 9 and 10) |
+
+A program in the ordinary-programs corpus (metel-core#2620) must not need a library-tier rule. A library-tier rule
+that an everyday program comes to need is a sign that a library type is missing, not that the rule should move.
 
 ---
 
