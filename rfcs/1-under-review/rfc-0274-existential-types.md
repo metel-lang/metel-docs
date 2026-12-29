@@ -24,6 +24,9 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 > - **RFC-0275 joins the stage,** so section 9's lowering lands in v0.18.0 through it, and written function types and
 >   callable objects share one model.
 > - **Audience tiers** are in section 10.
+> - **`Dyn`'s argument** is an aspect value of RFC-0237, a sum of aspects among them, bounded by the compiler-provided
+>   meta-aspect `Object` (section 8 rule 4, RFC-0237 sections 1 and 3a): writing `Dyn<X>` checks `X: Object` as
+>   writing `Box<T>` checks `T`'s bounds, and code generic over the aspect states the bound.
 >
 > **Review round (2026-12-29): 4 high, 6 medium, 1 low; all addressed.** With RFC-0286 and RFC-0067 section 3.
 > - **High:**
@@ -305,11 +308,21 @@ borrows `circle` in place; nothing is moved or allocated. `Box<C>` converts to `
 **4. `Dyn<A>`.** std declares
 
 ```metel
-@lang::dyn pub type Dyn<A: Aspect> := exists<T: A> T;
+@lang::dyn pub type Dyn<A: Aspect> := exists<T: A> T where A: Object;
 ```
 
-`A` is an aspect or a sum of aspects (`Dyn<Shape + Debug + Send>`), which RFC-0237 makes an argument; until then the
-lang key `dyn` gives the parameter its kind. `Dyn<A>` replaces the `dyn` keyword, which is removed: `&dyn Shape` is
+`A` is an aspect value: an aspect or a sum of aspects (`Dyn<Shape + Audited + Send>`), RFC-0237 section 1. The bound
+`A: Object` (RFC-0237 section 3a) is `Dyn`'s well-formedness: one object-safe principal and any number of markers
+(RFC-0286 section 2). It is checked wherever `Dyn<X>` is written, as any bound of a type's parameter is, so
+`Dyn<Shape + Display>` is an error naming the two principals. Code generic over the aspect states it, and is checked at
+its definition:
+
+```metel
+fun show_all<comptime A: Aspect>(xs: &List<Box<Dyn<A>>>) where A: Object { .. }
+```
+
+Until RFC-0237 is integrated, the lang key `dyn` gives the parameter its kind and checks the bound, with the same
+errors. The bound covers checking only: the table, the unsizing and the metadata of `Dyn<A>` stay with the lang key. `Dyn<A>` replaces the `dyn` keyword, which is removed: `&dyn Shape` is
 written `&Dyn<Shape>`, `Box<dyn Shape>` is `Box<Dyn<Shape>>`. A keyword that only abbreviated a library type would be a
 second spelling of it. There is no release that accepts both spellings and no rewriting tool (open question 9): no
 release precedes B1, and programs follow the spec.
@@ -345,7 +358,7 @@ fun copies(shapes: &List<Box<Dyn<Shape>>>) -> List<Box<Dyn<Shape>>> {
 }
 ```
 
-**6. `Dyn<A>` implements `A`.** `extend<A: Aspect> Dyn<A>: A` for every aspect all of whose methods are callable
+**6. `Dyn<A>` implements `A`.** `extend<A: Aspect> Dyn<A>: A where A: Object` for every aspect all of whose methods are callable
 through the evidence (rule 5) and that an unsized type can implement, so not for a default aspect such as `Sized`, nor
 for an aspect that requires one (RFC-0172 section 2b), so `fun area_of<S: Shape + ~Sized>(s: &S)` accepts a
 `&Dyn<Shape>`. An aspect with a method that rule 5 excludes is not implemented: `Dyn<Mixer>` offers `weight` and does
@@ -357,7 +370,7 @@ written one would
 so it overlaps the provided implementation and is an error; a blanket implementation that requires `Sized`, as
 `extend<T: Shape> T: Area` does, does not reach `Dyn<A>`.
 
-**6a. A boxed object is `Clone` when its aspect requires `Clone`.** `extend<A: Aspect> Box<Dyn<A>>: Clone` for every
+**6a. A boxed object is `Clone` when its aspect requires `Clone`.** `extend<A: Aspect> Box<Dyn<A>>: Clone where A: Object` for every
 `A` that has `Clone` among its super-aspects: `clone` is rule 5a's call of the inherited `clone`, so it allocates a new
 box and clones the payload into it. std writes it once RFC-0237 exists; until then the compiler provides it, as for rule
 6. `Box<Dyn<A>>` is never `Copy`. Where only some implementors are `Clone`, an aspect that requires both names the
@@ -494,7 +507,7 @@ first tier.
 | Tier | Who needs it | Rules |
 |---|---|---|
 | **Programmer** | anyone using objects | `Dyn<A>` as the spelling (section 8 rule 4); `&Dyn<A>`, `&var Dyn<A>` and `Box<Dyn<A>>`, and their coercion sites (sections 6, 7, 8 rule 3); calls through an object, including consuming ones through a `Box` (section 8 rule 5) and `-> Self` ones returning a `Box` (rule 5a); cloning a boxed object when its aspect requires `Clone` (rule 6a); an `&var Dyn<A>` as a view and `&var Box<Dyn<A>>` as a slot (section 9a item 8); one principal plus markers (section 1, RFC-0286 sections 1 to 4); forgetting markers (section 6, RFC-0286 section 7); `Dyn<A>` meeting a bound `S: A + ~Sized` (section 8 rule 6) |
-| **Library author** | writers of `Private`, domains, arenas, GC heaps, typed handles | the type `exists<..> Body` and its equality (section 1); brands as hidden parameters (section 1); written packing, `pack<C>` (section 2); opening and its rules 1 to 7 (section 3); `Copy` and `Clone` of existentials, and brands that forbid them (section 4); the two kinds of borrowed existential (section 5); sized existentials and their evidence (section 8 rule 1); the `~Sized` binder and hidden unsized types (section 9a items 2 and 3); RFC-0067 section 3 |
+| **Library author** | writers of `Private`, domains, arenas, GC heaps, typed handles | the type `exists<..> Body` and its equality (section 1); code generic over an object's aspect, `Dyn<A>` with `A: Object` (section 8 rule 4); brands as hidden parameters (section 1); written packing, `pack<C>` (section 2); opening and its rules 1 to 7 (section 3); `Copy` and `Clone` of existentials, and brands that forbid them (section 4); the two kinds of borrowed existential (section 5); sized existentials and their evidence (section 8 rule 1); the `~Sized` binder and hidden unsized types (section 9a items 2 and 3); RFC-0067 section 3 |
 | **Checker** | met through an error | the escape judgment (section 2); an exclusive opening keeping its loan (section 3 rule 5); sizedness for every witness (section 8 rule 1); variance (section 6a); representation kept inside containers (section 6); coherence of the provided implementation (section 8 rule 6); metadata, packing as unsizing, destruction and obligations (section 8 rule 2, section 9a items 4, 5, 7, 9 and 10) |
 
 A program in the ordinary-programs corpus (metel-core#2620) must not need a library-tier rule. A library-tier rule

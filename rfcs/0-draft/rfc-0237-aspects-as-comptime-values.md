@@ -6,6 +6,16 @@ status: draft
 bucket: extended
 ---
 
+> **Amended 2026-12-29 (language owner, with RFC-0274 and RFC-0286).** Three changes, so that `Dyn<A>` (RFC-0274
+> section 8) is an ordinary type over this kind and not a special case:
+> - a **sum of aspects** is an aspect value (section 1);
+> - two compiler-provided meta-aspects, **`Object`** and **`Marker`**, state which aspect values can name an object
+>   (section 3a); `Dyn`'s parameter is bounded by `Object`;
+> - code generic over the aspect of an object, `Dyn<A>` with `A` a comptime parameter, is allowed (section 4).
+>
+> Until this RFC is integrated, the lang key `dyn` gives `Dyn`'s parameter this kind and checks `Object` (RFC-0274
+> section 8 rule 4), so integrating it changes no program.
+
 ## Summary
 
 An aspect, with or without its arguments, is a comptime value of a new kind, `Aspect`, as a type is a comptime value of kind `type`
@@ -54,9 +64,16 @@ This is a design draft. Nothing here is accepted, and it waits on comptime (RFC-
 
 - a bare aspect name (`Clone`), resolved by name resolution as a type name is;
 - an aspect applied to type arguments (`Conv<i64>`, RFC-0228), a different value from `Conv<String>`;
-- nothing else: negative entries (`!Send`) are not aspect values, since they are clauses of a bound and not aspects.
+- a **sum** of aspect values, `A + B`, which is itself an aspect value *(2026-12-29)*;
+- nothing else: negative entries (`!Send`) and outlives bounds are not aspect values, since they are clauses of a bound
+  and not aspects.
 
-Two aspect values are equal when they name the same aspect declaration with equal arguments, as types are.
+Two single aspect values are equal when they name the same aspect declaration with equal arguments, as types are. A sum
+is identified by the **set** of its members: order and repetition do not matter, so `A + B`, `B + A` and `A + B + A`
+are one value, and a sum of one member is that member. Sums flatten: `(A + B) + C` is `A + B + C`.
+
+A type satisfies a sum when it satisfies each member. So the bound `T: A + B` written today and `T: S` with
+`comptime let S := A + B` mean the same thing: `+` in a bound and `+` in an aspect value are one operation.
 
 ### 2. Aspect parameters and bounds
 
@@ -91,11 +108,37 @@ declared or where the subject aspect is declared, which is what registration nee
 - **The `Self` kind is part of the aspect's declaration.** An aspect of `Self` kind `type` cannot be implemented for an aspect and
   the reverse.
 
+### 3a. `Object` and `Marker`
+
+*(Added 2026-12-29.)* Two meta-aspects are provided by the compiler, as `Sized` is for types, because deciding them
+reads an aspect's declaration: its methods, their receivers and generic parameters, and its super-aspects.
+
+- **`Marker`.** A single aspect value satisfies `Marker` when its aspect declares no method and no associated type,
+  and every aspect it requires, transitively, satisfies `Marker`.
+- **`Object`.** An aspect value satisfies `Object` when it can name an object: it is a sum (or a single aspect) with at
+  most one member that does not satisfy `Marker`, the **principal**, which is object-safe
+  (`spec.declarations.aspects.dyn-aspect.legality-2` to `legality-4`), and at most one member per aspect declaration.
+  Its definition is RFC-0286 section 2. A later RFC that allows several principals widens this definition, and nothing
+  that names the bound changes.
+
+Both are written as bounds: `where A: Object`. No program writes an impl of either (`T0015` against the provided one),
+and they are not blanket impls in the sense of section 3, which stays closed in v1. An unsatisfied `Object` names the
+reason: `Shape + Display` does not satisfy `Object`, because `Shape` and `Display` both declare methods.
+
+Whether `Dyn<A>` implements `A` (RFC-0274 section 8 rule 6) is not part of `Object`: `Dyn<A>` can be a well-formed type
+without satisfying `A`.
+
 ### 4. What aspect values are not
 
 - Not runtime values: a `comptime` binding, parameter or return type only.
 - Not types: an aspect value cannot appear where a type is expected, and a type cannot appear where an aspect is.
-- Not a way to abstract over the aspect of a *dyn* object: `dyn A` with `A` a comptime variable is not introduced.
+- Not runtime objects of an aspect. Code may be generic over the aspect of an object, `Dyn<A>` with `A` a comptime
+  parameter bounded by `Object` (RFC-0274 section 8 rule 4); this was excluded before 2026-12-29, and it needs nothing
+  beyond the bound, since `Dyn<A>` is an ordinary generic type:
+
+  ```metel
+  fun show_all<comptime A: Aspect>(xs: &List<Box<Dyn<A>>>) where A: Object { .. }
+  ```
 - Not general kind polymorphism. `Aspect` is the one new kind, beside the existing ones (`type`, `row`, `record`, RFC-0121).
 
 ### 5. Staging
@@ -135,7 +178,7 @@ runs. This is the ordering RFC-0132 gives `typeinfo` and impl lookup.
 1. **How an aspect states the kind of its `Self`.** The draft writes `aspect Derivable for Aspect`. Other options: a bound on
    `Self` (`where Self: Aspect`) or a kind annotation on a generic-like parameter. It should read like the language's existing kinds
    (`row R`, RFC-0121).
-2. **Are negative bounds values?** `!Send` is excluded here. Whether code that builds a bound at comptime needs it is open.
+2. **Are negative bounds values?** `!Send` is excluded here, in a sum too. Whether code that builds a bound at comptime needs it is open.
 3. **Blanket impls over `Aspect`.** `extend<A: Aspect> A: M` would give every aspect a default. Not in v1: it makes registration
    coherence depend on overlap between a blanket impl and a specific one.
 4. **Aspects with associated types as values.** `Iterator` has an associated type; is `Iterator` a value, or only `Iterator<Item = i64>`?

@@ -48,10 +48,15 @@ existentials.
 
 ### 1. Syntax
 
-`Dyn<P + M1 + … + Mn>` is one object type: the argument of `Dyn` is a sum of aspects (RFC-0274 section 8). The
-brackets delimit the sum, so `&Dyn<P + M>` needs no precedence rule.
+`Dyn<P + M1 + … + Mn>` is one object type: the argument of `Dyn` is a sum of aspects, an aspect value of RFC-0237
+section 1, identified by the set of its members. The brackets delimit the sum, so `&Dyn<P + M>` needs no precedence
+rule.
 
 ### 2. What may be named
+
+The rules of this section are the definition of the compiler-provided meta-aspects `Marker` and `Object` (RFC-0237
+section 3a), and `Dyn`'s parameter is bounded by `Object` (RFC-0274 section 8 rule 4). They are checked as that bound:
+wherever `Dyn<X>` is written, and at the definition of code generic over the aspect.
 
 - A **marker** is an object-safe aspect that declares no method and no associated type, and whose required
   super-aspects, transitively, are all markers. The property is read from the declaration; there is no keyword and no
@@ -184,7 +189,8 @@ RFC admits keeps its meaning: evidence is selected per aspect (section 4) and ma
   upcasting kept.
 - **RFC-0274** (under review). Defines `Dyn<A>`, its forms and its rules; this RFC is its marker part.
 - **RFC-0275** (under review). Written function types as callable objects.
-- **RFC-0237** (draft). The kind of `Dyn`'s argument, a sum of aspects.
+- **RFC-0237** (draft). The kind of `Dyn`'s argument, a sum of aspects (its section 1), and the meta-aspects `Marker`
+  and `Object` that section 2 defines (its section 3a).
 - **RFC-0266** (superseded). Replaced by this RFC.
 - **RFC-0080.** `Send` and `Sync` are markers under section 2 when they exist.
 - **RFC-0104.** Composition of aspects with methods stays there.
