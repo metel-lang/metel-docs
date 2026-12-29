@@ -605,7 +605,8 @@ The allocator parameter's prior art, where it goes past shipped precedent, moved
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** accepted (2026-12-26, language owner) after two review rounds, with the decisions below; integrated
+2026-12-26. Implementation: metel-core#2596.
 
 Decided 2026-12-26 (language owner), with the adversarial review: the class of `Box<T>` is computed from `T`
 (section 1); partial moves extend to nested places (section 3); parts owned elsewhere moved to RFC-0143, RFC-0277 and

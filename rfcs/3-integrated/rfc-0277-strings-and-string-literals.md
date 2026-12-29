@@ -787,4 +787,5 @@ platforms, and positions by scalar value walk the text, as today's `len` does.
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** accepted (2026-12-27, language owner) after five confirmation rounds (metel-docs#967); integrated
+2026-12-27 (metel-docs#969). Implementation: metel-core#2598.
