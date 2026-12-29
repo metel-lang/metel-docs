@@ -29,9 +29,13 @@ records the place and a mode:
 
 [A statically named field or tuple position is its own place](#spec.ownership.borrow-checking.places-and-loans.legality-2),
 so `&var p.x` and `&var p.y` may both be live. A position a pattern binds is its own place, as a field is. An index
-names the whole indexed value, a constant index included: `&var v[i]` and `&var pair[0]` borrow all of the value,
-because indexing a library type is a call that borrows its receiver. Computed boundaries need a splitting method. A
-type with a destructor may be partially borrowed, though not partially moved: a borrow returns the value whole.
+names the whole indexed value, a constant index included: `&var v[i]` and `&var pair[0]` borrow all of the value.
+Computed boundaries need a splitting method. A type with a destructor may be partially borrowed, though not partially
+moved: a borrow returns the value whole.
+
+On a built-in place with std's keys an index is a place projection, whose loan is the base's and whose bounds are
+checked at the access; through a `Deref` call or a key that is not std's it is a call that borrows its receiver
+([Indexing](../types/arrays.md#spec.types.indexing.legality-3)).
 
 <!-- doc-example: skip reason="pending: metel-core#847 borrow checking is not yet implemented" -->
 ```metel
@@ -493,7 +497,10 @@ or the declaration must hold for the anchors they are instantiated with.
 
 A result's anchor may stand only for loans in the origins of the function's parameters and loans of places under a
 reference parameter that it names, and a returned value's loans must be among those the result's anchor stands for.
-Returning a loan of a local, a temporary or a by-value parameter is rejected with `T0020`.
+An anchor parameter that appears in the result and in no parameter type stands for no loan, so the value returned
+through it must borrow from nothing; at a call it is chosen by the use of the result, and holds no loan when no use
+constrains it, as a [literal's text](../types/text.md#spec.types.text.string-literals.legality-4) does. Returning a loan of a
+local, a temporary or a by-value parameter is rejected with `T0020`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 

@@ -195,17 +195,17 @@ above it are.
   for RFC-0124's still-open "is there a mutable slice" question (Open Question 1), not just
   a theoretical one.
 
-- **RFC-0124** *(under review 2026-12-15 for v0.18.0, metel-core#1292; was draft again 2026-12-04, was under review 2026-09-01, #932; opened 2026-07-25, narrowed 2026-07-27, OQ6 split out 2026-08-13)*
-  — Sequence Types: Fixed Arrays, Slices, and the Growable List — **now the slice half
-  only.** Covers: whether a mutable slice exists and how it is spelled (OQ1), and the exact
-  dependency on RFC-0067's lifetime anchors (OQ2 — a stated precondition for this RFC's own
-  acceptance). Its other three questions have all left: OQ3 (does `[T; N]`'s `Copy` rule
-  need const generics) is **answered by citation** to RFC-0128 §3; OQ4 (`Value::Array`'s
-  representation) is being decided in `metel-core#277`, which owns the change; OQ6 (can
-  `List<T>` be written in Metel source) moved to **RFC-0133**. What is left has a *known*
-  unblock point — RFC-0067 settling in v0.19.1 — where before it had none, which is the
-  whole point of the split. Title's "and the Growable List" retained as history.
-
+- **RFC-0124** *(integrated 2026-12-28, implementation metel-core#2606; accepted 2026-12-28; under review 2026-12-15 for v0.18.0, metel-core#1292; rewritten 2026-12-28; opened 2026-07-25)*
+  — Sequence Types: Fixed Arrays, Slices, and the Growable List — **the storage contract.** States the roles of
+  `[T; N]` (inline, fixed), `&[T]`/`&var [T]` (views), `List<T>` (owning, growable, one global-heap buffer) and
+  `Box<[T]>` (owning, fixed length), their conversions (`List::from(&[T])`, `from_array`, `into_boxed_slice`,
+  `into_list`) and a common set of operations: `a[i]` keeps panicking; one `get`/`get_var`
+  over a `SliceIndex` aspect takes an element index or a range, for text too; `split_at_var` added; lengths are
+  `u64`; `List::set` becomes `replace` on every sequence; the base of an index looks through `Deref`, so `list[i]` works; `[]` is
+  `SliceIndex`'s panicking form, so text gains `&s[a..b]` (amends RFC-0277 section 4a), and a `panicking_index`
+  lint (metel-core#2605) lets a program choose never to panic. Growth may move a list's elements, which borrow
+  checking makes unobservable; capacity is not part of the contract. Closes GAP-TYPES-002. A total `Index` is
+  deferred to metel-core#2605; `List<T, A>` is RFC-0143's.
 - **RFC-0133** *(superseded 2026-12-04 by RFC-0124)* — From-Metel List: the
   Runtime-Sized Buffer Gap — can `List<T>` ever be implemented in Metel source, or is
   native/Rust backing structurally permanent? **Proposes no design, deliberately.** Records
@@ -1705,7 +1705,20 @@ implementation).
   composition. `f >-> g` means one closure that calls the stages in order, with `?` on a stage for fallible functions.
   Depends on RFC-0262 for the inferred call capability.
 - **RFC-0205** *(draft 2026-11-01)* — Hole sections (`(_ * 10)`) and operator functions (`ops::add`). A `_` that is a
-  whole argument of a call is a placeholder (RFC-0309) instead.
+  whole argument of a call is a placeholder (RFC-0314) instead.
+- **RFC-0314** *(draft 2026-12-27, addition)* — Placeholder arguments. Explicit partial application: `clamp(_, 0, 3)` is a
+  function over the parameters marked `_`, and `connect(_, ..)` combines with defaults; a missing argument stays `T0004`. It
+  means one closure that captures the other arguments, as a `>->` chain does (RFC-0258), so `once`, `var`, `Copy` and loans
+  follow from the closure rules. Shares one rule with RFC-0205's sections: a `_` belongs to the innermost call or section.
+  Omitted arguments (`clamp(5)` as a function) and currying are rejected alternatives.
+- **RFC-0315** *(draft 2026-12-27, core)* — Anchor families. A type parameter `R<'_>` stands for a type with one anchor left
+  open, so `GcHeap<Ring>` (RFC-0139) and `Private<Memo>` (RFC-0290) have rules instead of a convention: what may be passed
+  (`Ring`, `Pair<'a, '_>`), when two are equal, how one is inferred, and what `for<'g> R<'g>: A` means. Erased, one
+  representation. Not higher-kinded types: `F<A>` with a parameter `F` stays an error.
+- **RFC-0316** *(draft 2026-12-27, core)* — Generic associated types. An associated type may take anchor and type parameters,
+  `type Item<'a> where Self: 'a;` and `type Mapped<U>;`, and is always used applied. Answers RFC-0082 open question 2 and
+  supplies what RFC-0242's generic `Project` waits for. A definition may project only from a proper part of the implementing
+  type, so reduction ends. No accepted RFC is blocked on it.
   Independent of RFC-0204.
 - **RFC-0206** *(implemented 2026-11-16, #1808; accepted 2026-11-05, #1785)* — Copy and Clone: a sealed implicit copy and an explicit clone. `Clone` is the explicit duplication aspect with Rust's signature; `Copy` is a std-declared aspect, with RFC-0212's properties over RFC-0213's super-aspect relation, granted only in the declaration (`copy struct P`, the one-word form of `derives Copy`), whose implicit copy is the representation copy (it runs no user code) and which brings a provided `Clone`. Settled against RFC-0089's multiplicity lattice (`affine` default, `Drop` and `Linear` exclude `Copy`); exact per-instantiation condition; built-in kinds are std impls or compiler rules. A user-writable hook (the earlier `ImplicitClone` design) is a deferred extension.
 
@@ -1824,7 +1837,7 @@ generated file as the exact source of truth.
   GAP-FUNCTIONS-012.
 - **RFC-0276** *(draft 2026-12-04, core, metel-core#1357)* — Packages and identity. What a package is, how it is named, and which
   package may implement an aspect. Extends RFC-0030 and RFC-0060.
-- **RFC-0277** *(under review 2026-12-15 for v0.18.0, metel-core#2113; was draft 2026-12-04, revised 2026-12-14, metel-core#2113)* — Strings and string literals. `String`, `str` used
+- **RFC-0277** *(integrated 2026-12-27, implementation metel-core#2113; accepted 2026-12-27; under review 2026-12-15 for v0.18.0, metel-core#2113; was draft 2026-12-04, revised 2026-12-14, metel-core#2113)* — Strings and string literals. `String`, `str` used
   as `&str` and `Box<str>`, the type of a literal (any type through a `FromStringLiteral` aspect, `&str` by default), and what
   a length counts. Follows RFC-0124's slice model and RFC-0172; the revision adds what text can do under the first checker, the change to
   today's programs and prior art.
@@ -1863,17 +1876,30 @@ generated file as the exact source of truth.
   destruction can be observed; not on `Arc::clone` or exclusive access. A row without it, `.Private` and `Write<#d>`
   sees no change by anyone else, completing RFC-0290 section 4's promise of `&T`. Never discharged; part of option A
   of metel-core#2518 (chosen 2026-12-20).
-- **RFC-0309** *(draft 2026-12-27, addition)* — Placeholder arguments. Explicit partial application: `clamp(_, 0, 3)` is a
-  function over the parameters marked `_`, and `connect(_, ..)` combines with defaults; a missing argument stays `T0004`. It
-  means one closure that captures the other arguments, as a `>->` chain does (RFC-0258), so `once`, `var`, `Copy` and loans
-  follow from the closure rules. Shares one rule with RFC-0205's sections: a `_` belongs to the innermost call or section.
-  Omitted arguments (`clamp(5)` as a function) and currying are rejected alternatives.
 - **RFC-0308** *(draft 2026-12-26, core)* — Self-referential values and the `Move` aspect. A field may borrow another
   field of the same value through a relative anchor, `&(self.arena) Node`, whose loan moves with the value; a stable
   owner (`Box`, `String`, `List`, arenas: `StableTarget`) keeps the value movable, an inline owner makes it immovable.
   `Move` is a default aspect (`T: ~Move`, `extend T: !Move;`); owners are frozen, literals build dependents from earlier
   fields, values without `Move` are built in their result location, dependents drop first. Owns RFC-0067 question 7 and
   the custody part of metel-core#2116.
+- **RFC-0309** *(under review 2026-12-28, tracking metel-core#2600; draft 2026-12-28, core)* — Tuple spelling `.( )`. Tuples are written with a leading dot in values,
+  types and patterns, `.(1, "a")`, `.(i64, String)`, `let .(x, y) := p;`; the empty tuple is `.()` only and a
+  one-element tuple `.(a)`, so parentheses only group and the trailing-comma rule goes; a tuple scrutinee is
+  `match .(a, b) { .. }`. Amends RFC-0151 and RFC-0231; lands with the parser and a parser-based rewrite of the
+  repository's programs, in a three-step cutover. The composition rename it first carried is RFC-0310.
+- **RFC-0310** *(under review 2026-12-28, tracking metel-core#2601; draft 2026-12-28, core)* — The composition operator `>=>`. Function composition `f >-> g`
+  (RFC-0258) is spelled `f >=> g`, with the same meaning, precedence and associativity; `>->` becomes an error.
+  `>=>` is matched in its operator slot, so `_ if c: Id<T>=> ..` still parses; a chain in a pipeline is bound first.
+  Split from RFC-0309.
+- **RFC-0311** *(draft 2026-12-28, core)* — Compile-time values and parameters. What is known at compile time,
+  local `comptime let`, and compile-time parameters of any comparable data type (integers, `boolean`, `char`, labels,
+  and structs, enums, tuples and arrays of them): written among the arguments or inferred in `< >` when determined
+  (RFC-0293's rule), checked once, instantiated per value. A `u64` parameter is a bare array length, `[T; N]`, so std
+  writes `[T; N]: Copy` (metel-core#1811). Takes RFC-0132 sections 1 and 3 (metel-core#726). Builds on RFC-0312.
+- **RFC-0312** *(integrated 2026-12-29, implementation metel-core#2608; accepted 2026-12-29; under review 2026-12-29, tracking metel-core#726; draft 2026-12-29, core)* — Compile-time length parameters. The minimum that makes `[T; N]` work:
+  `comptime N: u64` in a generic list, written bare as a length or type argument and read as a `u64`, inferred or
+  given by turbofish, checked once, instantiated per length; no computed lengths. `[T; N]` is the lang item
+  `Array<T, N>`, declaring `Copy` and `Clone` (metel-core#1811). Takes RFC-0132 sections 3.1 to 3.5 (metel-core#726).
 - **RFC-0307** *(integrated 2026-12-24, implementation metel-core#2588; accepted 2026-12-24; under review 2026-12-24, tracking metel-core#2587; draft 2026-12-24, core)* — Unit result in written function types. `fun(i64)` means `fun(i64): ()`,
   as an omitted result already means `()` in declarations (RFC-0193) and is inferred in closures. Amends RFC-0240,
   which requires the result type. No new ambiguity: `:=`, `,`, `)`, `effects` and `where` end the type as before.
@@ -1890,14 +1916,6 @@ generated file as the exact source of truth.
   (metel-core#2576): returned and stored borrows of cell content, `p in 'd`, and their conflicts with effects; lends
   that are content loans; continuations that carry a lend across a suspension (lifting RFC-0290 section 3, rule 4,
   GAP-OWNERSHIP-005); views of a private domain; brand disjointness `'d # 'e` after RFC-0270. Only accepts more.
-- **RFC-0310** *(draft 2026-12-27, core)* — Anchor families. A type parameter `R<'_>` stands for a type with one anchor left
-  open, so `GcHeap<Ring>` (RFC-0139) and `Private<Memo>` (RFC-0290) have rules instead of a convention: what may be passed
-  (`Ring`, `Pair<'a, '_>`), when two are equal, how one is inferred, and what `for<'g> R<'g>: A` means. Erased, one
-  representation. Not higher-kinded types: `F<A>` with a parameter `F` stays an error.
-- **RFC-0311** *(draft 2026-12-27, core)* — Generic associated types. An associated type may take anchor and type parameters,
-  `type Item<'a> where Self: 'a;` and `type Mapped<U>;`, and is always used applied. Answers RFC-0082 open question 2 and
-  supplies what RFC-0242's generic `Project` waits for. A definition may project only from a proper part of the implementing
-  type, so reduction ends. No accepted RFC is blocked on it.
 - **RFC-0303** *(integrated 2026-12-24, implementation metel-core#848; accepted 2026-12-24; draft 2026-12-22, core)* — Anchor-generic callable types. A function type may declare anchor
   parameters, `fun<'s>(&var('s) T): &var('s) U`, chosen at each call; the general form is an anchor-quantified aspect,
   `for<'s> Call<..>`, in bounds and aspect objects. Left-out anchors in a function type's own parameters are its own,

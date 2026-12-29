@@ -17,6 +17,14 @@ bucket: extended
 
 > **Status — draft (2026-12-04).** It waits. An RFC is under review only while it is being settled (PROCESS.md).
 
+> **Added 2026-12-27, from RFC-0277's discussion of text (open question 4).** Section 2a: an option to name a refinement
+> under its base type, `text.utf8`, and what an unsized base needs, a borrowed `try_from` and `get`. Both are proposals;
+> nothing in sections 1 to 6 changes. *(Revised the same day.)* Text is one family, `text`, `text.os`, `text.utf8` with
+> `str` an alias of `text.utf8`, as the direction (section 2a); default refinements are recorded as the close second
+> (section 2b). *(Language owner, the same day.)* Section 2c records the proposed direction for value subjects:
+> refinements as aspects about values, a refined type as its base plus facts on a place, spelled with a dot, and
+> predicates as functions whose effect row is empty and total; it would replace section 2's sealed types.
+
 ## Summary
 
 A **predicate** is a pure, total, compile-time-evaluable expression over a **subject**. One mechanism covers two kinds of subject,
@@ -158,6 +166,191 @@ fun main() {
 ```
 
 **Mutation of a sealed value** is left open: see open question 1.
+
+### 2a. Refinements named under their base *(option, added 2026-12-27)*
+
+> **Note (2026-12-27, RFC-0277 integration).** Until this RFC lands, the spec spells platform text `text_os`, a native
+> type with the lang key `text_os`, and no dotted type syntax is in the grammar. Integrating this section restates
+> `text_os` as the refinement `text.os` of `text`, adds the dot spelling, and drops the name `text_os`.
+
+A refinement may be declared under the type it refines and written `Base.name`:
+
+```metel
+type text.utf8 := text satisfying (is_utf8(self)) deriving (Eq, Ord, Hash, Display);
+type u64.nonzero := u64 satisfying (self != 0);
+type [T].nonempty := [T] satisfying (self.len() > 0);
+
+fun parse(t: &text.utf8) -> Json { ... }
+let t: &text.utf8 := text.utf8::try_from(text::from_bytes(&bytes))?;   // `text::from_bytes`: free, `&[u8]` to `&text`
+```
+
+- **One construct with the residual.** `Pair.{ .right }` already restricts a type after a `.`, by its fields; `text.utf8`
+  restricts it by a named predicate. Both read as "a restriction of `T`".
+- **Who may declare one.** Only the base type's defining module, as for inherent methods, so `text.utf8` comes from std
+  and two libraries cannot both declare `text.foo`. Elsewhere a refinement keeps its own name, as `Port` does.
+- **Identity.** `Base.name` is a distinct nominal sealed type, as in section 2; only its name is scoped under the base,
+  which a reader then sees at a glance.
+- **Extension.** A refinement of a refinement extends it (`type u64.small := u64.nonzero satisfying (self < 256)`),
+  so `u64.small ⇒ u64.nonzero` (section 4), and the conversion to either base is free.
+- **Siblings.** Two refinements of one base are unrelated unless the base's module declares an implication between
+  their predicates, which the checker trusts as it trusts a trusted operation: std declares that `is_utf8` implies
+  `is_os_text`, so `&text.utf8` converts to `&text.os` for free. *(Under section 2c, not needed: `utf8` extends `os`.)*
+- **Where it is written.** Only where a type is expected, and before `::` (`text.utf8::try_from`). It never names a
+  refinement of a type parameter: `T.nonzero` has no meaning, since a refinement belongs to a concrete base.
+
+The costs: `.` after a type gains a second form beside `T.{ .. }`; calls mix `.` and `::`; and the dotted name suits
+families of standard refinements of one base (`text.utf8`, `text.os`, `u64.nonzero`, `[T].nonempty`) better than
+domain types, which keep standalone names. Prior art names refinements standalone (Ada's subtypes, Rust's `NonZero<u32>`),
+wraps them (Scala's `String Refined NonEmpty`), writes them inline (Liquid Haskell's `{v:Int | v > 0}`, F*), or brands them
+(TypeScript's `string & { __brand }`); none scopes one under its base. Open question 10.
+
+**Text** *(revised 2026-12-27, from RFC-0277 section 7a)*. The direction for text is one family: a base `text`, bytes
+meant as text; `text.os`, what the platform can name (any bytes on Unix, WTF-8 on Windows); `text.utf8`, valid
+UTF-8; and `type str := text.utf8`, a transparent alias, so programs keep writing `str`. Until this RFC lands, RFC-0277
+provides `str` and `text.os` natively, and this RFC then restates them with no change to programs. How an owned type
+names a refinement of its target is open: whether `String` is a refinement of a growable text buffer, or generic over
+the refinement (open question 11).
+
+**An unsized base.** Text needs a refinement of an unsized type, `text` (RFC-0277 section 7a), which section 2's
+by-value surface cannot serve. For a base `B: ~Sized` the generated surface is borrowed:
+
+```metel
+text.utf8::try_from(t: &text) -> Result<&text.utf8, RefineError>
+text.utf8::try_from_var(t: &var text) -> Result<&var text.utf8, RefineError>
+s.get() -> &text                                            // `fun get(&self) -> &B`
+```
+
+and an owner of the refined value is a `Box<text.utf8>` or a library type over one. The operations that keep the
+predicate (slicing at a character boundary, `trim`, concatenation) are trusted std operations whose results have the
+refined type, since reasoning stays by construction (section 5); exclusive access through `&var text.utf8` needs open
+question 1's answer.
+
+### 2b. Default refinements *(recorded option, the close second for text, 2026-12-27)*
+
+A family of dotted names may instead declare a **default**: its bare name denotes one member, and its base is named
+by its own declaration, so no `.any` is ever written:
+
+```metel
+type str.os := ..                                       // the base, named by its declaration
+type str.utf8 := str.os satisfying (is_utf8(self))
+default str := str.utf8
+```
+
+1. **One spelling per type.** With a default, the bare name means the default and nothing else; the base is reached
+   only by its own name.
+2. **Without a default, nothing changes:** the bare name is the base, and `T.name` refines it.
+3. **Declared with the type,** by its module, and never added later, which would change every use of the name.
+4. **Methods live where they apply:** `extend str.os` serves all text, and the default reaches them through its base.
+
+Here a dotted name is a member of a family rather than always a refinement of the bare name, which generalises
+section 2a. A default fits only where code that needs the base is at the program's edges: text passes (system calls
+and decoders), and a default `f64.finite` would not, since numeric code would write the base at every division.
+Against section 2a's family with an alias (`text`, `text.os`, `text.utf8`, `type str := text.utf8`), which needs no new
+mechanism, a default is the more general rule only if types other than text want one; that decides between them.
+
+### 2c. Direction: refinements as aspects about values *(proposed, language owner, 2026-12-27)*
+
+Section 2 makes a refined value a new nominal type. The proposed direction builds on aspects, narrowing and contracts
+instead, and would replace section 2's sealed types for value subjects; sections 3 and 6, predicates over a row, become
+the same mechanism with a type as the subject.
+
+**Declaration: a refinement is an aspect about a value** of a target type, with a predicate:
+
+```metel
+aspect os for text satisfying (is_os_text(self));
+aspect utf8: os for text satisfying (is_utf8(self));   // extends os: utf8 ⇒ os, by section 4
+type str := text.utf8;
+
+extend text.utf8 {                                     // methods only the refined type has
+    fun chars(&self) -> List<Char> { .. }
+}
+```
+
+- **Entailment is the super-aspect.** `aspect utf8: os` means `utf8 ⇒ os` by section 4's extension rule, so section
+  2a's declared implication between siblings is not needed: valid UTF-8 is platform text that is also valid.
+- **Identity.** A refined type is its base and the set of its refinements with the entailed ones removed, so
+  `text.utf8 + os` is `text.utf8`, and `text.utf8 + nonempty` is `text.nonempty + utf8`.
+- **Several facts combine as bounds do:** `text.utf8 + nonempty`. Coherence (section 4) and negation (`!utf8`) are
+  unchanged.
+- **Only the target's module declares one** under the target's name, as section 2a says.
+- *An earlier sketch (language owner) wrote `refine T: name { satisfies .. }`, a block parallel to `extend`; the aspect
+  form keeps that parallel without a new keyword.*
+
+**Spelling: the dot** *(decided 2026-12-27)*. A refined type is written `text.utf8`, `&text.os`, `Box<text.utf8>`.
+A colon (`text:utf8`) was considered: it reads as "satisfies", as a bound does, but `extend text:utf8` would then mean
+either methods of the refined type or `utf8` granted to `text`, and only whitespace could tell them apart. The dot has
+no such clash and already introduces a restriction of a type (`Pair.{ .right }`). The colon stays in declarations and
+bounds.
+
+**Semantics: a refined type is its base with facts on a place**, not a new type:
+
+- **A check narrows.** `if utf8(name) { .. }` gives `name: &text.utf8` inside the branch, as a partial move narrows a
+  value to a residual type (spec `ownership/partial-moves/narrowing.md`). No constructor runs and nothing is copied.
+  *(Confirmation round, 2026-12-27.)* Only the refinement's own test narrows: `utf8(x)`, the function the aspect
+  declaration generates, which evaluates the whole predicate, its super-aspects' included (section 4's
+  `B(x) = A(x) && extra(x)`). A call of a function the predicate uses, `is_utf8(x)`, narrows nothing, since it may
+  test less: with `aspect small: positive for i64 satisfying (self < 10)`, `self < 10` alone does not give `positive`.
+- **A write widens,** as `ownership/partial-moves/widening.md` restores a residual: `&var` access or reassignment drops the
+  fact, unless the operation declares that it keeps it. *(Confirmation round.)* A fact belongs to a place as the borrow
+  checker resolves it, and it ends when any loan that can write that place or an overlapping one is **created**, not
+  when the loan is used or ends: after `let q := &var *p;`, `*p` has lost its facts for good, even once `q` is dead. A
+  two-phase reservation ends it at activation, so `x.update(read_positive(&x))` reads the fact in the argument; a
+  closure that captures the place by `&var` ends it when the closure is created; and a fact restored by an `ensures`
+  holds only on a normal return. An argument of a refined exclusive type, `update(&var x)` with
+  `fun update(p: &var i64.positive)`, needs the fact at activation, where the call starts: the callee assumes it on
+  entry, the caller's fact on `x` ends there, and it returns only through an `ensures`.
+- **Keeping a fact is a contract** (RFC-0292): `fun push_str(&var self: text.utf8, s: &str) ensures (utf8(self))`. The
+  trusted operations of section 2a become contracts that std states, so there is no separate list.
+- **On a parameter, a refinement is a precondition.** `fun parse(t: &text.utf8)` means `expects (utf8(t))`, blamed on
+  the caller, by RFC-0292's rule.
+- **Through an owner.** A fact is about the target, so it passes through an owner whose `deref` and `deref_var` reach
+  the same place: the `OwnsTarget` types (spec `types/box.md`), such as `Box<text.os>` with the `utf8` fact, and std
+  owners that declare it, such as `String`. A user `Deref` passes no fact, since `deref` and `deref_var` may reach
+  different places, and a mutation through `deref_var` widens. This answers open question 11 for owners.
+- **A refined type is a type where types are compared.** In a type argument, a signature or a callable type,
+  `text.utf8` is not `text`: `&text.utf8` converts to `&text` where a shared reference is expected, `&var text.utf8`
+  never converts to `&var text`, and `fun(&text.utf8)` does not convert to `fun(&text)`. So
+  `replace<T: ~Sized>(slot: &var &T, v: &T)` at `T = text.utf8` cannot store a raw `&text`, and
+  `let f: fun(&text): i64 := parse` is an error. Unlike RFC-0292's other clauses, which callable conversion ignores, a
+  refinement in a parameter's type is part of the type. Facts on places are how a value moves between the two types
+  without a copy.
+- **`try_from`** becomes a library function, `fun try_from(t: &text) -> Option<&text.utf8>`, built from the check and
+  the narrowing.
+- **No representation.** A fact has no storage, and a refined type has its base's layout.
+- **A stored fact.** A field declared `name: text.utf8` keeps its fact across writes, which only operations that declare
+  they keep it can make; how a struct field's fact is checked at construction is open (open question 12).
+
+**What a predicate is.** A predicate is an ordinary function, not a `comptime fun`: a comptime function runs only at
+compile time (RFC-0132), and a predicate also runs at run time, in a check, a narrowing or a contract. It must be
+pure and total, and that is stated through its **effect row** (RFC-0245) together with its signature. *(Confirmation
+round, 2026-12-27: an empty row alone is not enough, since `effects .{}` means no tracked effects.)* A predicate, and a
+function it calls:
+
+- has an empty row, without `Diverge`, and without panic;
+- takes its subject and every argument by shared reference or as a `Copy` value, and captures nothing by `&var`, so it
+  cannot write a place (`fun p(x: &var i64) -> boolean effects .{} { *x = 0; true }` is not a predicate);
+- performs no control operation, even one it handles itself, so RFC-0245 section 6's control-transparency holds;
+- drops no value whose type has a `Deinit` or a host destructor (spec `functions/native-functions.md`, opaque host
+  types).
+
+- **No `Diverge`** uses RFC-0245 section 7's rule: a loop or recursion must be proved to end. That gives termination;
+  the conditions above give the rest of totality.
+- **No panic** needs RFC-0245 section 8 to give a checkable guarantee, at least opt-in; under its working position A,
+  panic is ambient and cannot be excluded. Checked refinements therefore depend on section 8's decision.
+- **Why an empty row.** A proved fact lets the compiler drop a check, which is sound only when the check does nothing
+  observable. And a predicate that cannot read through a `Cell<'d, T>` (`Mutate<'d>`, RFC-0290) or an atomic
+  (`Shared`, RFC-0300) cannot depend on state that changes behind the checker's back, so a fact on a place can change
+  only through a write the checker sees. A handler (RFC-0140) is ordinary code that ownership keeps away from a
+  narrowed place it does not hold.
+
+**What else changes under this direction.** Section 1's "`comptime fun` restrictions" read as the conditions above;
+section 5's statement that the type system does not track facts is replaced by narrowing; `aspect X for T` adds a
+target clause to the aspect declaration's grammar; and a method in `extend text.utf8` may not have the name of a
+method of `text`, so a check never changes which method a call selects. Whether `extend text.utf8: A` can give `A`'s
+evidence, and how it stays valid when the fact is lost, is open question 12.
+
+The proof design that this leads to (RFC-0279) is layered by effect row: predicates and specification functions, proofs
+that are erased and checked, comptime tactics whose output is checked, and ordinary code specified by contracts.
 
 ### 3. Type subjects: predicates over a row
 
@@ -373,8 +566,48 @@ not closed (RFC-0243, Migration).
 8. **Length.** If RFC-0125's result types need a length, this RFC needs const generics; if they do not, it does not.
 9. **Error text.** The `T0012` note for an unsatisfied row predicate names the missing label; for an open row it must say the row is
    open.
+10. **Naming a refinement under its base** (section 2a). Is `Base.name` adopted beside standalone names, and may a module
+    other than the base's declare one under a name of its own module (`text.mylib_name`), or never?
+11. *(Added 2026-12-27, from RFC-0277.)* How does an owned type name a refinement of its target: is `String` a
+    refinement of a growable text buffer, generic over the refinement, or a type of its own whose target is
+    `text.utf8`? And does section 2a's family with an alias stay the direction, or does section 2b's default
+    refinement replace it?
+12. *(Added 2026-12-27, section 2c.)* How is a struct field's fact checked when the struct is built, and does a fact on a
+    field widen when the struct is borrowed exclusively, or only when the field is written? What happens to a stored
+    fact when a mutator writes an invalid value and then exits early? And can `extend text.utf8: A` give `A`'s evidence
+    to generic code, given that the fact can be lost?
+13. *(Added 2026-12-27, from the RFC-0277 integration; language owner.)* **Is entailment subtyping, and with what
+    variance?** RFC-0277 reaches `&text_os` from `&String` through `Deref`, which converts only the outermost reference:
+    `&[Box<str>]` does not become `&[Box<text_os>]`, nor `Box<str>` a `Box<text_os>`, nor `Option<&str>` an
+    `Option<&text_os>`. `Deref` cannot go deeper, because it is a function: converting the elements of a slice would
+    run user code on each and build a new list, so it is neither free nor a coercion. What can go deeper is a view with
+    no conversion step. A `text.utf8` has the bytes and metadata of a `text.os`, so a `&[Box<text.utf8>]` already *is*
+    a valid `&[Box<text.os>]`, and entailment (`utf8: os`, section 2c) could be subtyping: forgetting a refinement is
+    free.
+    - **Variance.** Shared and owned positions may be covariant: `&[Box<text.utf8>]` to `&[Box<text.os>]`,
+      `Box<text.utf8>` to `Box<text.os>`, `List<Box<text.utf8>>` to `List<Box<text.os>>`, `Option<&text.utf8>` to
+      `Option<&text.os>`, since nothing writes through them. Exclusive positions must be invariant:
+      `&var [Box<text.utf8>]` to `&var [Box<text.os>]` would let a callee store a name that is not UTF-8 in a slot
+      the caller still reads as `str`, the unsoundness of covariant mutable arrays (Java's `ArrayStoreException`).
+      Metel already tracks variance for anchors (`Reborrow` needs a type covariant in one anchor), which is the
+      precedent.
+    - **Types and facts.** Section 2c's facts on places end when a writable loan is created, so a narrowed place is
+      safe under `&var`. A slot whose *declared* type is refined, an element of `[Box<str>]`, carries no fact that can
+      end, so invariance is what protects it. The rule must say which positions are declared refined types and which
+      are narrowed facts.
+    - **Options.** (1) Keep conversion at the outermost reference, with trusted std helpers for the common cases
+      (`as_os_slice(&[Box<str>]) -> &[Box<text_os>]`, `Box<str>::into_os`): explicit, but one function per case. (2)
+      Entailment as subtyping with variance, stated here once for every refinement (`str`/`text_os`, a non-empty
+      list, a validated identifier); it adds subtyping between named types, which Metel's inference does not have
+      today, so inference must say where a subtype is accepted (the coercion positions of RFC-0172, or everywhere). (3)
+      A "same representation" marker aspect, as `CoerceUnsized` is, applied covariantly before this RFC: a second
+      mechanism that (2) would replace.
+    - **Direction** *(language owner, 2026-12-27)*: (2), with (1)'s helpers as the interim, removed when this RFC
+      lands; (3) is not taken. `Deref` stays as it is, so a conversion that runs code happens only at the outermost
+      reference, and one that reaches through containers is free.
 
 ---
+
 
 ## Implementation notes
 

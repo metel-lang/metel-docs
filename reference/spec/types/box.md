@@ -129,8 +129,9 @@ a field is, and the operator `*b` and selector auto-dereference denote that plac
 `deref_var` ([Dereference](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-1)). A
 borrow of `*b` or of a place under it is a loan of that place of `b`, and disjoint places under `*b` are disjoint
 loans; while one lives, `b` is not moved, dropped or written as a whole. An explicit call of `deref` or `deref_var`
-stays a method call and borrows the whole value. Reading `*b` as a value copies a `Copy` target and changes no state; otherwise
-it moves it, which needs an owned path ([Moving out](#spec.types.box.moving-out.legality-1)). Writing through `*b`
+stays a method call and borrows the whole value. Reading `*b` as a value, for a sized target, copies a `Copy` target and
+changes no state; otherwise it moves it; an unsized target is never read, moved or assigned as a whole
+([rule](sized.md#spec.types.sized.unsized-places.legality-2)), which needs an owned path ([Moving out](#spec.types.box.moving-out.legality-1)). Writing through `*b`
 needs a `var` path to the value or an `&var` reference to it.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="OwnsTarget is not yet implemented." -->
@@ -257,7 +258,13 @@ rule. `Eq`, `Ord`, `Hash` and `Display` are implemented for `Box<T>` where `T` h
 `Box` [implements `CoerceUnsized`](sized.md#spec.types.sized.pointers-to-unsized-values.legality-1), so
 [`Box<[T; N]>` converts to `Box<[T]>`](#spec.types.box.unsized-targets.legality-1) by the
 [unsizing conversion](sized.md#spec.types.sized.unsizing.legality-1). The array stays in place and the box carries its
-length.
+length. `Box<str>` and `Box<text_os>`, owned texts, are built by the standard library rather than by `Box::new`, which
+takes a sized value ([Text](text.md#spec.types.text.the-text-types.legality-2)). A `Box<[T]>` has every
+[sequence operation](arrays.md#spec.types.sequence-operations.legality-1) through its target and is indexed `b[i]`;
+`b.into_list()` turns it into a [`List<T>`](list.md#spec.types.list-storage.dynamics-1) keeping its allocation, and
+`list.into_boxed_slice()` is the reverse.
+
+> **Pending** metel-core#2606 `into_list`, `into_boxed_slice` and indexing a box without `*` are not yet implemented.
 
 <!-- doc-example: skip reason="pending: metel-core#2596 Box is not yet implemented" -->
 ```metel

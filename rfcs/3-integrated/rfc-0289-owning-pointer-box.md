@@ -9,7 +9,7 @@ coverage:
   "3": { spec: "spec.ownership.narrowing.legality-8" }
   "4": { spec: "spec.types.box.drop.dynamics-1", deferred: [{ ref: "rfc-0283", what: "cleanup of a box when a panic unwinds" }] }
   "5": { spec: "spec.types.box.aspects.legality-1", deferred: [{ ref: "rfc-0080", what: "`Send` and `Sync` for `Box<T>`" }] }
-  "6": { spec: "spec.types.box.unsized-targets.legality-1", deferred: [{ ref: "rfc-0143", what: "runtime-length `Box<[T]>`" }, { ref: "rfc-0277", what: "`Box<str>`" }, { ref: "rfc-0274", what: "owned `dyn A` in a box" }] }
+  "6": { spec: "spec.types.box.unsized-targets.legality-1", deferred: [{ ref: "rfc-0143", what: "runtime-length `Box<[T]>`" }, { ref: "rfc-0274", what: "owned `dyn A` in a box" }] }
   "7": { spec: "spec.ownership.ownership-classes.legality-8" }
   "8": { spec: "spec.types.box.the-type.dynamics-1" }
   "9": { spec: "spec.types.box.representation.legality-1" }
@@ -605,7 +605,8 @@ The allocator parameter's prior art, where it goes past shipped precedent, moved
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** accepted (2026-12-26, language owner) after two review rounds, with the decisions below; integrated
+2026-12-26. Implementation: metel-core#2596.
 
 Decided 2026-12-26 (language owner), with the adversarial review: the class of `Box<T>` is computed from `T`
 (section 1); partial moves extend to nested places (section 3); parts owned elsewhere moved to RFC-0143, RFC-0277 and

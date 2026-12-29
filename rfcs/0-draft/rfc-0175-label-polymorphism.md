@@ -7,6 +7,12 @@ status: draft
 bucket: extended
 ---
 
+> **Note (2026-12-28, language owner).** Label parameters, which RFC-0132 section 3.6a to 3.6c proposed, are this
+> RFC's: RFC-0311 (Compile-Time Values and Parameters), which takes RFC-0132's compile-time value parameters, leaves
+> labels out. When this RFC is reviewed, it states label parameters against RFC-0293's stage and supply rule (`l: Label`,
+> written or inferred by determinacy), label equality at compile time, and whether `Label` is `Structural` (RFC-0311
+> section 2.2). It may reuse RFC-0311's restriction on types computed from a parameter for `.[f(l)]`.
+
 ## Summary
 
 **A label is a compile-time value of a built-in type, `Label`.** A function or impl that is generic over a field

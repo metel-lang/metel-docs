@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-27'
+generated_on: '2026-12-29'
 ---
 
 # RFC Registry
@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**307 RFCs total.** 83 draft, 25 under review, 0 accepted, 20 integrated (128 live), 112 implemented, 38 superseded, 29 refused (179 settled).
+**311 RFCs total.** 84 draft, 25 under review, 0 accepted, 23 integrated (132 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
-Open RFCs by bucket: 33 core, 35 extended, 22 addition, 18 undecided.
+Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
 
-## Draft (83)
+## Draft (84)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-22)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -99,16 +99,16 @@ Open RFCs by bucket: 33 core, 35 extended, 22 addition, 18 undecided.
 - **RFC-0304** — Loans of Cell Content (`0-draft` ; rfcs/0-draft/rfc-0304-loans-of-cell-content.md ; bucket core ; date 2026-12-23)
 - **RFC-0305** — Destruction Effects (`0-draft` ; rfcs/0-draft/rfc-0305-destruction-effects.md ; bucket core ; date 2026-12-23)
 - **RFC-0308** — Self-Referential Values and the Move Aspect (`0-draft` ; rfcs/0-draft/rfc-0308-self-referential-values-and-the-move-aspect.md ; bucket core ; date 2026-12-26)
-- **RFC-0309** — Placeholder Arguments (`0-draft` ; rfcs/0-draft/rfc-0309-placeholder-arguments.md ; bucket addition ; date 2026-12-27 ; updated 2026-12-27)
-- **RFC-0310** — Anchor Families (`0-draft` ; rfcs/0-draft/rfc-0310-anchor-families.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
-- **RFC-0311** — Generic Associated Types (`0-draft` ; rfcs/0-draft/rfc-0311-generic-associated-types.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
+- **RFC-0311** — Compile-Time Values and Parameters (`0-draft` ; rfcs/0-draft/rfc-0311-compile-time-values-and-parameters.md ; bucket core ; date 2026-12-28)
+- **RFC-0314** — Placeholder Arguments (`0-draft` ; rfcs/0-draft/rfc-0314-placeholder-arguments.md ; bucket addition ; date 2026-12-27 ; updated 2026-12-27)
+- **RFC-0315** — Anchor Families (`0-draft` ; rfcs/0-draft/rfc-0315-anchor-families.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
+- **RFC-0316** — Generic Associated Types (`0-draft` ; rfcs/0-draft/rfc-0316-generic-associated-types.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
 
 ## Under Review (25)
 
 - **RFC-0011** — Operator Overloading Aspects (`1-under-review` ; rfcs/1-under-review/rfc-0011-operator-overloading.md ; bucket extended ; date 2026-05-21 ; updated 2026-12-15)
 - **RFC-0062** — Ord Comparison Aspect (`1-under-review` ; rfcs/1-under-review/rfc-0062-ord-comparison-aspect.md ; bucket addition ; date 2026-06-11 ; updated 2026-12-15)
 - **RFC-0089** — Linear Types (`1-under-review` ; rfcs/1-under-review/rfc-0089-linear-types.md ; bucket core ; date 2026-07-09 ; updated 2026-12-08)
-- **RFC-0124** — Sequence Types: Fixed Arrays, Slices, and the Growable List (`1-under-review` ; rfcs/1-under-review/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md ; bucket core ; date 2026-07-25 ; updated 2026-12-15)
 - **RFC-0131** — Hoist let/var Bindings to the Top of Their Containing Block (`1-under-review` ; rfcs/1-under-review/rfc-0131-hoist-let-var-bindings-to-the-top-of-their-containing-block.md ; bucket undecided ; date 2026-08-09 ; updated 2026-12-15)
 - **RFC-0132** — Comptime Execution Model — comptime let, comptime fun, comptime if (`1-under-review` ; rfcs/1-under-review/rfc-0132-comptime-execution-model-comptime-let-comptime-fun-comptime-if.md ; bucket core ; date 2026-08-13 ; updated 2026-12-16)
 - **RFC-0142** — Division by Zero and Checked Arithmetic Ergonomics (`1-under-review` ; rfcs/1-under-review/rfc-0142-division-by-zero-and-checked-arithmetic-ergonomics.md ; bucket undecided ; date 2026-08-25 ; updated 2026-12-15)
@@ -125,22 +125,24 @@ Open RFCs by bucket: 33 core, 35 extended, 22 addition, 18 undecided.
 - **RFC-0261** — Explicit Destructor Suppression (`1-under-review` ; rfcs/1-under-review/rfc-0261-explicit-destructor-suppression.md ; bucket core ; date 2026-11-30 ; updated 2026-12-09)
 - **RFC-0274** — Existential Types (`1-under-review` ; rfcs/1-under-review/rfc-0274-existential-types.md ; bucket core ; date 2026-12-04 ; updated 2026-12-22)
 - **RFC-0275** — Closure Environments (`1-under-review` ; rfcs/1-under-review/rfc-0275-closure-environments.md ; bucket core ; date 2026-12-04 ; updated 2026-12-23)
-- **RFC-0277** — Strings and String Literals (`1-under-review` ; rfcs/1-under-review/rfc-0277-strings-and-string-literals.md ; bucket extended ; date 2026-12-04 ; updated 2026-12-15)
 - **RFC-0283** — Panic Unwinding and Destructor Semantics (`1-under-review` ; rfcs/1-under-review/rfc-0283-panic-unwinding-and-destructor-semantics.md ; bucket core ; date 2026-12-09 ; updated 2026-12-09)
 - **RFC-0286** — Added Aspects on Aspect Objects (`1-under-review` ; rfcs/1-under-review/rfc-0286-added-aspects-on-aspect-objects.md ; bucket core ; date 2026-12-10 ; updated 2026-12-21)
 - **RFC-0290** — Shared Mutation as an Effect (`1-under-review` ; rfcs/1-under-review/rfc-0290-shared-mutation-as-an-effect.md ; bucket core ; date 2026-12-14 ; updated 2026-12-23)
 - **RFC-0298** — Library Attributes and Metadata (`1-under-review` ; rfcs/1-under-review/rfc-0298-library-attributes-and-metadata.md ; bucket extended ; date 2026-12-17)
+- **RFC-0309** — Tuple Spelling .( ) (`1-under-review` ; rfcs/1-under-review/rfc-0309-tuple-spelling.md ; bucket core ; date 2026-12-28 ; updated 2026-12-28)
+- **RFC-0310** — The Composition Operator >=> (`1-under-review` ; rfcs/1-under-review/rfc-0310-the-composition-operator.md ; bucket core ; date 2026-12-28 ; updated 2026-12-28)
 
 ## Accepted (0)
 
 *(none)*
 
-## Integrated (20)
+## Integrated (23)
 
 - **RFC-0067** — Lifetime Anchors (`3-integrated` ; rfcs/3-integrated/rfc-0067-lifetime-anchors.md ; date 2026-06-28 ; updated 2026-12-23 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/848)
 - **RFC-0071** — Ownership and Move Semantics (`3-integrated` ; rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md ; date 2026-06-28 ; updated 2026-11-02 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/795)
 - **RFC-0095** — Attributes and the Compiler's Attributes (`3-integrated` ; rfcs/3-integrated/rfc-0095-attributes-and-metadata.md ; date 2026-07-09 ; updated 2026-12-22 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2566)
 - **RFC-0122** — Borrow Checking (`3-integrated` ; rfcs/3-integrated/rfc-0122-borrow-checking.md ; date 2026-07-24 ; updated 2026-12-23 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/847)
+- **RFC-0124** — Sequence Types: Fixed Arrays, Slices, and the Growable List (`3-integrated` ; rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md ; date 2026-07-25 ; updated 2026-12-28 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2606)
 - **RFC-0161** — Callable Object Contract (dyn Callable) (`3-integrated` ; rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md ; date 2026-09-01 ; updated 2026-12-22 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2442)
 - **RFC-0172** — Sized and Unsized Kinds, and a Generalized Unsizing Coercion (`3-integrated` ; rfcs/3-integrated/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md ; date 2026-10-01 ; updated 2026-12-26 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2594)
 - **RFC-0228** — Aspects with type arguments: impl identity, bound satisfaction and method selection (`3-integrated` ; rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md ; date 2026-11-13 ; updated 2026-12-14 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2510)
@@ -150,6 +152,7 @@ Open RFCs by bucket: 33 core, 35 extended, 22 addition, 18 undecided.
 - **RFC-0258** — Function Composition (`3-integrated` ; rfcs/3-integrated/rfc-0258-function-composition.md ; date 2026-11-27 ; updated 2026-12-14 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2409)
 - **RFC-0259** — Aspect-qualified calls (`3-integrated` ; rfcs/3-integrated/rfc-0259-aspect-qualified-calls.md ; date 2026-11-27 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2278)
 - **RFC-0262** — Inferred Closure Capabilities (`3-integrated` ; rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2389)
+- **RFC-0277** — Strings and String Literals (`3-integrated` ; rfcs/3-integrated/rfc-0277-strings-and-string-literals.md ; date 2026-12-04 ; updated 2026-12-27 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2598)
 - **RFC-0282** — Calls through Self and type parameters (`3-integrated` ; rfcs/3-integrated/rfc-0282-calls-through-self-and-type-parameters.md ; date 2026-12-06 ; updated 2026-12-11 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2498)
 - **RFC-0289** — Owning Pointer: Box (`3-integrated` ; rfcs/3-integrated/rfc-0289-owning-pointer-box.md ; date 2026-12-14 ; updated 2026-12-26 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2596)
 - **RFC-0294** — Cyclic Imports, Acyclic Evaluation (`3-integrated` ; rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md ; date 2026-12-16 ; updated 2026-12-17 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2567)
@@ -157,6 +160,7 @@ Open RFCs by bucket: 33 core, 35 extended, 22 addition, 18 undecided.
 - **RFC-0303** — Anchor-Generic Callable Types (`3-integrated` ; rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md ; date 2026-12-22 ; updated 2026-12-24 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/848)
 - **RFC-0306** — Block Expressions and Expression Bodies (`3-integrated` ; rfcs/3-integrated/rfc-0306-block-expressions-and-expression-bodies.md ; date 2026-12-24 ; updated 2026-12-24 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2586)
 - **RFC-0307** — Unit Result in Written Function Types (`3-integrated` ; rfcs/3-integrated/rfc-0307-unit-result-in-written-function-types.md ; date 2026-12-24 ; updated 2026-12-24 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2588)
+- **RFC-0312** — Compile-Time Length Parameters (`3-integrated` ; rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md ; date 2026-12-29 ; updated 2026-12-29 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2608)
 
 ## Implemented (112)
 

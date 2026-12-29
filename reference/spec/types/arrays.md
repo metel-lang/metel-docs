@@ -39,9 +39,12 @@ another slice (`&(*s)[1..3]`). It is checked as every reference is: a `&[T]` is 
 exclusive, through which an element may be assigned when its type is `Discard`. Array literals produce `[T; N]`
 (below), not `[T]`.
 
-The three-way split between `[T]`, `[T; N]`, and `List<T>` below reflects the current design.
-
-> **Gap** GAP-TYPES-002
+Four types hold a run of `T`s. `[T; N]` owns its elements inline, where the value is, with the length in its type.
+`&[T]` and `&var [T]` are views of another value's elements, with the length fixed when borrowed. A
+[`List<T>`](list.md) owns a growable run in one buffer in the global heap, and a [`Box<[T]>`](box.md) owns a run whose
+length is fixed when it is made. `&[T; N]` and `Box<[T; N]>` unsize to `&[T]` and `Box<[T]>`; `List::from(&s)` clones
+a slice's elements into a list, `list.into_boxed_slice()` and `b.into_list()` convert between the owning forms, and
+nothing else converts.
 
 <details>
 <summary>Formal rules</summary>
@@ -56,7 +59,7 @@ the elements out.
 <!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=6c1eab27cca7 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md), [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md), [rfc-0171](../../../rfcs/4-implemented/rfc-0171-prefix-array-type-syntax-t-and-t-n.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md), [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md), [rfc-0171](../../../rfcs/4-implemented/rfc-0171-prefix-array-type-syntax-t-and-t-n.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -88,8 +91,9 @@ An array index expression must have type `u64`.
 ##### Legality Rule {#spec.types.arrays.legality-3}
 
 A slice place, `*p` for a pointer `p` to a `[T]`, may also be indexed by a half-open range `a..b` of `u64`; the result
-is a place of type `[T]` ([unsized places](sized.md#spec.types.sized.unsized-places.legality-1)). This is the only
-index that is not a `u64`.
+is a place of type `[T]` ([unsized places](sized.md#spec.types.sized.unsized-places.legality-1)). `u64` and
+`Range<u64>` are std's two keys for a slice; a key of another type is a module's own
+[`SliceIndex`](#spec.types.indexing.legality-1) implementation.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="Range indexing of slices is not yet implemented." -->
 
@@ -99,11 +103,171 @@ index that is not a `u64`.
 
 </details>
 
+## Indexing
+
+> **Pending** metel-core#2606 indexing through `SliceIndex`, the index base through `Deref`, and the text ranges are not yet implemented; today `[]` applies to arrays and slices directly.
+
+`[]` is defined from one aspect, [`SliceIndex<S>`](#spec.types.indexing.legality-1), whose `get` returns `None` where
+the index does not fit: [`b[k]` is the place `k.get` reaches, and the program panics where it
+returns `None`](#spec.types.indexing.legality-2). So `get` is the form of every index that cannot fail, and `[]` the
+form that panics. An element index is a `u64` and a range a `Range<u64>`; text takes ranges only
+([Text](text.md#spec.types.text.lengths-and-positions.legality-2)). [The base of an index looks through `Deref` as a
+method receiver does](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-2), so a list
+is indexed `list[i]` and a box `b[i]`.
+
+<!-- doc-example: skip reason="pending: metel-core#2606 SliceIndex and indexing through Deref are not yet implemented" -->
+```metel
+fun main() {
+    var xs: List<i64> := List::new();
+    xs.push(1);
+    xs.push(2);
+    xs[0] = 5;                          // through DerefVar
+    let s: &[i64] := &xs;
+    assert(s[0] == 5);
+    let part: &[i64] := &s[0..1];
+    match (s.get(7)) {                  // `s[7]` would panic
+        Some { value } => assert(false),
+        None => {},
+    }
+    xs[xs.len() - 1] = 9;               // the key runs before the access
+}
+```
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.types.indexing.legality-1}
+
+The standard library declares, with the lang key `slice_index`,
+`aspect SliceIndex<S: ~Sized> { type Output: ~Sized; fun get(self, s: &S) -> Option<&(s) Self::Output>; fun get_var(self, s: &var S) -> Option<&var(s) Self::Output>; }`.
+Its implementations `u64: SliceIndex<[T]>` (`Output = T`, in range when `i < len`), `Range<u64>: SliceIndex<[T]>`
+(`Output = [T]`, in range when `a <= b <= len`) and `Range<u64>: SliceIndex<str>` (`Output = str`, in range when the
+range is valid for the text) are std's. `[T]` and `str` have `get<I: SliceIndex<S>>(&self, i: I) -> Option<&I::Output>`
+and `get_var` likewise, each `i.get(self)` or `i.get_var(self)`. Other implementations follow the orphan rule: a
+module may implement `SliceIndex` for a key type of its own.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="SliceIndex is not yet declared." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: SliceIndex is not yet declared._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.indexing.legality-2}
+
+For an index `b[k]`, the base is found along the chain of [Dereference](../ownership/dereference.md#spec.ownership.dereference.deref-and-derefvar.legality-2):
+at each type `S` reached, and for a `[T; N]` at the `[T]` it unsizes to in the same step, the first `S` for which the
+type of `k` implements `SliceIndex<S>` is the base, and that implementation and its `Output` are used; the lookup does
+not restart if the use then fails. `b[k]` is the place `*r` for the `Some(r)` returned by `k.get_var(&var b)` when the
+use is exclusive (an assignment, `&var`, a call of a `&var self` method) and by `k.get(&b)` otherwise. Moving a
+non-`Copy` element out of it is an error, and assigning to it needs the element type to be `Discard`, as for every
+place behind a reference. A literal index into a `[T; 0]` stays [an error](#spec.types.fixed-size-arrays.legality-9).
+Where this chapter states that an index is a `u64` ([legality-2](#spec.types.arrays.legality-2)) or a range of one
+([legality-3](#spec.types.arrays.legality-3)), it states std's implementations: a key of any type that implements
+`SliceIndex<S>` for the base is accepted, and this rule takes precedence.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="Indexing through SliceIndex is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: Indexing through SliceIndex is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.indexing.legality-3}
+
+Where the base is a `[T; N]`, a `[T]` behind a reference or the target of an `OwnsTarget` type, and the
+implementation is one of std's, `b[k]` is the built-in place projection: its loan is that of the base place. Where
+reaching the base or applying the key calls a method, a `deref_var` or `deref` on the chain or the `get_var` or `get`
+of a key that is not std's, the loan starts at that call. `xs[0].add(xs.len())` on a `List` is an error, since the
+access's `deref_var` starts the exclusive loan before the argument reads `xs`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="Indexing through SliceIndex is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: Indexing through SliceIndex is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Dynamic Semantics {#spec.types.indexing.dynamics-1}
+
+An index is evaluated in the order of the integrated rules: an assignment's right-hand side first, then the base
+place, then the key, then the access; the chain's calls and the key's `get` or `get_var` belong to the access and run
+after the key. Where the access's `get` or `get_var` returns `None`, the program panics.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="Indexing through SliceIndex is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: Indexing through SliceIndex is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
+## Sequence operations
+
+> **Pending** metel-core#2606 these operations are not yet implemented, and `len()` still returns `i64`.
+
+Every sequence has the same core, on `[T]` through any pointer to it and on `[T; N]` directly; a `List<T>` and a
+`Box<[T]>` reach it through their target, since method lookup follows the `Deref` chain:
+
+| Operation | Signature | Out of range |
+|---|---|---|
+| `len` | `(&self) -> u64` | |
+| `is_empty` | `(&self) -> boolean` | |
+| `get`, `get_var` | through [`SliceIndex`](#spec.types.indexing.legality-1) | `None` |
+| `split_at` | `(&self, i: u64) -> Option<(&[T], &[T])>` | `None` when `i > len` |
+| `split_at_var` | `(&var self, i: u64) -> Option<(&var [T], &var [T])>` | `None` when `i > len` |
+| `replace` | `(&var self, i: u64, value: T) -> Option<T>`, `T: Discard` | `None`, and `value` is dropped |
+| `swap` | `(&var self, i: u64, j: u64)` | panics, before moving anything |
+
+The two halves of `split_at_var` do not overlap and both borrow the receiver, so they may be used together.
+
+> **Pending** metel-core#848 until anchors are checked across calls, `split_at_var` and the other operations that return a reference into their receiver are trusted std code, as the text operations are.
+ A
+`String` element cannot be moved out by an index; `replace`, `swap` and a list's `pop` move elements.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.types.sequence-operations.legality-1}
+
+`[T]` has `len(&self) -> u64`, `is_empty(&self) -> boolean`, `split_at(&self, i: u64) -> Option<(&[T], &[T])>`,
+`split_at_var(&var self, i: u64) -> Option<(&var [T], &var [T])>`, `swap(&var self, i: u64, j: u64)` and
+`replace(&var self, i: u64, value: T) -> Option<T>` with the bound `T: Discard`, and `[T; N]` has them through the
+`[T]` it unsizes to: method lookup on a `[T; N]` receiver, after the array's own type, takes that `[T]`. The results
+of `split_at` and `split_at_var` borrow the receiver; the two parts of `split_at_var` are disjoint.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The sequence operations are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: The sequence operations are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Dynamic Semantics {#spec.types.sequence-operations.dynamics-1}
+
+`split_at(i)` and `split_at_var(i)` give the parts `0..i` and `i..len`, or `None` when `i > len`. `swap(i, j)` checks
+both indices before moving either, panics if either is out of range, and changes nothing when `i == j`.
+`replace(i, value)` stores `value` at `i` and returns the old element, or returns `None` and drops `value` when `i`
+is out of range.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The sequence operations are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: The sequence operations are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
 ## Fixed-size arrays
 
 [`[T; N]` is an array type whose length `N` is a constant expression of type `u64`](#spec.types.fixed-size-arrays.legality-3), evaluated at compile time: a literal, a [constant](../declarations/variables/constants.md), or scalar arithmetic over them (`[u8; 2 * WIDTH]`).
 `&[T; N]` [converts to `&[T]` (not the reverse)](#spec.types.fixed-size-arrays.legality-2). `N` is evaluated as a constant is;
-variables and run-time expressions are not permitted.
+variables and run-time expressions are not permitted. In a generic declaration, `N` may also be a
+[length parameter](#length-parameters) written bare, `[T; N]` for every `N`.
 
 <!-- doc-example: skip reason="pending: metel-core#2594 the &[T; N] to &[T] conversion is not yet implemented" -->
 ```metel
@@ -120,8 +284,10 @@ fun main() {
 }
 ```
 
-Indexing by a `u64` and `for-in` work on `[T; N]` as on a slice; range indexing applies only to a slice place, so a
-fixed array is borrowed and unsized first, `&(*(&a : &[i64]))[1..3]`. Array patterns match sized arrays:
+Indexing, range indexing and `for-in` work on `[T; N]` as on a slice: [the index lookup takes the `[T]` the array
+unsizes to](#spec.types.indexing.legality-2), so `&a[1..3]` is a `&[i64]`, and method lookup does the same, so
+`a.get(0)` and `a.len()` are `[T]`'s methods. Array patterns match arrays of known length (against a [length
+parameter](#spec.types.length-parameters.legality-5) they are an error):
 
 ```metel
 fun sum(xs: [i64; 3]) -> i64 {
@@ -135,8 +301,6 @@ An unannotated literal such as `[1, 2, 3]` has type `[i64; 3]`: its length is st
 known and it owns its elements. Slices arise only from borrowing, never from a literal. The
 `&[T; N]` → `&[T]` conversion applies at the coercion positions where a `&[T]` is expected, such as a `let`/`var`
 target, a function argument and a return value.
-
-See the note under "Arrays" above — this split is not considered final.
 
 <details>
 <summary>Formal rules</summary>
@@ -256,6 +420,16 @@ with `N` of zero the result is dropped.
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6ImZpeGVkX2FycmF5X3JlcGVhdF9ldmFsdWF0ZXNfb25jZS5tdGwiLCJzb3VyY2UiOiJmdW4gbWFpbigpIHtcbiAgICB2YXIgY2FsbHMgOj0gMDtcbiAgICB2YXIgY2FsbHNfcmVmOiAmdmFyIGk2NCA6PSAmdmFyIGNhbGxzO1xuICAgIHZhciBuZXh0IDo9IFsmdmFyIGNhbGxzX3JlZl0gdmFyIHx8IC0+IGk2NCB7XG4gICAgICAgICpjYWxsc19yZWYgKz0gMTtcbiAgICAgICAgKmNhbGxzX3JlZlxuICAgIH07XG4gICAgbGV0IHZhbHVlczogW2k2NDsgM10gOj0gW25leHQoKTsgM107XG4gICAgYXNzZXJ0KGNhbGxzID09IDEpO1xuICAgIGFzc2VydCh2YWx1ZXNbMF0gPT0gMSk7XG4gICAgYXNzZXJ0KHZhbHVlc1sxXSA9PSAxKTtcbiAgICBhc3NlcnQodmFsdWVzWzJdID09IDEpO1xufVxuIn1dLCJocmVmIjoiaHR0cHM6Ly9naXRodWIuY29tL21ldGVsLWxhbmcvbWV0ZWwtY29yZS9ibG9iL3YwLjE3LjAvbWV0ZWwtaW50ZXJwcmV0ZXIvdGVzdHMvaW50ZWdyYXRpb24vc291cmNlcy9ldmFsdWF0b3IvdHlwZXMvZml4ZWRfYXJyYXlfcmVwZWF0X2V2YWx1YXRlc19vbmNlLm10bCIsIm5hbWUiOiJmaXhlZF9hcnJheV9yZXBlYXRfZXZhbHVhdGVzX29uY2UubXRsIn0="></details>
 <!-- rfc.py:fixtures:end -->
 
+##### Dynamic Semantics {#spec.types.fixed-size-arrays.dynamics-2}
+
+Dropping a `[T; N]` drops its elements in index order.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The element drop order of arrays is not yet fixed by a fixture." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2606: The element drop order of arrays is not yet fixed by a fixture._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
 ##### Legality Rule {#spec.types.fixed-size-arrays.legality-4}
 
 Where `[T; N]` is expected, an array literal is accepted only when it contains exactly
@@ -358,5 +532,251 @@ Every literal index into `[T; 0]` is statically rejected because it is out of bo
 <p class="rigor-backlink"><em>Tested by</em></p>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDAxIiwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6IjQiLCJzdGF0dXMiOiJ0eXBlY2hlY2tfZXJyb3IifSwiZmlsZXMiOlt7Im5hbWUiOiJzdGFnZTNfbmVnXzExX3NpemVkX2FycmF5X3plcm9fbGl0ZXJhbF9pbmRleC5tdGwiLCJzb3VyY2UiOiIvLyBFdmVyeSBsaXRlcmFsIGluZGV4IGlzIG91dCBvZiBib3VuZHMgZm9yIGFuIGVtcHR5IGZpeGVkLXNpemUgYXJyYXkuXG5mdW4gbWFpbigpIHtcbiAgICBsZXQgZW1wdHk6IFtpNjQ7IDBdIDo9IFtdO1xuICAgIGxldCB4IDo9IGVtcHR5WzBdOyAgLy8gRVJST1JbVDAwMDFdXG4gICAgcHJpbnRsbih4LnRvX3N0cmluZygpKTtcbn1cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvdHlwZWNoZWNraW5nL3R5cGVzL3N0YWdlM19uZWdfMTFfc2l6ZWRfYXJyYXlfemVyb19saXRlcmFsX2luZGV4Lm10bCIsIm5hbWUiOiJzdGFnZTNfbmVnXzExX3NpemVkX2FycmF5X3plcm9fbGl0ZXJhbF9pbmRleC5tdGwifQ=="></details>
 <!-- rfc.py:fixtures:end -->
+
+</details>
+
+## Length parameters
+
+> **Pending** metel-core#2608 length parameters, `Array<T, N>` and the owned-array loop are not yet implemented.
+
+A generic parameter list may declare a [length parameter](#spec.types.length-parameters.legality-1),
+`comptime N: u64`, on a `fun`, `struct`, `enum`, `extend` or `type` declaration or a method. `N` stands for a `u64`
+known at compile time. [It is written bare](#spec.types.length-parameters.legality-2) as an array length, a repeat
+count and a type argument (`[T; N]`, `[x; N]`, `Ring<T, N>`), and read as a `u64` value. A length that computes from
+a parameter, `[T; N + 1]`, is an error. The productions this chapter adds to the grammar are:
+
+```text
+GenericParam      → "comptime" IDENTIFIER ":" Type     // a further alternative
+BracketArrayType  → "[" Type ( ";" Expression )? "]"   // INT becomes Expression
+RepeatArray       → "[" Expression ";" Expression "]"
+TypeArg           → RowArg | Type | Expression          // TypeArgs lists TypeArg; resolved by the parameter's kind
+```
+
+[An argument is a literal, a closed constant expression or a length parameter of the caller written
+bare](#spec.types.length-parameters.legality-3). It is inferred where `N` stands bare in a parameter's type or from
+an expected result type that gives the length, or given with a full-list [turbofish](../functions/calls.md#turbofish).
+In `< >`, an argument that is not a literal or a path is parenthesized, `Ring<u8, (2 * WIDTH)>`. [A generic function
+used as a value, a closure and a local function](#spec.types.length-parameters.legality-8) treat a length parameter
+as they treat a type parameter.
+
+<!-- doc-example: skip reason="pending: metel-core#2608 length parameters are not yet implemented" -->
+```metel
+fun reverse<T: Copy, comptime N: u64>(arr: [T; N]) -> [T; N] {   // N: inferred from `arr`
+    var out := arr;
+    var i: u64 := 0;
+    while (i < N) { out[i] = arr[N - 1 - i]; i += 1; }
+    out
+}
+
+struct Ring<T, comptime N: u64> { items: [Option<T>; N], head: u64 }
+
+extend<T, comptime N: u64> Ring<T, N> {
+    fun capacity(&self) -> u64 { N }
+}
+
+fun zeros<comptime N: u64>() -> [u8; N] { [0u8; N] }
+
+fun main() {
+    let a := reverse([1, 2, 3]);                                 // [i64; 3]
+    let r: Ring<u8, 16> := Ring(items = [None; 16], head = 0);
+    let z := zeros::<4>();                                       // [u8; 4]
+    let w: [u8; 2] := zeros();                                   // N = 2, from the expected type
+}
+```
+
+[A declaration with a length parameter is checked once](#spec.types.length-parameters.legality-5), for every length:
+`[T; N]` is not `[T; 3]` in its body, a repeat over `N` needs `Copy`, an index is checked at run time, and an array
+pattern against a parameter length is an error. [Each length gives an
+instantiation](#spec.types.length-parameters.dynamics-1), which keeps what checking chose.
+
+[`[T; N]` is shorthand for `Array<T, N>`](#spec.types.length-parameters.legality-7), the lang item `array`, whose
+declaration grants `Copy` and `Clone` when `T` has them. [A loop over an owned array is built
+in](#spec.types.length-parameters.dynamics-2): the loop owns the array and a cursor.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.types.length-parameters.legality-1}
+
+`comptime N: u64` is a length parameter, in any position of the generic list of a `fun`, `struct`, `enum`, `extend` or
+`type` declaration or of a method. Its type is `u64`; any other type is an error, and so is a length parameter in any
+other generic list, an `aspect`'s included. `N` is in scope where the declaration's type parameters are, in the value
+namespace, and a length parameter and a type parameter of one list do not share a name.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: Length parameters are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.length-parameters.legality-2}
+
+A length parameter written bare is an array length, a repeat count, a generic argument of a nominal type, and an
+expression of type `u64` that is a value, not a place. After name resolution, every length in a type, every repeat
+count and every length argument, written or inferred, is a closed `u64` constant expression or a single length
+parameter; anything that computes from a parameter is an error. The rule is checked on each argument before a type
+alias is expanded, and takes precedence over the expansion order of
+[type-aliases.legality-1](../declarations/type-aliases.md#spec.declarations.type-aliases.legality-1): with
+`type Ignore<comptime K: u64> := u8;`, `Ignore<(N + 1)>` is an error although the alias erases `K`. Where [legality-3](#spec.types.fixed-size-arrays.legality-3),
+[legality-8](#spec.types.fixed-size-arrays.legality-8) and [legality-10](#spec.types.fixed-size-arrays.legality-10)
+require a constant expression as a length or count, a length parameter is admitted, and this rule takes precedence.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: Length parameters are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.length-parameters.legality-3}
+
+A length argument is an integer literal, a closed constant expression or a bare length parameter of the caller,
+type-checked against `u64`; a run-time value is an error naming the parameter. A call or construction infers `N` by
+unification, from a parameter's type where `N` stands bare and from an expected result type that gives the length;
+an expected type that only unsizes gives none. A turbofish gives the full list of the callee's own generic
+parameters, types and lengths, in declaration order. In `< >`, an argument that parses as both a type and an
+expression keeps both readings until the parameter it fills is known, and an expression that is not a literal or a
+path is parenthesized. A caller's own length parameter passed bare is that rigid parameter, and the callee's
+parameters are fresh at each call. A length argument that is not a `u64` is `T0001`; a turbofish shorter than the
+full list is [turbofish.legality-1](../functions/calls.md#spec.functions.turbofish.legality-1)'s arity error; a
+length parameter that neither the arguments, the expected type nor a turbofish determines is an error naming it.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: Length parameters are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.length-parameters.legality-4}
+
+Each length parameter of an `extend` block is determined by the target or the implemented aspect's arguments, after
+alias expansion, as each type parameter is
+([implementing-an-aspect.legality-18](../declarations/aspects/implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-18)).
+The receiver fixes the block's parameters, and a turbofish on a method call gives only the method's own.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: Length parameters are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.length-parameters.legality-5}
+
+A declaration with a length parameter is checked once, with the parameter an unknown `u64`. In its body, `[T; N]` is
+the same type as `[T; M]` only when `N` and `M` are the same parameter, and never the same as a type with a known
+length. Arithmetic on `N`, such as `N - 1`, is ordinary `u64` arithmetic evaluated at run time. A repeat array over a parameter count needs a `Copy` element. A literal index into a `[T; N]` is checked at
+run time; [legality-9](#spec.types.fixed-size-arrays.legality-9) applies to a known zero length, through either
+spelling. An array literal is a `[T; N]` only when its element count is that `N`. An array pattern against a `[T; N]`
+with a parameter length, after references are peeled and aliases expanded, is an error; the diagnostic suggests
+testing `N == 0`, `get` or a loop over a borrow of the array.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: Length parameters are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.length-parameters.legality-6}
+
+For overlap, a length parameter unifies with every length, and an implementation's target and its aspect's arguments
+are matched in one substitution. With a length unknown, neither a bound nor its negation holds unless it holds for
+every length. A method with its own length parameter is a generic method and is left out of a `dyn` aspect's
+methods.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: Length parameters are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.length-parameters.legality-7}
+
+`[T; N]` is shorthand for `Array<T, N>`, the type declared with the lang key `array`, and an implementation written
+for either spelling is one implementation. The keyed declaration has exactly one type binder followed by one
+length binder of type `u64`, no ordinary fields, and exactly the derive entries `Clone(_T), Copy(_T)`; length
+binders are compared with the reference declaration by position and type, and this takes precedence over the
+`..` of the key legend and over [lang-items.legality-4](../attributes/lang-items.md#spec.attributes.lang-items.legality-4); its storage is `N` elements in index order, inline, with no
+header. An `Array` value is made only by an array literal, a repeat array or a conversion that produces one;
+constructing it as a struct, projecting a field of it and matching it with a struct pattern are errors, through
+either spelling and through aliases. It is `Copy` when `T` is and `Clone`, element by element in index order, when
+`T` is `Clone`, for every length; this replaces arrays in the compiler's grant of
+[clone.legality-2](../ownership/clone.md#spec.ownership.clone.legality-2). `[T; N]` does not implement
+`Iterable<T>`; a loop over an owned array is [built in](#spec.types.length-parameters.dynamics-2), and this takes
+precedence over [iterable-t.legality-1](../runtime.md#spec.runtime.built-in-aspects.iterable-t.legality-1) and
+the for-in chapter.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Array<T, N> is not yet a lang item." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: Array<T, N> is not yet a lang item._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.length-parameters.legality-8}
+
+A generic function with a length parameter used as a value is instantiated where it is used, as for type
+parameters ([first-class-functions.legality-2](../functions/first-class-functions.md#spec.functions.first-class-functions.legality-2)):
+an expected function type whose result is `[u8; 4]` fixes `N = 4` for `zeros`, and an expected type that gives no
+length leaves `N` undetermined, which is an error. A closure reads an enclosing length parameter as a constant and
+does not capture it. A local named function sees enclosing length parameters as
+[local-functions.legality-1](../functions/declarations.md#spec.functions.local-functions.legality-1) says it sees type
+parameters, and otherwise declares its own.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: Length parameters are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Dynamic Semantics {#spec.types.length-parameters.dynamics-1}
+
+Each distinct length gives a distinct instantiation. The implementations, method candidates and index outputs
+selected when the body was checked are the ones every instantiation uses; nothing is looked up again with the
+concrete length. A length parameter has no run-time representation, and each instantiation reads its argument as a
+constant.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: Length parameters are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Dynamic Semantics {#spec.types.length-parameters.dynamics-2}
+
+A `for` loop over an owned `[T; N]` owns the array and a cursor. Each step moves the next element into the binding;
+leaving the loop early drops the elements it has not reached, in index order; with a length of zero the body does not
+run.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="The owned-array loop is not yet built in." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: The owned-array loop is not yet built in._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 </details>

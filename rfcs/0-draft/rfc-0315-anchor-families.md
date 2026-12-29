@@ -1,5 +1,5 @@
 ---
-id: rfc-0310
+id: rfc-0315
 title: "Anchor Families"
 date: '2026-12-27'
 status: draft
@@ -85,7 +85,7 @@ a type alias with an anchor parameter names one.
 | Written | Family | Use |
 |---|---|---|
 | `Ring`, a struct, enum or alias that declares exactly one anchor parameter; `Table<i64>`, where `Table<'g, T>` does | `[x] Ring<x>`, `[x] Table<x, i64>` | the short form |
-| `Pair<'a, '_>`, `List<Gc<'_, i64>>`, `T::Item<'_>` (RFC-0311) | `[x] Pair<'a, x>`, `[x] List<Gc<x, i64>>`, `[x] T::Item<x>` | `'_` marks the open anchor, once, anywhere in the type |
+| `Pair<'a, '_>`, `List<Gc<'_, i64>>`, `T::Item<'_>` (RFC-0316) | `[x] Pair<'a, x>`, `[x] List<Gc<x, i64>>`, `[x] T::Item<x>` | `'_` marks the open anchor, once, anywhere in the type |
 | `R`, a family parameter in scope | `R` itself | forwarding |
 | `String`, `List<i64>`, a type parameter `T` | `[x] String` | a **constant** family, which ignores its anchor |
 
@@ -105,7 +105,7 @@ fills it. So these are errors, each with the forms that would be accepted:
 
 Anchors that a function type quantifies itself (RFC-0303) are bound there and are not left out.
 
-**2d. `'_` twice is an error.** Two marks could mean one anchor or two. As with RFC-0309's `_`, each mark is its own
+**2d. `'_` twice is an error.** Two marks could mean one anchor or two. As with RFC-0314's `_`, each mark is its own
 opening, and a family has one. An alias says "the same anchor twice".
 
 **2e. `'_` has no other use.** Outside a family parameter's declaration and a family argument it is an error. In particular
@@ -262,7 +262,7 @@ rigidity condition limits this to anchors that are known without solving loans (
 - **Families over types**, `F<A>` with a parameter `F`, and so `Functor` or `Monad`. They need inference that chooses which
   parameter of `Result<T, E>` is open, and ownership classes that depend on both `F` and `A`. An anchor has neither problem:
   it is erased and has no class. `F<A>` stays an error, and nothing here prevents adding it.
-- **Associated types with parameters**, `type Item<'a>;` or `type Of<B>;`. RFC-0311 proposes them. Lending
+- **Associated types with parameters**, `type Item<'a>;` or `type Of<B>;`. RFC-0316 proposes them. Lending
   iterators belong there, because their bound `Self: 'a` narrows the anchors.
 - **Families over rows or effects.** No use is known.
 
@@ -302,7 +302,7 @@ If this RFC is accepted, the following texts change. None has been edited with t
   quantifier is fixed first is what makes 5c exact.
 - **RFC-0242 (library-defined references, integrated).** Unchanged. 6f keeps its decision against aspects over a type with its
   anchor left out.
-- **RFC-0311 (generic associated types, draft).** Its quantified bounds use 6b. A projection with one anchor open,
+- **RFC-0316 (generic associated types, draft).** Its quantified bounds use 6b. A projection with one anchor open,
   `T::Item<'_>`, is a family argument when 3a holds for it.
 - **RFC-0274 (existentials).** `exists<'d> S<'d>` needs no new rule.
 - **RFC-0291 (opening at `let`).** `with m := heap.mutate();` opens the anchor that `R<'m>` is then applied to.
@@ -311,7 +311,7 @@ If this RFC is accepted, the following texts change. None has been edited with t
   type of its own.
 - **RFC-0308 (self-referential values, draft).** Separate: it names an owner in the same value, where a family names no
   owner. Its `Move` is one of 3c's default bounds.
-- **RFC-0309 (placeholder arguments, draft).** `'_` and `_` both mark an opening, and each mark is its own.
+- **RFC-0314 (placeholder arguments, draft).** `'_` and `_` both mark an opening, and each mark is its own.
 - **Implementation.** Anchors are not implemented (metel-core#848), so families cannot come before them.
 
 ---

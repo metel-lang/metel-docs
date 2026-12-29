@@ -2374,9 +2374,11 @@ Formerly: a variable name was not found in the current environment.
 
 ### R0004 — Index out of bounds
 
-An array index is negative or ≥ the array length.
+An index or a range does not fit the sequence: an element index `≥ len()`, a range `a..b` without
+`a <= b <= len()`, or a text range that does not fall on character boundaries.
 
-**Fix:** check that the index is within `0..array.len()` before access.
+**Fix:** use `get`, which returns `None` instead of panicking, or check the index against `len()` (and, for text,
+`is_char_boundary`) before access.
 
 <!-- rfc.py:fixtures:start -->
 <p class="rigor-backlink"><em>Tested by</em></p>

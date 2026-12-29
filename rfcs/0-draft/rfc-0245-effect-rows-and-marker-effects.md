@@ -466,6 +466,13 @@ Under position A, two spellings are candidates, to be chosen in review (Open que
    inside the row**. It would have to be written as a bound on the function or on a row parameter, or `effects` would take an exception,
    which is the effect-specific notation this RFC avoids. Candidate 2 is therefore weaker than it was when rows were bounds.
 
+*(Added 2026-12-27, from RFC-0202 section 2c.)* **Refinements need a checkable no-panic guarantee.** RFC-0202's direction
+defines a predicate as a function whose row is empty, without `Diverge`, and that does not panic; RFC-0279's proofs need the
+same. Under position A that last condition cannot be checked, so whichever spelling is chosen, at least an opt-in guarantee
+is a prerequisite of checked refinements and checked proofs. Section 7's rule for `Diverge` gives them termination; RFC-0202
+section 2c adds what an empty row does not exclude: no writable parameter or capture, no control operation even when handled
+locally (section 6's control-transparency), and no drop of a value with a `Deinit`.
+
 ### 9. Native effect metadata
 
 A `native` declaration states its row, and the row is **trusted**: it is the declaration's promise about the host code.

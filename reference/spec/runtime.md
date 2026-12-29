@@ -54,6 +54,8 @@ implementation is a compile-time error. A value whose type implements `Display`
 is [printed through that implementation's `to_string`](#spec.runtime.built-in-functions.dynamics-1) — user structs and enums,
 not only the built-in primitives.
 
+> **Pending** metel-core#2598 with the [text types](types/text.md), `assert_msg` and `panic` take a `&str`, and `len()` counts bytes.
+
 String length is a method, not a free function: `"hello".len()` returns the
 number of characters (Unicode scalar values). Strings are concatenated with
 the `+` operator.
@@ -170,6 +172,8 @@ aspect Iterable<T> {
 > built-in case of [`for-in`](expressions/control-flow/for-loops.md), which binds elements in place rather than
 > returning owned ones from `next`. User-defined types may implement it to be usable in `for-in`.
 
+> **Pending** metel-core#2608 `[T; N]` no longer implements `Iterable<T>`: a loop over an owned array is built in ([Length parameters](types/arrays.md#spec.types.length-parameters.legality-7)), which takes precedence over the rule below.
+
 <details>
 <summary>Formal rules</summary>
 
@@ -225,6 +229,8 @@ implementations make their target type available for `as` casts and `?` error co
 </details>
 
 ## String Methods
+
+> **Pending** metel-core#2598 with the [text types](types/text.md), these are methods of `str` whose parameters are `&str`: `len` returns a `u64` byte count, `index_of` becomes `find`, returning an `Option<u64>` byte position, `substring` is replaced by `get`, returning an `Option<&str>`, `char_at` by `chars()`, and `repeat` takes a `u64`.
 
 > **Pending** metel-core#2594 `.split` and `.chars` still return a `[T]` by value; with unsized `[T]` they return a `List`.
 > All index-based operations count **Unicode scalar
@@ -284,6 +290,8 @@ rather than panicking.
 ## Array Methods
 
 > **Pending** metel-core#2594 these methods are still declared on a by-value `[T]` view; with unsized `[T]` they take the slice as `&self`.
+
+> **Pending** metel-core#2606 `len` still returns `i64`; it returns `u64`, and the slice gains `is_empty`, `get`, `get_var`, `split_at`, `split_at_var`, `replace` and `swap` ([sequence operations](types/arrays.md#spec.types.sequence-operations.legality-1)).
 
 `[T]` and `[T; N]` both expose the following methods (for example, [`.len()` returns the number of elements for either](#spec.runtime.array-methods.dynamics-1)):
 
@@ -395,11 +403,13 @@ is present.
 
 > **Pending** metel-core#2594 `List::from` still takes a `[T]` and `.as_slice()` still returns a `[T]` view; with unsized `[T]` they take and return `&[T]`, and `List<T>` implements `Deref<Target = [T]>`.
 
+> **Pending** metel-core#2606 `List::from` clones from a `&[T]` (`T: Clone`); `.len()` returns `u64`; `.get(i)` takes a `u64` and returns an `Option<&T>`, through the slice; `.set` is removed, replaced by `list[i] = v` and the slice's `.replace(i, v)`; and `.into_boxed_slice()` is added ([List storage](types/list.md#spec.types.list-storage.dynamics-1)).
+
 `List<T>` is the growable collection type in `std::core`, available unqualified; [its collection and iteration methods are methods of `List<T>`](#spec.runtime.list-t.dynamics-2), not free functions.
 
-`.set(i, value)` exists because index assignment through an immutable
-`[T]` is not allowed. It gives in-place algorithms, such as bubble sort, an operation for
-replacing an element in a `List<T>`.
+`.set(i, value)` remains in the current interpreter, where index assignment through a by-value `[T]` view is not
+allowed. With `&var [T]`, an element is assigned `list[i] = v` and exchanged with `list.replace(i, v)`, and `.set` is
+removed.
 
 | Method / function    | Signature                          | Description                                  |
 |----------------------|------------------------------------|----------------------------------------------|
@@ -498,6 +508,8 @@ host-backed.
 
 > **Pending** metel-core#2594 results written `[T]` here are still by-value views; with unsized `[T]` they are a `List`.
 
+> **Pending** metel-core#2598 with [platform text](types/text.md#platform-text), `get` and `vars` take and give platform text with the [host signatures](types/text.md#spec.types.text.platform-text.legality-2).
+
 [Read-only process environment inspection](#spec.runtime.standard-library-modules.std-env.dynamics-1).
 
 | Function     | Signature                       | Description                                   |
@@ -529,6 +541,8 @@ an explicitly imported host-backed module, not part of the automatic prelude.
 ### std::fs
 
 > **Pending** metel-core#2594 results written `[T]` here are still by-value views; with unsized `[T]` they are a `List`.
+
+> **Pending** metel-core#2598 with [platform text](types/text.md#platform-text), paths are `&text_os` and texts `&str`, `read_dir` gives full paths, `read_to_string` fails on a file that is not UTF-8, and `read_bytes` is added, with the [host signatures](types/text.md#spec.types.text.platform-text.legality-2).
 
 [Text-oriented file operations](#spec.runtime.standard-library-modules.std-fs.dynamics-1). Fallible operations return `Result<_, OsError>`.
 
@@ -569,6 +583,8 @@ have the signatures listed above and report fallible outcomes as `Result<_, OsEr
 ### std::process
 
 > **Pending** metel-core#2594 results written `[T]` here are still by-value views; with unsized `[T]` they are a `List`.
+
+> **Pending** metel-core#2598 with [platform text](types/text.md#platform-text), `args`, `run` and `ProcessOutput` take and give platform text and bytes with the [host signatures](types/text.md#spec.types.text.platform-text.legality-2).
 
 Command-line arguments and shell-free synchronous subprocess execution.
 

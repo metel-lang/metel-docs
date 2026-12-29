@@ -1,5 +1,5 @@
 ---
-id: rfc-0311
+id: rfc-0316
 title: "Generic Associated Types"
 date: '2026-12-27'
 status: draft
@@ -164,7 +164,7 @@ fun show_all<L: Lend>(l: L) where for<'a> L::Item<'a>: Show { .. }
 fun lines<L>(l: L) where L: for<'a> Lend<Item<'a> = &('a) str> { .. }
 ```
 
-The first form uses RFC-0310 section 6b, where the quantified anchor may appear in the bounded type. The second extends
+The first form uses RFC-0315 section 6b, where the quantified anchor may appear in the bounded type. The second extends
 RFC-0303 section 1 in the same way: the anchor may appear in an argument of the equality's left side.
 
 **4c. The quantifier covers only anchors at which the projection is a type.** `for<'a> L::Item<'a>: Show` ranges over those `'a`
@@ -251,7 +251,7 @@ argument for putting `map` behind an aspect: std's three `map` methods differ in
 - **RFC-0067 (anchors, integrated).** Its alternatives reject an associated guard type, `type First<'s>: Deref<Target = T>`, as the
   way for aspect methods to return borrows of cell content. This RFC does not reopen that.
 - **RFC-0303 (anchor-generic callables, integrated).** 4b and 4c extend its quantified bounds.
-- **RFC-0310 (anchor families, draft).** Separate features that meet in two places: 4b uses its section 6b, and a projection with
+- **RFC-0315 (anchor families, draft).** Separate features that meet in two places: 4b uses its section 6b, and a projection with
   one anchor open, `Stashed<T::Item<'_>>`, is a family when it is well formed at every anchor. One with `where Self: 'a` is not.
 - **RFC-0149 (method constraints, draft).** Its section 6 derives an equality through one projection step and asks for
   normalization, which 3c defines.
@@ -265,7 +265,7 @@ argument for putting `map` behind an aspect: std's three `map` methods differ in
 ## Order of implementation
 
 1. **Type parameters**, with 2d. Independent of anchors, and enough for `Container`.
-2. **Anchor parameters**, after metel-core#848 and RFC-0303, with 4b after RFC-0310's section 6b. `Project` and `Lend` need this.
+2. **Anchor parameters**, after metel-core#848 and RFC-0303, with 4b after RFC-0315's section 6b. `Project` and `Lend` need this.
 
 If only one part is wanted, the second has the stronger uses.
 
