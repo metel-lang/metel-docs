@@ -8,6 +8,14 @@ updated: '2026-12-21'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2441'
 ---
 
+> **Revised 2026-12-29 (language owner, gap analysis and review round with RFC-0274, metel-core#2441).** Design
+> resolution 5 is amended: an `&var` of any object, a callable one included, is an exclusive view of one value, not a
+> slot that can be replaced, and forgetting an addition through it is allowed. Replacing a stored object goes through
+> `&var Box<Dyn<..>>`, which is invariant. Widening under a type constructor follows RFC-0274 section 6a's variance,
+> replacing section 7's test. One principal per object stays the rule for v0.18.0 (RFC-0274 section 1). The provided
+> `Dyn<P>: P` counts for coherence (section 5). A pack that hides an opened brand cannot add `Copy` (section 6).
+> Written function types keep their current rules until RFC-0275 (RFC-0274 section 9).
+>
 > **Revised 2026-12-21.** RFC-0274 section 8 makes `Dyn<A>` an unsized existential and removes the `dyn` keyword, so
 > `dyn P + A…` is written `Dyn<P + A…>` and `&Dyn<B>` is the borrow of one value, not of a slot (section 9). The rules
 > of sections 1 to 8 are unchanged; only the spelling moves.
@@ -107,17 +115,21 @@ forgetting its markers (section 7) gives the function type.
 A value of type `T` is erased to `dyn P + A…` only when `T` implements `P` and satisfies every addition under the
 ordinary rules, including conditional and negative implementations. The same holds behind a borrow: `&T` coerces to
 `&dyn P + A…`, and `&var T` to `&var dyn P + A…`, only when `T` does. An addition states a fact about the hidden value,
-not about the pointer to it. A borrow of a value of another type never coerces to `&var` of a callable object
-(RFC-0232 rule 10). A missing addition is `T0012`, and the error names it.
+not about the pointer to it. For a callable object this holds too: `&var C` coerces to `&var Dyn<CallMut<..>>`, an
+exclusive view (RFC-0274 section 9a item 8); a written function type keeps RFC-0232 rule 10 until RFC-0275. A missing
+addition is `T0012`, and the error names it.
 
 Evidence is selected where the value is erased and never again (RFC-0274 section 2).
 
 ### 5. Bounds
 
 An object of type `dyn P + A…` satisfies a bound on `P`, on each addition, and on their super-aspects, subject to the
-rules for erased interfaces. It satisfies no bound on an aspect it does not name, even when the hidden type implements
-it, and a blanket implementation over the hidden type's aspects does not reach the object. An aspect object type is
-never an `extend` target.
+rules for erased interfaces, which are RFC-0274 section 8 rules 5 and 6: it satisfies a bound on `P` only when every
+method of `P` is callable through the evidence. It satisfies no bound on an aspect it does not name, even when the
+hidden type implements it. A blanket implementation reaches it as it reaches any type that is not sized: one written
+for `T: ~Sized` does, one that requires `Sized` does not. The provided implementation `Dyn<P>: P` counts for coherence,
+so a blanket implementation of `P` itself for every `T: ~Sized` overlaps it and is an error. An aspect object type is
+never the target of a written `extend`.
 
 ### 6. `Copy`, `Clone` and ownership
 
@@ -133,6 +145,9 @@ object. This is what an addition behind a borrow guarantees; without `Copy` ther
 2026-12-25, RFC-0172 review: before, reading `*r` copied the value out. With RFC-0274 section 8 an object is unsized,
 `*r` cannot be read as a whole (RFC-0172 section 4, RFC-0274 section 9a), and the copy is an explicit operation into a sized owner such as
 `Box<Dyn<P + Copy>>`, allowed as packing is, so not for a value that hides an opened anchor (RFC-0274 section 4).)*
+*(Amended 2026-12-29: the operation is `Box::copy_of(r)` (RFC-0274 section 9a item 7), and a pack that hides an opened
+anchor is rejected when its target adds `Copy`, even when the hidden handle is `Copy`, since a holder of the target type
+could copy it (RFC-0274 section 4).)*
 
 Both answers are decided wherever the object appears, in a generic body and as an argument of a type whose ownership
 is derived (`derives Copy(T)`), so the ownership of an object type is never undecided (RFC-0224).
@@ -145,13 +160,19 @@ An object widens by forgetting additions. The principal and its type arguments d
 |---|---|---|
 | `dyn P + A + B` | `dyn P + A`, `dyn P` | allowed |
 | `&dyn P + A` | `&dyn P` | allowed |
-| `&var dyn P + A`, `P` not a callable aspect | `&var dyn P` | allowed |
-| `&var dyn C + A`, `C` a callable aspect | `&var dyn C` | rejected |
-| `List<dyn P + A>` | `List<dyn P>` | allowed |
-| `&var List<dyn P + A>` | `&var List<dyn P>` | rejected |
-| `dyn P` | `dyn P + A` | rejected |
+| `&var Dyn<P + A>`, any principal, callables included | `&var Dyn<P>` | allowed (an exclusive reborrow) |
+| `&var Box<Dyn<P + A>>` | `&var Box<Dyn<P>>` | rejected (a slot) |
+| `List<Box<Dyn<P + A>>>` | `List<Box<Dyn<P>>>` | allowed (covariant, representation kept) |
+| `&var List<Box<Dyn<P + A>>>` | `&var List<Box<Dyn<P>>>` | rejected |
+| `Dyn<P + Copy>` | `Dyn<P + Clone>` | rejected: `Clone` declares a method, so the target has two principals (RFC-0274 section 1) |
+| `Dyn<P>` | `Dyn<P + A>` | rejected |
 
-**Exclusive borrows.** An `&var dyn P` of an object that is not a callable refers to one value of a hidden type, and
+*(Amended 2026-12-29: the paragraph below is replaced. An `&var` of any object, callable or not, refers to one value of
+a hidden type; replacing the whole value through it is rejected, so forgetting an addition through it is allowed. The
+slot is `&var Box<Dyn<..>>`, and it is invariant. An `&var` of a written function type keeps RFC-0232 rule 10 until
+RFC-0275.)*
+
+**Exclusive borrows (before 2026-12-29).** An `&var dyn P` of an object that is not a callable refers to one value of a hidden type, and
 replacing that whole value through the borrow is rejected (`spec.declarations.aspects.dyn-aspect`). Forgetting an
 addition through it therefore cannot let a value without the addition reach its owner. An `&var` of a callable object
 refers to a slot, and assigning through it replaces the callable (RFC-0232 rule 10), so its additions are invariant.
@@ -162,7 +183,11 @@ the slot is `&var Box<Dyn<C>>`, to which the invariance then applies. Widening u
 section's table: forgetting additions keeps the representation (section 8), so it is allowed inside containers, while
 dropping an aspect with methods, which today's objects do not have twice, is one pointer deep (RFC-0274 section 6).)*
 
-**Under a type constructor.** An object type given as a type argument widens wherever a callable type argument does
+*(Amended 2026-12-29: the paragraph below is replaced by RFC-0274 section 6a. A type argument widens only through
+parameters inferred covariant, so a wrapper whose field is shared-writable does not widen, and the widening keeps the
+representation.)*
+
+**Under a type constructor (before 2026-12-29).** An object type given as a type argument widens wherever a callable type argument does
 (`spec.functions.callable-types.legality-6`): where the generic type holds that parameter by value, and not where it
 also uses the parameter as a function parameter. As for any widening, an owned value and a shared reference widen, and
 an exclusive reference does not, because the holder could store an object without the addition. This is the same rule
@@ -188,7 +213,7 @@ alias of one type:
 | `dyn B` | `exists<T: B> T`, stored behind a pointer |
 | `&dyn B` | `exists<T: B> &T`: a borrow of one value of a hidden type |
 | `&var dyn B`, `B` not a callable aspect | `exists<T: B> &var T` |
-| `&var dyn C`, `C` a callable aspect | `&var (exists<T: C> T)`: a borrow of a slot (RFC-0232 rule 10) |
+| `&var dyn C`, `C` a callable aspect | `exists<T: C> &var T`, a view of one value, from 2026-12-29; the slot is `&var Box<Dyn<C>>` |
 
 RFC-0274 section 8 composes them: `Dyn<B>`, std's `exists<T: B> T`, is unsized, and a pointer to it carries the
 evidence, so `&Dyn<B>` is `exists<T: B> &T` and `&var Dyn<B>` is `exists<T: B> &var T` by one rule, not by a rule per
@@ -204,11 +229,12 @@ Every rule here is the rule of that existential:
 | Bounds named and their super-aspects only (section 5) | opening gives exactly the retained facts |
 | `Copy` copies the hidden value (section 6) | section 4 |
 | Forgetting additions owned, shared and through an `&var` of one value; never through a slot (section 7) | dropping a bound (section 6) |
-| Widening under a type constructor (section 7) | section 6, for a type argument held by value |
+| Widening under a type constructor (section 7) | sections 6 and 6a, through covariant parameters |
 
 Two further points keep the correspondence when `Dyn` arrives:
 
-1. **Restrictions are only lifted.** `Dyn<B>` may allow what `dyn` does not: two aspects with methods, more than one
+1. **Restrictions are only lifted.** A later RFC may let `Dyn<B>` allow what this RFC does not (RFC-0274 section 1 keeps
+   one principal in v0.18.0): two aspects with methods, more than one
    instance of an aspect, `Clone` alone, or any other addition. Every type this RFC admits keeps its meaning under that
    extension, and no rule here depends on the spelling `dyn` or on the position of an aspect.
 2. **Evidence is per aspect.** Coercion selects evidence for each aspect separately (section 4), and section 8 keeps
@@ -315,8 +341,10 @@ Programs rejected today become accepted:
 3. **Objects without a principal. Decided.** Kept: `dyn Mark` is accepted today, and it is `exists<T: Mark> T`.
 4. **Upcasting over a row parameter. Decided.** RFC-0232 rule 6 already allows it; the compiler's rejection is an
    implementation gap (metel-core#2440), not a design question. Section 7 states it.
-5. **Exclusive borrows. Decided.** An `&var` of an ordinary object forgets additions; an `&var` of a callable object,
-   which is a slot, does not (section 7). Alternative 4 is rejected.
+5. **Exclusive borrows. Decided, amended 2026-12-29.** An `&var` of any object, a callable one included, is an
+   exclusive view of one value and forgets additions; the slot is `&var Box<Dyn<..>>`, which does not (section 7).
+   Before 2026-12-29 an `&var` of a callable object was a slot; that reading contradicted RFC-0274 section 9a item 8.
+   Alternative 4 is rejected.
 6. **Type constructors. Decided.** Every object type argument widens where a callable type argument does, and RFC-0274
    section 6 gives the same to every existential (section 7). Alternative 5 is rejected.
 

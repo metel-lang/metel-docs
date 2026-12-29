@@ -18,6 +18,13 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 > closure or a path meets it. It is never a capture item, has no path in source, and has a declaration identity that its
 > own type (section 3) keys on.
 >
+> **Takes RFC-0274 section 9 (2026-12-29, language owner).** Treating a written function type as `Dyn` of a callable
+> aspect, the parameter rule (a function type written directly as a parameter's type is generic over the closure, and
+> nothing else is, per RFC-0274 open question 8), the table of positions, and the change of
+> `spec.functions.callable-types.legality-10` from slot to view for written function types move here from RFC-0274,
+> because they rest on each closure having a sized type of its own (this RFC's section 3). RFC-0274 keeps written
+> function types at their current rules until then.
+>
 > **Status — under review (2026-12-07).** Committed to the v0.17.0 stage Function types with RFC-0262
 
 ## Summary
