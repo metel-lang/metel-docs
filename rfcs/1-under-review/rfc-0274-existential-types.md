@@ -16,10 +16,19 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 > owner of closure types, because all of it rests there; parts resting on RFC-0301 (`&own`), RFC-0245 (effect rows),
 > RFC-0194 (`linear`) and RFC-0305 (destruction rows) move to those RFCs, as RFC-0172 split (metel-docs#959).
 >
+> **Decided 2026-12-29 (language owner, after the usability audit).**
+> - **`-> Self` through an object:** a method that returns `Self` by value is callable through an object and returns
+>   `Box<Dyn<A>>`, defined as `Box::new(C::m(..))` packed (section 8 rule 5a). Cloning a boxed object is then `clone`
+>   through the table when `A` requires `Clone`, and `Box<Dyn<A>>` is `Clone` (rule 6a). This replaces the `+ Copy`
+>   addition on objects and `Box::copy_of`, which needed compiler-built table entries of their own.
+> - **RFC-0275 joins the stage,** so section 9's lowering lands in v0.18.0 through it, and written function types and
+>   callable objects share one model.
+> - **Audience tiers** are in section 10.
+>
 > **Review round (2026-12-29): 4 high, 6 medium, 1 low; all addressed.** With RFC-0286 and RFC-0067 section 3.
 > - **High:**
 >   - an exclusive opening now keeps its loan live while anything from it is (section 3, rule 5);
->   - a pack that hides a brand cannot expose `Copy` (section 4);
+>   - a pack that hides a brand cannot target a type that can duplicate it (section 4);
 >   - weakening follows inferred variance through every type constructor (section 6a; owner's choice);
 >   - consuming a boxed object is defined (section 3, rule 6; section 8 rule 5).
 > - **Medium:**
@@ -77,7 +86,9 @@ Two existential types are equal when they are equal up to the names of their par
 not matter, naming one bound twice adds nothing, and the aspect arguments of each bound are compared as types are.
 
 **One principal in this release.** At most one bound is an aspect that declares methods or associated types, the
-**principal**; the others are markers or `Copy`, as RFC-0286 section 2 defines them. `exists<T: Run + Trace> T` with
+**principal**; the others are markers, as RFC-0286 section 2 defines them. `Copy` is a further bound only of a sized
+existential, whose body it lets be copied (section 4); on an unsized one, `Dyn<A + Copy>`, it is an error, since such a
+value is never copied (2026-12-29). `exists<T: Run + Trace> T` with
 two aspects that declare methods is an error (`T0025`). The type form admits more, and a later RFC may lift the
 restriction once the layout of evidence for several principals is specified (motivation item 2); every type admitted
 now keeps its meaning then. A conversion (section 6) must produce a type that is admitted.
@@ -167,11 +178,11 @@ must not be opened in place. It is taken out first, or replaced as a whole.
 - **`Copy` and `Clone`.** The existential has them when the retained facts give them for the whole `Body`, not only for
   `T`: `exists<T: Copy> .{ .state: T, .guard: Guard }` is `Copy` only when `Guard` is. An existential that hides an
   anchor has neither (RFC-0067 section 3, rule 4): a copy would give two owned openings, two distinct names, for one
-  owner. For the same reason a pack that hides an opened anchor is rejected when its target exposes `Copy`, such as
-  `Box<Dyn<P + Copy>>`, even though the hidden handle is `Copy`: a caller that sees only the target's type could copy
-  it. A shared reference stays `Copy` whatever it points to. Copying copies the hidden value; it never copies only the
-  pointer to it. Copying an unsized one is the explicit operation of section 9a item 7, not an implicit copy and not
-  `Clone`.
+  owner. For the same reason a pack that hides an opened anchor is rejected when its target offers a way to duplicate
+  the payload: a sized existential with `Copy` or `Clone` among its facts, or `Dyn<A>` with `A` requiring `Clone`
+  (section 8 rule 5a), even though the hidden handle is `Copy`. A caller that sees only the target's type could
+  duplicate it. A shared reference stays `Copy` whatever it points to. Copying copies the hidden value; it never copies
+  only the pointer to it. An unsized existential is never `Copy` or `Clone`; a boxed object is cloned by rule 6a.
 - **Consuming calls.** A method that takes `self` is called on the value that opening by value gives (section 3, rule
   6; section 8 rule 5). The rule of RFC-0232 for `call_once` follows from this.
 
@@ -212,7 +223,7 @@ cell, is invariant in its parameter, so `&Cell<Box<Dyn<A + B>>>` does not conver
 does `&Wrap<Box<Dyn<A + B>>>` for `struct Wrap<T> { cell: Cell<T> }`.
 
 *(Amended 2026-12-25, RFC-0172 review.)* Inside a container, an existential converts only where the representation is
-kept: forgetting a marker or `Copy` (RFC-0286 section 8) and replacing an outlives bound by a larger one, as described
+kept: forgetting a marker (RFC-0286 section 8) and replacing an outlives bound by a larger one, as described
 above. Dropping an aspect with methods, or replacing one by a super-aspect, builds a table for the smaller bound, so it
 converts the pointer value and is one pointer deep, as RFC-0172 section 5c's unsizing is: `Box<Dyn<A + B>>` converts to
 `Box<Dyn<A>>`, and `List<Box<Dyn<A + B>>>` does not convert to `List<Box<Dyn<A>>>`; a program maps the elements.
@@ -315,15 +326,42 @@ as for any call. A method that takes `self` by value is called through an owning
 through the table, once, and releases the box's storage once, after the call returns or as it unwinds. Pointer
 receivers such as `self: Box<Self>` are not part of this RFC (open question 10).
 
+**5a. A method that returns `Self` is callable through an object, and returns a box.** A method of `A` or of one of its
+super-aspects whose signature mentions `Self` as its receiver and as its whole result, `fun m(&self, ..) -> Self`, is
+callable through the evidence. Called on a `&Dyn<A>`, an `&var Dyn<A>` or a `Box<Dyn<A>>`, it returns `Box<Dyn<A>>`,
+with the same bounds as the receiver's object type, markers included. Its meaning is `Box::new(C::m(..))` for the
+hidden `C`, packed by section 8 rule 3: the table entry calls the implementation and boxes the result with the size,
+alignment and evidence the table already holds. So the call allocates exactly as `Box::new` does, and inherits what
+`Box::new` comes to mean: its allocator under RFC-0143 and RFC-0113, and an allocation effect if one is introduced.
+`Self` elsewhere in the signature, as a parameter (`eq(&self, other: &Self)`) or nested in the result
+(`Option<Self>`), still excludes the method; nested results are left to a later RFC, as Swift's SE-0309 erases them.
+
+```metel
+aspect Shape requires Clone { fun area(&self) -> f64; fun scaled(&self, k: f64) -> Self; }
+
+fun copies(shapes: &List<Box<Dyn<Shape>>>) -> List<Box<Dyn<Shape>>> {
+    let big := shapes[0].scaled(2.0);        // Box<Dyn<Shape>>
+    shapes.clone()                           // List<T> derives Clone(T); Box<Dyn<Shape>> is Clone by rule 6a
+}
+```
+
 **6. `Dyn<A>` implements `A`.** `extend<A: Aspect> Dyn<A>: A` for every aspect all of whose methods are callable
 through the evidence (rule 5) and that an unsized type can implement, so not for a default aspect such as `Sized`, nor
 for an aspect that requires one (RFC-0172 section 2b), so `fun area_of<S: Shape + ~Sized>(s: &S)` accepts a
 `&Dyn<Shape>`. An aspect with a method that rule 5 excludes is not implemented: `Dyn<Mixer>` offers `weight` and does
 not satisfy `T: Mixer`. This answers open question 4. std writes it once RFC-0237 exists; until then the compiler
-provides it. The implementation counts for coherence as a written one would
+provides it. An aspect with a method that rule 5a admits is not implemented by `Dyn<A>` either, since that method returns
+`Box<Dyn<A>>`, not `Self`; it is still callable through the object. The implementation counts for coherence as a
+written one would
 (`spec.declarations.aspects.coherence.legality-6`): `extend<T: ~Sized> T: LocalAspect` covers `Dyn<LocalAspect>` too,
 so it overlaps the provided implementation and is an error; a blanket implementation that requires `Sized`, as
 `extend<T: Shape> T: Area` does, does not reach `Dyn<A>`.
+
+**6a. A boxed object is `Clone` when its aspect requires `Clone`.** `extend<A: Aspect> Box<Dyn<A>>: Clone` for every
+`A` that has `Clone` among its super-aspects: `clone` is rule 5a's call of the inherited `clone`, so it allocates a new
+box and clones the payload into it. std writes it once RFC-0237 exists; until then the compiler provides it, as for rule
+6. `Box<Dyn<A>>` is never `Copy`. Where only some implementors are `Clone`, an aspect that requires both names the
+cloneable ones: `aspect CloneShape requires Shape + Clone {}`.
 
 **7. Explicit opening stays.** `open s as <T> v { .. }` (section 3) is for code that needs two uses to agree on one hidden
 type. A call through the evidence is the short form of an opening around one call.
@@ -409,13 +447,13 @@ them are this RFC's, and enter the spec with it:
    `Dyn<A>`, since its table would need a size.
 6. **`Self` and sized-only methods.** `Dyn<A>` implements `A` by section 8 rule 6 because an aspect's `Self` starts
    without `Sized` (RFC-0172 section 2d). A sized-only method is not callable on an unsized `Self`, except that section
-   8 rule 5 calls it through an owning pointer on the sized hidden value.
-7. **Copying and destruction.** A `Copy` bound of an existential is a fact about the hidden value, used by an explicit
-   operation that copies it into new storage (RFC-0286 section 6, as amended). An existential is destroyed as its
+   8 rule 5 calls it through an owning pointer on the sized hidden value, and section 8 rule 5a calls a method returning
+   `Self` and boxes the sized result.
+7. **Copying and destruction.** An unsized existential is not copied; a boxed object is cloned by section 8 rule 6a, and
+   the `+ Copy` addition on objects and the earlier `Box::copy_of` are withdrawn (2026-12-29). An existential is destroyed as its
    hidden value is, through the table, and drop checking treats it as a type whose destruction is not known
    (`spec.ownership.borrow-checking.liveness.legality-2` clause 6). Dropping a `Box<Dyn<A>>` runs the destructor in the
-   table before the storage is released (RFC-0289 section 6). The explicit copy is `Box::copy_of(r)`, a std function taking
-   `&Dyn<P + Copy>` (an `&var` reborrows to it) and returning a `Box<Dyn<P + Copy>>`; it is neither an implicit copy nor `Clone`, and it is not offered for a value that hides an opened anchor (section 4).
+   table before the storage is released (RFC-0289 section 6).
 8. **Places.** `*p`, for a pointer `p` to an unsized existential, may be borrowed and reborrowed, which passes the table
    on, and opened (section 3). An `&var Dyn<A>` is an exclusive view of one hidden value, through which its methods may
    change it; it is not a slot, and the value cannot be replaced through it. Replacing a stored object goes through
@@ -425,7 +463,7 @@ them are this RFC's, and enter the spec with it:
    `Discard` obligations. A borrowing conversion moves none, and the lender keeps them: `let view: &Dyn<Display> := &tx`
    leaves `tx` owned where it was. Linear payloads are RFC-0194's (section 4).
 10. **Callables.** RFC-0172 section 5d's rule that unsizing never applies to a callable's parameters or result holds for
-    callable objects too. Of RFC-0232's widening, forgetting `Copy` or a marker keeps the table (section 6), and upcasting
+    callable objects too. Of RFC-0232's widening, forgetting a marker keeps the table (section 6), and upcasting
     the principal from `Call` to `CallMut` to `CallOnce` keeps it as well, since a callable's table holds an entry for
     each call form its principal allows, as Rust's vtable for `Fn` holds `call_mut` and `call_once`.
 11. **Programs.** `dyn A` by value becomes `Box<Dyn<A>>` (section 8 rule 4, RFC-0289 section 6).
@@ -455,7 +493,7 @@ first tier.
 
 | Tier | Who needs it | Rules |
 |---|---|---|
-| **Programmer** | anyone using objects | `Dyn<A>` as the spelling (section 8 rule 4); `&Dyn<A>`, `&var Dyn<A>` and `Box<Dyn<A>>`, and their coercion sites (sections 6, 7, 8 rule 3); calls through an object, including consuming ones through a `Box` (section 8 rule 5); an `&var Dyn<A>` as a view and `&var Box<Dyn<A>>` as a slot (section 9a item 8); one principal plus markers (section 1, RFC-0286 sections 1 to 4); forgetting markers (section 6, RFC-0286 section 7); `Dyn<A>` meeting a bound `S: A + ~Sized` (section 8 rule 6) |
+| **Programmer** | anyone using objects | `Dyn<A>` as the spelling (section 8 rule 4); `&Dyn<A>`, `&var Dyn<A>` and `Box<Dyn<A>>`, and their coercion sites (sections 6, 7, 8 rule 3); calls through an object, including consuming ones through a `Box` (section 8 rule 5) and `-> Self` ones returning a `Box` (rule 5a); cloning a boxed object when its aspect requires `Clone` (rule 6a); an `&var Dyn<A>` as a view and `&var Box<Dyn<A>>` as a slot (section 9a item 8); one principal plus markers (section 1, RFC-0286 sections 1 to 4); forgetting markers (section 6, RFC-0286 section 7); `Dyn<A>` meeting a bound `S: A + ~Sized` (section 8 rule 6) |
 | **Library author** | writers of `Private`, domains, arenas, GC heaps, typed handles | the type `exists<..> Body` and its equality (section 1); brands as hidden parameters (section 1); written packing, `pack<C>` (section 2); opening and its rules 1 to 7 (section 3); `Copy` and `Clone` of existentials, and brands that forbid them (section 4); the two kinds of borrowed existential (section 5); sized existentials and their evidence (section 8 rule 1); the `~Sized` binder and hidden unsized types (section 9a items 2 and 3); RFC-0067 section 3 |
 | **Checker** | met through an error | the escape judgment (section 2); an exclusive opening keeping its loan (section 3 rule 5); sizedness for every witness (section 8 rule 1); variance (section 6a); representation kept inside containers (section 6); coherence of the provided implementation (section 8 rule 6); metadata, packing as unsizing, destruction and obligations (section 8 rule 2, section 9a items 4, 5, 7, 9 and 10) |
 
@@ -480,7 +518,10 @@ Each of these needs a clear answer before acceptance:
 8. An existential that contains a borrow and would outlive the owner: rejected.
 9. A brand opened through `&var` whose key outlives the opened binding, then a second opening: rejected (section 3,
    rule 5).
-10. A `Copy` handle mentioning an opened brand packed into `Box<Dyn<P + Copy>>`: rejected (section 4).
+10. A `Copy` handle mentioning an opened brand packed into `Box<Dyn<A>>` for an `A` that requires `Clone`: rejected
+    (section 4).
+12. `List<Box<Dyn<Shape>>>` cloned, for `aspect Shape requires Clone`: each element cloned into a new box (section 8 rules
+    5a and 6a); a `scaled(&self, k) -> Self` call through an object returns `Box<Dyn<Shape>>`.
 11. `&Wrap<Box<Dyn<A + B>>>` to `&Wrap<Box<Dyn<A>>>` for a `Wrap` with a shared-writable field: rejected (section 6a).
 
 ## Interactions

@@ -331,6 +331,11 @@ or in a block" in place of its list of module-level items, and the local-functio
 5. The syntax of section 5, how it separates the parameters of construction from those of the call, and whether the single
    declaration is worth having.
 6. Does a named environment need written generic parameters and origins, and can a module add implementations to it?
+7. **`copy` outside a parameter's type** (added 2026-12-29, RFC-0286). With `+ Copy` withdrawn from objects, `copy
+   fun(A): B` as a parameter's type is the bound `F: Call<..> + Copy`, and names no object. Elsewhere, as in
+   `&copy fun(A): B`, `Box<copy fun(A): B>` or a field, it would be `Dyn<Call<..> + Copy>`, which is now an error. Is
+   `copy` there an error, a bound on the hidden closure that the object does not use, or the principal
+   `aspect CopyCall requires Call<..> + Copy`, which makes a boxed closure `Clone` by RFC-0274 section 8 rule 6a?
 
 ## Decision
 

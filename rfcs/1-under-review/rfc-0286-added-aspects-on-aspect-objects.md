@@ -8,12 +8,21 @@ updated: '2026-12-21'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2441'
 ---
 
+> **`Copy` withdrawn as an addition (2026-12-29, language owner).** An object is unsized and a `Box` is never `Copy`,
+> so `+ Copy` on an object bought only a dedicated copy entry in its table and `Box::copy_of`. Both are withdrawn, and
+> `Dyn<P + Copy>` is an error (`T0025`). Cloning a boxed object is the general rule of RFC-0274 section 8 rules 5a and
+> 6a: a method returning `Self` is callable through an object and returns a box, so `Box<Dyn<A>>` is `Clone` when `A`
+> requires `Clone`. Additions are markers only. Design resolution 2 is withdrawn; sections 2, 3, 6 and 8 are amended.
+> `copy` on a written function type stays a bound of a parameter's type (RFC-0275, which joins v0.18.0); its meaning
+> elsewhere is RFC-0275's open question 7.
+>
 > **Revised 2026-12-29 (language owner, gap analysis and review round with RFC-0274, metel-core#2441).** Design
 > resolution 5 is amended: an `&var` of any object, a callable one included, is an exclusive view of one value, not a
 > slot that can be replaced, and forgetting an addition through it is allowed. Replacing a stored object goes through
 > `&var Box<Dyn<..>>`, which is invariant. Widening under a type constructor follows RFC-0274 section 6a's variance,
 > replacing section 7's test. One principal per object stays the rule for v0.18.0 (RFC-0274 section 1). The provided
-> `Dyn<P>: P` counts for coherence (section 5). A pack that hides an opened brand cannot add `Copy` (section 6).
+> `Dyn<P>: P` counts for coherence (section 5). A pack that hides an opened brand cannot target an object whose
+> principal requires `Clone` (section 6).
 > Written function types keep their current rules until RFC-0275 (RFC-0274 section 9).
 >
 > **Revised 2026-12-21.** RFC-0274 section 8 makes `Dyn<A>` an unsized existential and removes the `dyn` keyword, so
@@ -28,15 +37,13 @@ An aspect object may add aspects after its principal aspect with `+`:
 
 ```metel
 fun audit(job: &dyn Run + Audited) { job.run(); }                 // a marker aspect
-fun twice<..Args, Ret>(f: dyn Call<Args, Ret> + Copy, a: .{ Args }, b: .{ Args }) -> Ret {
-    let g := f;                                                      // a copy: `f` stays usable
-    g.call(a);
-    f.call(b)
+fun copies(shapes: &List<Box<Dyn<Shape>>>) -> List<Box<Dyn<Shape>>> {
+    shapes.clone()                   // `aspect Shape requires Clone`: RFC-0274 section 8 rule 6a, no addition
 }
 ```
 
 This RFC states what such a type is: which aspects may be added, its identity, which values are erased to it, which
-bounds it satisfies, how it is copied, and how it widens. Each form of `dyn` is given the meaning of an existential
+bounds it satisfies, how it is owned, and how it widens. Each form of `dyn` is given the meaning of an existential
 type (RFC-0274), and its rules are the ones that existential has. A future library type `Dyn<B>` (RFC-0274,
 RFC-0237) can therefore stand for every form without changing what any program means (section 9).
 
@@ -85,17 +92,17 @@ The aspects of an object type are its **principal** and its **additions**.
 - A **marker aspect** is an object-safe aspect that declares no method and no associated type, and whose required
   super-aspects, transitively, are all markers. The property is read from the declaration; there is no keyword and no
   fixed list.
-- The **principal** is the one named aspect that is neither a marker nor `Copy`. An object type has at most one. An
-  object without one, such as `dyn Mark`, `dyn Copy` or `dyn Mark + Copy`, dispatches nothing; `dyn Mark` is accepted
-  today.
+- The **principal** is the one named aspect that is not a marker. An object type has at most one. An object without
+  one, such as `dyn Mark`, dispatches nothing; it is accepted today.
 - Any number of markers may be added, at most one per aspect declaration: `dyn P + M<i64> + M<bool>` is an error.
-- **`Copy`** may be added to any object type. It is not a marker: `Copy` requires `Clone`, whose method returns `Self`.
-  It is admitted as the one addition that carries evidence (section 8).
+- **`Copy` is not an addition** *(2026-12-29; before, it could be added to any object as the one addition carrying
+  evidence)*. It is not a marker, since `Copy` requires `Clone`, and an object is never copied (section 6).
 - Naming the same addition twice adds nothing.
 
 Any other addition is an error (`T0025`): an aspect with methods beside the principal (RFC-0008 section 9), an aspect
-that is not object-safe, `Clone` alone, a marker-like aspect that requires `Copy`, or a type that is not an aspect.
-The last three are restrictions that a later RFC may lift.
+that is not object-safe, `Copy` or `Clone`, a marker-like aspect that requires `Copy`, or a type that is not an
+aspect. The first and the last two are restrictions that a later RFC may lift. To clone boxed objects, the principal
+requires `Clone` (section 6).
 
 ### 3. Identity
 
@@ -105,8 +112,9 @@ by declaration and type arguments (RFC-0228). Order and repetition do not matter
 decided by section 2, never by position. Two object types unify when their principals unify and their additions match
 one to one by declaration, with the type arguments of each pair unified.
 
-A callable object over a written row whose additions are at most `Copy` is the written function type of that row
-(RFC-0232 rule 1); with `Copy` it is the `copy` form. A callable object over a written row that adds a marker has no
+A callable object over a written row without additions is the written function type of that row (RFC-0232 rule 1).
+The `copy` form of a written function type is a bound where RFC-0275 makes the type generic over the closure, a
+parameter's type, and names no object (2026-12-29; before, it was the object with `+ Copy`). A callable object over a written row that adds a marker has no
 function-type spelling. It stays an object type, displayed as written (`dyn Call<.{ .0: i64 }, i64> + Audited`), and
 forgetting its markers (section 7) gives the function type.
 
@@ -133,7 +141,15 @@ never the target of a written `extend`.
 
 ### 6. `Copy`, `Clone` and ownership
 
-An object that adds `Copy` is `Copy` and `Clone`. An object that does not add `Copy` is neither (RFC-0008).
+*(Amended 2026-12-29: the rule is now this paragraph, and the text after it is kept as it read before.)* An object is
+neither `Copy` nor `Clone` (RFC-0008): `Dyn<A>` is unsized, and a `Box` owns its allocation. A boxed object is `Clone`
+exactly when its principal requires `Clone`, by RFC-0274 section 8 rules 5a and 6a: `clone` is called through the
+table and its result boxed, as `Box::new(C::clone(..))`. A pack that hides an opened anchor is rejected when the
+target's principal requires `Clone` (RFC-0274 section 4). The answer is decided wherever the object appears, in a
+generic body and as an argument of a type whose ownership is derived, so the ownership of an object type is never
+undecided (RFC-0224).
+
+**Before 2026-12-29.** An object that adds `Copy` is `Copy` and `Clone`. An object that does not add `Copy` is neither (RFC-0008).
 
 Copying an owned object copies its hidden value, through the evidence retained at erasure, into new storage; it never
 copies only the pointer (RFC-0274 section 4). No user code runs, as for every copy, but the copy of an owned object is
@@ -164,7 +180,6 @@ An object widens by forgetting additions. The principal and its type arguments d
 | `&var Box<Dyn<P + A>>` | `&var Box<Dyn<P>>` | rejected (a slot) |
 | `List<Box<Dyn<P + A>>>` | `List<Box<Dyn<P>>>` | allowed (covariant, representation kept) |
 | `&var List<Box<Dyn<P + A>>>` | `&var List<Box<Dyn<P>>>` | rejected |
-| `Dyn<P + Copy>` | `Dyn<P + Clone>` | rejected: `Clone` declares a method, so the target has two principals (RFC-0274 section 1) |
 | `Dyn<P>` | `Dyn<P + A>` | rejected |
 
 *(Amended 2026-12-29: the paragraph below is replaced. An `&var` of any object, callable or not, refers to one value of
@@ -199,9 +214,10 @@ adds an addition implicitly, and there is no downcast.
 
 ### 8. Representation
 
-A marker contributes nothing at run time: `dyn P + M` is represented as `dyn P`. `Copy` contributes how to copy the
-hidden value, kept apart from the principal's methods, so forgetting `Copy` or a marker never changes the
-representation, under a type constructor too. Whether the two share one table is not visible to a program.
+A marker contributes nothing at run time: `dyn P + M` is represented as `dyn P`, so forgetting a marker never changes
+the representation, under a type constructor too. The boxing entries of RFC-0274 section 8 rule 5a belong to the
+principal's table. *(Amended 2026-12-29: before, `Copy` contributed its own entry, kept apart from the principal's
+methods.)*
 
 ### 9. `Dyn<B>`
 
@@ -227,7 +243,7 @@ Every rule here is the rule of that existential:
 | Identity by principal and the set of additions (section 3) | equality up to the order of bounds (section 1) |
 | Coercion checks every aspect, evidence chosen once (section 4) | packing (section 2) |
 | Bounds named and their super-aspects only (section 5) | opening gives exactly the retained facts |
-| `Copy` copies the hidden value (section 6) | section 4 |
+| A boxed object is `Clone` when its principal requires `Clone` (section 6) | section 4, and section 8 rules 5a and 6a |
 | Forgetting additions owned, shared and through an `&var` of one value; never through a slot (section 7) | dropping a bound (section 6) |
 | Widening under a type constructor (section 7) | sections 6 and 6a, through covariant parameters |
 
@@ -235,10 +251,10 @@ Two further points keep the correspondence when `Dyn` arrives:
 
 1. **Restrictions are only lifted.** A later RFC may let `Dyn<B>` allow what this RFC does not (RFC-0274 section 1 keeps
    one principal in v0.18.0): two aspects with methods, more than one
-   instance of an aspect, `Clone` alone, or any other addition. Every type this RFC admits keeps its meaning under that
+   instance of an aspect, `Copy` or `Clone` as additions, or any other addition. Every type this RFC admits keeps its meaning under that
    extension, and no rule here depends on the spelling `dyn` or on the position of an aspect.
-2. **Evidence is per aspect.** Coercion selects evidence for each aspect separately (section 4), and section 8 keeps
-   `Copy` apart from the principal, so a later object with several aspects with methods needs no change to the objects
+2. **Evidence is per aspect.** Coercion selects evidence for each aspect separately (section 4), and markers carry
+   none (section 8), so a later object with several aspects with methods needs no change to the objects
    that exist now.
 
 What `Dyn` is (RFC-0274 section 8), how a sum of aspects is passed as an argument, and how a value is opened, stay with RFC-0274
@@ -255,12 +271,13 @@ and RFC-0237.
   - legality-3 drops its last sentence;
   - legality-6 states the widening of section 7 for objects over a row parameter as well as over a written row, and
     the rule for type arguments for every object;
-  - legality-7 drops "no other aspect may be added", refers to the new section for `+ Copy`, and keeps what is specific
-    to callables;
+  - legality-7 drops "no other aspect may be added", refers to the new section for markers, and keeps what is specific
+    to callables; `+ Copy` on a callable object goes (section 2), and `copy` is a bound of a parameter's type
+    (RFC-0275);
   - legality-10 is unchanged.
-- `ownership/copy.md`: an aspect object is `Copy` exactly when it adds `Copy`; the copy of an owned object copies the
-  hidden value (section 6).
-- `ownership/clone.md`: an object that adds `Copy` is `Clone`, and its `clone` is its copy.
+- `ownership/copy.md`: an aspect object is never `Copy` (section 6).
+- `ownership/clone.md`: a boxed object is `Clone` when its principal requires `Clone` (section 6, RFC-0274 section 8
+  rule 6a).
 - `grammar.md`: none; a note on `+` after `as` and `:` (section 1).
 
 ---
@@ -268,10 +285,11 @@ and RFC-0237.
 ## Interactions
 
 - **RFC-0008** (implemented). Section 9's resolution is specified here, with forgetting through a slot excluded.
-  Section 2's "an object is never `Copy`" holds for objects that do not add `Copy`.
-- **RFC-0232** (integrated). Rule 9 becomes the callable case of sections 2, 4 and 6; rule 6 is the callable case of
+  Section 2's "an object is never `Copy`" holds for every object.
+- **RFC-0232** (integrated). Rule 9's `+ Copy` on a callable object is withdrawn, and `copy fun` becomes a bound
+  of a parameter's type (RFC-0275); its marker case is the callable case of sections 2 and 4; rule 6 is the callable case of
   section 7 with upcasting kept. Rule 10 is unchanged, and is why a callable's `&var` is invariant.
-- **RFC-0266** (superseded). Replaced by this RFC, which adds `Copy`, borrowing and the `Dyn` constraints.
+- **RFC-0266** (superseded). Replaced by this RFC, which adds borrowing and the `Dyn` constraints.
 - **RFC-0274** (draft). Section 9. Its section 6 gains widening of an existential given as a type argument held by
   value, which section 7 here requires.
 - **RFC-0237** (draft). Aspect sums as type arguments, for `Dyn`.
@@ -286,7 +304,8 @@ and RFC-0237.
 
 - Two aspects with methods in one object.
 - Upcasting the principal of an object other than a callable.
-- `Clone` without `Copy` as an addition, and markers that require `Copy`.
+- `Copy` or `Clone` as additions, and markers that require `Copy`; a boxed object is cloned through its principal
+  (section 6).
 - Deriving markers automatically (RFC-0096).
 - Defining `Dyn`, aspect sums as arguments, or opening.
 
@@ -294,7 +313,8 @@ and RFC-0237.
 
 ## Alternatives considered
 
-1. **`Copy` on callable objects only**, as RFC-0232 rule 9 says today. Smaller, but leaves `dyn Shape + Copy`
+1. **`Copy` on callable objects only**, as RFC-0232 rule 9 says today *(2026-12-29: superseded by alternative 8's
+   outcome, `Copy` on no object)*. Smaller, but leaves `dyn Shape + Copy`
    inexpressible while `exists<T: Shape + Copy> T` is, so `Dyn` would admit types `dyn` refuses for no reason of
    representation.
 2. **Exempt values behind `&` from additions.** Copying `&dyn P + Copy` copies only the reference. Rejected: the type
@@ -308,6 +328,10 @@ and RFC-0237.
 6. **A `marker` keyword on aspects.** Explicit, and stops a later method from silently changing which objects are well
    formed. RFC-0008 section 9 chose the mechanical rule, and adding a method already breaks every implementor.
 7. **Wait for `Dyn`.** Leaves `+` unspecified, and `+ Copy` contradictory, until RFC-0274 and RFC-0237 land.
+8. **`+ Copy` on every object, with `Box::copy_of`** (design resolution 2, 2026-12-10 to 2026-12-29). Withdrawn: an
+   unsized object is never copied, so the addition only gave a dedicated table entry and a copy function, both built
+   by the compiler for `Copy` alone, and it covered only payloads that are `Copy`. RFC-0274 section 8 rule 5a's
+   general rule clones any boxed object whose principal requires `Clone`, as Swift's SE-0309 erases `Self` results.
 
 | Language | Composition | Restriction |
 |---|---|---|
@@ -321,11 +345,12 @@ and RFC-0237.
 
 One accepted program changes. A user type that implements `Call` and is not `Copy` could be stored as
 `&copy fun(T): U`; under section 4 it is an error (`T0012`), as a closure that is not `Copy` already is. The fix is to
-drop `copy` from the type, or to make the type `Copy`. No other accepted program changes meaning: objects without
+drop `copy` from the type, or to make the type `Copy`. *(2026-12-29: with `+ Copy` withdrawn from objects, what
+`&copy fun(T): U` means is RFC-0275's open question 7.)* No other accepted program changes meaning: objects without
 additions, and callable objects over a written row, keep their types and conversions.
 
 Programs rejected today become accepted:
-- markers after a principal, and `+ Copy` on any object and over a row parameter;
+- markers after a principal, on any object and over a row parameter;
 - forgetting an addition: owned, shared, through an `&var` of an ordinary object, and under a type constructor;
 - upcasting over a row parameter (metel-core#2440).
 
@@ -335,9 +360,9 @@ Programs rejected today become accepted:
 
 1. **Additions behind a borrow. Decided.** A value behind `&` or `&var` satisfies every addition (section 4). The type
    states a fact about the hidden value, as `exists<T: P + A> &T` does. Alternative 2 is rejected.
-2. **`Copy` on every object. Decided.** `Copy` may be added to any object type, not only a callable (section 2). Every
-   erased value retains how to copy it when its object adds `Copy`, and copying an owned object may allocate.
-   Alternative 1 is rejected.
+2. **`Copy` on every object. Withdrawn 2026-12-29** (language owner): see alternative 8. *(Before: `Copy` may be added
+   to any object type, not only a callable (section 2). Every erased value retains how to copy it when its object adds
+   `Copy`, and copying an owned object may allocate. Alternative 1 is rejected.)*
 3. **Objects without a principal. Decided.** Kept: `dyn Mark` is accepted today, and it is `exists<T: Mark> T`.
 4. **Upcasting over a row parameter. Decided.** RFC-0232 rule 6 already allows it; the compiler's rejection is an
    implementation gap (metel-core#2440), not a design question. Section 7 states it.
