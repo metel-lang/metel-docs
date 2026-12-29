@@ -746,10 +746,6 @@ parameters, and otherwise declares its own.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
 
-<!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
-<!-- rfc.py:origins:end -->
-
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2608: Length parameters are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
