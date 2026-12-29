@@ -84,6 +84,16 @@ this way.
 
 ---
 
+> **Note (2026-12-28, language owner).** RFC-0311 (Compile-Time Values and Parameters) states this RFC's rule for value
+> parameters of types that exist at both stages and leaves the rest here. Two things are this RFC's to state:
+> - **Types that exist only at compile time** (`Label`, `std::meta`'s kinds), and where their values may go. A review
+>   of RFC-0311 found the cases to cover: a value of such a type inside a run-time type (`(Label, i64)`); a type
+>   parameter of a run-time function instantiated with one (`id(.name)` through `fun id<T>(x: T) -> T`); an
+>   operation whose result is a run-time type (`l == .name` folding to a `boolean`); and such a value as a type's
+>   erased argument (`Tag<.name>`).
+> - **A redundant `comptime`** on a parameter whose type exists only at compile time (`comptime l: Label`) is an
+>   error with a fix-it that removes it, decided by the owner on 2026-12-28 (a warning was considered).
+
 ## Proposal
 
 ### 1. Stage follows from the sort
