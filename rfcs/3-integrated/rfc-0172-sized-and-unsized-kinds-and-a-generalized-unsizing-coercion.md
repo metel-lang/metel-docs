@@ -449,5 +449,6 @@ Integration changes these spec rules, each tested by fixtures for the cases abov
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** accepted (2026-12-26, language owner) after the rewrite (metel-docs#956), three bounded review rounds
+and the split (metel-docs#959); integrated 2026-12-26. Implementation: metel-core#2594.
 **Target:** v0.18.0, Storage contract.
