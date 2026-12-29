@@ -847,6 +847,13 @@ garbage-collected arenas use.
 **7. `Box` stays a heap pointer.** Inline storage (a small box held in place, owned `dyn A` inline when small, RFC-0274 section 8
 rule 8, option D) is a type of its own over RFC-0143's storage, not a parameter of `Box`.
 
+*Note (2026-12-29, language owner).* Allocation as an effect, the marker label (RFC-0245 open question 7) and the
+mechanism of rules 4 and 5 (an `Alloc<A>` operation effect, whose handlers are allocators, or RFC-0113's context
+parameters), is decided in metel-core#2622. Under the effect, rule 3 gains a source for an elided result allocator,
+the function's `Alloc<A>` row entry; rule 4's resolution by type is the selection of a row entry by type, with no
+shadowing; and rule 5 is a handler ending its scope. Rules 1, 2, 6 and 7 do not change: release keeps the row of
+sections 6.4 and 6.5 but needs no handler, since a destructor runs wherever the value is dropped.
+
 What this needs before it can be specified:
 
 - anchors (RFC-0067, #2557), for `ArenaRef<'a>`;
