@@ -8,6 +8,12 @@ updated: '2026-12-29'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2441'
 ---
 
+> **Out of v0.18.0 (2026-12-30, language owner, RFC-0274 batch confirmation, option N1).** v0.18.0 admits one aspect
+> per object (RFC-0274 section 1), and a combination is named as an aspect with super-aspects. This RFC is the starting
+> point of metel-core#2634, which also takes several aspects with methods and upcasting. Its rules below are not part of
+> v0.18.0. One finding for that work: an aspect's marker status is inferred from its declaration, so a library that adds
+> a method to an aspect others use as a marker breaks their objects; a lint for `pub` aspects was proposed.
+>
 > **Rewritten 2026-12-29 (language owner).** The text states the current rules once, in the `Dyn<..>` spelling of
 > RFC-0274 section 8. The decisions and amendments that led here (2026-12-10, 2026-12-21, 2026-12-25 and 2026-12-29),
 > including `+ Copy` on objects and its withdrawal, are in appendix A. Section numbers are unchanged.

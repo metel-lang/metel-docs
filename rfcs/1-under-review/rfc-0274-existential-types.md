@@ -23,6 +23,12 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 > (rule 6a). RFC-0172 rule 1b gains the one exception this needs. Open question 11 moves to metel-core#2633, with the
 > other uses of `Self` beyond the receiver.
 >
+> **Decided 2026-12-30 (language owner, batch confirmation, option N1): one aspect per hidden parameter in this
+> release.** An existential's hidden parameter has at most one aspect bound, so `Dyn<A>` names exactly one aspect, and
+> a combination is named as an aspect: `aspect AuditedRun requires Run + Audited {}` satisfies a bound on each (section
+> 1). Aspects without methods ("markers"), several aspects with methods, and upcasting a principal to a super-aspect
+> move to metel-core#2634, which starts from RFC-0286; RFC-0286 leaves v0.18.0.
+>
 > **Decided 2026-12-29 (language owner, after the usability audit).**
 > - **`-> Self` through an object:** a method that returns `Self` by value is callable through an object and returns
 >   `Box<Dyn<A>>`, defined as `Box::new(C::m(..))` packed (section 8 rule 5a). Cloning a boxed object is then `clone`
@@ -96,13 +102,14 @@ elsewhere when a package compiled later can add implementations is RFC-0276's (o
 Two existential types are equal when they are equal up to the names of their parameters. The order of the bounds does
 not matter, naming one bound twice adds nothing, and the aspect arguments of each bound are compared as types are.
 
-**One principal in this release.** At most one bound is an aspect that declares methods or associated types, the
-**principal**; the others are markers, as RFC-0286 section 2 defines them. `Copy` is a further bound only of a sized
-existential, whose body it lets be copied (section 4); on an unsized one, `Dyn<A + Copy>`, it is an error, since such a
-value is never copied (2026-12-29). `exists<T: Run + Trace> T` with
-two aspects that declare methods is an error (`T0025`). The type form admits more, and a later RFC may lift the
-restriction once the layout of evidence for several principals is specified (motivation item 2); every type admitted
-now keeps its meaning then. A conversion (section 6) must produce a type that is admitted.
+**One aspect in this release** *(2026-12-30; before, one principal and any number of markers)*. A hidden parameter has
+at most one aspect bound, its **principal**; outlives bounds and the `~Sized` binder (section 9a) are not aspect bounds.
+`exists<T: Run + Trace> T` and `exists<T: Run + Audited> T` are errors (`T0025`) that suggest naming the combination,
+`aspect AuditedRun requires Run + Audited {}`: a principal's super-aspects are among the facts it gives (section 3), so
+such an existential satisfies a bound on `Run` and on `Audited`. A sized existential that must be copied names an aspect
+that requires `Copy`. The type form admits more, and metel-core#2634 may lift the restriction once the layout of
+evidence for several aspects is specified (motivation item 2), starting from RFC-0286; every type admitted now keeps
+its meaning then. A conversion (section 6) must produce a type that is admitted.
 
 **A hidden parameter can be a brand.** `exists<'b> Arena<'b>` hides a brand: an identity that has no values, no size and
 no evidence (RFC-0291, RFC-0076). Opening it gives a fresh brand by the rules of section 3, with the `open` block,
@@ -233,6 +240,10 @@ invariant: the holder could store a box without the dropped fact. A container wr
 cell, is invariant in its parameter, so `&Cell<Box<Dyn<A + B>>>` does not convert to `&Cell<Box<Dyn<A>>>`, and neither
 does `&Wrap<Box<Dyn<A + B>>>` for `struct Wrap<T> { cell: Cell<T> }`.
 
+*(2026-12-30.)* With one aspect bound per hidden parameter (section 1), the conversions of this release are replacing
+an outlives bound by a larger one and upcasting a callable's principal; dropping an aspect bound, as in the examples
+with `Dyn<A + B>` above and below, arises once metel-core#2634 admits more than one, and the rules are kept for it.
+
 *(Amended 2026-12-25, RFC-0172 review.)* Inside a container, an existential converts only where the representation is
 kept: forgetting a marker (RFC-0286 section 8) and replacing an outlives bound by a larger one, as described
 above. Dropping an aspect with methods, or replacing one by a super-aspect, builds a table for the smaller bound, so it
@@ -276,7 +287,7 @@ language depends on it.
 | `&dyn A` | `&(exists<T: A> T)`, which is `exists<T: A> &T` (section 8) | `&Dyn<A>` |
 | `&var dyn A` | `exists<T: A> &var T` | `&var Dyn<A>` |
 | `&var dyn C`, `C` a callable aspect, as a slot (RFC-0232 rule 10) | a slot written as one | `&var Box<Dyn<C>>` |
-| `dyn A + M` (RFC-0286) | one more bound | `Dyn<A + M>` |
+| `dyn A + M` (RFC-0286) | one more bound | an aspect that names the combination, `Dyn<AM>`, until metel-core#2634 |
 | `fun(X): Y` (RFC-0232) | unchanged in this RFC; as an existential with RFC-0275 (section 9) | `fun(X): Y` |
 
 The `dyn` keyword does not stay: `Dyn<A>` is its one spelling (section 8).
@@ -319,10 +330,10 @@ borrows `circle` in place; nothing is moved or allocated. `Box<C>` converts to `
 @lang::dyn pub type Dyn<A: Aspect> := exists<T: A> T where A: Object;
 ```
 
-`A` is an aspect value: an aspect or a sum of aspects (`Dyn<Shape + Audited + Send>`), RFC-0237 section 1. The bound
-`A: Object` (RFC-0237 section 3a) is `Dyn`'s well-formedness: one object-safe principal and any number of markers
-(RFC-0286 section 2). It is checked wherever `Dyn<X>` is written, as any bound of a type's parameter is, so
-`Dyn<Shape + Display>` is an error naming the two principals. Code generic over the aspect states it, and is checked at
+`A` is an aspect value, RFC-0237 section 1. The bound `A: Object` (RFC-0237 section 3a) is `Dyn`'s well-formedness:
+in this release, one object-safe aspect (section 1). It is checked wherever `Dyn<X>` is written, as any bound of a
+type's parameter is, so `Dyn<Shape + Audited>` is an error that suggests naming the combination as an aspect
+(metel-core#2634 widens it). Code generic over the aspect states it, and is checked at
 its definition:
 
 ```metel
@@ -446,7 +457,7 @@ which is RFC-0275's; without it, `twice(|| 1)` and `Box::new(|| 1)` would have n
 function types keep their current rules (`spec.functions.callable-types`), including the slot meaning of an `&var` of
 a function type (`legality-10`) and the widening of `legality-6`. A callable object written `Dyn<Call<..>>`,
 `Dyn<CallMut<..>>` or `Dyn<CallOnce<..>>` is an existential by this RFC like any other: an `&var` of one is an
-exclusive view of one value (section 9a item 8), and RFC-0286's additions, widening and upcasting apply to it. That two
+exclusive view of one value (section 9a item 8), and the upcasting of section 6 applies to it (RFC-0286's additions wait for metel-core#2634). That two
 models remain for written function types and callable objects is metel-core#2442's.
 
 RFC-0275 takes from this section, as its owner decides:
@@ -521,7 +532,7 @@ them are this RFC's, and enter the spec with it:
 11. **Programs.** `dyn A` by value becomes `Box<Dyn<A>>` (section 8 rule 4, RFC-0289 section 6).
 12. **Integration.** With this RFC, following section 10's audiences:
     - **The everyday chapter,** `declarations/aspects/dyn-aspect.md`, is rewritten around `Dyn<A>`: `&Dyn<A>`,
-      `&var Dyn<A>`, `Box<Dyn<A>>` and `&var Box<Dyn<A>>`, coercion, calls through an object, markers and widening.
+      `&var Dyn<A>`, `Box<Dyn<A>>` and `&var Box<Dyn<A>>`, coercion, calls through an object, and the upcasting of callables (section 6).
       `legality-1` and `legality-6` change: owned objects by value end with section 8, and `dyn` is respelled `Dyn<A>`
       across the spec. An `&var` of a callable object is a view, not a slot (item 8).
     - **A new library chapter,** `types/existentials.md`, holds the general type `exists<..>`, packing, opening,
@@ -545,7 +556,7 @@ first tier.
 
 | Tier | Who needs it | Rules |
 |---|---|---|
-| **Programmer** | anyone using objects | `Dyn<A>` as the spelling (section 8 rule 4); `&Dyn<A>`, `&var Dyn<A>` and `Box<Dyn<A>>`, and their coercion sites (sections 6, 7, 8 rule 3); calls through an object, including consuming ones through a `Box` (section 8 rule 5) and `-> Self` ones whose result `Box::new` or another placing constructor places (rule 5a); cloning a boxed object when its aspect requires `Clone` (rule 6a); an `&var Dyn<A>` as a view and `&var Box<Dyn<A>>` as a slot (section 9a item 8); one principal plus markers (section 1, RFC-0286 sections 1 to 4); forgetting markers (section 6, RFC-0286 section 7); `Dyn<A>` meeting a bound `S: A + ~Sized` (section 8 rule 6) |
+| **Programmer** | anyone using objects | `Dyn<A>` as the spelling (section 8 rule 4); `&Dyn<A>`, `&var Dyn<A>` and `Box<Dyn<A>>`, and their coercion sites (sections 6, 7, 8 rule 3); calls through an object, including consuming ones through a `Box` (section 8 rule 5) and `-> Self` ones whose result `Box::new` or another placing constructor places (rule 5a); cloning a boxed object when its aspect requires `Clone` (rule 6a); an `&var Dyn<A>` as a view and `&var Box<Dyn<A>>` as a slot (section 9a item 8); one aspect per object, a combination named as an aspect (section 1); `Dyn<A>` meeting a bound `S: A + ~Sized` (section 8 rule 6) |
 | **Library author** | writers of `Private`, domains, arenas, GC heaps, typed handles | the type `exists<..> Body` and its equality (section 1); code generic over an object's aspect, `Dyn<A>` with `A: Object` (section 8 rule 4); brands as hidden parameters (section 1); written packing, `pack<C>` (section 2); opening and its rules 1 to 7 (section 3); `Copy` and `Clone` of existentials, and brands that forbid them (section 4); the two kinds of borrowed existential (section 5); sized existentials and their evidence (section 8 rule 1); the `~Sized` binder and hidden unsized types (section 9a items 2 and 3); RFC-0067 section 3 |
 | **Checker** | met through an error | the escape judgment (section 2); an exclusive opening keeping its loan (section 3 rule 5); sizedness for every witness (section 8 rule 1); variance (section 6a); representation kept inside containers (section 6); coherence of the provided implementation (section 8 rule 6); metadata, packing as unsizing, destruction and obligations (section 8 rule 2, section 9a items 4, 5, 7, 9 and 10) |
 
@@ -575,6 +586,7 @@ Each of these needs a clear answer before acceptance:
 12. `List<Box<Dyn<Shape>>>` cloned, for `aspect Shape requires Clone`: each element cloned into a new box (section 8 rules
     5a and 6a); a `scaled(&self, k) -> Self` call through an object returns `Box<Dyn<Shape>>`.
 11. `&Wrap<Box<Dyn<A + B>>>` to `&Wrap<Box<Dyn<A>>>` for a `Wrap` with a shared-writable field: rejected (section 6a).
+    Kept for metel-core#2634: in this release `Dyn<A + B>` is itself an error (section 1).
 
 ## Interactions
 
