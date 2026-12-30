@@ -258,7 +258,7 @@ argument for putting `map` behind an aspect: std's three `map` methods differ in
   normalization, which 3c defines.
 - **RFC-0269 (determined parameters, draft).** The other way to say "one result per key", limited to std's callable aspects.
 - **RFC-0305 (destruction effects, draft).** Discusses associated **rows**. Rows with parameters would follow the same rules.
-- **RFC-0274 (existentials, under review).** See section 5.
+- **RFC-0274 (existentials, accepted).** See section 5.
 - **RFC-0143 (allocators, draft).** No change. Typed owners stay `Box<T, A>`.
 
 ---
