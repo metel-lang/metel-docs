@@ -1002,7 +1002,10 @@ carried over (metel-core#2576).
 21. **A marker per state type.** Rule 2 rejects every entry nested outside `release`, because two references of one
     type may reach one private domain. A marker that names the state type, `.Private<Memo>`, would let entries of
     different state types nest, and rows, being transitive, would still catch a cycle through another type. A `pub` row
-    would then name a private state type. Is that worth it, and how is the state type hidden?
+    would then name a private state type. Is that worth it, and how is the state type hidden? Under it, `release` may
+    hide only its own entry's `.Private<T>`: a randomized model of these rules (2026-12-30) found that a `release`
+    hiding every marker lets `f0` enter a `U`, call `f4`, which enters a `V` and inside `release` enters the `U` again,
+    with no marker left to show it. Under rule 2's single marker the enclosing `enter` restores what `release` hides.
 
 ## Appendix A: worked examples (2026-12-20)
 
