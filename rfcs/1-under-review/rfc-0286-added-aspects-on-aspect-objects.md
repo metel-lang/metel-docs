@@ -5,7 +5,7 @@ date: '2026-12-10'
 status: under-review
 bucket: core
 updated: '2026-12-29'
-tracking: 'https://github.com/metel-lang/metel-core/issues/2441'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2634'
 ---
 
 > **Out of v0.18.0 (2026-12-30, language owner, RFC-0274 batch confirmation, option N1).** v0.18.0 admits one aspect
