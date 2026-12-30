@@ -183,7 +183,7 @@ the four is integrated, so neither a lend nor `collect` relies on this checker y
      - "passed on", `T: Discard<Effects = E>` with a row binder `E`;
      - an aspect object, `Dyn<Show + Discard<Effects = E>>`, with the markers-only default when unbound.
    - **Needs:**
-     - associated rows: an aspect member that is a row, used bare like an RFC-0208 binder, with RFC-0082's
+     - associated rows (now RFC-0317, 2026-12-30): an aspect member that is a row, used bare like an RFC-0208 binder, with RFC-0082's
        projection and binding rules;
      - `Copy` entailing `Discard<Effects = ..{}>`;
      - projection on a concrete type;

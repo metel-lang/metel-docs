@@ -542,7 +542,7 @@ has under discussion: destruction rows as an associated row of the existing `Dis
 - **`Quiet`, a bound for "dropping performs nothing".** It is a std alias, not a new aspect:
   `aspect Quiet = Discard<Effects = ..{}>` (RFC-0039, which must allow a binding in an alias). "And cannot panic" is part
   of it only if RFC-0245 section 8 tracks panic as a label (RFC-0305 open question 6).
-- **`dealloc`'s row is an associated row of `Dealloc`** (adversarial review, 2026-12-24). RFC-0245 section 5 gives a
+- **`dealloc`'s row is an associated row of `Dealloc`** (adversarial review, 2026-12-24; associated rows are drafted as RFC-0317, 2026-12-30). RFC-0245 section 5 gives a
   generic call the aspect's one declared row, so `A: Dealloc` alone cannot say that a given capability's `dealloc` is
   quiet. `Dealloc` declares it the way `Discard` declares `Effects`:
   ```metel

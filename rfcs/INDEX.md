@@ -1719,6 +1719,11 @@ implementation).
   `type Item<'a> where Self: 'a;` and `type Mapped<U>;`, and is always used applied. Answers RFC-0082 open question 2 and
   supplies what RFC-0242's generic `Project` waits for. A definition may project only from a proper part of the implementing
   type, so reduction ends. No accepted RFC is blocked on it.
+- **RFC-0317** *(draft 2026-12-30, core, tracking metel-core#2630)* — Associated rows. An aspect member `row Effects;` that each
+  implementation fixes, as an associated type is fixed (RFC-0082), so one aspect serves a pure implementation and one that
+  reads a domain. Projection `T::Effects`, bindings `Iterator<Effects = .{}>`, invariant. A lang-item aspect's row member may
+  be computed by the compiler: RFC-0305's `Discard::Effects`, and RFC-0290's `T::Knot<'d>` for cell reads that may diverge.
+  Flix's associated effects are the precedent.
   Independent of RFC-0204.
 - **RFC-0206** *(implemented 2026-11-16, #1808; accepted 2026-11-05, #1785)* — Copy and Clone: a sealed implicit copy and an explicit clone. `Clone` is the explicit duplication aspect with Rust's signature; `Copy` is a std-declared aspect, with RFC-0212's properties over RFC-0213's super-aspect relation, granted only in the declaration (`copy struct P`, the one-word form of `derives Copy`), whose implicit copy is the representation copy (it runs no user code) and which brings a provided `Clone`. Settled against RFC-0089's multiplicity lattice (`affine` default, `Drop` and `Linear` exclude `Copy`); exact per-instantiation condition; built-in kinds are std impls or compiler rules. A user-writable hook (the earlier `ImplicitClone` design) is a deferred extension.
 

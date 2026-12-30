@@ -49,6 +49,21 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 > (RFC-0245 section 7, *Totality*), since rows without `Diverge` serve refinements, contracts and proofs. This answers
 > open question 20.
 
+> **Expressiveness and cost (2026-12-30, language owner).** Section 6a, rule 2b: an entry is released around an outgoing
+> call by a statically checked `release`. Section 6c: a fourth form, writes queued until the outermost update ends, and
+> the cost of re-entry stated. Section 3: `with_vars` lends several cells together. Section 2: whether a cell read adds
+> `Diverge` is resolved where the content type is known, through a row member the compiler computes (RFC-0317).
+> Motivation, point 4, reworded; appendix B sketches what a soundness proof needs. Section 6b: row aliases and
+> principal row inference stated.
+>
+> **Re-entry checked statically (2026-12-30, language owner).** Section 6a, rule 2: an entry's closure performs no
+> `.Private` outside a `release`, so entries nest only through `release` and `enter` never finds its flag set. `try_enter`
+> and `Busy` are removed; the flag stays as an assertion that only unsafe code or a native can trip. `ctl` operations
+> handled outside an entry are rejected in it, as in a lend, and a private domain's destructors may not perform
+> `.Private`. A per-state-type marker is open question 21. Rule 2 needs written rows on std's aspects and `pub`
+> functions, and RFC-0317; a private domain in static storage is entered by its path under a marker that names it
+> (rule 6), which makes initialization cycles compile-time errors. Appendix A.5 lays out a widget tree.
+
 ## Summary
 
 A value that is shared and still changes lives in a **mutation domain**. A domain is named by a generative brand `'d`
@@ -93,8 +108,14 @@ syntax is illustrative. Nothing here is accepted or implemented.
    Tracking mutation there costs little extra machinery. The effect row already says "this code reads files"; it can also say
    "this code changes shared state".
 4. **The formal model wants one primitive.** RustBelt proves `Cell`, `RefCell` and `Mutex` sound one by one, each with
-   its own semantic argument. A heap effect handled by a scoped handler is a single construction that region-and-effect
-   calculi have studied for thirty years (Tofte and Talpin; Koka; Flix), and Iris has proofs of state behind handlers.
+   its own semantic argument. A heap effect handled by a scoped handler is a single construction. Its type safety is well
+   studied (Tofte and Talpin; Launchbury and Peyton Jones's `runST`; Koka; Flix, where it is a conjecture), but the
+   relational claim this RFC makes (section 4: a computation whose row lacks `Write<'d>` cannot observe a change to
+   `'d`) is proved only for `runST`, with an Iris logical relation 24 years after `runST` appeared (Timany, Stefanesco,
+   Krogh-Jespersen and Birkedal, POPL 2018). Negative bounds over rows have one ancestor, Deterministic Parallel Java,
+   proved on paper; no system that combines rows, negative brand bounds and handlers has a mechanized proof. Appendix B
+   lists what one needs. *(Reworded 2026-12-30: the earlier text said the construction had been studied for thirty
+   years and that Iris has proofs of state behind handlers, which overstated what is proved.)*
 
 ---
 
@@ -143,15 +164,29 @@ effect Write<'d> effects .{} {
 **Invariant in the brand** *(2026-12-29)*. `Cell<'d, T>` and `Domain<'d>` are invariant in `'d`, whatever the variance
 that inference would give a parameter used only as a brand (RFC-0274 section 6a). Otherwise
 `fun f<'a, 'b>(c: Cell<'a, T>) -> Cell<'b, T> where 'a: 'b` would turn a cell of one domain into a cell of another, and a
-lend under one brand would no longer exclude writes to the cell.
+lend under one brand would no longer exclude writes to the cell. An opened brand is already invariant and never unifies
+with another (RFC-0067 section 3, rule 5); this rule extends that to brand parameters. A type that holds a `Cell<'d, ..>`
+is invariant in `'d` through RFC-0274 section 6a. GhostCell's proof had to restrict the rule of RustBelt that equated two
+lifetimes, and qcell's covariant markers let two brands meet (RUSTSEC-2022-0007).
 
 **Reading may diverge** *(2026-12-29)*. `get`, `with` and `with_var` on a `Cell<'d, T>` whose `T` may mention `'d` (a
 callable or object whose row reaches `'d`, a stored continuation, a type holding cells of `'d`) also perform `Diverge`
 (RFC-0245 section 7, *Totality*). A listener list that mutates its own domain (appendix A.4) therefore has `Diverge` in
-its rows, which is the truth: a listener that emits again can loop. Cells of plain data are unaffected. An opened brand is already invariant and never unifies
-with another (RFC-0067 section 3, rule 5); this rule extends that to brand parameters. A type that holds a `Cell<'d, ..>`
-is invariant in `'d` through RFC-0274 section 6a. GhostCell's proof had to restrict the rule of RustBelt that equated two
-lifetimes, and qcell's covariant markers let two brands meet (RUSTSEC-2022-0007).
+its rows, which is the truth: a listener that emits again can loop. Cells of plain data are unaffected.
+
+*Resolved where `T` is known* (2026-12-30). Whether `T` may mention `'d` is decided where `T` is concrete, not inside
+generic code, so a generic function over `Cell<'d, T>` does not add `Diverge` for every caller:
+
+```metel
+fun total<'d, T: Add + Copy>(c: &Cell<'d, List<T>>) -> T effects .{ Read<'d>, T::Knot<'d> } { .. }
+total(&prices);        // T = i64: T::Knot<'d> is .{ }, and the call is total
+```
+
+The condition is a row member that the compiler computes for every type (RFC-0317 section 7): `T::Knot<'d>` is
+`.{ Diverge }` when `T` may hold a callable, object or continuation whose row reaches `'d`, or cells of `'d`, and `.{}`
+otherwise. In generic code it stays abstract, a row variable like any other; a bound fixes it, `T: Knot<'d, Effects =
+.{}>` in the general spelling, for code that must stay total over every `T` it accepts. Its spelling follows RFC-0317's
+open questions 2 and 3.
 
 - **The handlers do nothing beyond the operation.** `effects .{}` on `Read<'d>` and `Write<'d>` bounds what a handler
   does besides the operation itself (RFC-0245 rule 7a). The store that `replace` makes is the `Write<'d>` entry, which
@@ -189,6 +224,20 @@ extend<'d, T> Cell<'d, T> {
 }
 ```
 
+- **Several cells at once** *(2026-12-30)*. A lend's closure cannot write the domain, so
+  `a.with_var(|x| b.with_var(|y| swap(x, y)))` is rejected at the inner call. `with_vars` lends several cells of one
+  domain together, each exclusively, and checks when it is called that no cell is given twice:
+
+  ```metel
+  fun with_vars<..Ts, R, ..E>(cells: (..&Cell<'d, Ts>), f: once fun(..&var Ts): R effects .{ E }) -> R
+      effects .{ Mutate<'d>, E }  where E: !{ Read<'d>, Write<'d> };      // illustrative, RFC-0125 packs
+
+  Cell::with_vars((&a, &b), |x, y| swap(x, y));      // panics if a and b are one cell
+  ```
+
+  Everything but the alias test is checked when the program is compiled; the test compares the cells' addresses, one
+  per pair. It is qcell's `rw2` and `rw3` for any arity. GhostCell has no counterpart: its token lends one cell at a time
+  (Yanovski et al., ICFP 2021, section 3.2.2). A cell counted at run time for every borrow is open question 18.
 - **The lent reference cannot leave the call.** `f`'s parameter type leaves its anchor out, so it is the function type's
   own (RFC-0303): `fun(&T): R` is `fun<'s>(&('s) T): R`. Each call of `with` or `with_var` **creates a fresh
   call-scoped anchor** (RFC-0303 section 4), lends `&('lend) T` and instantiates `'s` with it. Unlike the domain's
@@ -229,8 +278,7 @@ closure's **effective row**: there is no count at run time and no panic, which i
 1. **A call** made in the closure counts with its effective row: its row, joined with the row each operation entry's
    interface declares for its handlers (RFC-0245 rule 7a), transitively, and with the destruction summaries of the
    values the call consumes, expanded the same way; the callee's row includes its own drops (RFC-0305). Every entry stays: `Write<'d>` is a write whatever its handler
-   declares besides. A callee may drop what it was given, as `try_enter` drops its closure, and that closure's captures,
-   when it returns `Busy`.
+   declares besides. A callee may drop what it was given, such as a closure it never calls, and that closure's captures.
 2. **An operation** performed in the closure counts as a call with its own entry joined with the row its interface
    declares for its handlers. The handler of `tick()` below runs while `s` is lent, though the closure's row has only
    `Tick`:
@@ -257,14 +305,14 @@ closure's **effective row**: there is no count at run time and no panic, which i
 
 Two requirements hold whatever is performed. **Unwinding comes before release:** a continuation that is abandoned
 unwinds its frames first, running the closure's drops while the lend is active (rule 3), and only then does `with` or
-`with_var` release the lend, or `enter` clear its flag (section 6a, rule 2). **A lend or entry frame is never resumed
+`with_var` release the lend, or `enter` clear its flag (section 6a, rule 2a). **A lend or entry frame is never resumed
 twice:** continuations are one-shot (RFC-0245 section 6, RFC-0140 section 2, both as amended 2026-12-29), so no
 continuation is resumed twice and none is `Clone`. The rule reads the body's row, never the dynamic stack: a handler
 outside an entry cannot see whether the frames it captured hold one, which is how Links shipped a soundness bug until it
 tracked control-flow linearity in types (Tang, Hillerström, Lindley and Morris, POPL 2024). A later class of operation
 that may resume more than once must be declared on the operation, is tracked in rows like the others, and is rejected
 where its handler lies outside an active lend or entry, as rule 4 rejects `ctl` across a lend. *(Before 2026-12-29: a
-continuation whose frames include a `with`, `with_var`, `enter` or `try_enter` call is not `Clone`, which RFC-0140
+continuation whose frames include a `with`, `with_var`, `enter` or `try_enter` (since removed) call is not `Clone`, which RFC-0140
 computed from the values live across the operation.)* Resuming a lend twice would run the rest of a `once` closure twice and end one lend twice. Resuming an entry
 twice would let the first resumption clear the flag while the second still runs under the entry's brand, so a new
 entry could open a second brand over the same cells and lend one of them while the second resumption writes it.
@@ -366,11 +414,12 @@ A private entry is the one opening through `&self`, and a shared opening alone i
 3): two entries could reach one `Private` through aliases, such as two `Rc`s. Its brand is distinct for a specific
 reason, and `enter` must keep it:
 
-- `enter` and `try_enter` set the flag before they open the existential, and open it only if the flag was clear;
+- `enter` sets the flag before it opens the existential; section 6a, rule 2 makes the flag clear whenever `enter` is
+  reached in checked code, and rule 2a asserts it;
 - every alias of a `Private` reaches the one flag: the flag is part of the `Private` value, which aliases share, and
   `Private<S>` is never `Copy` or `Clone`;
-- the packed domain is opened only by `enter` and `try_enter`, and dropping the state holds the flag (section 6a, rule
-  5a). No other method, by `&self` or `&var self`, exposes it.
+- the packed domain is opened only by `enter`, and dropping the state holds the flag (section 6a, rule 5a). No other
+  method, by `&self` or `&var self`, exposes it.
 
 So while an entry is active, no other brand of the same backing domain is, and its brand is distinct from every brand
 active at that point. An outer entry and a nested one on two different `Private` values have distinct backing domains,
@@ -457,9 +506,9 @@ struct Parser { memo: Private<exists<'d> Memo<'d>> }   // no brand in the type
 
 extend Parser {
     fun parse(&self, id: u32) -> Ast {                 // no effect in the row; each enter opens a fresh 'd
-        if (let Some(ast) := self.memo.enter(|m| m.table.with(|t| t.get(id).cloned()))) { return ast; }
+        if (let Some(ast) := self.memo.enter(|m, _| m.table.with(|t| t.get(id).cloned()))) { return ast; }
         let ast := compute(id);                       // outside any entry: compute may call parse
-        self.memo.enter(|m| m.table.with_var(|t| t.insert(id, ast.clone())));
+        self.memo.enter(|m, _| m.table.with_var(|t| t.insert(id, ast.clone())));
         ast
     }
 }
@@ -468,31 +517,80 @@ effect Private;                                          // a marker (RFC-0245):
 
 extend<S> Private<S> {                                   // illustrative
     fun new(f: once fun<'d>(Domain<'d>): S<'d> effects .{ Write<'d> }) -> Private<S>;
-    fun enter<R, ..E>(&self, f: once fun<'d>(&S<'d>): R effects .{ Mutate<'d>, E }) -> R effects .{ .Private, E };
-    fun try_enter<R, ..E>(&self, f: once fun<'d>(&S<'d>): R effects .{ Mutate<'d>, E })
-        -> Result<R, Busy> effects .{ .Private, E };
+    fun enter<R, ..E>(&self, f: once fun<'d>(&S<'d>, &Entered<'d>): R effects .{ Mutate<'d>, E })
+        -> R effects .{ .Private, E }  where E: !{ .Private };            // rule 2
+}
+
+extend<'d> Entered<'d> {                                  // illustrative; section 6a, rule 2b
+    fun release<R, ..E>(&self, f: once fun(): R effects .{ .Private, E }) -> R
+        unsafe effects .{ Mutate<'d>, E }  where E: !{ Read<'d>, Write<'d>, .Private };
 }
 ```
 
 1. **Entering opens a fresh brand and handles its effect.** `enter` opens the packed existential (RFC-0274 section 3),
    handles `Mutate<'d>` for the call, and returns a result that does not mention `'d`. Inside, every rule of sections 2
    and 3 applies: cells, lending with `with`, and the exclusion of the whole domain while its content is lent.
-2. **A second entry while one is active fails at run time.** `Private` holds a flag that `enter` sets for the duration
-   of the call. A nested `enter` on the same value panics; `try_enter` returns `Busy`. The check is needed: opening an
-   existential twice gives two brands (RFC-0274 section 3, rule 3), so a nested entry would hold `Mutate<'d2>`, which the
-   outer `with`'s exclusion of `Mutate<'d>` does not cover, and could change content that is lent. The flag is cleared
-   exactly once when the call ends, whether it returns, unwinds from a panic, or is left by a handler that does not
-   resume it; a program that catches the panic finds the private domain free again. The flag stays set while the entry
-   is suspended in a stored continuation, so another entry meanwhile panics or returns `Busy`, and an abandoned
-   continuation unwinds its frames before the flag is cleared (section 3). A `ctl` operation may therefore be performed
-   inside an entry, though not inside a lend.
+2. **Entries nest only through `release`** *(2026-12-30; before, a second entry failed at run time)*. An entry's
+   closure performs no `.Private`, except inside a `release` (rule 2b): `enter`'s bound `E: !{ .Private }` says so. It
+   cannot enter any private domain, its own or another, directly or through a call, since a call counts with its row,
+   and a call to a function or callback with no written row counts as performing every marker (RFC-0245 rule 4). A
+   second entry of one value is unsound, not only surprising: opening an existential twice gives two brands (RFC-0274
+   section 3, rule 3), so a nested entry would hold `Mutate<'d2>`, which the outer `with`'s exclusion of `Mutate<'d>`
+   does not cover, and could change content that is lent. The checker cannot tell whether two `&Parser` reach one
+   private domain, since the brand that would say so is what `Private` hides; so it rejects every entry nested outside
+   `release`, and the program does not fail at run time:
+
+   ```metel
+   self.a.enter(|x, _| other.b.enter(|y, _| ..))               // error: .Private inside an entry
+   let v := self.a.enter(|x, _| read(x));                       // one after the other
+   other.b.enter(|y, _| apply(y, v));
+   ```
+
+   Two more rules keep it: an operation handled outside the entry must be `fun` or `final ctl`, as in a lend (section
+   3, rule 4), inside `release` too, since a suspended entry would keep its flag set while other code ran; and a
+   private domain's destructors may not perform `.Private` (rule 5a). An `unsafe effects` assertion (RFC-0245 section
+   5) may not leave out `.Private` from a body that enters: that is the obligation a native or an unsafe block takes.
+   **What rule 2 needs from the rest of the language.** A call with no written row counts as performing every marker,
+   so rule 2 rejects it inside an entry, and std is full of such calls: `m.table.with(|t| t.get(id))` calls the key's
+   `Hash` and `Eq`, and if their methods declare no row, `Map::get` performs `.Private` and no map can be used inside an
+   entry. So rule 2 depends on two things. std's aspects and `pub` functions declare their rows, as RFC-0245 already
+   asks for any aspect meant to be callable from restricted code. And an aspect whose implementations differ, such as a
+   `Hash` that consults a memo, declares an associated row (RFC-0317), so `K::Effects` lacks `.Private` for ordinary
+   keys and is known to have it for the rest. A library function with no written row is called inside `release`, or
+   given a row; a lint suggests the row its body has.
+2a. **The flag is an assertion.** `Private` keeps a flag that `enter` sets for the call and clears exactly once when it
+   ends, however it ends. Under rule 2 checked code never finds it set; if unsafe code or a native breaks rule 2, the
+   entry panics rather than open a second brand. It costs one test and one store per entry.
+2b. **Releasing an entry around an outgoing call** *(2026-12-30)*. `e.release(f)` clears the flag while `f` runs and
+   sets it again when `f` ends, however it ends. A call that may re-enter the same object, such as emitting a signal
+   an engine dispatches synchronously, is made inside `release`, and the re-entry opens a fresh brand instead of
+   failing:
+
+   ```metel
+   self.state.enter(|s, e| {
+       s.hp.set(s.hp.get() - n);
+       e.release(|| emit(Damaged));          // a handler that calls heal() enters again: allowed
+       s.hp.get()                            // read again: heal() may have changed it
+   })
+   ```
+
+   Two static checks make it sound. `release` performs `Mutate<'d>`, so it is rejected inside a lend of `'d`
+   (section 3): no content is lent, and no lent reference is live, while another entry writes the domain. `f`'s row
+   lacks `Read<'d>` and `Write<'d>`, so whatever it captures from the outer entry (its state, its cells, the token) it
+   cannot use: reading or writing a cell of `'d`, or releasing again, performs one of them. The re-entry opens its own
+   brand, which is distinct from `'d` (section 3, rule 1). After `f` returns, the outer entry has seen only a call that
+   may have written the domain, as after any call whose row has `Mutate<'d>`. An `Entered<'d>` token cannot leave the
+   entry: its type mentions the opened brand. It is the sound form of godot-rust's
+   `unbind()` (merged October 2026), which releases an object's borrow for a closure and is checked only at run time.
+   `release` hides `.Private` from the entry's closure, which rule 2 needs, by an asserted row (RFC-0245 section 5).
+   That hides nothing from the caller: the enclosing `enter` performs `.Private` itself. Every active entry but the
+   innermost is released, so `enter` never finds its flag set.
 3. **A private domain is an ordinary value.** No brand appears in its type, so it can be stored, returned and kept
    for as long as its owner wants.
 4. **Entering performs `.Private`.** The state of a private domain outlives each entry, so handling `Mutate<'d>` inside
    `enter` does not hide the change from later code: `peek(); bump(); peek()` can give two results while `peek` and
    `bump` have no other effect. `.Private` is a marker (RFC-0245): no handler removes it, and a function with no written
-   row may perform it unseen (rule 4). It is in the row of `enter` and `try_enter`, not of `new`, whose state is
-   fresh. A computation whose row lacks it, as a refinement predicate's or a comptime function's must (section 4), sees
+   row may perform it unseen (rule 4). It is in the row of `enter`, not of `new`, whose state is fresh. A computation whose row lacks it, as a refinement predicate's or a comptime function's must (section 4), sees
    no state that outlives it. A `Private` field is the same value for as long as it lives; what changes is the result of
    the methods that enter it, and their rows say so.
 5. **Fibers.** The flag is not atomic: `Private<S>` is never `Sync`. It is `Send` when its state is: when `S<'d>`, with
@@ -500,21 +598,38 @@ extend<S> Private<S> {                                   // illustrative
    `Rc` of a pair whose other half stays behind is not `Send`, since the two halves would change one count from two
    fibers.
 5a. **Dropping a private domain's state holds the flag.** While the state of a `Private` is dropped, its flag is set as
-   for an entry, so a destructor that reaches the same private domain through an alias gets `Busy` from `try_enter` and
-   a panic from `enter`. The state is destroyed under the private brand's native handlers, as inside an entry; what its
+   for an entry, and the destruction summary of the state (RFC-0305) must lack `.Private`, so no destructor enters a
+   private domain, this one through an alias or another. The state is destroyed under the private brand's native handlers, as inside an entry; what its
    destructors do beyond them is the drop's destruction summary (section 3, rule 3).
 
-The run-time check is per entry, not per borrow: `RefCell` counts every borrow, while a private domain checks once and
-the borrows inside are checked when the program is compiled. A program fails only when it re-enters one value's private
-state, which is also the usual way a `RefCell` program fails.
+6. **A private domain in static storage is entered by its path** *(2026-12-30)*. A `static` that holds a `Private`, or a
+   `Lazy<T>` (RFC-0199), has one identity and is never aliased, so its entries can be told apart from every other
+   entry where the program is compiled:
+   - an entry of a static `LOGGER` performs `.Private<LOGGER>`, not `.Private`, and its closure must lack
+     `.Private<LOGGER>`; an entry through a reference keeps performing `.Private`, and its closure must lack that;
+   - such a static cannot be borrowed: `&LOGGER` is an error, since an entry through the reference would perform
+     `.Private` and could reach the static inside its own entry;
+   - `release` in a static's entry hides only that static's marker, and in any other entry only `.Private`; every
+     other marker its closure performs stays in the row (open question 21 gives the reason);
+   - a `Lazy`'s initializer runs inside the static's entry, so an initializer that reaches its own static, directly
+     or through another static's initializer, is a compile-time error. That is the re-entrant `Once` initializer of
+     Qin et al.'s study (PLDI 2020), which deadlocked at run time.
+
+   A function that logs inside another domain's entry is accepted, since `.Private<LOGGER>` is not `.Private`. A `pub`
+   function whose row names a static that is not `pub` is open question 22. *(Spelling illustrative: the marker's
+   argument is an item path, not a type.)*
+
+Nothing is checked at run time but rule 2a's assertion: `RefCell` counts every borrow, while a private domain's entries
+and the borrows inside them are checked when the program is compiled. Re-entering one value's private state, the usual
+way a `RefCell` program fails, is a compile-time error, or written through `release`.
 
 **No views yet.** A private domain's brand is opened inside `enter` and cannot leave it, and a lend's reference cannot
 leave its closure (section 3), so a private domain's content is used inside an entry. A view that returns a borrow of it,
 counted at run time as `RefCell` counts, is deferred with returned content borrows (metel-core#2576).
 
-**Nested private domains.** A `Private` stored in another's state is a separate private domain with its own flag:
-`outer.enter(|o| o.inner.enter(..))` enters both, and anything the inner closure does to cells of the outer domain flows
-through its row and meets the outer domain's lends.
+**Nested private domains.** A `Private` stored in another's state is a separate private domain with its own flag. It is
+entered through `release`: `outer.enter(|o, e| e.release(|| o.inner.enter(..)))`. The inner closure cannot touch the
+outer domain's cells, since `release` excludes its reads and writes; it takes what it needs as values.
 
 **Behind a lock.** A `Mutex<Private<S>>` is how one object's private state is shared between fibers (RFC-0300 section 6).
 A callback that locks the same mutex again through an `Arc` blocks before the private domain's flag is checked, as a
@@ -523,9 +638,13 @@ second lock on a Rust `Mutex` does: re-entering code uses the guard it already h
 What this settles:
 
 - **`Lazy<T>` (RFC-0199)** is a private domain written once; a mutable `static` (RFC-0145) is a private domain in static
-  storage, and sharing it between fibers is the concurrency design's (open question 4).
+  storage, entered by its path (rule 6), and sharing it between fibers is the concurrency design's (open question 4).
 - **Engine callbacks** (open question 6) can keep each object's state in a private domain entered by the callback, in place
-  of `Mutate<'app>` on every function; only a callback that re-enters the same object fails.
+  of `Mutate<'app>` on every function. Re-entry is the main failure of every design checked at run time that the
+  prior-art study surveyed; it dominates godot-rust's issue tracker (#916, #1656, #1697), and in Godot whether an
+  engine notification re-enters depends on the platform. Here it is a compile-time error (rule 2): a callback that may
+  re-enter, or any engine call with no written row, is made inside `release` (rule 2b), and section 6c's forms 2 and 4
+  need no entry across the call at all.
 - **Separate exclusion** (open question 7): code that must change one object's state while it lends another's keeps them in
   two private domains.
 
@@ -537,7 +656,8 @@ Considered and set aside (2026-12-19):
 | One program-wide domain for all such state, as Koka's global heap or Haskell's `IO` | The brand leaves the types, but `Mutate<'global>` is in nearly every row, and lending excludes all global state at once |
 | Trusted encapsulation: the library handles a private domain in unsafe code and asserts its effect cannot be observed | Sound only by each library's proof (RFC-0242 section 5), the per-type proving this RFC avoids; kept for std internals at most |
 | `&var self` only | Sound and simple, but a cached method cannot be called through `&T` |
-| A static re-entry check: `enter` performs a coarse `Enters` effect that its closure may not have | Forbids calling any other object's cached method inside an entry, and puts an effect back in the API |
+| A static re-entry check: `enter` performs a coarse `Enters` effect that its closure may not have | *Adopted 2026-12-30 as rule 2.* Set aside on 2026-12-19 because it forbade calling any other object's cached method inside an entry and put an effect in the API; `release` (rule 2b) now gives the route, and `.Private` is in the API since rule 4 |
+| A flag checked at run time on every entry, panicking or returning `Busy` on re-entry (the design until 2026-12-30) | Re-entry was the main failure of every such design the prior-art study surveyed; the flag stays only as rule 2a's assertion |
 
 ### 6b. Writing it short
 
@@ -588,6 +708,16 @@ fun press_all(buttons: &List<Button<'d>>) { buttons.for_each(press) }   // priva
 
 struct Parser { memo: Private<Memo> }
 ```
+
+Two existing rules keep the rest short *(2026-12-30)*:
+
+- **A row has a name through a type alias.** `type App<'d> := .{ Mutate<'d>, .Log };` is a transparent alias
+  (`spec.declarations.type-aliases`), so `effects .{ App<'app> }` is the row it names. This is Koka's `st<h>` and `io`
+  with no new construct, and it is the short form open question 3 asks about, short of a domain opened by `main`.
+- **Inferred rows are principal.** The row inferred for a closure or a function that is not `pub` is the union of what
+  its body performs; a set of entries has one least such row, so inference over sets needs no Boolean unification
+  (Flix needs it because it solves for rows in more positions). A negative bound is checked, never solved for: a
+  row variable is not instantiated to satisfy one.
 
 What remains visible is what this RFC exists to show: a `pub` signature that changes shared state says so, and a type that
 holds cells of a domain has its brand.
@@ -640,32 +770,60 @@ fun dispatch<S>(state: &var S, b: &Button<S>) { (b.on_click)(state); }
 The event loop owns the state and lends it exclusively to each callback. With a bounded row, `Box<dyn fun(&var S)
 effects .{}>`, a callback reaches only the state it is given: there is no cell and no effect, everything is checked when
 the program is compiled, and nothing fails at run time. Reaching across a tree of widgets goes through the state type. A
-field with no row has the top row of markers (RFC-0245 rule 6): such a callback may capture a private domain and fail on
-re-entry, as form 3 can. Druid and Xilem pass state this way; Elm's messages (`on_click: fun(): Msg`, state updated in
+field with no row has the top row of markers (RFC-0245 rule 6): such a callback may capture a private domain, so calling it
+inside an entry needs `release`, as in form 3. Druid and Xilem pass state this way; Elm's messages (`on_click: fun(): Msg`, state updated in
 one place) are a variant.
 
 **3. In the captured value: the callback enters a private domain.** Also a pattern:
 
 ```metel
 let counter := Private::<Counter>::new(..);
-let b := Button(on_click = Box::new(move || counter.enter(|c| c.n.set(c.n.get() + 1))));   // row: .{ .Private }
+let b := Button(on_click = Box::new(move || counter.enter(|c, _| c.n.set(c.n.get() + 1))));   // row: .{ .Private }
 // Shared with an Rc, the closure captures the Rc's brand, and the field's function type must name it (RFC-0076).
 ```
 
 `enter` handles `Mutate<'d>` inside (section 6a), so the closure's row holds only the marker `.Private`. A field whose
 function type has no row admits it: a marker is never erased, and such a field has the top row of markers (RFC-0245
 rule 6); a field that promises `effects .{}` does not, since the callback uses state that outlives each call. A
-callback that fires another callback entering the same private domain fails at run time, as a Rust program with
-`Rc<RefCell<..>>` does on every overlapping borrow and not only on re-entry. Godot's Rust bindings take this shape (a
+callback that fires another callback entering a private domain is rejected inside an entry unless the call is in
+`release` (section 6a, rule 2), where a Rust program with `Rc<RefCell<..>>` panics at run time on every overlapping
+borrow. Godot's Rust bindings take this shape (a
 `Gd<T>` with `bind` and `bind_mut` checked at run time, re-entrant signal handlers being a known source of panics); whether
 Metel's Godot integration can is open question 6.
+
+**4. Deferred: writes queued until the outermost update ends** *(2026-12-30)*. A pattern, with no rule of its own. A
+callback does not change state or emit directly; it pushes a message onto a queue that the owner of the state drains when
+its own update ends, outside every entry and lend:
+
+```metel
+struct App { state: Private<World>, queue: Private<Queue<Msg>> }
+
+fun on_damage(app: &App, n: i64) { app.queue.enter(|q, _| q.items.with_var(|l| l.push(Msg::Damage(n)))); }
+
+fun run_frame(app: &App) {
+    loop {
+        let next := app.queue.enter(|q, _| q.items.with_var(|l| l.pop_front()));
+        match (next) { Some(m) => app.state.enter(|w, _| apply(w, m)), None => break }
+    }
+}
+```
+
+The only entry a callback makes is the queue's, which runs no code it does not own. Zed's GPUI takes this shape: an `App`
+owns all state, and `notify` and `emit` queue effects that are flushed at the end of the outermost update, which its
+authors describe as run-to-completion semantics without re-entrancy bugs. It costs immediacy: an effect is seen after the
+update that caused it, not during it. A std `Bus` may provide it later; the RFC needs no rule for it.
 
 | Use | Form | Fails at run time |
 |---|---|---|
 | A library type that runs a callback it is given (an event bus, a timer) | 1, `Bus<..E>` | never |
 | A tree of widgets over one application state | 2, `Widget<S>` with `fun(&var S) effects .{}` | never |
-| State of one object reached by engine callbacks or signals | 3, a captured or owned `Private` | on re-entry of one object |
+| State of one object reached by engine callbacks or signals | 3, a captured or owned `Private`, with `release` around outgoing calls (section 6a, rule 2b) | never: a nested entry outside `release` is a compile-time error |
+| Engine or UI events whose handlers may cause more events | 4, a queue drained by the state's owner | never |
 | A callback stored in one domain's data structure | 1 with the domain in the row, `Node<'d, .{ Mutate<'d> }>` | never |
+
+Only form 1 puts a row parameter in a type, and a type that holds such a type declares it again, as Flix's
+`Iterator[a, ef, r]` does. At use sites the row is left out (RFC-0245 rule 4c), so the cost falls on declarations, and
+the hidden row parameter that would remove it was set aside below. This is recorded as accepted (2026-12-30).
 
 Considered and set aside (2026-12-19):
 
@@ -813,18 +971,22 @@ carried over (metel-core#2576).
 2. ~~Is `domain 'd { }` a new block, or a `brand 'd { }` block with a handler installed by a library function?~~
    Answered 2026-12-20: neither. `domain` is a library function written with RFC-0291's `with d := domain();`, and `d` is
    the owner of the domain, whose cells are read, written and lent under `'d` (section 1).
-3. Does a program-wide domain get a short form, and does `main` open one?
+3. Does a program-wide domain get a short form, and does `main` open one? *(2026-12-30: a row is named by a type alias,
+   section 6b; whether `main` opens a domain remains open.)*
 4. How do mutable statics (RFC-0145) and `Lazy<T>` (RFC-0199) fit: a program-wide domain, or their own effects? Section
    6a proposes private domains for both.
 5. Do context parameters (RFC-0113) and second-class capability handlers become one mechanism (section 8)?
 6. Can the Godot integration live with `Mutate<'app>` on every callback, or does it need a different boundary? Section
    6a offers one private domain per engine object, and section 6c stores engine callbacks in the forms it allows.
+   *(2026-12-30: re-entry is the expected failure, not a residue; section 6a's rule 2b and section 6c's form 4 are
+   the mitigations, to be tested on the Godot integration.)*
 7. Is the whole-domain exclusion of section 3 fine-grained enough, or are sub-domains needed? Section 6a's private
    domains give one exclusion per value.
 8. Can brand parameters on stateful types be inferred where they are not written, as RFC-0076's brand inference suggests? Section
    6b rule 1 proposes it for parameters and results, not fields.
-9. **Private domains.** Is a failed re-entry a panic by default, with `try_enter` beside it, or must every entry handle
-   `Busy`? How is the packed type written without `Private<exists<'d> S<'d>>` each time: an alias, or a type constructor
+9. **Private domains.** ~~Is a failed re-entry a panic by default, with `try_enter` beside it, or must every entry handle
+   `Busy`?~~ Answered 2026-12-30: re-entry is rejected when the program is compiled (section 6a, rule 2), and
+   `try_enter` and `Busy` are removed. How is the packed type written without `Private<exists<'d> S<'d>>` each time: an alias, or a type constructor
    over a brand? Does `Private` need a `Sync` form with an atomic flag, or is that the concurrency design's?
 10. **Reading and writing.** Is `new` a write, or a third effect a shared lend allows? Is `Read<'d>` worth naming in
    signatures, or only in the bounds of `with`, with `Mutate<'d>` written everywhere else?
@@ -855,6 +1017,8 @@ carried over (metel-core#2576).
 18. **A cell counted at run time.** Should a domain offer an opt-in `Counted<'d, T>`, read and written through
    `Read<'d>` and `Write<'d>` so that `&T` keeps its promise, whose borrows are counted at run time instead of taking a
    loan under `'d`? It would accept `audit_in_lend` (appendix A.3) and fail as `RefCell` does, for the cells declared that way.
+    *(2026-12-30: `with_vars`, section 3, covers several cells written together; this question remains for a read of
+    one cell during a write of another.)*
 19. **The `.Private` marker.** Is it named `.Private`, after the type, or for what it means (`.State`, `.Persist`)? A memo
    table whose method is pure in its results performs it all the same; does std offer a trusted form that asserts a
    private domain's results do not depend on its state, as an unsafe obligation (RFC-0026)?
@@ -862,6 +1026,16 @@ carried over (metel-core#2576).
     may mention its own domain adds `Diverge` (section 2, RFC-0245 section 7). Earlier question: if a row without
     `Diverge` promises termination, a closure stored in a cell that reads the cell and calls its content loops with no
     recursive call in the source (Landin's knot); which rule does Metel adopt?
+21. **A marker per state type.** Rule 2 rejects every entry nested outside `release`, because two references of one
+    type may reach one private domain. A marker that names the state type, `.Private<Memo>`, would let entries of
+    different state types nest, and rows, being transitive, would still catch a cycle through another type. A `pub` row
+    would then name a private state type. Is that worth it, and how is the state type hidden? Under it, `release` may
+    hide only its own entry's `.Private<T>`: a randomized model of these rules (2026-12-30) found that a `release`
+    hiding every marker lets `f0` enter a `U`, call `f4`, which enters a `V` and inside `release` enters the `U` again,
+    with no marker left to show it. Under rule 2's single marker the enclosing `enter` restores what `release` hides.
+22. **A `pub` function that enters a private static.** Under section 6a's rule 6, `pub fun log(..)` performs
+    `.Private<LOGGER>`, which its row must state, and `LOGGER` may not be `pub`. Can a `pub` row name a static that is
+    not `pub`, as a label callers compare but cannot write, or does such a function fall back to `.Private`?
 
 ## Appendix A: worked examples (2026-12-20)
 
@@ -918,9 +1092,9 @@ extend Parser {
     }
 
     pub fun parse(&self, id: u32) -> Ast {
-        if (let Some(ast) := self.memo.enter(|m| m.table.with(|t| t.get(id).cloned()))) { return ast; }
+        if (let Some(ast) := self.memo.enter(|m, _| m.table.with(|t| t.get(id).cloned()))) { return ast; }
         let ast := self.compute(id);             // may call parse: outside any entry
-        self.memo.enter(|m| m.table.with_var(|t| t.insert(id, ast.clone())));
+        self.memo.enter(|m, _| m.table.with_var(|t| t.insert(id, ast.clone())));
         ast
     }
 }
@@ -933,7 +1107,8 @@ Checked:
 - Each `enter` opens a fresh brand and returns `Option<Ast>` or `()`, which mention none (rule 1). Inside, each lend
   ends with its `with` or `with_var` call (section 3).
 - `compute` runs between the two entries, so a recursive `parse` enters again only after the first entry has returned.
-  Rule 2's flag is never set twice.
+  Neither entry's closure performs `.Private` (rule 2). Calling `compute` inside the first entry would be rejected,
+  since `compute` may call `parse`; inside `release` it would be accepted, but could not use the table.
 - `parse` performs `.Private` (section 6a, rule 4). They are `pub` with no written row, so they are
   unrestricted for markers and the marker costs nothing here; a refinement predicate could not call them.
 
@@ -1048,6 +1223,41 @@ that captures a local must own it: under B1 a reference cannot be stored, so `co
 are checked, `Subject` would take an anchor (`Subject<'a, 'd, E>`, RFC-0067 section 7, rule 4), as Rust writes
 `Box<dyn Fn() + 'a>`. This is the same cost Rust has, and not particular to this RFC.
 
+### A.5 A widget tree (2026-12-30)
+
+```metel
+pub struct Widget { state: Private<Layout>, children: List<Rc<Widget>> }
+struct Layout<'d> { width: Cell<'d, i64>, size: Cell<'d, i64> }
+
+extend Widget {
+    pub fun layout(&self, available: i64) -> i64 effects .{ .Private } {
+        self.state.enter(|s, e| {
+            s.width.set(available);
+            let sizes := e.release(|| self.children.map(|c| c.layout(available)));   // children enter their own state
+            let total := sizes.sum();
+            s.size.set(total);
+            total
+        })
+    }
+}
+```
+
+Checked:
+
+- `c.layout` performs `.Private`, so calling it in the entry's closure outside `release` is rejected (section 6a,
+  rule 2): a child is a `Widget` too, and a child list that contains `self` through an `Rc` cycle would re-enter it.
+  Inside `release` the call is accepted, and a cycle re-enters `self.state` with its flag clear, opening a fresh brand.
+- The `release` closure captures `self` and `available`, which do not mention the entry's brand, and does not touch
+  `s`. `List::map` and `sum` declare rows that lack `.Private`, apart from what the closure performs (section 6a, rule 2,
+  *What rule 2 needs*); `map` passes the closure's row on (section 6b, rule 3).
+- `s.width.set` comes before `release` and `s.size.set` after it. A child that reads the parent's state, through an
+  `Rc` back to it, sees `width` set and `size` not yet.
+
+Rust: `RefCell<Layout>` with a `borrow_mut()` held across the children panics only when the tree has a cycle, and
+compiles either way. **Finding 9.** The read, release, write shape is required here even where Rust's program would
+never fail, because the checker cannot see that the tree is acyclic. A per-state-type marker (open question 21) does
+not help: parent and children have one state type.
+
 ### What the examples show
 
 | Finding | Kind | Where it goes |
@@ -1058,12 +1268,46 @@ are checked, `Subject` would take an anchor (`Subject<'a, 'd, E>`, RFC-0067 sect
 | 4. A lend of one field blocks writing another | cost of section 3 | compute in the lend, write after it; returned borrows deferred (metel-core#2576), open questions 17 and 18 |
 | 5. A row with an entry both written and in `E` | missing rule in RFC-0245 | adopted: rows are sets (section 6b, RFC-0245 rule 9) |
 | 6. Stored callbacks own what they capture | same as Rust | none |
+| 7. Changing every node of a graph while iterating over the node list *(2026-12-30)* | cost of section 3 | the A.4 pattern: copy the node handles out of the cell, then loop with no lend live; GhostCell has the same limit |
+| 8. A type that holds a callback type declares its row again *(2026-12-30)* | cost of section 6c, form 1 | accepted; uses leave it out (RFC-0245 rule 4c) |
+| 9. A parent cannot call a child of its own state type while it holds its entry (A.5) *(2026-12-30)* | cost of section 6a, rule 2 | read, release around the children, write; a per-type marker does not help (open question 21) |
 
 None of the four programs needs `unsafe`, a run-time borrow count, or a construct the RFC does not have. Three needed a
 rule that was not written when they were (findings 1, 2 and 5); 2 and 5 are adopted, and 1 is open question 14, with a
 proposed rule that reuses one the language already has. The
 cost against Rust that remains is a write to the domain inside a lend, and annotations: `<'d>` on three of the four types, `<..E>` on one, and a
 row on each `pub` method.
+
+---
+
+## Appendix B: what a soundness proof needs (2026-12-30)
+
+Section 4's promise is relational: a computation whose row lacks `Write<'d>` cannot observe a change to `'d`, and
+refinements and map-key hashes keep holding. Progress and preservation for a calculus with `Cell<'d, T>` would not
+establish it. The one comparable mechanized result, for `runST`, used a step-indexed logical relation in Iris (Timany
+et al., POPL 2018; Jacobs et al., OOPSLA 2022). GhostCell's proof needed three changes to RustBelt: a freshness guarantee
+for new lifetimes, a syntactic and antisymmetric inclusion, and a weaker lifetime-equalization rule. From those and
+from Koka's and Deterministic Parallel Java's proofs, a proof of this RFC needs six components:
+
+1. **A ghost name per opened brand**, holding a token for the domain; a fraction of the token stands for a live lend.
+2. **Freshness per dynamic opening** (section 3, rule 1a): each `domain()`, entry and `let` opening allocates a new name.
+3. **Syntactic brand equality**: two brands are equal only when they are the same name, never by a semantic argument
+   (section 2, *Invariant in the brand*; RFC-0291 rule 8).
+4. **A semantic reading of negative bounds**: `E: !{ Write<'d> }` means a computation of row `E` never needs the full
+   token of any name that may equal `'d` (section 3, rules 1 to 3).
+5. **A handler logic for one-shot resumption** (RFC-0245 section 6): a captured continuation owns the tokens its
+   frames hold, and resuming it once returns them.
+6. **An invariant for `Private`'s flag**, in the style of RustBelt's `RefCell` and `Mutex`: while the flag is clear the
+   invariant owns the packed domain's token, and `enter` and `release` (section 6a, rule 2b) move it in and out. With
+   rule 2 static, the proof also shows that a closure whose row lacks `.Private` never reaches `enter`, so the flag's
+   test (rule 2a) never fails in checked code. For
+   `release` the outer entry gives its whole token back to the invariant, which it can because no lend is live, and
+   takes it back when `f` ends; a re-entry meanwhile takes it under its own brand.
+
+Every mechanized precedent found is in Rocq with Iris. Whether Metel's proof uses them or Lean 4 (RFC-0241) is open;
+the study found no Lean 4 counterpart for these components.
+
+---
 
 ## Decision
 

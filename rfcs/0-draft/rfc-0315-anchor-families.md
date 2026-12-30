@@ -59,7 +59,7 @@ struct Private<S<'_>> { state: exists<'d> S<'d>, busy: Flag }     // illustrativ
 
 extend<S<'_>> Private<S> {
     fun new(f: once fun<'d>(Domain<'d>): S<'d> effects .{ Write<'d> }) -> Private<S>;
-    fun enter<R, ..E>(&self, f: once fun<'d>(&S<'d>): R effects .{ Mutate<'d>, E }) -> R effects .{ .Private, E };
+    fun enter<R, ..E>(&self, f: once fun<'d>(&S<'d>, &Entered<'d>): R effects .{ Mutate<'d>, E }) -> R effects .{ .Private, E };
 }
 ```
 
@@ -364,7 +364,7 @@ If this RFC is accepted, the following texts change. None has been edited with t
 - The interpreter at metel-core `bf77d73` does not parse an anchor parameter: `struct Ring<'g> { x: i64 }` is `P0001`. None of
   the rules here has been run.
 - The rules were read against every declaration that applies a type parameter to an anchor in RFC-0139 (`GcHeap::new`,
-  `Mutation::root`, `stash`, `fetch`) and RFC-0290 (`Private::new`, `enter`, `try_enter`), and RFC-0304's `view`. Each
+  `Mutation::root`, `stash`, `fetch`) and RFC-0290 (`Private::new`, `enter`, `release`), and RFC-0304's `view`. Each
   is expressible, with the changes listed under Interactions.
 - No mechanized proof has been attempted. The claims to check first are 5c (one solution), 8a (one representation) and
   section 7 (no leak through the family).
