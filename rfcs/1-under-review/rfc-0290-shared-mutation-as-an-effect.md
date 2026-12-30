@@ -60,7 +60,9 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 > `.Private` outside a `release`, so entries nest only through `release` and `enter` never finds its flag set. `try_enter`
 > and `Busy` are removed; the flag stays as an assertion that only unsafe code or a native can trip. `ctl` operations
 > handled outside an entry are rejected in it, as in a lend, and a private domain's destructors may not perform
-> `.Private`. A per-state-type marker is open question 21.
+> `.Private`. A per-state-type marker is open question 21. Rule 2 needs written rows on std's aspects and `pub`
+> functions, and RFC-0317; a private domain in static storage is entered by its path under a marker that names it
+> (rule 6), which makes initialization cycles compile-time errors. Appendix A.5 lays out a widget tree.
 
 ## Summary
 
@@ -548,6 +550,14 @@ extend<'d> Entered<'d> {                                  // illustrative; secti
    3, rule 4), inside `release` too, since a suspended entry would keep its flag set while other code ran; and a
    private domain's destructors may not perform `.Private` (rule 5a). An `unsafe effects` assertion (RFC-0245 section
    5) may not leave out `.Private` from a body that enters: that is the obligation a native or an unsafe block takes.
+   **What rule 2 needs from the rest of the language.** A call with no written row counts as performing every marker,
+   so rule 2 rejects it inside an entry, and std is full of such calls: `m.table.with(|t| t.get(id))` calls the key's
+   `Hash` and `Eq`, and if their methods declare no row, `Map::get` performs `.Private` and no map can be used inside an
+   entry. So rule 2 depends on two things. std's aspects and `pub` functions declare their rows, as RFC-0245 already
+   asks for any aspect meant to be callable from restricted code. And an aspect whose implementations differ, such as a
+   `Hash` that consults a memo, declares an associated row (RFC-0317), so `K::Effects` lacks `.Private` for ordinary
+   keys and is known to have it for the rest. A library function with no written row is called inside `release`, or
+   given a row; a lint suggests the row its body has.
 2a. **The flag is an assertion.** `Private` keeps a flag that `enter` sets for the call and clears exactly once when it
    ends, however it ends. Under rule 2 checked code never finds it set; if unsafe code or a native breaks rule 2, the
    entry panics rather than open a second brand. It costs one test and one store per entry.
@@ -592,6 +602,23 @@ extend<'d> Entered<'d> {                                  // illustrative; secti
    private domain, this one through an alias or another. The state is destroyed under the private brand's native handlers, as inside an entry; what its
    destructors do beyond them is the drop's destruction summary (section 3, rule 3).
 
+6. **A private domain in static storage is entered by its path** *(2026-12-30)*. A `static` that holds a `Private`, or a
+   `Lazy<T>` (RFC-0199), has one identity and is never aliased, so its entries can be told apart from every other
+   entry where the program is compiled:
+   - an entry of a static `LOGGER` performs `.Private<LOGGER>`, not `.Private`, and its closure must lack
+     `.Private<LOGGER>`; an entry through a reference keeps performing `.Private`, and its closure must lack that;
+   - such a static cannot be borrowed: `&LOGGER` is an error, since an entry through the reference would perform
+     `.Private` and could reach the static inside its own entry;
+   - `release` in a static's entry hides only that static's marker, and in any other entry only `.Private`; every
+     other marker its closure performs stays in the row (open question 21 gives the reason);
+   - a `Lazy`'s initializer runs inside the static's entry, so an initializer that reaches its own static, directly
+     or through another static's initializer, is a compile-time error. That is the re-entrant `Once` initializer of
+     Qin et al.'s study (PLDI 2020), which deadlocked at run time.
+
+   A function that logs inside another domain's entry is accepted, since `.Private<LOGGER>` is not `.Private`. A `pub`
+   function whose row names a static that is not `pub` is open question 22. *(Spelling illustrative: the marker's
+   argument is an item path, not a type.)*
+
 Nothing is checked at run time but rule 2a's assertion: `RefCell` counts every borrow, while a private domain's entries
 and the borrows inside them are checked when the program is compiled. Re-entering one value's private state, the usual
 way a `RefCell` program fails, is a compile-time error, or written through `release`.
@@ -611,7 +638,7 @@ second lock on a Rust `Mutex` does: re-entering code uses the guard it already h
 What this settles:
 
 - **`Lazy<T>` (RFC-0199)** is a private domain written once; a mutable `static` (RFC-0145) is a private domain in static
-  storage, and sharing it between fibers is the concurrency design's (open question 4).
+  storage, entered by its path (rule 6), and sharing it between fibers is the concurrency design's (open question 4).
 - **Engine callbacks** (open question 6) can keep each object's state in a private domain entered by the callback, in place
   of `Mutate<'app>` on every function. Re-entry is the main failure of every design checked at run time that the
   prior-art study surveyed; it dominates godot-rust's issue tracker (#916, #1656, #1697), and in Godot whether an
@@ -1006,6 +1033,9 @@ carried over (metel-core#2576).
     hide only its own entry's `.Private<T>`: a randomized model of these rules (2026-12-30) found that a `release`
     hiding every marker lets `f0` enter a `U`, call `f4`, which enters a `V` and inside `release` enters the `U` again,
     with no marker left to show it. Under rule 2's single marker the enclosing `enter` restores what `release` hides.
+22. **A `pub` function that enters a private static.** Under section 6a's rule 6, `pub fun log(..)` performs
+    `.Private<LOGGER>`, which its row must state, and `LOGGER` may not be `pub`. Can a `pub` row name a static that is
+    not `pub`, as a label callers compare but cannot write, or does such a function fall back to `.Private`?
 
 ## Appendix A: worked examples (2026-12-20)
 
@@ -1193,6 +1223,41 @@ that captures a local must own it: under B1 a reference cannot be stored, so `co
 are checked, `Subject` would take an anchor (`Subject<'a, 'd, E>`, RFC-0067 section 7, rule 4), as Rust writes
 `Box<dyn Fn() + 'a>`. This is the same cost Rust has, and not particular to this RFC.
 
+### A.5 A widget tree (2026-12-30)
+
+```metel
+pub struct Widget { state: Private<Layout>, children: List<Rc<Widget>> }
+struct Layout<'d> { width: Cell<'d, i64>, size: Cell<'d, i64> }
+
+extend Widget {
+    pub fun layout(&self, available: i64) -> i64 effects .{ .Private } {
+        self.state.enter(|s, e| {
+            s.width.set(available);
+            let sizes := e.release(|| self.children.map(|c| c.layout(available)));   // children enter their own state
+            let total := sizes.sum();
+            s.size.set(total);
+            total
+        })
+    }
+}
+```
+
+Checked:
+
+- `c.layout` performs `.Private`, so calling it in the entry's closure outside `release` is rejected (section 6a,
+  rule 2): a child is a `Widget` too, and a child list that contains `self` through an `Rc` cycle would re-enter it.
+  Inside `release` the call is accepted, and a cycle re-enters `self.state` with its flag clear, opening a fresh brand.
+- The `release` closure captures `self` and `available`, which do not mention the entry's brand, and does not touch
+  `s`. `List::map` and `sum` declare rows that lack `.Private`, apart from what the closure performs (section 6a, rule 2,
+  *What rule 2 needs*); `map` passes the closure's row on (section 6b, rule 3).
+- `s.width.set` comes before `release` and `s.size.set` after it. A child that reads the parent's state, through an
+  `Rc` back to it, sees `width` set and `size` not yet.
+
+Rust: `RefCell<Layout>` with a `borrow_mut()` held across the children panics only when the tree has a cycle, and
+compiles either way. **Finding 9.** The read, release, write shape is required here even where Rust's program would
+never fail, because the checker cannot see that the tree is acyclic. A per-state-type marker (open question 21) does
+not help: parent and children have one state type.
+
 ### What the examples show
 
 | Finding | Kind | Where it goes |
@@ -1205,6 +1270,7 @@ are checked, `Subject` would take an anchor (`Subject<'a, 'd, E>`, RFC-0067 sect
 | 6. Stored callbacks own what they capture | same as Rust | none |
 | 7. Changing every node of a graph while iterating over the node list *(2026-12-30)* | cost of section 3 | the A.4 pattern: copy the node handles out of the cell, then loop with no lend live; GhostCell has the same limit |
 | 8. A type that holds a callback type declares its row again *(2026-12-30)* | cost of section 6c, form 1 | accepted; uses leave it out (RFC-0245 rule 4c) |
+| 9. A parent cannot call a child of its own state type while it holds its entry (A.5) *(2026-12-30)* | cost of section 6a, rule 2 | read, release around the children, write; a per-type marker does not help (open question 21) |
 
 None of the four programs needs `unsafe`, a run-time borrow count, or a construct the RFC does not have. Three needed a
 rule that was not written when they were (findings 1, 2 and 5); 2 and 5 are adopted, and 1 is open question 14, with a
