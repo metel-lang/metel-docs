@@ -113,17 +113,16 @@ declared or where the subject aspect is declared, which is what registration nee
 *(Added 2026-12-29.)* Two meta-aspects are provided by the compiler, as `Sized` is for types, because deciding them
 reads an aspect's declaration: its methods, their receivers and generic parameters, and its super-aspects.
 
-- **`Marker`.** A single aspect value satisfies `Marker` when its aspect declares no method and no associated type,
-  and every aspect it requires, transitively, satisfies `Marker`.
-- **`Object`.** An aspect value satisfies `Object` when it can name an object: it is a sum (or a single aspect) with at
-  most one member that does not satisfy `Marker`, the **principal**, which is object-safe
-  (`spec.declarations.aspects.dyn-aspect.legality-2` to `legality-4`), and at most one member per aspect declaration.
-  Its definition is RFC-0286 section 2. A later RFC that allows several principals widens this definition, and nothing
-  that names the bound changes.
+- **`Object`.** An aspect value satisfies `Object` when it can name an object. In this release that is one object-safe
+  aspect (`spec.declarations.aspects.dyn-aspect.legality-2` to `legality-4`), not a sum of several (RFC-0274 section 1,
+  2026-12-30). metel-core#2634 widens this definition, and nothing that names the bound changes.
+- **`Marker`** *(deferred 2026-12-30 to metel-core#2634)*. A single aspect value would satisfy `Marker` when its aspect
+  declares no method and no associated type, and every aspect it requires, transitively, satisfies `Marker`; it is
+  what lets `Object` admit a sum with markers.
 
 Both are written as bounds: `where A: Object`. No program writes an impl of either (`T0015` against the provided one),
 and they are not blanket impls in the sense of section 3, which stays closed in v1. An unsatisfied `Object` names the
-reason: `Shape + Display` does not satisfy `Object`, because `Shape` and `Display` both declare methods.
+reason: `Shape + Display` does not satisfy `Object`, because it names two aspects.
 
 Whether `Dyn<A>` implements `A` (RFC-0274 section 8 rule 6) is not part of `Object`: `Dyn<A>` can be a well-formed type
 without satisfying `A`.

@@ -2,9 +2,9 @@
 id: rfc-0275
 title: "Closure Environments"
 date: '2026-12-04'
-status: under-review
+status: accepted
 bucket: core
-updated: '2026-12-23'
+updated: '2026-12-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 ---
 
@@ -25,7 +25,15 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 > because they rest on each closure having a sized type of its own (this RFC's section 3). RFC-0274 keeps written
 > function types at their current rules until then.
 >
+> **Decided 2026-12-30 (language owner, RFC-0274 batch confirmation).** The written-function-type rules that moved
+> from RFC-0274 are written out as section 8, under RFC-0274's one aspect per object (option N1). The open questions
+> are answered: section 4's option A; `let f := literal` holds the environment; only section 2's facts are given
+> without asking; a closure type is shown by its position and written type; named environments (section 5) move to
+> metel-core#2635; `copy` outside a parameter's type is an error.
+>
 > **Status — under review (2026-12-07).** Committed to the v0.17.0 stage Function types with RFC-0262
+
+> **Status — accepted (2026-12-30).** Accepted 2026-12-30 by the language owner in the RFC-0274 batch confirmation (metel-docs#987)
 
 ## Summary
 
@@ -123,13 +131,16 @@ With distinct types a rule is needed for the common type:
 | **B. Ask for an annotation** | An error that suggests the written type | More to write, and every use above needs a change |
 | **C. Pack at every binding** | `let` and `var` hold the written type. Only an argument to a generic parameter keeps the environment | Less changes. `let f := ..; map(f)` still loses the type |
 
-Proposed: A for branches and array elements, and for any single destination that two distinct environments flow into, such
+Decided (2026-12-30): A for branches and array elements, and for any single destination that two distinct environments flow into, such
 as a bare generic parameter (`first(a, b)` with two closures of the same signature, which works today). The destination
 is the written function type with the facts that all of the incoming values have, and it is `Copy` only if every one is. A `var` that receives different closures needs an annotation, because its type
 is fixed before the second closure is seen. The cost is an error for reassignments that work today, with the fix in the
 message.
 
 ## 5. Named environments
+
+*(Deferred 2026-12-30 to metel-core#2635, open questions 5 and 6. The design below is its starting point and is not
+part of this RFC's accepted rules.)*
 
 ```metel
 closure AdderEnv(offset: i64) |x: i64| -> i64 { x + offset }
@@ -270,6 +281,55 @@ or in a block" in place of its list of module-level items, and the local-functio
 
 ---
 
+## 8. Written function types
+
+*(Added 2026-12-30, from RFC-0274's former section 9, which moved here on 2026-12-29; adapted to RFC-0274's one
+aspect per object.)* A written function type is `Dyn` of a callable aspect (RFC-0274 section 8): `fun(X): Y` is
+`Dyn<Call<.{ .0: X }, Y>>`, and `var fun` and `once fun` use `CallMut` and `CallOnce`. Each closure has a type of its
+own (section 1), which packs into it (section 3). A function type is therefore unsized, with one exception.
+
+**1. A parameter whose type is a written function type is generic over the closure.** It is an inferred type parameter
+`F` bounded by the callable aspect, as RFC-0245 rule 4b makes it generic over its row:
+
+```metel
+fun twice(g: fun(i64): i64) -> i64 { g(g(1)) }
+// is fun twice<F: Call<.{ .0: i64 }, i64>>(g: F) -> i64, with rule 4b's row
+twice(inc);                                      // compiled for `inc`'s environment, nothing packed
+```
+
+So the most common use is written as today, is compiled for the concrete closure (GAP-FUNCTIONS-012), and allocates
+nothing. The rule covers a function type written directly as the parameter's type; a `Dyn<A>` parameter is a type, a
+function type reached through an alias or inside another type argument keeps the meaning of its position, and a
+generic over a callable is otherwise written `<F: Call<..>>`, one spelling (RFC-0274 open question 8). Facts that
+concurrency and collection check, such as `Send` (section 7), are checked on the concrete environment here, before
+anything is erased.
+
+**2. Elsewhere the function type is the unsized existential, behind a pointer:**
+
+| Position | Written | Meaning |
+|---|---|---|
+| a parameter | `g: fun(A): B` | generic over the closure (rule 1) |
+| a parameter, dispatched at run time | `g: &fun(A): B` | one compiled body for every closure; a borrow |
+| a field, a collection element, a result | `Box<fun(A): B>` | an owned closure; the allocation is visible |
+| a `let` holding one closure | `let f := inc;` | the closure's own type (section 3) |
+
+A parameter that takes ownership of an unsized closure with no allocation (`&own once fun(A): B`) is RFC-0301's; the
+effect row of a function type is RFC-0245's, and `linear fun` RFC-0194's.
+
+**3. `&var` of a function type is a view.** An `&var fun(A): B` is an exclusive view of one closure, through which it
+may be called, not a slot that can be replaced (RFC-0274 section 9a, item 8). Replacing a stored closure goes through
+`&var Box<fun(A): B>`. `spec.functions.callable-types.legality-10` changes so at integration.
+
+**4. `copy`.** As a parameter's type, `copy fun(A): B` is the bound `F: Call<..> + Copy` (rule 1): the closure is
+known, and `Copy` is checked on its environment. Anywhere else, as in `&copy fun(A): B`, `Box<copy fun(A): B>` or a
+field, it would name `Dyn<Call<..> + Copy>`, two aspects in one object, which RFC-0274 section 1 does not admit in this
+release, so it is an error (open question 7). The message suggests naming the combination,
+`aspect CopyCall requires Call<.{ .0: A }, B> + Copy {}`, and `Box<Dyn<CopyCall>>`; metel-core#2634 may widen this.
+
+**5. Widening.** Upcasting a callable's principal from `Call` to `CallMut` to `CallOnce` keeps the table and converts
+inside covariant containers (RFC-0274 section 6). A change of parameter or result types never converts implicitly; a
+program writes an adapter closure.
+
 ## Tests for the design
 
 1. A closure that captures a `String` by value is cloned through `Clone`.
@@ -322,16 +382,21 @@ or in a block" in place of its list of module-level items, and the local-functio
 
 ## Open questions
 
-1. Which option of section 4?
-2. Is `let f := literal` the environment, as section 3 says? Every later use then depends on the rules of section 4.
-3. Which library aspects does an environment get without being asked? Every derivable one is convenient. A list that the
-   aspect opts into is more predictable.
-4. How is the type of a closure shown in an error message? A number or a source position is precise, and the written
-   function type is easier to read.
-5. The syntax of section 5, how it separates the parameters of construction from those of the call, and whether the single
-   declaration is worth having.
-6. Does a named environment need written generic parameters and origins, and can a module add implementations to it?
-7. **`copy` outside a parameter's type** (added 2026-12-29, RFC-0286). With `+ Copy` withdrawn from objects, `copy
+1. ~~Which option of section 4?~~ Answered 2026-12-30 (language owner): A, for branches, array elements and any single
+   destination that two environments flow into; a `var` that receives different closures needs an annotation, and the
+   message gives it.
+2. ~~Is `let f := literal` the environment?~~ Answered 2026-12-30: yes (section 3), and generic calls keep the exact type.
+3. ~~Which library aspects does an environment get without being asked?~~ Answered 2026-12-30: only section 2's facts
+   (`Copy`, `Clone`, `Discard`, `Send`, `Sync`, linearity). Other derivable aspects wait for RFC-0238, so a closure's
+   type gains no aspect silently.
+4. ~~How is the type of a closure shown in an error message?~~ Answered 2026-12-30: by its position and its written type,
+   `closure at main.mt:12 (fun(i64): i64)`, a form that is not a path, as local functions show theirs (section 7a).
+5. ~~The syntax of section 5, and whether the single declaration is worth having.~~ Deferred 2026-12-30 to
+   metel-core#2635 with section 5.
+6. ~~Does a named environment need written generic parameters and origins, and can a module add implementations to
+   it?~~ Deferred 2026-12-30 to metel-core#2635.
+7. ~~**`copy` outside a parameter's type**~~ Answered 2026-12-30: an error (section 8, rule 4), since it would name two
+   aspects in one object. Earlier question (added 2026-12-29, RFC-0286): With `+ Copy` withdrawn from objects, `copy
    fun(A): B` as a parameter's type is the bound `F: Call<..> + Copy`, and names no object. Elsewhere, as in
    `&copy fun(A): B`, `Box<copy fun(A): B>` or a field, it would be `Dyn<Call<..> + Copy>`, which is now an error. Is
    `copy` there an error, a bound on the hidden closure that the object does not use, or the principal

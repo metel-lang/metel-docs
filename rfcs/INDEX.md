@@ -1831,13 +1831,13 @@ generated file as the exact source of truth.
 - **RFC-0269** *(draft 2026-12-03)* — Determined aspect parameters. A standard-library aspect may mark parameters that the
   implementing type and the other arguments determine; the callable aspects would mark their result, so it can be
   inferred (GAP-FUNCTIONS-014). Rewritten from a version in which the type determined every parameter.
-- **RFC-0274** *(under review 2026-12-15 for v0.18.0, metel-core#2453; was draft 2026-12-04, core)* — Existential types. A value with a type that only its creator knows, and the facts
+- **RFC-0274** *(accepted 2026-12-30; under review 2026-12-15 for v0.18.0, metel-core#2453; was draft 2026-12-04, core)* — Existential types. A value with a type that only its creator knows, and the facts
   about it. General rules for what `dyn` (RFC-0008, RFC-0266) and function types (RFC-0232) do one by one. Took over the
   existential packages of RFC-0252. Owns GAP-DECLARATIONS-008 and GAP-FUNCTIONS-013. Revised 2026-12-21: an
   existential that holds its hidden type by value is unsized and a pointer to it carries the evidence, so
   `P<exists<T: B> Body>` is `exists<T: B> P<Body>`; `Dyn<A>` replaces the `dyn` keyword; a written function type is
   `Dyn` of a callable aspect, generic over the closure in parameter position.
-- **RFC-0275** *(draft 2026-12-04, core)* — Closure environments. Every closure has a type whose fields are its captures, and is
+- **RFC-0275** *(accepted 2026-12-30; draft 2026-12-04, core)* — Closure environments. Every closure has a type whose fields are its captures, and is
   packed into a written function type where one is expected. Changes rule 4 of RFC-0232. Replaces RFC-0264. Owns
   GAP-FUNCTIONS-012.
 - **RFC-0276** *(draft 2026-12-04, core, metel-core#1357)* — Packages and identity. What a package is, how it is named, and which
@@ -1949,7 +1949,7 @@ generated file as the exact source of truth.
 - **RFC-0298** *(under review 2026-12-17, split from RFC-0095; for v0.19.0 with RFC-0132)* — Library attributes and metadata. `@f(args)` invokes a comptime function in any code, `value.@name(args)` a comptime method; a library attribute is a comptime function `K -> meta::With<K, M>`, declared with the `attribute` sugar (no body: the record of its arguments; a check body; `-> M` computed metadata; `= a(..), b(..)` composition) or directly; `@with`, `@apply`, `@repeatable`, `@inherited`; attributes apply nearest first; metadata read with `get`/`get_all`/`has`, keyed by the attribute function's own type. The design RFC-0095 recorded 2026-12-15 to 2026-12-17.
 - **RFC-0294** *(integrated 2026-12-17, v0.18.0, core; implementation metel-core#2567)* — Cyclic imports, acyclic evaluation. Modules may import each other in cycles; the loader registers every declaration before resolving names and checks by declaration, on demand. What must not cycle is evaluation: a module-level initializer, `comptime let` or attribute evaluation may not depend on itself (an error naming the chain). Nothing at module level runs at run time (RFC-0297, split out 2026-12-17), so a cycle of modules needs no initialization order. Replaces the circular-import ban of RFC-0009/RFC-0030; lets std's `core`, `lang`, `attr` and `meta` modules refer to each other (RFC-0249, adversarial review 2026-12-16).
 - **RFC-0293** *(draft 2026-12-15, core; metel-core#2560)* — Parameters by stage and supply. No separate generic-parameter concept: a parameter's stage (static or dynamic) follows from its sort (types, rows, labels, brands, origins are static; values are dynamic unless `comptime`), and its supply is part of the signature: written `( )`, inferred `< >`, or resolved (bounds and context parameters). A determinacy rule, checked at the declaration, allows inference only where unification recovers the parameter uniquely, so `get(.id, user)` and `@size_of(i64)` take written static parameters while `first<T>(xs: &List<T>)` infers. Supersedes RFC-0132 section 3.6d's two equivalent spellings; Core gets one function form with staged parameters.
-- **RFC-0286** *(under review 2026-12-10, #2441, core, metel-core#2370)* — Added aspects on aspect objects. `dyn P + A…`: markers and
+- **RFC-0286** *(under review 2026-12-10, core; out of v0.18.0 2026-12-30, now the starting point of metel-core#2634, which superseded #2441)* — Added aspects on aspect objects. `dyn P + A…`: markers and
   `Copy` after a principal, identity by set, coercion (behind `&` too), bounds, ownership, widening by forgetting additions
   (never through `&var`), representation; kept within what a future `Dynamic<B>` existential (RFC-0274, RFC-0237) gives.
   Replaces RFC-0266; specifies RFC-0008 section 9 and RFC-0232 rule 9.

@@ -5,9 +5,15 @@ date: '2026-12-10'
 status: under-review
 bucket: core
 updated: '2026-12-29'
-tracking: 'https://github.com/metel-lang/metel-core/issues/2441'
+tracking: 'https://github.com/metel-lang/metel-core/issues/2634'
 ---
 
+> **Out of v0.18.0 (2026-12-30, language owner, RFC-0274 batch confirmation, option N1).** v0.18.0 admits one aspect
+> per object (RFC-0274 section 1), and a combination is named as an aspect with super-aspects. This RFC is the starting
+> point of metel-core#2634, which also takes several aspects with methods and upcasting. Its rules below are not part of
+> v0.18.0. One finding for that work: an aspect's marker status is inferred from its declaration, so a library that adds
+> a method to an aspect others use as a marker breaks their objects; a lint for `pub` aspects was proposed.
+>
 > **Rewritten 2026-12-29 (language owner).** The text states the current rules once, in the `Dyn<..>` spelling of
 > RFC-0274 section 8. The decisions and amendments that led here (2026-12-10, 2026-12-21, 2026-12-25 and 2026-12-29),
 > including `+ Copy` on objects and its withdrawal, are in appendix A. Section numbers are unchanged.
@@ -107,8 +113,9 @@ not. The provided implementation `Dyn<P>: P` counts for coherence, so a blanket 
 An object is neither `Copy` nor `Clone` (RFC-0008): `Dyn<A>` is unsized, and a `Box` owns its allocation. A shared
 reference `&Dyn<A>` is `Copy`, as every shared reference is.
 
-A boxed object is `Clone` exactly when its principal requires `Clone` (RFC-0274 section 8 rules 5a and 6a): `clone`
-is called through the table and its result boxed, as `Box::new(C::clone(..))` for the hidden `C`.
+A boxed object is `Clone` exactly when its principal requires `Clone` (RFC-0274 section 8 rules 5a and 6a): std's
+implementation calls `clone` through the table and places the result with `Box::new` (2026-12-30; before, the call
+through the table made the box itself).
 
 ```metel
 aspect Shape requires Clone { fun area(&self) -> f64; }
@@ -146,7 +153,7 @@ any other object is not proposed here. There is no downcast.
 
 A marker contributes nothing at run time: `Dyn<P + M>` is represented as `Dyn<P>`, so forgetting a marker never changes
 the representation, under a type constructor too. The table holds the principal's entries, including the boxing
-entries of RFC-0274 section 8 rule 5a.
+entries of RFC-0274 section 8 rule 5a, which write a method's `Self` result into storage a placing constructor provides.
 
 ### 9. As an existential
 

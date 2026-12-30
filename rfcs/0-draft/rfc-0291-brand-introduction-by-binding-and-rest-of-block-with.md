@@ -57,8 +57,8 @@ the domain's or handler's extent. The brand should come with that thing, not be 
 
 Two independent needs point at the same shape:
 
-- **Opening an existential** (RFC-0274) is written as a block, `open x as <T> v { .. }`, whose type cannot leave it. A `let`
-  that opens has the same rule with the rest of the block as the scope.
+- **Opening an existential** (RFC-0274) is a pattern, `let <T> v := x;`, whose type cannot leave its scope, the rest of
+  the block. A `let` that opens a brand without naming it is the same pattern with the binder left out.
 - **Effect handlers** (RFC-0140), context values (RFC-0113's `with (heap) { .. }`), mutation domains (RFC-0290), locks and
   cleanup each need "run this code inside that". Each has grown, or would grow, a block form of its own.
 
@@ -100,8 +100,9 @@ let arena := Arena::new();
    the value keeps its brand; a moved value still has type `Arena<'arena>`.
 5. **Shadowing does not merge.** A second `let arena := Arena::new();` opens a new brand. The first is no longer nameable,
    and stays distinct. Diagnostics name a brand with its binding and line: `'arena (line 3)`.
-6. **Patterns.** A tuple or record pattern does not open: the initializer is opened by an explicit `let x := ..` first, or by
-   RFC-0274's `open` block. This keeps the brand's name obvious.
+6. **Patterns.** A tuple or record pattern does not open without a binder: it is written with RFC-0274's type-binder
+   pattern, `let <'b> .{ .a, .b } := x;` (2026-12-30), or the initializer is opened by a single-name `let` first. This
+   keeps the brand's name obvious.
 7. **Assignment.** `var a := Arena::new(); a = Arena::new();` is rejected: the new value has another brand. A variable that
    must hold different arenas holds a brand existential, `var a: exists<'b> Arena<'b>`, and is opened where used.
 8. **Brands are parametric** *(2026-12-29, RFC-0290's soundness review)*. Brands are erased, and code generic over a brand

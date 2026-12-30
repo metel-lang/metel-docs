@@ -2,9 +2,9 @@
 id: rfc-0274
 title: "Existential Types"
 date: '2026-12-04'
-status: under-review
+status: accepted
 bucket: core
-updated: '2026-12-22'
+updated: '2026-12-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 ---
 
@@ -16,11 +16,30 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 > owner of closure types, because all of it rests there; parts resting on RFC-0301 (`&own`), RFC-0245 (effect rows),
 > RFC-0194 (`linear`) and RFC-0305 (destruction rows) move to those RFCs, as RFC-0172 split (metel-docs#959).
 >
+> **Decided 2026-12-30 (language owner, batch confirmation).** A method that returns `Self` is still callable through an
+> object, but its result is an **unsized initializer** that the caller places, `Box::new(s.scaled(2.0))`, not a box
+> made silently (section 8 rule 5a, option C of the confirmation). The allocation and its allocator are then visible
+> where they happen, as option B of rule 8 makes them for owned objects, and `Box<Dyn<A>>: Clone` is ordinary std code
+> (rule 6a). RFC-0172 rule 1b gains the one exception this needs. Open question 11 moves to metel-core#2633, with the
+> other uses of `Self` beyond the receiver.
+>
+> **Decided 2026-12-30 (language owner): opening is a pattern.** The `open x as <T> v { .. }` block is replaced by a
+> type-binder pattern `<T> p` (section 3), written wherever a pattern is: `let <T> v := x;`, a `match` arm, `for`. No
+> keyword is added, and RFC-0291's opening `let` is this pattern with the binder left out for a brand. Implicit opening
+> at a call of a generic function is metel-core#2636.
+>
+> **Decided 2026-12-30 (language owner, batch confirmation, option N1): one aspect per hidden parameter in this
+> release.** An existential's hidden parameter has at most one aspect bound, so `Dyn<A>` names exactly one aspect, and
+> a combination is named as an aspect: `aspect AuditedRun requires Run + Audited {}` satisfies a bound on each (section
+> 1). Aspects without methods ("markers"), several aspects with methods, and upcasting a principal to a super-aspect
+> move to metel-core#2634, which starts from RFC-0286; RFC-0286 leaves v0.18.0.
+>
 > **Decided 2026-12-29 (language owner, after the usability audit).**
 > - **`-> Self` through an object:** a method that returns `Self` by value is callable through an object and returns
 >   `Box<Dyn<A>>`, defined as `Box::new(C::m(..))` packed (section 8 rule 5a). Cloning a boxed object is then `clone`
 >   through the table when `A` requires `Clone`, and `Box<Dyn<A>>` is `Clone` (rule 6a). This replaces the `+ Copy`
->   addition on objects and `Box::copy_of`, which needed compiler-built table entries of their own.
+>   addition on objects and `Box::copy_of`, which needed compiler-built table entries of their own. *(Changed
+>   2026-12-30: the call's result is an initializer the caller places, above.)*
 > - **RFC-0275 joins the stage,** so section 9's lowering lands in v0.18.0 through it, and written function types and
 >   callable objects share one model.
 > - **Audience tiers** are in section 10.
@@ -47,6 +66,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 > by value is unsized, and a pointer to it carries the evidence (section 8). `Dyn<A>` is the std name for
 > `exists<T: A> T` and replaces the `dyn` keyword; a written function type is `Dyn` of a callable aspect, generic in
 > parameter position (section 9). Answers open questions 1, 4 and 7, and the weakening finding on metel-core#2453.
+
+> **Status — accepted (2026-12-30).** Accepted 2026-12-30 by the language owner in the RFC-0274 batch confirmation (metel-docs#987)
 
 ## Summary
 
@@ -88,17 +109,18 @@ elsewhere when a package compiled later can add implementations is RFC-0276's (o
 Two existential types are equal when they are equal up to the names of their parameters. The order of the bounds does
 not matter, naming one bound twice adds nothing, and the aspect arguments of each bound are compared as types are.
 
-**One principal in this release.** At most one bound is an aspect that declares methods or associated types, the
-**principal**; the others are markers, as RFC-0286 section 2 defines them. `Copy` is a further bound only of a sized
-existential, whose body it lets be copied (section 4); on an unsized one, `Dyn<A + Copy>`, it is an error, since such a
-value is never copied (2026-12-29). `exists<T: Run + Trace> T` with
-two aspects that declare methods is an error (`T0025`). The type form admits more, and a later RFC may lift the
-restriction once the layout of evidence for several principals is specified (motivation item 2); every type admitted
-now keeps its meaning then. A conversion (section 6) must produce a type that is admitted.
+**One aspect in this release** *(2026-12-30; before, one principal and any number of markers)*. A hidden parameter has
+at most one aspect bound, its **principal**; outlives bounds and the `~Sized` binder (section 9a) are not aspect bounds.
+`exists<T: Run + Trace> T` and `exists<T: Run + Audited> T` are errors (`T0025`) that suggest naming the combination,
+`aspect AuditedRun requires Run + Audited {}`: a principal's super-aspects are among the facts it gives (section 3), so
+such an existential satisfies a bound on `Run` and on `Audited`. A sized existential that must be copied names an aspect
+that requires `Copy`. The type form admits more, and metel-core#2634 may lift the restriction once the layout of
+evidence for several aspects is specified (motivation item 2), starting from RFC-0286; every type admitted now keeps
+its meaning then. A conversion (section 6) must produce a type that is admitted.
 
 **A hidden parameter can be a brand.** `exists<'b> Arena<'b>` hides a brand: an identity that has no values, no size and
-no evidence (RFC-0291, RFC-0076). Opening it gives a fresh brand by the rules of section 3, with the `open` block,
-`open arena as <'b> a { .. }`, the one opening form (open question 2). A brand is RFC-0067's opened anchor, written
+no evidence (RFC-0291, RFC-0076). Opening it gives a fresh brand by the rules of section 3, with the type-binder pattern,
+`let <'b> a := arena;`, the one opening form (open question 2). A brand is RFC-0067's opened anchor, written
 `'name`; code that is generic over one is compiled once, since it carries nothing to compile against. Minting a brand,
 and opening one at a `let` or `with`, are RFC-0291's and RFC-0290's; until those RFCs are integrated, a brand
 existential is produced only by repacking a brand opened by value. Packing may hide an anchor only by RFC-0067 section 3,
@@ -133,26 +155,45 @@ the elaborated hidden type, including the captures of a closure and the evidence
 
 ## 3. Opening
 
+*(Changed 2026-12-30, language owner: opening is a pattern form, which replaces the `open x as <T> v { .. }` block.)* A
+**type-binder pattern** `<T> p` matches a value of an existential type and binds the hidden parameter to a fresh name,
+then matches `p` against the body with that name in place of the parameter:
+
 ```metel
-open shape as <T> value {
-    print(value.area().to_string());    // `T: Shape` is known here, and nothing else about T
-}
+let <T> value := shape;
+print(value.area().to_string());    // `T: Shape` is known here, and nothing else about T
 ```
 
+It is a pattern, so it is written wherever the grammar takes one (`let`, `var`, a `match` arm, `if let`, `for`), at the
+top or at any sub-pattern whose value has an existential type:
+
+```metel
+for (<T> s in shapes) { s.draw(); }              // a fresh T for each element
+match pkg { <T> .{ .state, .guard } => .. }      // opens and destructures
+```
+
+Grammar: `Pattern → "<" ( Ident | Lifetime | "_" ) ">" Pattern`. The binder names one hidden parameter, a type `<T>` or a
+brand `<'b>`; `<_>` opens without naming it. The pattern is irrefutable. The name's **scope** is that of `p`'s bindings:
+the rest of the block for `let` and `var`, the arm for `match`, one iteration for `for`. A `let` without a binder does
+not open: `let v := shape;` moves the package, so a local can hold an existential. The one shorthand is RFC-0291's: a
+`let` or `var` with a single-name pattern whose initializer has a brand existential type opens it, as
+`let <'arena> arena := ..`. `<` does not start a pattern otherwise, so the form is unambiguous. A block
+`{ let <T> v := x; .. }` gives what the former `open` block gave.
+
 1. **`T` is fresh.** It is equal only to itself, and it is not an inference variable.
-2. **`T` cannot leave the block**, neither in the result nor through an assignment. A result that mentions it can be
-   packed again.
-3. **Opening twice gives two types,** even for the same value. Uses that rely on the same type belong in one block. Two
+2. **`T` cannot leave its scope**, neither in a result nor through an assignment: for a `let`, the enclosing block's
+   result does not mention it. A result that mentions it can be packed again.
+3. **Opening twice gives two types,** even for the same value. Uses that rely on the same type belong in one scope. Two
    anchors opened from the same value through shared access are two names that may reach one owner, so they are not
    counted as distinct (RFC-0290 section 3); anchors opened with exclusive access to the owner are. Access is judged
    at the owner: opening by value a package that holds a shared reference to its owner is a shared opening.
 4. **Nothing more can be learned.** There is no downcast and no run-time test of the hidden type.
 5. **An exclusive opening keeps its loan.** Opening through `&var p` takes an exclusive loan of `p` that stays live
    while any value whose type mentions the opened type or brand is live, and while any evidence from the opening is
-   live, not only while the opened binding is used. So inside `open &var p as <'a> a { .. }`, a loan-free `Key<'a>` kept
+   live, not only while the opened binding is used. So after `let <'a> a := &var p;`, a loan-free `Key<'a>` kept
    after the last use of `a` keeps `p` exclusively borrowed, and opening `&var p` again while the key lives is a borrow
    conflict. A shared opening keeps a shared loan by the same rule.
-6. **Opening an owning pointer by value.** `open b as <T> v { .. }` for `b: Box<exists<T: B> Body>` consumes `b` and
+6. **Opening an owning pointer by value.** `let <T> v := b;` for `b: Box<exists<T: B> Body>` consumes `b` and
    binds `v: Box<Body>` for the fresh `T`: the box keeps owning the payload, and dropping or moving `v` follows
    `Box`'s rules. Opening an unsized existential that is not behind an owning pointer by value is an error, since its
    value cannot be moved as a whole.
@@ -160,7 +201,8 @@ open shape as <T> value {
    unless it is packed again by section 2's judgment; a borrowed opening keeps the original loan in the origin of
    everything it yields.
 
-Opening follows the way the value is accessed:
+Opening follows the way the matched value is accessed, by the pattern's usual binding rules: `let <T> v := x` takes `x`
+by value, and `let <T> v := &x` matches `&(exists<T: B> Body)`, which is `exists<T: B> &Body` (section 8):
 
 | Access | Result |
 |---|---|
@@ -169,7 +211,7 @@ Opening follows the way the value is accessed:
 | `&var` | an exclusive reference to `Body`. The hidden type can be changed in place, and not replaced by another type |
 
 The last row relies on the reference being exclusive. If another path could store a value with another hidden type while
-the block runs, `T` would describe the wrong value. So an existential that can be changed through shared access (RFC-0290)
+the scope lasts, `T` would describe the wrong value. So an existential that can be changed through shared access (RFC-0290)
 must not be opened in place. It is taken out first, or replaced as a whole.
 
 ## 4. Ownership
@@ -225,6 +267,10 @@ invariant: the holder could store a box without the dropped fact. A container wr
 cell, is invariant in its parameter, so `&Cell<Box<Dyn<A + B>>>` does not convert to `&Cell<Box<Dyn<A>>>`, and neither
 does `&Wrap<Box<Dyn<A + B>>>` for `struct Wrap<T> { cell: Cell<T> }`.
 
+*(2026-12-30.)* With one aspect bound per hidden parameter (section 1), the conversions of this release are replacing
+an outlives bound by a larger one and upcasting a callable's principal; dropping an aspect bound, as in the examples
+with `Dyn<A + B>` above and below, arises once metel-core#2634 admits more than one, and the rules are kept for it.
+
 *(Amended 2026-12-25, RFC-0172 review.)* Inside a container, an existential converts only where the representation is
 kept: forgetting a marker (RFC-0286 section 8) and replacing an outlives bound by a larger one, as described
 above. Dropping an aspect with methods, or replacing one by a super-aspect, builds a table for the smaller bound, so it
@@ -268,7 +314,7 @@ language depends on it.
 | `&dyn A` | `&(exists<T: A> T)`, which is `exists<T: A> &T` (section 8) | `&Dyn<A>` |
 | `&var dyn A` | `exists<T: A> &var T` | `&var Dyn<A>` |
 | `&var dyn C`, `C` a callable aspect, as a slot (RFC-0232 rule 10) | a slot written as one | `&var Box<Dyn<C>>` |
-| `dyn A + M` (RFC-0286) | one more bound | `Dyn<A + M>` |
+| `dyn A + M` (RFC-0286) | one more bound | an aspect that names the combination, `Dyn<AM>`, until metel-core#2634 |
 | `fun(X): Y` (RFC-0232) | unchanged in this RFC; as an existential with RFC-0275 (section 9) | `fun(X): Y` |
 
 The `dyn` keyword does not stay: `Dyn<A>` is its one spelling (section 8).
@@ -311,10 +357,10 @@ borrows `circle` in place; nothing is moved or allocated. `Box<C>` converts to `
 @lang::dyn pub type Dyn<A: Aspect> := exists<T: A> T where A: Object;
 ```
 
-`A` is an aspect value: an aspect or a sum of aspects (`Dyn<Shape + Audited + Send>`), RFC-0237 section 1. The bound
-`A: Object` (RFC-0237 section 3a) is `Dyn`'s well-formedness: one object-safe principal and any number of markers
-(RFC-0286 section 2). It is checked wherever `Dyn<X>` is written, as any bound of a type's parameter is, so
-`Dyn<Shape + Display>` is an error naming the two principals. Code generic over the aspect states it, and is checked at
+`A` is an aspect value, RFC-0237 section 1. The bound `A: Object` (RFC-0237 section 3a) is `Dyn`'s well-formedness:
+in this release, one object-safe aspect (section 1). It is checked wherever `Dyn<X>` is written, as any bound of a
+type's parameter is, so `Dyn<Shape + Audited>` is an error that suggests naming the combination as an aspect
+(metel-core#2634 widens it). Code generic over the aspect states it, and is checked at
 its definition:
 
 ```metel
@@ -339,22 +385,37 @@ as for any call. A method that takes `self` by value is called through an owning
 through the table, once, and releases the box's storage once, after the call returns or as it unwinds. Pointer
 receivers such as `self: Box<Self>` are not part of this RFC (open question 10).
 
-**5a. A method that returns `Self` is callable through an object, and returns a box.** A method of `A` or of one of its
-super-aspects whose signature mentions `Self` as its receiver and as its whole result, `fun m(&self, ..) -> Self`, is
-callable through the evidence. Called on a `&Dyn<A>`, an `&var Dyn<A>` or a `Box<Dyn<A>>`, it returns `Box<Dyn<A>>`,
-with the same bounds as the receiver's object type, markers included. Its meaning is `Box::new(C::m(..))` for the
-hidden `C`, packed by section 8 rule 3: the table entry calls the implementation and boxes the result with the size,
-alignment and evidence the table already holds. So the call allocates exactly as `Box::new` does, and inherits what
-`Box::new` comes to mean: its allocator under RFC-0143 and RFC-0113, and an allocation effect if one is introduced.
-`Self` elsewhere in the signature, as a parameter (`eq(&self, other: &Self)`) or nested in the result
-(`Option<Self>`), still excludes the method; nested results are left to a later RFC, as Swift's SE-0309 erases them.
+**5a. A method that returns `Self` is callable through an object, and the caller places its result** *(2026-12-30;
+before, the call returned a box it made itself)*. A method of `A` or of one of its super-aspects whose signature
+mentions `Self` as its receiver and as its whole result, `fun m(&self, ..) -> Self`, is callable through the evidence.
+Called on a `&Dyn<A>`, an `&var Dyn<A>` or a `Box<Dyn<A>>`, its result is an **unsized initializer** of the receiver's
+object type, `Dyn<A>` with the same bounds, markers included:
+
+- **It is not a value.** It may appear only as the argument of a **placing constructor**: a function of an owning
+  pointer that std marks as able to hold an unsized value it allocates (RFC-0172 rule 1b, as amended; the marking is a
+  std aspect, as RFC-0172 decision 4 makes the pointers that may point to an unsized value). `Box::new`, `Rc::new` and
+  `Arc::new` are placing constructors, and so are their forms that take an allocator (RFC-0143). It cannot be bound by
+  `let`, returned, stored or passed to anything else: `let big := s.scaled(2.0);` is an error that suggests
+  `Box::new(..)`.
+- **Its meaning.** The constructor reads the size and alignment from the table the initializer carries, allocates as it
+  would for a sized value, and calls the table entry, which runs `C::m(..)` for the hidden `C` and writes the result into
+  that storage. The new pointer carries the receiver's table (section 8 rule 3). If the entry unwinds, the constructor
+  releases the storage; if the allocation fails, the entry is not called and the arguments are dropped.
+- **What it costs.** The call allocates exactly as the written constructor does, and inherits what it comes to mean:
+  its allocator under RFC-0143 and RFC-0113, and an allocation effect if one is introduced (metel-core#2622). The
+  program chooses the pointer, so a shared object is `Rc::new(s.scaled(2.0))` with no box in between.
+
+`Self` elsewhere in the signature, as a parameter (`eq(&self, other: &Self)`) or nested in the result (`Option<Self>`),
+still excludes the method (metel-core#2633). A function that returns an initializer it received, so that wrappers could
+pass one on, is not part of this RFC.
 
 ```metel
 aspect Shape requires Clone { fun area(&self) -> f64; fun scaled(&self, k: f64) -> Self; }
 
 fun copies(shapes: &List<Box<Dyn<Shape>>>) -> List<Box<Dyn<Shape>>> {
-    let big := shapes[0].scaled(2.0);        // Box<Dyn<Shape>>
-    shapes.clone()                           // List<T> derives Clone(T); Box<Dyn<Shape>> is Clone by rule 6a
+    let big := Box::new(shapes[0].scaled(2.0));    // Box<Dyn<Shape>>, allocated where the text says so
+    let shared := Rc::new(shapes[1].scaled(0.5));   // Rc<Dyn<Shape>>: the caller chooses the pointer
+    shapes.clone()                                  // List<T> derives Clone(T); Box<Dyn<Shape>> is Clone by rule 6a
 }
 ```
 
@@ -363,8 +424,8 @@ through the evidence (rule 5) and that an unsized type can implement, so not for
 for an aspect that requires one (RFC-0172 section 2b), so `fun area_of<S: Shape + ~Sized>(s: &S)` accepts a
 `&Dyn<Shape>`. An aspect with a method that rule 5 excludes is not implemented: `Dyn<Mixer>` offers `weight` and does
 not satisfy `T: Mixer`. This answers open question 4. std writes it once RFC-0237 exists; until then the compiler
-provides it. An aspect with a method that rule 5a admits is not implemented by `Dyn<A>` either, since that method returns
-`Box<Dyn<A>>`, not `Self`; it is still callable through the object.
+provides it. An aspect with a method that rule 5a admits is not implemented by `Dyn<A>` either, since that method's result is an
+initializer, not a `Self` value; it is still callable through the object.
 
 *Note (2026-12-29).* This reaches the aspects that rule 6a is for. With `aspect Shape requires Clone`, `clone` returns
 `Self`, so `Dyn<Shape>` does not implement `Clone`, and therefore not `Shape`: a `Box<Dyn<Shape>>` is `Clone` (rule
@@ -373,8 +434,7 @@ provides it. An aspect with a method that rule 5a admits is not implemented by `
 it (RFC-0172 section 2d), so nothing else excludes it. A program that wants both splits the aspect:
 `aspect Shape { .. }` for the methods, and `aspect CloneShape requires Shape + Clone {}` as the principal of the boxed
 objects that are cloned, so that `Dyn<Shape>` implements `Shape`. Whether the provided implementation should instead
-cover an aspect whose only excluded methods are rule 5a's, with each returning `Box<Dyn<A>>` in place of `Self`, is
-open question 11.
+cover an aspect whose only excluded methods are rule 5a's is metel-core#2633 (open question 11).
 
 The implementation counts for coherence as a
 written one would
@@ -383,12 +443,17 @@ so it overlaps the provided implementation and is an error; a blanket implementa
 `extend<T: Shape> T: Area` does, does not reach `Dyn<A>`.
 
 **6a. A boxed object is `Clone` when its aspect requires `Clone`.** `extend<A: Aspect> Box<Dyn<A>>: Clone where A: Object` for every
-`A` that has `Clone` among its super-aspects: `clone` is rule 5a's call of the inherited `clone`, so it allocates a new
-box and clones the payload into it. std writes it once RFC-0237 exists; until then the compiler provides it, as for rule
-6. `Box<Dyn<A>>` is never `Copy`. Where only some implementors are `Clone`, an aspect that requires both names the
+`A` that has `Clone` among its super-aspects. Its body is rule 5a's call, placed by `Box::new`, so the allocation is in
+the text of std's implementation:
+
+```metel
+fun clone(&self) -> Box<Dyn<A>> { Box::new((**self).clone()) }
+```
+
+std writes it once RFC-0237 exists; until then the compiler provides it, as for rule 6. `Box<Dyn<A>>` is never `Copy`. Where only some implementors are `Clone`, an aspect that requires both names the
 cloneable ones: `aspect CloneShape requires Shape + Clone {}`.
 
-**7. Explicit opening stays.** `open s as <T> v { .. }` (section 3) is for code that needs two uses to agree on one hidden
+**7. Explicit opening stays.** `let <T> v := s;` (section 3) is for code that needs two uses to agree on one hidden
 type. A call through the evidence is the short form of an opening around one call.
 
 A generic function cannot be compiled separately for a hidden type, so calling one with an opened type compiles a version
@@ -419,10 +484,11 @@ which is RFC-0275's; without it, `twice(|| 1)` and `Box::new(|| 1)` would have n
 function types keep their current rules (`spec.functions.callable-types`), including the slot meaning of an `&var` of
 a function type (`legality-10`) and the widening of `legality-6`. A callable object written `Dyn<Call<..>>`,
 `Dyn<CallMut<..>>` or `Dyn<CallOnce<..>>` is an existential by this RFC like any other: an `&var` of one is an
-exclusive view of one value (section 9a item 8), and RFC-0286's additions, widening and upcasting apply to it. That two
+exclusive view of one value (section 9a item 8), and the upcasting of section 6 applies to it (RFC-0286's additions wait for metel-core#2634). That two
 models remain for written function types and callable objects is metel-core#2442's.
 
-RFC-0275 takes from this section, as its owner decides:
+RFC-0275 took from this section, and states it in its section 8 (2026-12-30), with `copy` outside a parameter's type
+an error under section 1's one aspect per object:
 
 - the lowering `fun(X): Y` = `Dyn<Call<.{ .0: X }, Y>>`, with `var fun`, `once fun` and `copy`;
 - the parameter rule: a parameter whose type is a function type written directly is generic over the closure. The
@@ -473,7 +539,7 @@ them are this RFC's, and enter the spec with it:
 6. **`Self` and sized-only methods.** `Dyn<A>` implements `A` by section 8 rule 6 because an aspect's `Self` starts
    without `Sized` (RFC-0172 section 2d). A sized-only method is not callable on an unsized `Self`, except that section
    8 rule 5 calls it through an owning pointer on the sized hidden value, and section 8 rule 5a calls a method returning
-   `Self` and boxes the sized result.
+   `Self` and writes the sized result into the storage a placing constructor provides.
 7. **Copying and destruction.** An unsized existential is not copied; a boxed object is cloned by section 8 rule 6a, and
    the `+ Copy` addition on objects and the earlier `Box::copy_of` are withdrawn (2026-12-29). An existential is destroyed as its
    hidden value is, through the table, and drop checking treats it as a type whose destruction is not known
@@ -494,7 +560,7 @@ them are this RFC's, and enter the spec with it:
 11. **Programs.** `dyn A` by value becomes `Box<Dyn<A>>` (section 8 rule 4, RFC-0289 section 6).
 12. **Integration.** With this RFC, following section 10's audiences:
     - **The everyday chapter,** `declarations/aspects/dyn-aspect.md`, is rewritten around `Dyn<A>`: `&Dyn<A>`,
-      `&var Dyn<A>`, `Box<Dyn<A>>` and `&var Box<Dyn<A>>`, coercion, calls through an object, markers and widening.
+      `&var Dyn<A>`, `Box<Dyn<A>>` and `&var Box<Dyn<A>>`, coercion, calls through an object, and the upcasting of callables (section 6).
       `legality-1` and `legality-6` change: owned objects by value end with section 8, and `dyn` is respelled `Dyn<A>`
       across the spec. An `&var` of a callable object is a view, not a slot (item 8).
     - **A new library chapter,** `types/existentials.md`, holds the general type `exists<..>`, packing, opening,
@@ -518,7 +584,7 @@ first tier.
 
 | Tier | Who needs it | Rules |
 |---|---|---|
-| **Programmer** | anyone using objects | `Dyn<A>` as the spelling (section 8 rule 4); `&Dyn<A>`, `&var Dyn<A>` and `Box<Dyn<A>>`, and their coercion sites (sections 6, 7, 8 rule 3); calls through an object, including consuming ones through a `Box` (section 8 rule 5) and `-> Self` ones returning a `Box` (rule 5a); cloning a boxed object when its aspect requires `Clone` (rule 6a); an `&var Dyn<A>` as a view and `&var Box<Dyn<A>>` as a slot (section 9a item 8); one principal plus markers (section 1, RFC-0286 sections 1 to 4); forgetting markers (section 6, RFC-0286 section 7); `Dyn<A>` meeting a bound `S: A + ~Sized` (section 8 rule 6) |
+| **Programmer** | anyone using objects | `Dyn<A>` as the spelling (section 8 rule 4); `&Dyn<A>`, `&var Dyn<A>` and `Box<Dyn<A>>`, and their coercion sites (sections 6, 7, 8 rule 3); calls through an object, including consuming ones through a `Box` (section 8 rule 5) and `-> Self` ones whose result `Box::new` or another placing constructor places (rule 5a); cloning a boxed object when its aspect requires `Clone` (rule 6a); an `&var Dyn<A>` as a view and `&var Box<Dyn<A>>` as a slot (section 9a item 8); one aspect per object, a combination named as an aspect (section 1); `Dyn<A>` meeting a bound `S: A + ~Sized` (section 8 rule 6) |
 | **Library author** | writers of `Private`, domains, arenas, GC heaps, typed handles | the type `exists<..> Body` and its equality (section 1); code generic over an object's aspect, `Dyn<A>` with `A: Object` (section 8 rule 4); brands as hidden parameters (section 1); written packing, `pack<C>` (section 2); opening and its rules 1 to 7 (section 3); `Copy` and `Clone` of existentials, and brands that forbid them (section 4); the two kinds of borrowed existential (section 5); sized existentials and their evidence (section 8 rule 1); the `~Sized` binder and hidden unsized types (section 9a items 2 and 3); RFC-0067 section 3 |
 | **Checker** | met through an error | the escape judgment (section 2); an exclusive opening keeping its loan (section 3 rule 5); sizedness for every witness (section 8 rule 1); variance (section 6a); representation kept inside containers (section 6); coherence of the provided implementation (section 8 rule 6); metadata, packing as unsizing, destruction and obligations (section 8 rule 2, section 9a items 4, 5, 7, 9 and 10) |
 
@@ -548,6 +614,7 @@ Each of these needs a clear answer before acceptance:
 12. `List<Box<Dyn<Shape>>>` cloned, for `aspect Shape requires Clone`: each element cloned into a new box (section 8 rules
     5a and 6a); a `scaled(&self, k) -> Self` call through an object returns `Box<Dyn<Shape>>`.
 11. `&Wrap<Box<Dyn<A + B>>>` to `&Wrap<Box<Dyn<A>>>` for a `Wrap` with a shared-writable field: rejected (section 6a).
+    Kept for metel-core#2634: in this release `Dyn<A + B>` is itself an error (section 1).
 
 ## Interactions
 
@@ -565,7 +632,9 @@ Each of these needs a clear answer before acceptance:
 - **RFC-0237** (aspects as comptime values). `Dyn<A>` (section 8) takes an aspect or a sum of aspects as its argument;
   until RFC-0237, the lang key `dyn` gives the parameter that kind.
 - **RFC-0172** (Sized and Unsized). Section 8: an existential that holds its hidden type by value is unsized, and its
-  evidence is pointer metadata; packing is a case of RFC-0172's unsizing conversion. Section 9a holds the rules moved
+  evidence is pointer metadata; packing is a case of RFC-0172's unsizing conversion. Section 8 rule 5a amends rule 1b:
+  an unsized initializer is the one unsized value an expression may produce, and only a placing constructor takes it
+  (2026-12-30). Section 9a holds the rules moved
   from RFC-0172 on 2026-12-26.
 - **RFC-0289** (`Box`). An owned object is `Box<Dyn<A>>` (its section 6, option B); a slot is `&var Box<Dyn<A>>`.
 - **RFC-0301** (owning references). `&own Dyn<A>`, an unsized handover with no allocation, is its own (2026-12-29).
@@ -597,9 +666,10 @@ Downcasts, reflection on a hidden type, implicit opening at any generic call, an
 
 1. ~~Is there a surface form?~~ Answered 2026-12-21: the type `exists<..>`, with `Dyn<A>` as the std name of the common
    case (section 8).
-2. ~~How is opening written?~~ Answered 2026-12-29 (language owner): the `open x as <T> v { .. }` block of section 3
-   is the one form. Patterns in `match` and `let`, and methods that open by themselves, may be added later; opening at
-   a `let` or `with` is RFC-0291's and RFC-0290's.
+2. ~~How is opening written?~~ Answered 2026-12-29 (language owner): an `open x as <T> v { .. }` block. Changed
+   2026-12-30: the type-binder pattern `<T> p` of section 3 is the one form, in every construct that takes a pattern;
+   RFC-0291's opening `let` is its shorthand for brands, and opening at `with` is RFC-0290's. Implicit opening at a
+   call of a generic function is metel-core#2636.
 3. ~~Can the hidden parameter be a row, a label or an aspect?~~ Answered 2026-12-29: types and brands only (section 1).
    An anchor that holds loans cannot be hidden, since a reference that borrows from an unknown place could not be
    checked.
@@ -619,9 +689,11 @@ Downcasts, reflection on a hidden type, implicit opening at any generic call, an
 10. ~~Methods with a pointer receiver, called through an object.~~ Deferred 2026-12-29 to its own RFC,
     metel-core#2612, with the proposal recorded there (a `DispatchFromDyn`-like marker). The spec allows only `self`,
     `&self` and `&var self`.
-11. **`Dyn<A>` implementing an aspect with `-> Self` methods** (added 2026-12-29, section 8 rule 6). Today `Dyn<Shape>`
+11. ~~**`Dyn<A>` implementing an aspect with `-> Self` methods**~~ Deferred 2026-12-30 (language owner) to
+    metel-core#2633, with `Self` nested in a result and `Self` as a parameter. Earlier question (added 2026-12-29,
+    section 8 rule 6): Today `Dyn<Shape>`
     does not implement `Shape` when `Shape requires Clone`, and the program splits the aspect. Should the provided
-    implementation cover such an aspect, its rule 5a methods returning `Box<Dyn<A>>` where the aspect says `Self`? That
+    implementation cover such an aspect, its rule 5a methods giving an initializer where the aspect says `Self`? That
     would make `Dyn<A>`'s implementation differ from the aspect's signature, which no written implementation may do.
 
 ## Decision
