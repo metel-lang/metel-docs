@@ -439,9 +439,10 @@ be real totality: a body that refinements, contracts or proofs may use has a row
 guarantee of section 8, since a panic inhabits every type and would prove anything. Two rules close the ways to recurse with
 no recursive call in the source:
 
-- **Calls through state** (Landin's knot). Reading a cell of domain `'d` (RFC-0290) adds `Diverge` when the content type may
-  mention `'d`: a callable or a `Dyn` object whose row holds `Read<'d>` or `Write<'d>`, a stored continuation, or a type
-  that holds cells of `'d`. A type parameter or an abstract row may mention `'d` unless a bound says it does not. A closure
+- **Calls through state** (Landin's knot). Every operation on a cell of domain `'d` (RFC-0290 section 2, amended
+  2026-12-30) adds `Diverge` when the content type may mention `'d`: a callable or a `Dyn` object whose row holds
+  `Read<'d>`, `Write<'d>` or `.Private` (which reaches every domain, since it may enter the private domain that holds
+  the cell), a stored continuation, or a type that holds cells of `'d`. A type parameter or an abstract row may mention `'d` unless a bound says it does not. A closure
   that reads a slot and calls what it holds, once stored in that slot, otherwise loops with every row honest. Koka adds `div`
   on the same condition (Leijen 2014, section 2.7). Every shared mutable store is a cell (RFC-0290 section 7), and an
   exclusive reference cannot tie the knot, since storing a closure that holds `&var slot` into `slot` is a loan conflict.
