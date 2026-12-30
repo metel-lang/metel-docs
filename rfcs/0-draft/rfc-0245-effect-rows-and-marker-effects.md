@@ -379,7 +379,7 @@ interface for each brand: `effects .{ Mutate<'a>, Mutate<'b> }` holds two entrie
 so an operation's brand, carried by its arguments (a `Cell<'b, T>`), selects one handler, and no program has to name the
 outer one. Two brands are distinct when either was opened in scope by value or through `&var` (RFC-0274 section 3, rule
 3), or by an entry of a private domain, whose flag makes its brand distinct from every other brand active while it is
-held (RFC-0290 section 3, so `outer.enter(|o, _| o.inner.enter(..))` has two distinct brands); otherwise they may be equal (RFC-0290 section 3), as for any argument of an entry (section 1). A declared bound is
+held (RFC-0290 section 3, so `outer.enter(|o, e| e.release(|| o.inner.enter(..)))` has two distinct brands); otherwise they may be equal (RFC-0290 section 3), as for any argument of an entry (section 1). A declared bound is
 deferred (metel-core#2576); it is planned as `where 'a # 'b`, RFC-0270's disjointness read over anchors as sets (RFC-0067
 section 8). An opened brand is an origin that holds only itself, so for brands disjoint is distinct, and row disjointness
 over entries of a brand-indexed interface comes down to it: `..{ Mutate<'a> } # ..{ Mutate<'b> }` holds when `'a # 'b`.
