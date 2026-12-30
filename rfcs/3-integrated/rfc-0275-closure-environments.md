@@ -2,10 +2,22 @@
 id: rfc-0275
 title: "Closure Environments"
 date: '2026-12-04'
-status: accepted
+coverage:
+  "1": { spec: "spec.functions.closures.legality-39" }
+  "2": { spec: "spec.functions.closures.legality-39" }
+  "3": { spec: "spec.functions.callable-types.legality-4" }
+  "4": { spec: "spec.functions.closures.legality-40" }
+  "5": { kind: untestable, reason: "Deferred to metel-core#2635; not part of the accepted rules." }
+  "6": { kind: untestable, reason: "Lists what changes in other designs; its rules are those of sections 1 to 4." }
+  "7": { kind: untestable, reason: "States what other designs need from the type of a closure; no rule of its own." }
+  "7a": { spec: "spec.functions.closures.legality-7" }
+  "8": { spec: "spec.functions.callable-types.legality-19" }
+status: integrated
 bucket: core
 updated: '2026-12-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2638'
+impl_status: not-started
 ---
 
 > **Note 2026-12-21.** RFC-0274 section 9 makes a written function type the unsized existential `Dyn<Call<..>>`, except
@@ -34,6 +46,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 > **Status — under review (2026-12-07).** Committed to the v0.17.0 stage Function types with RFC-0262
 
 > **Status — accepted (2026-12-30).** Accepted 2026-12-30 by the language owner in the RFC-0274 batch confirmation (metel-docs#987)
+
+> **Status — integrated (2026-12-30).** Integrated into functions/closures/environments.md (new), functions/callable-types.md (closure types of their own, written function types as Dyn of a callable aspect, the parameter rule, positions, &var as a view, copy as a parameter bound), first-class-functions (copy), closures capture-semantics (items in capture lists) and declarations (local items: paths and identity), 2026-12-30
 
 ## Summary
 

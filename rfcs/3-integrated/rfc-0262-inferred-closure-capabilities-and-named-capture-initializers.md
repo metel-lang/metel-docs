@@ -404,7 +404,7 @@ release, so this change is counted as part of that one.
 
 ## 4. Keeping closure environments open
 
-RFC-0275 (accepted 2026-12-30) gives every closure a type of its own, an environment whose fields are its captures,
+RFC-0275 (integrated 2026-12-30) gives every closure a type of its own, an environment whose fields are its captures,
 and makes a written function type the place where it is packed. Today RFC-0232 rule 4 gives a literal the written type, and this
 RFC is written against that. It does not depend on RFC-0275 and does not wait for it. Systems that read the captures of a
 closure, which RFC-0275 section 7 lists (sendability, tracing, linearity, borrows, effects, proofs), put these

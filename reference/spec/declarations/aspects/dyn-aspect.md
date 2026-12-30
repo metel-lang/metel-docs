@@ -2,13 +2,21 @@
 sidebar_position: 13
 ---
 
-# `dyn Aspect`
+# Aspect objects: `Dyn<A>`
 
-`dyn Aspect` is an aspect object: a value whose concrete type is erased, with
-dispatch happening through a vtable at runtime. It complements `extends Aspect`
-(compile-time-fixed, zero-overhead) with the opposite trade-off — the concrete
-type may vary at runtime, at the cost of an indirect call and a pointer's
-worth of space:
+> **Pending** metel-core#2554 `Dyn<A>`, owned objects as `Box<Dyn<A>>`, calls of `-> Self` methods through an object and cloning a boxed object are not yet implemented; the interpreter accepts the earlier spelling `dyn A`.
+
+`Dyn<A>` is an **aspect object**: a value of some type that implements the aspect `A`, whose concrete type is not
+known to the code that holds it, with dispatch through a table at run time. It complements `extends Aspect`
+(compile-time-fixed, zero-overhead) with the opposite trade-off: the concrete type may vary at run time, at the cost of
+an indirect call and a pointer's worth of space. [`Dyn<A>` is unsized](#spec.declarations.aspects.dyn-aspect.legality-1),
+so an object is used behind a pointer: `&Dyn<A>` and `&var Dyn<A>` borrow one, and
+[`Box<Dyn<A>>` owns one](#spec.declarations.aspects.dyn-aspect.legality-8). It is the
+[existential type](../../types/existentials.md) `exists<T: A> T`, which a program using objects does not need to know.
+
+The examples on this page are written in the earlier spelling, which the current interpreter accepts, until the
+implementation lands: `Dyn<A>` there is `Dyn<A>`, and an owned `Dyn<A>` held by value is `Box<Dyn<A>>`, made with
+`Box::new(..)`.
 
 ```metel
 fun show(x: &dyn Display) -> i64 { 0 }
@@ -18,38 +26,40 @@ fun many(x: &[dyn Display]) -> i64 { 0 }
 fun main() -> i64 { 0 }
 ```
 
-Unlike `extends Aspect` — sugar for a fresh generic parameter, legal only in
-parameter or return position — `dyn Aspect` is a real, existential type. It
-may appear anywhere an ordinary type can: a `let` binding's annotation, a
-struct field, a return type, behind `&`/`&var`, or as an array element.
+Unlike `extends Aspect`, sugar for a fresh generic parameter that is legal only in parameter or return position,
+`Dyn<A>` is a type. Behind a pointer it may appear anywhere an ordinary type can: a `let` binding's annotation, a
+struct field, a return type, a list element. [An object names one aspect](#spec.declarations.aspects.dyn-aspect.legality-1);
+a combination is named as an aspect with super-aspects, `aspect AuditedRun requires Run + Audited {}`.
 
 **Not every aspect can be used this way.** An aspect is *object-safe* only if
 every one of its methods can be dispatched through a vtable — see [Object
 safety](#object-safety) below. A non-object-safe aspect is still fully usable
-with `extends Aspect` (static dispatch); it just cannot appear in `dyn` position.
+with `extends Aspect` (static dispatch); it just cannot name an object.
 
 <details>
 <summary>Formal rules</summary>
 
 ##### Legality Rule {#spec.declarations.aspects.dyn-aspect.legality-1}
 
-`dyn Aspect` names a real, visible aspect — the same resolution `extends Aspect`
-already uses — and is legal in any type position, with no restriction to
-parameter or return position. An aspect object cannot be an `extend` target:
-there is no one concrete type to register an impl against. Aspect object types are
-identified by the aspect declaration and its type arguments. An import alias
-does not change that identity.
+std declares `Dyn<A>` as the lang item `dyn`, `exists<T: A> T`, an unsized
+[existential type](../../types/existentials.md#spec.types.existentials.the-type.legality-1). Its argument is exactly
+one object-safe aspect, with its type arguments, resolved as `extends Aspect` resolves one; a sum of aspects is an
+error whose diagnostic suggests naming the combination as an aspect that requires them. The argument is checked
+wherever `Dyn<X>` is written, and code generic over the aspect states that it names an object. `Dyn<A>` is
+[unsized](../../types/sized.md#spec.types.sized.unsized-types.legality-1) and is written where an unsized type may be;
+`dyn` is not a keyword. An object type cannot be an `extend` target: there is no one concrete type to register an impl
+against. Object types are identified by the aspect declaration and its type arguments. An import alias does not change
+that identity.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=29f0555de2f2 -->
+<!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=b20e4060eabe -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md), [rfc-0274](../../../../rfcs/3-integrated/rfc-0274-existential-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
-<summary>Tested by (8)</summary>
-<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6ImR5bl9hc3BlY3RfdHlwZV9pbl92YXJpb3VzX3Bvc2l0aW9ucy5tdGwiLCJzb3VyY2UiOiIvLyBSZWdyZXNzaW9uIChtZXRlbC1jb3JlIzg2NSwgUkZDLTAwMDggc2xpY2UgMSk6IGBkeW4gQXNwZWN0YCBwYXJzZXMgYW5kXG4vLyB0eXBlY2hlY2tzIGluIGV2ZXJ5IHBvc2l0aW9uIGFuIG9yZGluYXJ5IHR5cGUgY2FuIGFwcGVhciBpbiAtLSB1bmxpa2Vcbi8vIGBpbXBsIEFzcGVjdGAsIGl0IGlzIGEgcmVhbCBleGlzdGVudGlhbCB0eXBlLCBub3QgcG9zaXRpb25hbGx5IHJlc3RyaWN0ZWQgdG9cbi8vIHBhcmFtZXRlci9yZXR1cm4gcG9zaXRpb24gKFJGQy0wMDA4IFx1MDBhNzEpLlxuXG5zdHJ1Y3QgSGFuZGxlIHsgZmQ6IGk2NCB9XG5leHRlbmQgSGFuZGxlOiBEaXNwbGF5IHtcbiAgICBmdW4gdG9fc3RyaW5nKCZzZWxmKSAtPiBTdHJpbmcgeyBcImhhbmRsZVwiIH1cbn1cblxuZnVuIGJ5X3ZhbHVlKHg6IGR5biBEaXNwbGF5KSAtPiBpNjQgeyAwIH1cbmZ1biBieV9yZWYoeDogJmR5biBEaXNwbGF5KSAtPiBpNjQgeyAwIH1cbmZ1biBieV9tdXRfcmVmKHg6ICZ2YXIgZHluIERpc3BsYXkpIC0+IGk2NCB7IDAgfVxuZnVuIGFzX2FycmF5KHg6IFtkeW4gRGlzcGxheV0pIC0+IGk2NCB7IDAgfVxuLy8gUmV0dXJuIHBvc2l0aW9uOiBubyBjb2VyY2lvbiBuZWVkZWQgaGVyZSAodGhhdCdzIHNsaWNlIDIncyBqb2IpIC0tIHRoZVxuLy8gcGFyYW1ldGVyIGlzIGFscmVhZHkgYCZkeW4gRGlzcGxheWAsIHNvIHRoaXMganVzdCB1bmlmaWVzIGlkZW50aWNhbGx5LXR5cGVkXG4vLyBwb3NpdGlvbnMgYWdhaW5zdCBlYWNoIG90aGVyLlxuZnVuIHBhc3N0aHJvdWdoKHg6ICZkeW4gRGlzcGxheSkgLT4gJmR5biBEaXNwbGF5IHsgeCB9XG5cbmZ1biBtYWluKCkge31cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvdHlwZWNoZWNraW5nL2FzcGVjdHMvZHluX2FzcGVjdF90eXBlX2luX3ZhcmlvdXNfcG9zaXRpb25zLm10bCIsIm5hbWUiOiJkeW5fYXNwZWN0X3R5cGVfaW5fdmFyaW91c19wb3NpdGlvbnMubXRsIn0="></details>
+<summary>Tested by (7)</summary>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6ImR5bl9hc3BlY3Rfd2l0aF90eXBlX2FyZ3MubXRsIiwic291cmNlIjoiLy8gUmVncmVzc2lvbiAobWV0ZWwtY29yZSM4NjUsIFJGQy0wMDA4IHNsaWNlIDEpOiBgZHluIEFzcGVjdDxBcmdzPmAgLS0gYVxuLy8gZ2VuZXJpYyBhc3BlY3QncyBvd24gdHlwZSBhcmd1bWVudHMgbG93ZXIgY29ycmVjdGx5IChSRkMtMDAwOCBcdTAwYTcxJ3Ncbi8vIGBkeW4gQ2FsbGFibGU8aTY0LCBpNjQ+YCBleGFtcGxlLCB1c2luZyBhIHVzZXItZGVmaW5lZCBhc3BlY3Qgc2luY2Vcbi8vIGBDYWxsYWJsZWAgaXRzZWxmIGlzbid0IGEgcmVhbCBzdGRsaWIgYXNwZWN0IHlldCkuXG5cbmFzcGVjdCBDb252ZXJ0ZXI8QSwgQj4ge1xuICAgIGZ1biBjb252ZXJ0KCZzZWxmLCB4OiBBKSAtPiBCO1xufVxuXG5mdW4gYSh4OiBkeW4gQ29udmVydGVyPGk2NCwgU3RyaW5nPikgLT4gaTY0IHsgMCB9XG5cbmZ1biBtYWluKCkge31cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvdHlwZWNoZWNraW5nL2FzcGVjdHMvZHluX2FzcGVjdF93aXRoX3R5cGVfYXJncy5tdGwiLCJuYW1lIjoiZHluX2FzcGVjdF93aXRoX3R5cGVfYXJncy5tdGwifQ=="></details>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDAzIiwiY29sIjpudWxsLCJjb250YWlucyI6InVua25vd24gYXNwZWN0IiwibGluZSI6bnVsbCwic3RhdHVzIjoidHlwZWNoZWNrX2Vycm9yIn0sImZpbGVzIjpbeyJuYW1lIjoibmVnXzMxX2R5bl9hc3BlY3RfdW5rbm93bl9hc3BlY3RfbmFtZS5tdGwiLCJzb3VyY2UiOiIvLyBSZWdyZXNzaW9uIChtZXRlbC1jb3JlIzg2NSwgUkZDLTAwMDggc2xpY2UgMSk6IGBkeW5gIHJldXNlcyB0aGUgc2FtZVxuLy8gYXNwZWN0LW5hbWUgcmVzb2x1dGlvbiBgaW1wbCBBc3BlY3RgIGFscmVhZHkgdXNlcyAoYGFzcGVjdF90eXBlYCkgLS0gYW5cbi8vIHVucmVzb2x2YWJsZSBuYW1lIGlzIHJlamVjdGVkIHRoZSBzYW1lIHdheSwgbm90IHNpbGVudGx5IGFjY2VwdGVkLlxuXG5mdW4gYSh4OiBkeW4gTm90UmVhbCkgLT4gaTY0IHsgMCB9XG5cbmZ1biBtYWluKCkge31cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvdHlwZWNoZWNraW5nL2FzcGVjdHMvbmVnXzMxX2R5bl9hc3BlY3RfdW5rbm93bl9hc3BlY3RfbmFtZS5tdGwiLCJuYW1lIjoibmVnXzMxX2R5bl9hc3BlY3RfdW5rbm93bl9hc3BlY3RfbmFtZS5tdGwifQ=="></details>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDAxIiwiY29sIjpudWxsLCJjb250YWlucyI6ImNhbm5vdCBgZXh0ZW5kYCBhIGBkeW4gQXNwZWN0YCB0eXBlIiwibGluZSI6bnVsbCwic3RhdHVzIjoidHlwZWNoZWNrX2Vycm9yIn0sImZpbGVzIjpbeyJuYW1lIjoibmVnXzMyX2V4dGVuZF9keW5fYXNwZWN0X3RhcmdldF9yZWplY3RlZC5tdGwiLCJzb3VyY2UiOiIvLyBSZWdyZXNzaW9uIChtZXRlbC1jb3JlIzg2NSwgUkZDLTAwMDggc2xpY2UgMSk6IGBkeW4gQXNwZWN0YCBjYW5ub3QgYmUgYW5cbi8vIGBleHRlbmRgIHRhcmdldCAtLSBpdCdzIGV4aXN0ZW50aWFsLCB0aGVyZSBpcyBubyBvbmUgY29uY3JldGUgdHlwZSB0b1xuLy8gcmVnaXN0ZXIgYW4gaW1wbCBhZ2FpbnN0ICh0aGUgc2FtZSByZWFzb24gYGltcGwgQXNwZWN0YCBjYW4ndCBiZSBhbiBpbXBsXG4vLyB0YXJnZXQgZWl0aGVyKS4gSm9pbnMgdGhlIGV4aXN0aW5nIHR1cGxlL3JlY29yZC9mdW4vYXJyYXktdGFyZ2V0IHJlamVjdGlvbnNcbi8vIHRoaXMgcGFzcyBhbHJlYWR5IGNvdmVycy5cblxuYXNwZWN0IExvY2FsIHtcbiAgICBmdW4gZigmc2VsZikgLT4gaTY0O1xufVxuXG5leHRlbmQgZHluIExvY2FsOiBMb2NhbCB7IC8vIEVSUk9SW1QwMDAxXVxufVxuXG5mdW4gbWFpbigpIHt9XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL3R5cGVjaGVja2luZy9hc3BlY3RzL25lZ18zMl9leHRlbmRfZHluX2FzcGVjdF90YXJnZXRfcmVqZWN0ZWQubXRsIiwibmFtZSI6Im5lZ18zMl9leHRlbmRfZHluX2FzcGVjdF90YXJnZXRfcmVqZWN0ZWQubXRsIn0="></details>
@@ -58,6 +68,8 @@ does not change that identity.
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InYwXzE3XzBfY2FsbGFibGVfb2JqZWN0c19hbmRfc2VsZl9jYWxsc19tZWV0X3RoZV9hc3BlY3Rfc3lzdGVtLm10bCIsInNvdXJjZSI6Ii8vIHYwLjE3LjAgRnVuY3Rpb24gdHlwZXMgc3RhZ2UgZ2F0ZTogY2FsbGFibGUgb2JqZWN0cyAoUkZDLTAyMzIpLCBjYWxscyB0aHJvdWdoIGBTZWxmYCBhbmQgdHlwZSBwYXJhbWV0ZXJzXG4vLyAoUkZDLTAyODIpIGFuZCBpbnN0YW50aWF0ZWQgYXNwZWN0IGlkZW50aXRpZXMgKFJGQy0wMjI4KSwgdG9nZXRoZXIgd2l0aCB0aGUgYXNwZWN0IGZlYXR1cmVzIHRoZXkgbWVldC5cblxuLy8gQSBib2R5bGVzcyBhc3BlY3QsIGEgZGVjbGFyZWQgYXNwZWN0IGdyYW50ZWQgYnkgdGhlIGNvbG9uIGxpc3QsIGFuZCBhIHN1cGVyLWFzcGVjdCBjaGFpbiB3aXRoIGFyZ3VtZW50cy5cbmFzcGVjdCBNYXJrZXI7XG5kZWNsYXJlZCBhc3BlY3QgVGFnZ2VkO1xuYXNwZWN0IENvbnY8VD4geyBmdW4gY29udigmc2VsZikgLT4gVDsgfVxuYXNwZWN0IFNoYXBlIHJlcXVpcmVzIENvbnY8aTY0PiB7XG4gICAgZnVuIHVuaXQoKSAtPiBTZWxmO1xuICAgIGZ1biBzY2FsZWQoazogaTY0IDo9IDIpIC0+IFNlbGY7XG4gICAgZnVuIGFyZWEoJnNlbGYpIC0+IGk2NDtcbiAgICAvLyBBIGRlZmF1bHQgYm9keSBjYWxscyB0aGUgaW1wbGVtZW50aW5nIHR5cGUncyBmdW5jdGlvbiB0aHJvdWdoIGBTZWxmYC5cbiAgICBmdW4gZG91YmxlKCkgLT4gU2VsZiB7IFNlbGY6OnNjYWxlZCg0KSB9XG59XG5cbi8vIEEgZGVyaXZlZCBzdHJ1Y3Qgd2l0aCBhbiBpbmhlcmVudCBmdW5jdGlvbiBhbmQgYW4gYXNwZWN0IGZ1bmN0aW9uIG9mIHRoZSBzYW1lIG5hbWUuXG5jb3B5IHN0cnVjdCBTcXVhcmU6IFRhZ2dlZCB7IHNpZGU6IGk2NCB9XG5leHRlbmQgU3F1YXJlIHtcbiAgICBmdW4gdW5pdCgpIC0+IFNxdWFyZSB7IFNxdWFyZShzaWRlID0gMTAwKSB9XG4gICAgZnVuIGdyb3coJnZhciBzZWxmKSB7IHNlbGYuc2lkZSA9IHNlbGYuc2lkZSArIDE7IH1cbn1cbmV4dGVuZCBTcXVhcmU6IENvbnY8aTY0PiB7IGZ1biBjb252KCZzZWxmKSAtPiBpNjQgeyBzZWxmLnNpZGUgfSB9XG5leHRlbmQgU3F1YXJlOiAhQ29udjxTdHJpbmc+O1xuZXh0ZW5kIFNxdWFyZTogU2hhcGUge1xuICAgIGZ1biB1bml0KCkgLT4gU3F1YXJlIHsgU3F1YXJlKHNpZGUgPSAxKSB9XG4gICAgZnVuIHNjYWxlZChrOiBpNjQpIC0+IFNxdWFyZSB7IFNxdWFyZShzaWRlID0gaykgfVxuICAgIGZ1biBhcmVhKCZzZWxmKSAtPiBpNjQgeyBzZWxmLnNpZGUgKiBzZWxmLnNpZGUgfVxufVxuZXh0ZW5kIFNxdWFyZTogTWFya2VyO1xuXG4vLyBBIHVzZXIgY2FsbGFibGU6IGEgc3RydWN0IHRoYXQgaW1wbGVtZW50cyB0aGUgdGhyZWUgY2FsbGFibGUgYXNwZWN0cyBhdCBvbmUgc2lnbmF0dXJlLlxuY29weSBzdHJ1Y3QgQWRkZXIgeyBuOiBpNjQgfVxuZXh0ZW5kIEFkZGVyOiBDYWxsT25jZTwueyAuMDogaTY0IH0sIGk2ND4geyBmdW4gY2FsbF9vbmNlKHNlbGYsIGFyZ3M6IC57IC4wOiBpNjQgfSkgLT4gaTY0IHsgc2VsZi5uICsgYXJncy4wIH0gfVxuZXh0ZW5kIEFkZGVyOiBDYWxsTXV0PC57IC4wOiBpNjQgfSwgaTY0PiB7IGZ1biBjYWxsX211dCgmdmFyIHNlbGYsIGFyZ3M6IC57IC4wOiBpNjQgfSkgLT4gaTY0IHsgc2VsZi5uICsgYXJncy4wIH0gfVxuZXh0ZW5kIEFkZGVyOiBDYWxsPC57IC4wOiBpNjQgfSwgaTY0PiB7IGZ1biBjYWxsKCZzZWxmLCBhcmdzOiAueyAuMDogaTY0IH0pIC0+IGk2NCB7IHNlbGYubiArIGFyZ3MuMCB9IH1cblxuLy8gQSBib3VuZGVkIGdlbmVyaWMgc3RydWN0IHdob3NlIGluaGVyZW50IGJsb2NrIHVzZXMgdGhlIGJvdW5kIHdpdGhvdXQgcmVzdGF0aW5nIGl0Llxuc3RydWN0IEJpbjxUOiBTaGFwZT4geyBpdGVtOiBUIH1cbmV4dGVuZDxUOiBTaGFwZT4gQmluPFQ+IHtcbiAgICBmdW4gdG90YWwoJnNlbGYpIC0+IGk2NCB7IHNlbGYuaXRlbS5hcmVhKCkgfVxuICAgIC8vIEEgbWV0aG9kIG9mIHRoZSBzdXBlci1hc3BlY3QsIHRocm91Z2ggdGhlIHN0cnVjdCdzIGJvdW5kLlxuICAgIGZ1biB2YWx1ZSgmc2VsZikgLT4gaTY0IHsgc2VsZi5pdGVtLmNvbnYoKSB9XG4gICAgLy8gYFQ6OnVuaXRgIHJlYWNoZXMgdGhlIGFzcGVjdCBmdW5jdGlvbiB0aHJvdWdoIHRoZSBzdHJ1Y3QncyBib3VuZC5cbiAgICBmdW4gZnJlc2goJnNlbGYpIC0+IGk2NCB7IFQ6OnVuaXQoKS5hcmVhKCkgfVxufVxuXG4vLyBBIGNvbmRpdGlvbmFsIGltcGxlbWVudGF0aW9uLCB3aXRoIGl0cyBib3VuZCBpbiBhIGB3aGVyZWAgY2xhdXNlLlxuYXNwZWN0IERlc2NyaWJlIHsgZnVuIGRlc2NyaWJlKCZzZWxmKSAtPiBpNjQ7IH1cbnN0cnVjdCBXcmFwPFQ+IHsgaW5uZXI6IFQgfVxuZXh0ZW5kPFQ+IFdyYXA8VD46IERlc2NyaWJlIHdoZXJlIFQ6IFNoYXBlIHsgZnVuIGRlc2NyaWJlKCZzZWxmKSAtPiBpNjQgeyBzZWxmLmlubmVyLmFyZWEoKSArIDEwMDAgfSB9XG5cbi8vIEEgYmFyZS1wYXJhbWV0ZXIgYmxhbmtldCBpbXBsZW1lbnRhdGlvbiBvZiBhIGxvY2FsIGFzcGVjdCBzYXRpc2ZpZXMgYSBib3VuZC4gKENhbGxpbmcgaXRzIG1ldGhvZCBpc1xuLy8gbWV0ZWwtY29yZSMyMTg1LilcbmFzcGVjdCBXZWlnaHQgeyBmdW4gd2VpZ2h0KCZzZWxmKSAtPiBpNjQ7IH1cbmV4dGVuZDxUOiBDb3B5PiBUOiBXZWlnaHQgeyBmdW4gd2VpZ2h0KCZzZWxmKSAtPiBpNjQgeyA3IH0gfVxuXG4vLyBBbiBhc3NvY2lhdGVkIHR5cGUsIHBpbm5lZCBieSBhbiBlcXVhbGl0eSwgaW4gdGhlIHNpZ25hdHVyZSBgVDo6c2VlZGAgaXMgdHlwZWQgZnJvbS5cbmFzcGVjdCBTb3VyY2UgeyB0eXBlIEl0ZW07IGZ1biBzZWVkKCkgLT4gSXRlbTsgfVxuZXh0ZW5kIFNxdWFyZTogU291cmNlIHsgdHlwZSBJdGVtIDo9IGk2NDsgZnVuIHNlZWQoKSAtPiBpNjQgeyA0MiB9IH1cbmZ1biBzZWVkX29mPFQ6IFNvdXJjZTxJdGVtID0gaTY0Pj4odzogJlQpIC0+IGk2NCB7IFQ6OnNlZWQoKSArIDEgfVxuXG5mdW4gYnVpbGQ8VDogU2hhcGU+KCkgLT4gVCB7IFQ6OnVuaXQoKSB9XG5mdW4gYnVpbGRfc2NhbGVkPFQ6IFNoYXBlPigpIC0+IFQgeyBUOjpzY2FsZWQoLi4pIH1cbmZ1biBjb252X2ludDxYOiBDb252PGk2ND4+KHg6ICZYKSAtPiBpNjQgeyB4LmNvbnYoKSB9XG5mdW4gdW5tYXJrZWQ8WDogIU1hcmtlcj4oeDogJlgpIC0+IGk2NCB7IDEgfVxuZnVuIG1lYXN1cmUoczogZXh0ZW5kcyBTaGFwZSkgLT4gaTY0IHsgcy5hcmVhKCkgfVxuZnVuIHBpY2soKSAtPiBleHRlbmRzIFNoYXBlIHsgU3F1YXJlKHNpZGUgPSA2KSB9XG5mdW4gYXBwbHlfY2FsbGFibGU8RjogQ2FsbDwueyAuMDogaTY0IH0sIGk2ND4+KGY6ICZGLCB4OiBpNjQpIC0+IGk2NCB7IGYoeCkgKyBmKHgpIH1cbmZ1biB3ZWlnaDxXOiBXZWlnaHQ+KHc6IFcpIC0+IGk2NCB7IDcgfVxuXG5mdW4gbWFpbigpIHtcbiAgICAvLyBgU3F1YXJlOjp1bml0YCBpcyB0aGUgaW5oZXJlbnQgZnVuY3Rpb247IGBUOjp1bml0YCBhbmQgYFNlbGY6OmAgcmVhY2ggdGhlIGFzcGVjdCdzLlxuICAgIGFzc2VydChTcXVhcmU6OnVuaXQoKS5zaWRlID09IDEwMCk7XG4gICAgbGV0IHM6IFNxdWFyZSA6PSBidWlsZCgpO1xuICAgIGFzc2VydChzLnNpZGUgPT0gMSk7XG4gICAgbGV0IGQ6IFNxdWFyZSA6PSBidWlsZF9zY2FsZWQoKTtcbiAgICBhc3NlcnQoZC5zaWRlID09IDIpO1xuICAgIGFzc2VydChTcXVhcmU6OmRvdWJsZSgpLnNpZGUgPT0gNCk7XG4gICAgbGV0IGI6IEJpbjxTcXVhcmU+IDo9IEJpbihpdGVtID0gU3F1YXJlKHNpZGUgPSAzKSk7XG4gICAgYXNzZXJ0KGIudG90YWwoKSA9PSA5KTtcbiAgICBhc3NlcnQoYi5mcmVzaCgpID09IDEpO1xuICAgIGFzc2VydChiLnZhbHVlKCkgPT0gMyk7XG4gICAgYXNzZXJ0KHNlZWRfb2YoJnMpID09IDQzKTtcbiAgICAvLyBBIHN0cnVjdHVyYWwgaW1wbGVtZW50YXRpb24gZnJvbSBgc3RkOjpjb3JlYCBvdmVyIGFuIGFycmF5IG9mIHRoZSByZXN1bHRzLlxuICAgIGFzc2VydChbcy5hcmVhKCksIGIudG90YWwoKV0udG9fc3RyaW5nKCkgPT0gXCJbMSwgOV1cIik7XG5cbiAgICAvLyBUaGUgc3VwZXItYXNwZWN0IGVudHJ5J3MgYXJndW1lbnQ6IGEgYFNoYXBlYCBib3VuZCBwcm92ZXMgYENvbnY8aTY0PmAsIGFuZCB0aGUgbmVnYXRpdmUgaW1wbCBvZiBgQ29udjxTdHJpbmc+YFxuICAgIC8vIGxlYXZlcyBpdCBpbiBwbGFjZS4gQSB1c2VyIGNhbGxhYmxlIGhhcyBubyBgTWFya2VyYCwgc28gaXQgbWVldHMgYSBuZWdhdGl2ZSBib3VuZC5cbiAgICBhc3NlcnQoY29udl9pbnQoJnMpID09IDEpO1xuICAgIGFzc2VydCh1bm1hcmtlZCgmQWRkZXIobiA9IDApKSA9PSAxKTtcblxuICAgIC8vIEFzcGVjdCBvYmplY3RzLCBgZXh0ZW5kc2AgaW4gcGFyYW1ldGVyIGFuZCByZXR1cm4gcG9zaXRpb24sIGFuZCB0aGUgY29uZGl0aW9uYWwgaW1wbC5cbiAgICAvLyBBbiBvYmplY3Qgb2YgYW4gYXNwZWN0IGF0IGFuIGluc3RhbnRpYXRlZCBpZGVudGl0eS5cbiAgICBsZXQgdmFsdWVzOiBbZHluIENvbnY8aTY0Pl0gOj0gW1NxdWFyZShzaWRlID0gMiksIFNxdWFyZShzaWRlID0gMyldO1xuICAgIGFzc2VydCh2YWx1ZXNbMF0uY29udigpICsgdmFsdWVzWzFdLmNvbnYoKSA9PSA1KTtcbiAgICBhc3NlcnQobWVhc3VyZShTcXVhcmUoc2lkZSA9IDQpKSA9PSAxNik7XG4gICAgYXNzZXJ0KHBpY2soKS5hcmVhKCkgPT0gMzYpO1xuICAgIGFzc2VydChXcmFwKGlubmVyID0gU3F1YXJlKHNpZGUgPSAyKSkuZGVzY3JpYmUoKSA9PSAxMDA0KTtcbiAgICBhc3NlcnQod2VpZ2goU3F1YXJlKHNpZGUgPSAxKSkgPT0gNyk7XG4gICAgdmFyIGcgOj0gU3F1YXJlKHNpZGUgPSAxKTtcbiAgICBnLmdyb3coKTtcbiAgICBhc3NlcnQoZy5zaWRlID09IDIpO1xuXG4gICAgLy8gQSB1c2VyIGNhbGxhYmxlIGluIGEgd3JpdHRlbiBmdW5jdGlvbi10eXBlIHNsb3QsIGJlaGluZCBhIGNhbGxhYmxlIGJvdW5kLCBhbmQgaW4gYW4gb2JqZWN0IGFycmF5LlxuICAgIGxldCBmOiBmdW4oaTY0KTogaTY0IDo9IEFkZGVyKG4gPSAxMCk7XG4gICAgYXNzZXJ0KGYoMSkgPT0gMTEpO1xuICAgIGFzc2VydChhcHBseV9jYWxsYWJsZSgmQWRkZXIobiA9IDEpLCAyKSA9PSA2KTtcbiAgICBsZXQgdGFibGU6IFtmdW4oaTY0KTogaTY0XSA6PSBbQWRkZXIobiA9IDEpLCB8eDogaTY0fCB7IHggKiAzIH1dO1xuICAgIGFzc2VydCh0YWJsZVswXSg1KSA9PSA2KTtcbiAgICBhc3NlcnQodGFibGVbMV0oNSkgPT0gMTUpO1xufVxuIn1dLCJocmVmIjoiaHR0cHM6Ly9naXRodWIuY29tL21ldGVsLWxhbmcvbWV0ZWwtY29yZS9ibG9iL3YwLjE3LjAvbWV0ZWwtaW50ZXJwcmV0ZXIvdGVzdHMvaW50ZWdyYXRpb24vc291cmNlcy9ldmFsdWF0b3IvaW50ZWdyYXRpb24vdjBfMTdfMF9jYWxsYWJsZV9vYmplY3RzX2FuZF9zZWxmX2NhbGxzX21lZXRfdGhlX2FzcGVjdF9zeXN0ZW0ubXRsIiwibmFtZSI6InYwXzE3XzBfY2FsbGFibGVfb2JqZWN0c19hbmRfc2VsZl9jYWxsc19tZWV0X3RoZV9hc3BlY3Rfc3lzdGVtLm10bCJ9"></details>
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InYwXzE3XzBfZGVpbml0X2FuZF9ieV92YWx1ZV9vYmplY3RzX21lZXRfdGhlX2FzcGVjdF9zeXN0ZW0ubXRsIiwic291cmNlIjoiLy8gdjAuMTcuMCBpbnRlZ3JhdGlvbjogRGVpbml0IChSRkMtMDI4NCkgYW5kIGJ5LXZhbHVlIHJlY2VpdmVycyBvbiBhc3BlY3Qgb2JqZWN0cyAoUkZDLTAyODUpIHggdGhlIGFzcGVjdCBzeXN0ZW0uXG4vLyBBIERlaW5pdCB0eXBlIGlzIGVyYXNlZCB0byBkeW4gb2JqZWN0cyB3aG9zZSBieS12YWx1ZSBtZXRob2RzIGNvbnN1bWUgdGhlbSwgaW5jbHVkaW5nIHRocm91Z2ggYSBzdXBlci1hc3BlY3QsXG4vLyBhbiBhc3BlY3Qgd2l0aCBhIHR5cGUgYXJndW1lbnQgYW5kIGFuIGFzcGVjdCB3aXRoIGEgZ2VuZXJpYyBtZXRob2QgKGxlZnQgb3V0IG9mIHRoZSB2dGFibGUpLiBJdCBtZWV0cyBhblxuLy8gYXNzb2NpYXRlZCB0eXBlLCBib2R5bGVzcyBhc3BlY3RzIGFuZCBleHRlbmRzLCBuZWdhdGl2ZSBpbXBscyAob25lIGF0IGFzcGVjdCBhcmd1bWVudHMsIG9uZSBvdmVycmlkaW5nIGFcbi8vIGJsYW5rZXQgcG9zaXRpdmUgaW1wbCksIGEgY29uZGl0aW9uYWwgaW1wbCBvdmVyIGEgYm91bmRlZCBnZW5lcmljIHN0cnVjdCwgYSBiYXJlLXBhcmFtZXRlciBibGFua2V0IGltcGwsXG4vLyBgZXh0ZW5kc2AgaW4gYXJndW1lbnQgYW5kIHJlc3VsdCBwb3NpdGlvbiwgYGRlcml2ZXMgQ2xvbmVgIGFuZCBzdGQncyB0dXBsZSBDbG9uZSwgYSBgVDo6bWFrZWAgY2FsbCwgYVxuLy8gYCFEZWluaXRgIGJvdW5kIG1ldCBieSBhIGNvcHkgc3RydWN0LCBhbmQgYSBvbmNlIGNsb3N1cmUgdGhhdCBvd25zIGEgRGVpbml0IGNhcHR1cmUuXG5cbmFzcGVjdCBDb25zdW1lciB7IGZ1biBjb25zdW1lKHNlbGYpIC0+IGk2NDsgZnVuIHBlZWsoJnNlbGYpIC0+IGk2NDsgfVxuYXNwZWN0IENsb3NpbmcgcmVxdWlyZXMgQ29uc3VtZXIgeyBmdW4gbGFiZWwoJnNlbGYpIC0+IGk2NDsgfVxuYXNwZWN0IFNpbms8VD4geyBmdW4gcHV0KHNlbGYsIHZhbHVlOiBUKSAtPiBpNjQ7IH1cbmFzcGVjdCBTb3VyY2UgeyB0eXBlIEl0ZW07IGZ1biB0YWtlKHNlbGYpIC0+IFNlbGY6Okl0ZW07IH1cbmFzcGVjdCBNaXhlciB7IGZ1biBtaXg8VTogQ29uc3VtZXI+KHNlbGYsIG90aGVyOiBVKSAtPiBpNjQ7IGZ1biB3ZWlnaHQoJnNlbGYpIC0+IGk2NDsgfVxuYXNwZWN0IE1ha2UgeyBmdW4gbWFrZShuOiBpNjQpIC0+IFNlbGY7IH1cbmFzcGVjdCBNYXJrZXI7XG5hc3BlY3QgU2VhbGVkO1xuYXNwZWN0IExvdWQ7XG5hc3BlY3QgUXVpZXQ7XG5cbnN0cnVjdCBIYW5kbGUgZGVyaXZlcyBDbG9uZSB7IG46IGk2NCB9XG5leHRlbmQgSGFuZGxlOiBEZWluaXQgeyBmdW4gZGVpbml0KHNlbGYpIHsgfSB9XG5leHRlbmQgSGFuZGxlOiBDb25zdW1lciB7XG4gICAgZnVuIGNvbnN1bWUoc2VsZikgLT4gaTY0IHsgc2VsZi5uICogMTAgfVxuICAgIGZ1biBwZWVrKCZzZWxmKSAtPiBpNjQgeyBzZWxmLm4gfVxufVxuZXh0ZW5kIEhhbmRsZTogQ2xvc2luZyB7IGZ1biBsYWJlbCgmc2VsZikgLT4gaTY0IHsgc2VsZi5uICsgMTAwIH0gfVxuZXh0ZW5kIEhhbmRsZTogU2luazxpNjQ+IHsgZnVuIHB1dChzZWxmLCB2YWx1ZTogaTY0KSAtPiBpNjQgeyBzZWxmLm4gKyB2YWx1ZSB9IH1cbmV4dGVuZCBIYW5kbGU6IFNvdXJjZSB7IHR5cGUgSXRlbSA6PSBpNjQ7IGZ1biB0YWtlKHNlbGYpIC0+IGk2NCB7IHNlbGYubiB9IH1cbmV4dGVuZCBIYW5kbGU6IE1peGVyIHtcbiAgICBmdW4gbWl4PFU6IENvbnN1bWVyPihzZWxmLCBvdGhlcjogVSkgLT4gaTY0IHsgc2VsZi5uICsgb3RoZXIuY29uc3VtZSgpIH1cbiAgICBmdW4gd2VpZ2h0KCZzZWxmKSAtPiBpNjQgeyBzZWxmLm4gKiAyIH1cbn1cbmV4dGVuZCBIYW5kbGU6IE1ha2UgeyBmdW4gbWFrZShuOiBpNjQpIC0+IEhhbmRsZSB7IEhhbmRsZShuID0gbikgfSB9XG5leHRlbmQgSGFuZGxlOiBNYXJrZXI7XG5leHRlbmQgSGFuZGxlOiAhTG91ZDtcbmV4dGVuZCBIYW5kbGU6ICFTaW5rPFN0cmluZz47XG5cbmNvcHkgc3RydWN0IFBsYWluIHsgbjogaTY0IH1cbmV4dGVuZCBQbGFpbjogQ29uc3VtZXIge1xuICAgIGZ1biBjb25zdW1lKHNlbGYpIC0+IGk2NCB7IHNlbGYubiB9XG4gICAgZnVuIHBlZWsoJnNlbGYpIC0+IGk2NCB7IHNlbGYubiB9XG59XG5cbnN0cnVjdCBQYWlyPFQ6IENvbnN1bWVyPiB7IHB1YiBmaXJzdDogVCwgcHViIHNlY29uZDogVCB9XG5leHRlbmQ8VDogQ29uc3VtZXI+IFBhaXI8VD46IENvbnN1bWVyIHtcbiAgICBmdW4gY29uc3VtZShzZWxmKSAtPiBpNjQgeyBzZWxmLmZpcnN0LmNvbnN1bWUoKSArIHNlbGYuc2Vjb25kLmNvbnN1bWUoKSB9XG4gICAgZnVuIHBlZWsoJnNlbGYpIC0+IGk2NCB7IHNlbGYuZmlyc3QucGVlaygpIH1cbn1cblxuZXh0ZW5kPFQ6IENsb3Npbmc+IFQ6IFNlYWxlZDtcbmV4dGVuZDxUOiBDb25zdW1lcj4gVDogUXVpZXQ7XG5leHRlbmQgUGxhaW46ICFRdWlldDtcblxuZnVuIHNwZW5kPFQ6IENvbnN1bWVyPih0OiBUKSAtPiBpNjQgeyB0LmNvbnN1bWUoKSB9XG5mdW4gc3BlbmRfc2VhbGVkPFQ6IFNlYWxlZCArIENvbnN1bWVyPih0OiBUKSAtPiBpNjQgeyB0LmNvbnN1bWUoKSB9XG5mdW4gcmV1c2U8VDogQ29uc3VtZXIgKyBDb3B5ICsgIURlaW5pdD4odDogVCkgLT4gaTY0IHsgbGV0IGFnYWluIDo9IHQ7IHQuY29uc3VtZSgpICsgYWdhaW4uY29uc3VtZSgpIH1cbmZ1biB2aWEoYzogZXh0ZW5kcyBDb25zdW1lcikgLT4gaTY0IHsgYy5jb25zdW1lKCkgfVxuZnVuIG1ha2Vfb25lKG46IGk2NCkgLT4gZXh0ZW5kcyBDb25zdW1lciB7IEhhbmRsZShuID0gbikgfVxuZnVuIGZpbmlzaChjOiBkeW4gQ29uc3VtZXIpIC0+IGk2NCB7IGMuY29uc3VtZSgpIH1cbmZ1biBmaWxsKHM6IGR5biBTaW5rPGk2ND4pIC0+IGk2NCB7IHMucHV0KDUpIH1cbmZ1biBkcmFpbjxTOiBTb3VyY2U+KHM6IFMpIC0+IFM6Okl0ZW0geyBzLnRha2UoKSB9XG5mdW4gYnVpbHQ8VDogTWFrZSArIENvbnN1bWVyPihuOiBpNjQpIC0+IGk2NCB7IFQ6Om1ha2UobikuY29uc3VtZSgpIH1cbmZ1biBxdWlldDxUOiBRdWlldCArIENvbnN1bWVyPih0OiBUKSAtPiBpNjQgeyB0LmNvbnN1bWUoKSB9XG5mdW4gbG91ZF9mcmVlPFQ6IENvbnN1bWVyICsgIVF1aWV0Pih0OiBUKSAtPiBpNjQgeyB0LmNvbnN1bWUoKSB9XG5mdW4gbWFya2VkPFQ6IE1hcmtlciArIENvbnN1bWVyPih0OiBUKSAtPiBpNjQgeyB0LmNvbnN1bWUoKSB9XG5cbmZ1biBtYWluKCkge1xuICAgIGxldCBhOiBkeW4gQ29uc3VtZXIgOj0gSGFuZGxlKG4gPSAzKTtcbiAgICBhc3NlcnQoYS5wZWVrKCkgPT0gMyk7XG4gICAgYXNzZXJ0KGZpbmlzaChhKSA9PSAzMCk7XG4gICAgbGV0IGM6IGR5biBDbG9zaW5nIDo9IEhhbmRsZShuID0gNCk7XG4gICAgYXNzZXJ0KGMubGFiZWwoKSA9PSAxMDQpO1xuICAgIGFzc2VydChjLmNvbnN1bWUoKSA9PSA0MCk7XG4gICAgYXNzZXJ0KGZpbGwoSGFuZGxlKG4gPSAxKSkgPT0gNik7XG4gICAgbGV0IG06IGR5biBNaXhlciA6PSBIYW5kbGUobiA9IDIpO1xuICAgIGFzc2VydChtLndlaWdodCgpID09IDQpO1xuICAgIGFzc2VydChIYW5kbGUobiA9IDEpLm1peChIYW5kbGUobiA9IDIpKSA9PSAyMSk7XG4gICAgYXNzZXJ0KGRyYWluKEhhbmRsZShuID0gOSkpID09IDkpO1xuICAgIGFzc2VydChzcGVuZChQYWlyKGZpcnN0ID0gSGFuZGxlKG4gPSAxKSwgc2Vjb25kID0gSGFuZGxlKG4gPSAyKSkpID09IDMwKTtcbiAgICBhc3NlcnQoc3BlbmRfc2VhbGVkKEhhbmRsZShuID0gNSkpID09IDUwKTtcbiAgICBhc3NlcnQocmV1c2UoUGxhaW4obiA9IDMpKSA9PSA2KTtcbiAgICBhc3NlcnQodmlhKEhhbmRsZShuID0gNikpID09IDYwKTtcbiAgICBhc3NlcnQobWFrZV9vbmUoNykuY29uc3VtZSgpID09IDcwKTtcbiAgICBhc3NlcnQoYnVpbHQ6OjxIYW5kbGU+KDgpID09IDgwKTtcbiAgICBhc3NlcnQobWFya2VkKEhhbmRsZShuID0gMSkpID09IDEwKTtcbiAgICBhc3NlcnQocXVpZXQoSGFuZGxlKG4gPSAyKSkgPT0gMjApO1xuICAgIGFzc2VydChsb3VkX2ZyZWUoUGxhaW4obiA9IDQpKSA9PSA0KTtcbiAgICBsZXQgaCA6PSBIYW5kbGUobiA9IDIpO1xuICAgIGxldCBwYWlyIDo9IChoLmNsb25lKCksIDEpO1xuICAgIGxldCBjb3BpZWQgOj0gcGFpci5jbG9uZSgpO1xuICAgIGFzc2VydChjb3BpZWQuMC5wZWVrKCkgPT0gMik7XG4gICAgbGV0IG9uY2VfY2FsbDogb25jZSBmdW4oKTogaTY0IDo9IFtoXSBvbmNlIHx8IHsgaC5jb25zdW1lKCkgfTtcbiAgICBhc3NlcnQob25jZV9jYWxsKCkgPT0gMjApO1xuICAgIHByaW50bG4oXCJva1wiKTtcbn1cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvZXZhbHVhdG9yL2ludGVncmF0aW9uL3YwXzE3XzBfZGVpbml0X2FuZF9ieV92YWx1ZV9vYmplY3RzX21lZXRfdGhlX2FzcGVjdF9zeXN0ZW0ubXRsIiwibmFtZSI6InYwXzE3XzBfZGVpbml0X2FuZF9ieV92YWx1ZV9vYmplY3RzX21lZXRfdGhlX2FzcGVjdF9zeXN0ZW0ubXRsIn0="></details>
 </details>
+<p class="rigor-backlink"><em>Not run yet</em></p>
+<details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6ImR5bl9hc3BlY3RfdHlwZV9pbl92YXJpb3VzX3Bvc2l0aW9ucy5tdGwiLCJzb3VyY2UiOiIvLyBSZWdyZXNzaW9uIChtZXRlbC1jb3JlIzg2NSwgUkZDLTAwMDggc2xpY2UgMSk6IGBkeW4gQXNwZWN0YCBwYXJzZXMgYW5kXG4vLyB0eXBlY2hlY2tzIGluIGV2ZXJ5IHBvc2l0aW9uIGFuIG9yZGluYXJ5IHR5cGUgY2FuIGFwcGVhciBpbiAtLSB1bmxpa2Vcbi8vIGBpbXBsIEFzcGVjdGAsIGl0IGlzIGEgcmVhbCBleGlzdGVudGlhbCB0eXBlLCBub3QgcG9zaXRpb25hbGx5IHJlc3RyaWN0ZWQgdG9cbi8vIHBhcmFtZXRlci9yZXR1cm4gcG9zaXRpb24gKFJGQy0wMDA4IFx1MDBhNzEpLlxuXG5zdHJ1Y3QgSGFuZGxlIHsgZmQ6IGk2NCB9XG5leHRlbmQgSGFuZGxlOiBEaXNwbGF5IHtcbiAgICBmdW4gdG9fc3RyaW5nKCZzZWxmKSAtPiBTdHJpbmcgeyBcImhhbmRsZVwiIH1cbn1cblxuZnVuIGJ5X3ZhbHVlKHg6IGR5biBEaXNwbGF5KSAtPiBpNjQgeyAwIH1cbmZ1biBieV9yZWYoeDogJmR5biBEaXNwbGF5KSAtPiBpNjQgeyAwIH1cbmZ1biBieV9tdXRfcmVmKHg6ICZ2YXIgZHluIERpc3BsYXkpIC0+IGk2NCB7IDAgfVxuZnVuIGFzX2FycmF5KHg6IFtkeW4gRGlzcGxheV0pIC0+IGk2NCB7IDAgfVxuLy8gUmV0dXJuIHBvc2l0aW9uOiBubyBjb2VyY2lvbiBuZWVkZWQgaGVyZSAodGhhdCdzIHNsaWNlIDIncyBqb2IpIC0tIHRoZVxuLy8gcGFyYW1ldGVyIGlzIGFscmVhZHkgYCZkeW4gRGlzcGxheWAsIHNvIHRoaXMganVzdCB1bmlmaWVzIGlkZW50aWNhbGx5LXR5cGVkXG4vLyBwb3NpdGlvbnMgYWdhaW5zdCBlYWNoIG90aGVyLlxuZnVuIHBhc3N0aHJvdWdoKHg6ICZkeW4gRGlzcGxheSkgLT4gJmR5biBEaXNwbGF5IHsgeCB9XG5cbmZ1biBtYWluKCkge31cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvdHlwZWNoZWNraW5nL2FzcGVjdHMvZHluX2FzcGVjdF90eXBlX2luX3ZhcmlvdXNfcG9zaXRpb25zLm10bCIsIm5hbWUiOiJkeW5fYXNwZWN0X3R5cGVfaW5fdmFyaW91c19wb3NpdGlvbnMubXRsIn0="></details>
 <!-- rfc.py:fixtures:end -->
 
 </details>
@@ -69,8 +81,9 @@ rules:
 
 1. **Receiver rule.** [The method's receiver must be `self`, `&self` or
    `&var self`](#spec.declarations.aspects.dyn-aspect.legality-2). A method with no receiver (an associated function) is not
-   object-safe, because there is no instance to dispatch on. `Self` appearing anywhere else in the signature — a
-   non-receiver parameter, the return type — is also not object-safe. A method that takes `self` by value is
+   object-safe, because there is no instance to dispatch on. `Self` appearing anywhere else in the signature, a
+   non-receiver parameter or nested in the result, is not object-safe either; `Self` as the whole result is, and
+   [the caller places that result](#spec.declarations.aspects.dyn-aspect.legality-9). A method that takes `self` by value is
    [callable only on an owned object, which the call consumes](#spec.declarations.aspects.dyn-aspect.legality-7).
 2. **No generic methods.** [A method with its own type parameters cannot be
    dispatched through a vtable](#spec.declarations.aspects.dyn-aspect.legality-3), because the vtable entry would need to be
@@ -90,13 +103,15 @@ fun accepts_shape(x: dyn Shape) -> i64 { 0 }
 fun main() -> i64 { 0 }
 ```
 
-<!-- doc-example: expect-fail reason="Clone is not object-safe -- clone returns Self, the entire point of this example" -->
+<!-- doc-example: expect-fail reason="Same mentions Self in a parameter, so it is not object-safe -- the entire point of this example" -->
 ```metel
-// `Clone::clone` returns `Self` -- not object-safe.
-fun rejected(x: dyn Clone) -> i64 { 0 }
+aspect Same { fun same(&self, other: &Self) -> boolean; }
+
+// `Self` as a parameter -- not object-safe.
+fun rejected(x: &dyn Same) -> i64 { 0 }
 ```
 
-`std::core::Deinit`'s one method is declared `fun deinit(self);`, a by-value receiver, so `dyn Deinit` is
+`std::core::Deinit`'s one method is declared `fun deinit(self);`, a by-value receiver, so `Dyn<Deinit>` is
 object-safe by rule 1. [It is never called](../../ownership/drop.md#spec.ownership.drop.legality-3), through
 an object or otherwise; ending an object hands its value to `deinit`.
 
@@ -106,11 +121,13 @@ an object or otherwise; ending an object hands its value to `deinit`.
 ##### Legality Rule {#spec.declarations.aspects.dyn-aspect.legality-2}
 
 A method is object-safe only if its receiver is `self: Self`, `self: &Self` or `self: &var Self`, and `Self`
-appears in no other position of its signature. A method with no receiver is not object-safe.
+appears in no other position of its signature except as its whole result,
+[placed by the caller](#spec.declarations.aspects.dyn-aspect.legality-9). A method with no receiver is not
+object-safe.
 
 > **Gap** GAP-DECLARATIONS-008
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=c3b324c92434 -->
+<!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=e48e195b4c8b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
@@ -180,10 +197,10 @@ is not object-safe.
 
 ## Coercion
 
-A value of concrete type `T` coerces to `dyn Aspect` implicitly wherever a
-`dyn Aspect`-typed value is expected — a `let`/`mut` binding, a function
-argument, a return value — when `T` implements `Aspect`. No explicit cast is
-needed, and the same coercion applies behind `&`/`&var`:
+A pointer to a value of concrete type `T` converts to a pointer to `Dyn<A>` implicitly wherever one is expected, a
+`let` or `var` binding, a function argument, a return value, when `T` implements `A`: `&circle` becomes a
+`&Dyn<Shape>` in place, and `Box::new(circle)` a `Box<Dyn<Shape>>` without moving the payload. No explicit cast is
+needed. This is the [unsizing conversion](../../types/sized.md#spec.types.sized.unsizing.legality-1):
 
 ```metel
 aspect Shape {
@@ -222,11 +239,12 @@ fun main() -> i64 {
 
 ##### Legality Rule {#spec.declarations.aspects.dyn-aspect.legality-6}
 
-A concrete value coerces to `dyn Aspect` implicitly at a binding, `var`
-reassignment, function or method argument, return value, `break` value,
-`(expr : Type)` ascription, struct-literal field, or array-literal element
-position — owned or behind `&`/`&var` — when its type implements the aspect;
-rejected with `T0012` when it does not. The impl must match the instantiated aspect,
+A pointer to a concrete value converts to the same pointer to `Dyn<A>` implicitly at a binding, `var`
+reassignment, function or method argument, return value, `break` value, `(expr : Type)` ascription, struct-literal
+field, or array-literal element position, by the
+[unsizing conversion](../../types/sized.md#spec.types.sized.unsizing.legality-1), when its type implements the
+aspect; rejected with `T0012` when it does not. A concrete value does not become an object by value: an owned object
+is a [`Box<Dyn<A>>`](#spec.declarations.aspects.dyn-aspect.legality-8). The impl must match the instantiated aspect,
 including its type arguments. Erasure goes from the concrete type to the
 object type. It does not convert an existing aggregate merely because one of
 its component types can be erased. When a literal supplies individual values
@@ -235,16 +253,17 @@ in an erasure position, each such value is checked independently.
 Erasing a borrow preserves its referent and can keep or weaken its permission.
 A shared borrow cannot become exclusive. An exclusive erased borrow permits
 mutation through the aspect's methods. Replacing the whole erased referent by
-assignment through the borrow is rejected. [Callable objects follow their own rule](../../functions/callable-types.md#spec.functions.callable-types.legality-10).
+assignment through the borrow is rejected, callable objects included: an `&var Dyn<A>` is a view of one value, and
+[a slot is an `&var Box<Dyn<A>>`](#spec.declarations.aspects.dyn-aspect.legality-8).
 
-A *heterogeneous* array literal — different concrete element types coerced
-to `dyn Aspect` within one `[...]` expression — is accepted at a `let`/`var`
+A *heterogeneous* array literal — pointers to different concrete types converted
+to the same pointer to `Dyn<A>` within one `[...]` expression — is accepted at a `let`/`var`
 binding, each element checked against the declared element type
 independently. A heterogeneous literal used directly as an argument or
 field, with no annotated binding in between, isn't covered — bind it to a
 `let`/`var` first.
 
-<!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=cadce9f57827 -->
+<!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=7bbbc1cadc15 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md)_</span>
@@ -302,10 +321,10 @@ field, with no annotated binding in between, isn't covered — bind it to a
 
 ## Dispatch
 
-[Calling a method on a `dyn Aspect` value — owned, `&`, or `&var` — resolves at
-runtime to the wrapped concrete value's own implementation of the aspect](#spec.declarations.aspects.dyn-aspect.dynamics-1).
-Different concrete values behind the same `dyn Aspect` type dispatch
-independently, including through mutation (`&var self`) on an owned binding:
+[Calling a method on an object, through `&Dyn<A>`, `&var Dyn<A>` or `Box<Dyn<A>>`, resolves at
+run time to the hidden value's own implementation of the aspect](#spec.declarations.aspects.dyn-aspect.dynamics-1).
+Different concrete values behind the same object type dispatch independently, including through mutation
+(`&var self`):
 
 ```metel
 aspect Shape {
@@ -331,7 +350,7 @@ fun main() -> i64 {
 }
 ```
 
-A method that takes `self` by value is [called on an owned object, and the call consumes it](#spec.declarations.aspects.dyn-aspect.legality-7).
+A method that takes `self` by value is [called on an owned object, a `Box<Dyn<A>>`, and the call consumes it](#spec.declarations.aspects.dyn-aspect.legality-7).
 ```metel
 aspect Consumer { fun consume(self) -> i64; }
 
@@ -354,19 +373,37 @@ Through a reference it cannot be called, as a value is never moved out of a refe
 fun peek(c: &dyn Consumer) -> i64 { c.consume() }    // error: moves out of a reference
 ```
 
+A method that returns `Self` is [callable through an object, and the caller chooses where its result
+goes](#spec.declarations.aspects.dyn-aspect.legality-9): `Box::new(s.scaled(2.0))` or `Rc::new(s.scaled(2.0))`, and
+`let big := s.scaled(2.0);` alone is an error. [A boxed object is `Clone` when its aspect requires
+`Clone`](#spec.declarations.aspects.dyn-aspect.legality-11), so a list of them can be cloned. [An object implements its
+own aspect](#spec.declarations.aspects.dyn-aspect.legality-10) when every method is callable through it the ordinary
+way, and a generic function bounded `S: A + ~Sized` then accepts it.
+
+<!-- doc-example: skip reason="pending: metel-core#2554 Dyn<A> and placed Self results" -->
+```metel
+aspect Shape requires Clone { fun area(&self) -> f64; fun scaled(&self, k: f64) -> Self; }
+
+fun copies(shapes: &List<Box<Dyn<Shape>>>) -> List<Box<Dyn<Shape>>> {
+    let big := Box::new(shapes[0].scaled(2.0));    // Box<Dyn<Shape>>, allocated where the text says so
+    let shared := Rc::new(shapes[1].scaled(0.5));   // Rc<Dyn<Shape>>: the caller chooses the pointer
+    shapes.clone()                                  // each element cloned into a new box
+}
+```
+
 <details>
 <summary>Formal rules</summary>
 
 ##### Dynamic Semantics {#spec.declarations.aspects.dyn-aspect.dynamics-1}
 
 Erasure selects the implementation for the requested aspect instance and
-retains its method evidence with the payload. A method call through a
-`dyn Aspect` value uses that evidence, including evidence for methods of
-required super-aspects. Calls through an exclusive erased borrow mutate the
+retains its method evidence in the pointer's table. A method call through an
+object uses that evidence, including evidence for methods of
+required super-aspects; it opens the object for the one call. Calls through an exclusive erased borrow mutate the
 original referent. Mutating a value in an erased field or array element
 updates the payload while preserving the erased interface.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=78bd0cd43384 -->
+<!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=ff21830b05e1 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md)_</span>
@@ -405,13 +442,13 @@ updates the payload while preserving the erased interface.
 
 ##### Legality Rule {#spec.declarations.aspects.dyn-aspect.legality-7}
 
-A method that takes `self` by value is callable on an owned `dyn Aspect` value, and the call moves that value: the
-implementation receives the payload by value and owns it, and the object is not ended separately. A call through
-`&dyn Aspect` or `&var dyn Aspect` moves out of a reference and is rejected as
-[any such move](../../types/references.md#reading-a-value-out-of-a-reference) is. On a `Copy` object the call
-copies it, as a by-value call on any `Copy` value does.
+A method that takes `self` by value is callable on an owned object, `b: Box<Dyn<A>>`, and the call moves `b` under
+the ordinary loan checks: the implementation receives the payload by value, once, through the table, and the box's
+storage is released once, after the call returns or as it unwinds. A call through `&Dyn<A>` or `&var Dyn<A>` moves out
+of a reference and is rejected as [any such move](../../types/references.md#reading-a-value-out-of-a-reference) is.
+A method with generic parameters of its own is not callable through an object.
 
-<!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=1201b8d1baa6 -->
+<!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=72c6a83e96e2 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0285](../../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
@@ -433,9 +470,9 @@ copies it, as a by-value call on any `Copy` value does.
 
 ## Heterogeneous Collections
 
-`List<dyn Aspect>` holds values of different concrete types together, each
-satisfying a common aspect. `push`'s argument coerces to the
-list's own `dyn Aspect` element type the same way any other argument
+`List<Box<Dyn<A>>>` holds values of different concrete types together, each
+satisfying a common aspect, and a `List<&Dyn<A>>` borrows them. `push`'s argument, `Box::new(circle)`, converts to the
+list's element type `Box<Dyn<A>>` the same way any other argument
 position does (see [Coercion](#coercion) above), and each element then
 dispatches independently (see [Dispatch](#dispatch) above):
 
@@ -469,7 +506,7 @@ fun main() -> i64 {
 [A concrete type that does not implement the aspect is rejected](#spec.declarations.aspects.dyn-aspect.legality-6) at the
 `push` call site itself, the same as any other argument-position coercion.
 
-`List<T>` implements `Iterable<T>` for every `T`, unrelated to `dyn Aspect`.
+`List<T>` implements `Iterable<T>` for every `T`, unrelated to aspect objects.
 Iterate via the list directly when a stateful iterator is wanted; `.as_slice()`
 remains the explicit immutable-view form used by `List<T>`'s eager methods
 (`map`/`filter`/`fold`/…).

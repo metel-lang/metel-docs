@@ -342,7 +342,7 @@ position, directly or inside a tuple, record, array or type argument, join at `&
 
 A type argument holding `&var T` is usable where `&T` is expected only where the struct or enum
 holds that parameter by value in every field. Where a field has the parameter in a parameter of
-a function type, under `&var` or in an argument of a `dyn` aspect, directly or through another
+a function type, under `&var` or in the argument of `Dyn<A>`, directly or through another
 generic type, the two do not substitute (`T0001`).
 
 In a parameter of a function type the substitution runs the other way: a function whose
@@ -358,7 +358,7 @@ another, the two reference types do not substitute for each other.
 > returning `&T` is expected, nor is a function taking `&T` inside a generic type argument
 > where one taking `&var T` is expected.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=01836a776f47 -->
+<!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=58810d00458d -->
 
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">

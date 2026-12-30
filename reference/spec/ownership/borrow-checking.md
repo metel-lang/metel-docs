@@ -480,8 +480,9 @@ of the function that takes it, cannot mention them. With `fun apply<R>(s: &Strin
 ##### Legality Rule {#spec.ownership.borrow-checking.outlives.legality-1}
 
 Where a value flows into a place whose type has an anchor, by initialization, assignment, a return into the function's
-result type, argument passing or a store into an aggregate, every loan in the value's origin must be in the destination's origin, and the bounds of the callee
-or the declaration must hold for the anchors they are instantiated with.
+result type, argument passing or a store into an aggregate, every loan and every [opened anchor](../types/anchors.md#spec.types.anchors.opened-anchors.legality-1) in the value's
+origin must be in the destination's origin, and the bounds of the callee or the declaration must hold for the anchors
+they are instantiated with.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 

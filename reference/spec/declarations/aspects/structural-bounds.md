@@ -63,7 +63,7 @@ A tuple is a row ([Tuples](../../types/tuples.md#spec.types.tuples.legality-4)),
 
 **Function types.** A plain function and a closure share one type, `fun(A): B` (see [Functions — First-Class Functions](../../functions/first-class-functions.md)) — [there is no separate `fun(A) -> B` function-pointer type or syntax](#spec.declarations.structural-aspect-bounds.legality-7); `fun(A) -> B` is a parse error. A function type is bounded by the callable aspects; there is [no `Callable<A, B>` aspect](#spec.declarations.structural-aspect-bounds.legality-8).
 
-A closure value keeps its own copyability until it flows into a slot with a written function type, where it becomes move-only unless the type is written `copy fun(..)` ([First-Class Functions](../../functions/first-class-functions.md)), and [there is no working `Clone`](#spec.declarations.structural-aspect-bounds.legality-9): `.clone()` on a `fun(A): B` receiver fails to typecheck (`T0003`) regardless of annotation.
+A closure value keeps its own copyability, its environment's, until it is packed into a written function type, where it becomes move-only ([First-Class Functions](../../functions/first-class-functions.md)), and [there is no working `Clone`](#spec.declarations.structural-aspect-bounds.legality-9): `.clone()` on a `fun(A): B` receiver fails to typecheck (`T0003`) regardless of annotation.
 
 [`Display`, `Eq`, `Ord`, `Hash`, `Send`, `Sync`, and `Deinit` do not apply to function types either — there is no canonical string form, function equality is undecidable in general, and there is no state to drop.](#spec.declarations.structural-aspect-bounds.legality-10)
 
@@ -220,12 +220,15 @@ function-pointer type.
 
 ##### Legality Rule {#spec.declarations.structural-aspect-bounds.legality-9}
 
-A reference to a named function is copyable for move checking; a value of a written function type is
-moved unless it adds `+ Copy`. Neither satisfies aspect bounds such as `Copy` or `Clone`, except a
-callable object that adds `+ Copy`, which satisfies both
-([Callable Types](../../functions/callable-types.md#spec.functions.callable-types.legality-7)).
+A named function or a closure used as a value has a type of its own, which satisfies `Copy` and `Clone` when its
+captures do, as a struct with those fields would
+([environments](../../functions/closures/environments.md#spec.functions.closures.legality-39)). A value of a
+written function type is moved and satisfies neither; a parameter written `copy fun(..)` is generic over a copyable
+closure ([Callable Types](../../functions/callable-types.md#spec.functions.callable-types.legality-7)).
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=40e6cd943cf5 -->
+> **Pending** metel-core#2638 closure environment types are not yet implemented; a reference to a named function is copyable for move checking and satisfies neither bound.
+
+<!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=02bb77e74c68 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>

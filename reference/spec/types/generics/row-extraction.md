@@ -16,7 +16,7 @@ and computes the same row in every module, including the type's own
 | Residual or named view | its present fields that are public in its brand |
 | Anonymous record or tuple | its present fields; tuples use numeric labels |
 | Reference `&T`, `&var T` | the referent's row, through every reference layer |
-| Primitive, enclosing enum, array, slice, function type, `dyn A`, `Never` | empty |
+| Primitive, enclosing enum, array, slice, function type, `Dyn<A>`, `Never` | empty |
 | Type parameter or associated type not yet instantiated | symbolic, determined by its bounds |
 
 An extracted row is a row, not a type: `..T` forgets the brand, while `T` keeps it. A field-wise
@@ -71,13 +71,13 @@ statically selectable through ordinary field access, including reference auto-de
 struct it is the public fields after substitution; for a residual or named view, the present
 fields public in its brand; for an anonymous record or tuple, its present fields; for `&T` and
 `&var T`, the row of `T`, through every reference layer. It is empty for a primitive, an enclosing
-enum, an array or slice, a function type, a `dyn` object and `Never`. It is the same in every
+enum, an array or slice, a function type, an object and `Never`. It is the same in every
 module: a private field is never part of it, inside the declaring module or outside. Extraction
 evaluates nothing, moves nothing and grants no aspect. It is written wherever a row is expected,
 a row argument included: for `struct Point { pub x: i64, pub y: i64 }`, `Packet<..Point>` is
 `Packet<..{ .x: i64, .y: i64 }>`.
 
-<!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=2606fafc3dcb -->
+<!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=c9f16a3ed4ce -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>

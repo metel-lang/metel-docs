@@ -24,7 +24,7 @@ what else has already been moved out.
 receiver row: it may name only fields in that row, and may call only `self`-methods whose
 own declared receiver row that row satisfies](#spec.ownership.drop-dispatch-against-a-narrowed-residual.legality-4).
 
-Coercing a value of a `Deinit`-implementing type to `dyn Aspect` is one more checkpoint for
+Coercing a value of a `Deinit`-implementing type to `Dyn<A>` is one more checkpoint for
 the same required set — the row information the check depends on is discarded once the
 value is erased behind a fat pointer, so the check must run before that erasure, not
 after.
@@ -57,7 +57,7 @@ row is a superset of the impl's required field set.
 
 ##### Legality Rule {#spec.ownership.drop-dispatch-against-a-narrowed-residual.legality-2}
 
-Coercing a value of a `Deinit`-implementing type to `dyn Aspect` is rejected when the
+Coercing a value of a `Deinit`-implementing type to `Dyn<A>` is rejected when the
 value's current row does not satisfy that type's `Deinit` impl's required field set.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#949" reason="Depends on row-bounded Drop dispatch (above). `dyn Aspect` itself is fully implemented -- syntax, object safety, and coercion of a value to one -- so the erasure side of this checkpoint is real; what is still missing is the narrowed residual to run it against." -->

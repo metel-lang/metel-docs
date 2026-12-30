@@ -158,7 +158,7 @@ warn. Neither warning can be silenced: `@allow`, `@warn` and `@deny` are reserve
 
 [A call to an aspect method consults the aspect's declaration of the
 method](#spec.attributes.must-use-and-deprecation.legality-3), whatever the call's form: method syntax,
-[aspect-qualified](../functions/calls.md), through a bound or through `dyn`. When the implementation
+[aspect-qualified](../functions/calls.md), through a bound or through an object. When the implementation
 is known where the call is checked, a concrete receiver type, the implementation's method is consulted
 too. Each consulted declaration gives its own deprecation warning when the call is outside that
 declaration's module. A discarded result gives one must-use warning, even when the callee and the
