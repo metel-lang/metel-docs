@@ -460,7 +460,8 @@ a function type (`legality-10`) and the widening of `legality-6`. A callable obj
 exclusive view of one value (section 9a item 8), and the upcasting of section 6 applies to it (RFC-0286's additions wait for metel-core#2634). That two
 models remain for written function types and callable objects is metel-core#2442's.
 
-RFC-0275 takes from this section, as its owner decides:
+RFC-0275 took from this section, and states it in its section 8 (2026-12-30), with `copy` outside a parameter's type
+an error under section 1's one aspect per object:
 
 - the lowering `fun(X): Y` = `Dyn<Call<.{ .0: X }, Y>>`, with `var fun`, `once fun` and `copy`;
 - the parameter rule: a parameter whose type is a function type written directly is generic over the closure. The
