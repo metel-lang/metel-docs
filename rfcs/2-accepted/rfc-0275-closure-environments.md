@@ -2,9 +2,9 @@
 id: rfc-0275
 title: "Closure Environments"
 date: '2026-12-04'
-status: under-review
+status: accepted
 bucket: core
-updated: '2026-12-23'
+updated: '2026-12-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 ---
 
@@ -32,6 +32,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 > metel-core#2635; `copy` outside a parameter's type is an error.
 >
 > **Status — under review (2026-12-07).** Committed to the v0.17.0 stage Function types with RFC-0262
+
+> **Status — accepted (2026-12-30).** Accepted 2026-12-30 by the language owner in the RFC-0274 batch confirmation (metel-docs#987)
 
 ## Summary
 

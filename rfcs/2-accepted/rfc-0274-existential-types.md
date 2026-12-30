@@ -2,9 +2,9 @@
 id: rfc-0274
 title: "Existential Types"
 date: '2026-12-04'
-status: under-review
+status: accepted
 bucket: core
-updated: '2026-12-22'
+updated: '2026-12-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 ---
 
@@ -61,6 +61,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 > by value is unsized, and a pointer to it carries the evidence (section 8). `Dyn<A>` is the std name for
 > `exists<T: A> T` and replaces the `dyn` keyword; a written function type is `Dyn` of a callable aspect, generic in
 > parameter position (section 9). Answers open questions 1, 4 and 7, and the weakening finding on metel-core#2453.
+
+> **Status — accepted (2026-12-30).** Accepted 2026-12-30 by the language owner in the RFC-0274 batch confirmation (metel-docs#987)
 
 ## Summary
 
