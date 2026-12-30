@@ -213,7 +213,8 @@ nothing else is read differently, and expressions are not affected (decided 2026
 
 > **Amended 2026-12-29 (language owner; RFC-0274 review round, metel-core#2453).** This section enters the spec with
 > RFC-0274, with these changes:
-> - **Opening.** An anchor is opened by RFC-0274's `open` block (`open p as <'b> v { .. }`), the one opening form.
+> - **Opening.** An anchor is opened by RFC-0274's type-binder pattern (`let <'b> v := p;`), the one opening form
+>   (the `open` block it replaced, 2026-12-30).
 >   Opening at a `let` or `with`, and minting a fresh anchor in a brand block or a fresh constructor, are RFC-0291's,
 >   RFC-0290's, RFC-0076's and RFC-0139's, and enter with them. Until then, a brand existential is produced only by
 >   repacking an anchor opened by value.

@@ -23,6 +23,11 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 > (rule 6a). RFC-0172 rule 1b gains the one exception this needs. Open question 11 moves to metel-core#2633, with the
 > other uses of `Self` beyond the receiver.
 >
+> **Decided 2026-12-30 (language owner): opening is a pattern.** The `open x as <T> v { .. }` block is replaced by a
+> type-binder pattern `<T> p` (section 3), written wherever a pattern is: `let <T> v := x;`, a `match` arm, `for`. No
+> keyword is added, and RFC-0291's opening `let` is this pattern with the binder left out for a brand. Implicit opening
+> at a call of a generic function is metel-core#2636.
+>
 > **Decided 2026-12-30 (language owner, batch confirmation, option N1): one aspect per hidden parameter in this
 > release.** An existential's hidden parameter has at most one aspect bound, so `Dyn<A>` names exactly one aspect, and
 > a combination is named as an aspect: `aspect AuditedRun requires Run + Audited {}` satisfies a bound on each (section
@@ -114,8 +119,8 @@ evidence for several aspects is specified (motivation item 2), starting from RFC
 its meaning then. A conversion (section 6) must produce a type that is admitted.
 
 **A hidden parameter can be a brand.** `exists<'b> Arena<'b>` hides a brand: an identity that has no values, no size and
-no evidence (RFC-0291, RFC-0076). Opening it gives a fresh brand by the rules of section 3, with the `open` block,
-`open arena as <'b> a { .. }`, the one opening form (open question 2). A brand is RFC-0067's opened anchor, written
+no evidence (RFC-0291, RFC-0076). Opening it gives a fresh brand by the rules of section 3, with the type-binder pattern,
+`let <'b> a := arena;`, the one opening form (open question 2). A brand is RFC-0067's opened anchor, written
 `'name`; code that is generic over one is compiled once, since it carries nothing to compile against. Minting a brand,
 and opening one at a `let` or `with`, are RFC-0291's and RFC-0290's; until those RFCs are integrated, a brand
 existential is produced only by repacking a brand opened by value. Packing may hide an anchor only by RFC-0067 section 3,
@@ -150,26 +155,45 @@ the elaborated hidden type, including the captures of a closure and the evidence
 
 ## 3. Opening
 
+*(Changed 2026-12-30, language owner: opening is a pattern form, which replaces the `open x as <T> v { .. }` block.)* A
+**type-binder pattern** `<T> p` matches a value of an existential type and binds the hidden parameter to a fresh name,
+then matches `p` against the body with that name in place of the parameter:
+
 ```metel
-open shape as <T> value {
-    print(value.area().to_string());    // `T: Shape` is known here, and nothing else about T
-}
+let <T> value := shape;
+print(value.area().to_string());    // `T: Shape` is known here, and nothing else about T
 ```
 
+It is a pattern, so it is written wherever the grammar takes one (`let`, `var`, a `match` arm, `if let`, `for`), at the
+top or at any sub-pattern whose value has an existential type:
+
+```metel
+for (<T> s in shapes) { s.draw(); }              // a fresh T for each element
+match pkg { <T> .{ .state, .guard } => .. }      // opens and destructures
+```
+
+Grammar: `Pattern → "<" ( Ident | Lifetime | "_" ) ">" Pattern`. The binder names one hidden parameter, a type `<T>` or a
+brand `<'b>`; `<_>` opens without naming it. The pattern is irrefutable. The name's **scope** is that of `p`'s bindings:
+the rest of the block for `let` and `var`, the arm for `match`, one iteration for `for`. A `let` without a binder does
+not open: `let v := shape;` moves the package, so a local can hold an existential. The one shorthand is RFC-0291's: a
+`let` or `var` with a single-name pattern whose initializer has a brand existential type opens it, as
+`let <'arena> arena := ..`. `<` does not start a pattern otherwise, so the form is unambiguous. A block
+`{ let <T> v := x; .. }` gives what the former `open` block gave.
+
 1. **`T` is fresh.** It is equal only to itself, and it is not an inference variable.
-2. **`T` cannot leave the block**, neither in the result nor through an assignment. A result that mentions it can be
-   packed again.
-3. **Opening twice gives two types,** even for the same value. Uses that rely on the same type belong in one block. Two
+2. **`T` cannot leave its scope**, neither in a result nor through an assignment: for a `let`, the enclosing block's
+   result does not mention it. A result that mentions it can be packed again.
+3. **Opening twice gives two types,** even for the same value. Uses that rely on the same type belong in one scope. Two
    anchors opened from the same value through shared access are two names that may reach one owner, so they are not
    counted as distinct (RFC-0290 section 3); anchors opened with exclusive access to the owner are. Access is judged
    at the owner: opening by value a package that holds a shared reference to its owner is a shared opening.
 4. **Nothing more can be learned.** There is no downcast and no run-time test of the hidden type.
 5. **An exclusive opening keeps its loan.** Opening through `&var p` takes an exclusive loan of `p` that stays live
    while any value whose type mentions the opened type or brand is live, and while any evidence from the opening is
-   live, not only while the opened binding is used. So inside `open &var p as <'a> a { .. }`, a loan-free `Key<'a>` kept
+   live, not only while the opened binding is used. So after `let <'a> a := &var p;`, a loan-free `Key<'a>` kept
    after the last use of `a` keeps `p` exclusively borrowed, and opening `&var p` again while the key lives is a borrow
    conflict. A shared opening keeps a shared loan by the same rule.
-6. **Opening an owning pointer by value.** `open b as <T> v { .. }` for `b: Box<exists<T: B> Body>` consumes `b` and
+6. **Opening an owning pointer by value.** `let <T> v := b;` for `b: Box<exists<T: B> Body>` consumes `b` and
    binds `v: Box<Body>` for the fresh `T`: the box keeps owning the payload, and dropping or moving `v` follows
    `Box`'s rules. Opening an unsized existential that is not behind an owning pointer by value is an error, since its
    value cannot be moved as a whole.
@@ -177,7 +201,8 @@ open shape as <T> value {
    unless it is packed again by section 2's judgment; a borrowed opening keeps the original loan in the origin of
    everything it yields.
 
-Opening follows the way the value is accessed:
+Opening follows the way the matched value is accessed, by the pattern's usual binding rules: `let <T> v := x` takes `x`
+by value, and `let <T> v := &x` matches `&(exists<T: B> Body)`, which is `exists<T: B> &Body` (section 8):
 
 | Access | Result |
 |---|---|
@@ -186,7 +211,7 @@ Opening follows the way the value is accessed:
 | `&var` | an exclusive reference to `Body`. The hidden type can be changed in place, and not replaced by another type |
 
 The last row relies on the reference being exclusive. If another path could store a value with another hidden type while
-the block runs, `T` would describe the wrong value. So an existential that can be changed through shared access (RFC-0290)
+the scope lasts, `T` would describe the wrong value. So an existential that can be changed through shared access (RFC-0290)
 must not be opened in place. It is taken out first, or replaced as a whole.
 
 ## 4. Ownership
@@ -428,7 +453,7 @@ fun clone(&self) -> Box<Dyn<A>> { Box::new((**self).clone()) }
 std writes it once RFC-0237 exists; until then the compiler provides it, as for rule 6. `Box<Dyn<A>>` is never `Copy`. Where only some implementors are `Clone`, an aspect that requires both names the
 cloneable ones: `aspect CloneShape requires Shape + Clone {}`.
 
-**7. Explicit opening stays.** `open s as <T> v { .. }` (section 3) is for code that needs two uses to agree on one hidden
+**7. Explicit opening stays.** `let <T> v := s;` (section 3) is for code that needs two uses to agree on one hidden
 type. A call through the evidence is the short form of an opening around one call.
 
 A generic function cannot be compiled separately for a hidden type, so calling one with an opened type compiles a version
@@ -641,9 +666,10 @@ Downcasts, reflection on a hidden type, implicit opening at any generic call, an
 
 1. ~~Is there a surface form?~~ Answered 2026-12-21: the type `exists<..>`, with `Dyn<A>` as the std name of the common
    case (section 8).
-2. ~~How is opening written?~~ Answered 2026-12-29 (language owner): the `open x as <T> v { .. }` block of section 3
-   is the one form. Patterns in `match` and `let`, and methods that open by themselves, may be added later; opening at
-   a `let` or `with` is RFC-0291's and RFC-0290's.
+2. ~~How is opening written?~~ Answered 2026-12-29 (language owner): an `open x as <T> v { .. }` block. Changed
+   2026-12-30: the type-binder pattern `<T> p` of section 3 is the one form, in every construct that takes a pattern;
+   RFC-0291's opening `let` is its shorthand for brands, and opening at `with` is RFC-0290's. Implicit opening at a
+   call of a generic function is metel-core#2636.
 3. ~~Can the hidden parameter be a row, a label or an aspect?~~ Answered 2026-12-29: types and brands only (section 1).
    An anchor that holds loans cannot be hidden, since a reference that borrows from an unknown place could not be
    checked.
