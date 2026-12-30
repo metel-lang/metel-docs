@@ -59,7 +59,7 @@ struct Private<S<'_>> { state: exists<'d> S<'d>, busy: Flag }     // illustrativ
 
 extend<S<'_>> Private<S> {
     fun new(f: once fun<'d>(Domain<'d>): S<'d> effects .{ Write<'d> }) -> Private<S>;
-    fun enter<R, ..E>(&self, f: once fun<'d>(&S<'d>): R effects .{ Mutate<'d>, E }) -> R effects .{ .Private, E };
+    fun enter<R, ..E>(&self, f: once fun<'d>(&S<'d>, &Entered<'d>): R effects .{ Mutate<'d>, E }) -> R effects .{ .Private, E };
 }
 ```
 

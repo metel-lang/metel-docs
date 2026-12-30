@@ -379,7 +379,7 @@ interface for each brand: `effects .{ Mutate<'a>, Mutate<'b> }` holds two entrie
 so an operation's brand, carried by its arguments (a `Cell<'b, T>`), selects one handler, and no program has to name the
 outer one. Two brands are distinct when either was opened in scope by value or through `&var` (RFC-0274 section 3, rule
 3), or by an entry of a private domain, whose flag makes its brand distinct from every other brand active while it is
-held (RFC-0290 section 3, so `outer.enter(|o| o.inner.enter(..))` has two distinct brands); otherwise they may be equal (RFC-0290 section 3), as for any argument of an entry (section 1). A declared bound is
+held (RFC-0290 section 3, so `outer.enter(|o, _| o.inner.enter(..))` has two distinct brands); otherwise they may be equal (RFC-0290 section 3), as for any argument of an entry (section 1). A declared bound is
 deferred (metel-core#2576); it is planned as `where 'a # 'b`, RFC-0270's disjointness read over anchors as sets (RFC-0067
 section 8). An opened brand is an origin that holds only itself, so for brands disjoint is distinct, and row disjointness
 over entries of a brand-indexed interface comes down to it: `..{ Mutate<'a> } # ..{ Mutate<'b> }` holds when `'a # 'b`.
@@ -670,7 +670,7 @@ languages and should be checked before this RFC leaves review.
    restriction guarantee, not polish: how does generic code destroying an unknown `T` bound its cleanup? Proposed by
    RFC-0305 (2026-12-23): a destruction row per type, a row parameter per type parameter, and a bound `T: drops .{ .. }`.
    Under discussion (2026-12-24): the same row as an associated row of `Discard`, `T::Effects`, with no `drops` keyword (RFC-0305
-   open question 1). That needs associated rows, a general extension of RFC-0082 that RFC-0222 also avoided needing.
+   open question 1). That needs associated rows, a general extension of RFC-0082 that RFC-0222 also avoided needing; drafted as RFC-0317 (2026-12-30).
 9. **Termination rules** for finite loops and mutual recursion, and where proof ends and trust begins across modules.
 10. **Interaction with comptime** (RFC-0132): is a `comptime fun` required to have `effects .{}`, and the no-panic guarantee where a
     predicate evaluates?
