@@ -270,6 +270,10 @@ capture it as a value. A name that resolves to nothing is `T0003`.
 
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=232cd9d035fd -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0275](../../../../rfcs/3-integrated/rfc-0275-closure-environments.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:fixtures:start -->
 <details class="rigor-fixtures-toggle">
 <summary>Tested by (18)</summary>
