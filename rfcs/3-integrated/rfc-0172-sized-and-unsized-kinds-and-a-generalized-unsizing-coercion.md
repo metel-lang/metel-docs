@@ -17,6 +17,13 @@ impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2594'
 impl_status: not-started
 ---
 
+> **Amendment proposed by RFC-0274 (2026-12-30, language owner; applies when RFC-0274 is integrated).** Rule 1b gains
+> one exception: an **unsized initializer**, the result of a method returning `Self` called through an aspect object
+> (RFC-0274 section 8 rule 5a), is an unsized value that an expression may produce. It may only be the argument of a
+> **placing constructor**, a function of an owning pointer that a std aspect marks as able to allocate for an unsized
+> value from its metadata (`Box::new`, `Rc::new`, `Arc::new`), in the way decision 4 makes the pointers that may point
+> to an unsized value a std aspect. It is never bound, returned or stored.
+
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
 > **Rewritten 2026-12-25 (language owner).** The first version (2026-10-01) made `[T]` the only unsized type, allowed it

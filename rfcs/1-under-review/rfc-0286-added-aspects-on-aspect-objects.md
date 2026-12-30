@@ -107,8 +107,9 @@ not. The provided implementation `Dyn<P>: P` counts for coherence, so a blanket 
 An object is neither `Copy` nor `Clone` (RFC-0008): `Dyn<A>` is unsized, and a `Box` owns its allocation. A shared
 reference `&Dyn<A>` is `Copy`, as every shared reference is.
 
-A boxed object is `Clone` exactly when its principal requires `Clone` (RFC-0274 section 8 rules 5a and 6a): `clone`
-is called through the table and its result boxed, as `Box::new(C::clone(..))` for the hidden `C`.
+A boxed object is `Clone` exactly when its principal requires `Clone` (RFC-0274 section 8 rules 5a and 6a): std's
+implementation calls `clone` through the table and places the result with `Box::new` (2026-12-30; before, the call
+through the table made the box itself).
 
 ```metel
 aspect Shape requires Clone { fun area(&self) -> f64; }
@@ -146,7 +147,7 @@ any other object is not proposed here. There is no downcast.
 
 A marker contributes nothing at run time: `Dyn<P + M>` is represented as `Dyn<P>`, so forgetting a marker never changes
 the representation, under a type constructor too. The table holds the principal's entries, including the boxing
-entries of RFC-0274 section 8 rule 5a.
+entries of RFC-0274 section 8 rule 5a, which write a method's `Self` result into storage a placing constructor provides.
 
 ### 9. As an existential
 
