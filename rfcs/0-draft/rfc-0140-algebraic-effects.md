@@ -118,6 +118,12 @@ The "rest of the computation" after an effect-performance site is captured as
   *(Amended 2026-12-09: whether a continuation is `Clone` is computed from the values live across
   the operation and carried in the effect row, as a closure's class is computed from its captures
   (RFC-0089 section 2.5). `k.clone().resume(v)` is legal exactly where that class is `Clone`.)*
+  *(Amended 2026-12-29, language owner: continuations are one-shot. A continuation is never `Clone`, and the
+  2026-12-09 amendment no longer allows `k.clone()`. What is still computed from the values live across the operation
+  is whether a continuation may be dropped (affine) or must be resumed or unwound (linear), section 9. Resuming more
+  than once is a later class, declared on the operation and tracked in rows (RFC-0245 section 6), so that a handler's
+  type, not the dynamic stack, says whether its continuation may run twice; RFC-0290 rejects it across a lend or a
+  private-domain entry.)*
 
 ### 3. Sendability is exact, not approximated, from existing allocator tags
 

@@ -346,6 +346,13 @@ configuration, logging); the class is part of the declaration, so a handler cann
 admits only `fun` and `final ctl` operations handled outside it, since a `ctl` handler may store the continuation past
 its clause (RFC-0290 section 3, rule 4; GAP-OWNERSHIP-005).
 
+**The classification is one-shot** *(2026-12-29, language owner)*. No class resumes more than once, and a continuation is
+never `Clone` (RFC-0140 section 2, as amended). A class that resumes more than once, for backtracking or
+nondeterminism, is deferred: it would be declared on the operation, tracked in rows like the others, and rejected where
+its handler lies outside an active lend or private-domain entry (RFC-0290 section 3). Because the class is in the row, a
+handler's type says whether its continuation may run twice; Links, which assumed it from the stack, had a soundness bug
+until it tracked this in types (Tang et al., POPL 2024).
+
 **Rule 8 (control survives handling).** A body is **control-transparent** when every operation it performs, including operations
 it handles itself, is `fun`. Handling a `ctl` or `final ctl` operation inside a block removes its label from the row but does
 **not** make the block control-transparent: the label disappearing must not hide that the handler may abort. A policy that
@@ -426,6 +433,28 @@ type, and `Never` also describes operations such as `panic` that are not infinit
 
 The checker may reject terminating programs and does not try to decide termination. It provides no running-time bound: a huge finite
 computation can still stall a UI, and blocking IO needs its own policy.
+
+**Totality** *(2026-12-29, language owner)*. The promise is used by refinements, contracts and proofs (RFC-0202), so it must
+be real totality: a body that refinements, contracts or proofs may use has a row without `Diverge` **and** the no-panic
+guarantee of section 8, since a panic inhabits every type and would prove anything. Two rules close the ways to recurse with
+no recursive call in the source:
+
+- **Calls through state** (Landin's knot). Reading a cell of domain `'d` (RFC-0290) adds `Diverge` when the content type may
+  mention `'d`: a callable or a `Dyn` object whose row holds `Read<'d>` or `Write<'d>`, a stored continuation, or a type
+  that holds cells of `'d`. A type parameter or an abstract row may mention `'d` unless a bound says it does not. A closure
+  that reads a slot and calls what it holds, once stored in that slot, otherwise loops with every row honest. Koka adds `div`
+  on the same condition (Leijen 2014, section 2.7). Every shared mutable store is a cell (RFC-0290 section 7), and an
+  exclusive reference cannot tie the knot, since storing a closure that holds `&var slot` into `slot` is a loan conflict.
+- **Strict positivity.** A recursive type may not occur to the left of a function arrow within its own definition, directly
+  or through a callable, a `Dyn` object or a reference to one: `struct Fix { f: Box<Dyn<Call<.{ &Fix }, i64>>> }` encodes a
+  fixed-point combinator. Such a type is accepted only if every call through the offending function adds `Diverge`. A type
+  parameter's positivity is inferred from its uses, as its variance is (RFC-0274 section 6a), so `Wrap<F>` instantiated with
+  a function type over `Wrap` is caught where it is instantiated. This is the rule of Agda, Rocq and Lean.
+
+Handlers add no way to recurse: continuations are one-shot (section 6), so a handler cannot duplicate work, and an operation
+performed again in a clause makes progress only when the computation does. Comptime evaluation has its own quota (RFC-0132).
+Arithmetic that panics (RFC-0142, RFC-0313) breaks the no-panic half; how refinements, contracts and proofs use it is
+metel-core#2628.
 
 ### 8. Panic, and a no-panic guarantee *(open)*
 
