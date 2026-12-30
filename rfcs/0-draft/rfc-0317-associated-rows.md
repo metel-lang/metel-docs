@@ -108,7 +108,9 @@ A lang-item aspect may say that the compiler computes its row member structurall
 aspect itself. An implementation may not fix such a member by hand. Two uses are planned:
 
 - **`Discard::Effects`** (RFC-0305): the destruction row of a type.
-- **RFC-0290's knot condition**: whether a `Cell<'d, T>`'s content may hold a callable or object whose row reaches `'d`.
+- **RFC-0290's knot condition**: whether a `Cell<'d, T>`'s content may hold a callable or object whose row reaches `'d`,
+  a row with `.Private` counting as reaching the brands a private domain's entry may have opened. An operation on the
+  cell that gives out its content or a reference to it performs it.
   It resolves to `.{ Diverge }` or `.{}` once `T` is known, and stays abstract in generic code, where a bound fixes it.
   It needs a row member that takes the brand, `row Knot<'d>;`. That is a generic associated row, the row counterpart
   of RFC-0316.

@@ -61,8 +61,16 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 > and `Busy` are removed; the flag stays as an assertion that only unsafe code or a native can trip. `ctl` operations
 > handled outside an entry are rejected in it, as in a lend, and a private domain's destructors may not perform
 > `.Private`. A per-state-type marker is open question 21. Rule 2 needs written rows on std's aspects and `pub`
-> functions, and RFC-0317; a private domain in static storage is entered by its path under a marker that names it
-> (rule 6), which makes initialization cycles compile-time errors. Appendix A.5 lays out a widget tree.
+> functions, and RFC-0317. Appendix A.5 lays out a widget tree.
+>
+> **Adversarial review (2026-12-30), two rounds, applied.** An operation on a `Cell<'d, T>` performs `T::Knot<'d>` when
+> it gives the program the content or a reference to it, by its signature, not only `get`, `with` and `with_var`; a
+> callable whose row has `.Private` counts as reaching every brand that a private domain's entry may have opened
+> (section 2). Rule 6 of section 6a, statics entered by their path, is withdrawn: a static is borrowed by `enter`'s own
+> receiver, by its methods and by a shared lazy's accessor, and an entry through the borrow could re-enter one through
+> the path. A shared lazy computes outside its entry (section 6a). It is open
+> question 22, with a marker indexed by the receiver's anchor as the candidate. Open question 23 asks whether a
+> continuation stored in an entry's own state is rejected.
 
 ## Summary
 
@@ -169,9 +177,36 @@ with another (RFC-0067 section 3, rule 5); this rule extends that to brand param
 is invariant in `'d` through RFC-0274 section 6a. GhostCell's proof had to restrict the rule of RustBelt that equated two
 lifetimes, and qcell's covariant markers let two brands meet (RUSTSEC-2022-0007).
 
-**Reading may diverge** *(2026-12-29)*. `get`, `with` and `with_var` on a `Cell<'d, T>` whose `T` may mention `'d` (a
-callable or object whose row reaches `'d`, a stored continuation, a type holding cells of `'d`) also perform `Diverge`
-(RFC-0245 section 7, *Totality*). A listener list that mutates its own domain (appendix A.4) therefore has `Diverge` in
+**Reading may diverge** *(2026-12-29; by signature, 2026-12-30)*. An operation on a `Cell<'d, T>` whose `T` may
+mention `'d` (a callable or object whose row reaches `'d`, a stored continuation, a type holding cells of `'d`) also
+performs `Diverge` (RFC-0245 section 7, *Totality*) when it gives the program the content or a reference to it: when
+`T`, or a reference to `T`, is in its result or in a parameter of a closure it takes. That is `get`, `replace`, `take`,
+`with`, `with_var` and `with_vars`, and any later operation of the same shape; `new` and `set` give nothing out. The old
+value that `set` drops cannot tie the knot by itself: a destructor that reads a cell and calls its content performs
+that read, which counts in the destructor's row and so in `set`'s destruction summary (section 3, rule 3). The first
+form of this rule listed `get`, `with` and `with_var`, and missed `replace`, which ties the knot as well:
+
+```metel
+slot.set(Box::new(|| { let f := slot.replace(Box::new(|| {})); f(); slot.set(f) }));
+(slot.replace(Box::new(|| {})))();     // loops; without this rule every row is Mutate<'d> and none has Diverge
+```
+
+**A row with `.Private` reaches the brands an entry may have opened.** A callable stored in a private domain's state
+cannot name the opened brand; it reaches the domain by entering it, which its row shows only as `.Private`. So for this
+rule a callable or object whose row has `.Private` may mention every brand opened by `enter` (section 6a) and every
+brand parameter, which an entry's brand may instantiate. It does not mention a brand opened by `domain` (section 1): a
+cell of such a domain is read again only through `Read<'d>` in the callable's row, which the rule already sees, and no
+existential hides a domain brand (section 1), so no entry can reach one otherwise. A list of buttons in an application
+domain whose callbacks enter private domains (section 6c, form 3) therefore stays total. Without the rule, a callback
+stored in its own private domain loops through `release` with no `Diverge` in any row:
+
+```metel
+// state: cb: Cell<'d, Box<dyn fun() effects .{ .Private }>>; the callback captures p, an Rc of this Private
+let cb := move || p.enter(|s, e| { let f := s.cb.take(); e.release(|| f()) });
+```
+
+Before section 6a's rule 2b, the second `enter` panicked and ended the loop; with `release` it is accepted, and the cell
+operation `take` now performs `Diverge`. A listener list that mutates its own domain (appendix A.4) therefore has `Diverge` in
 its rows, which is the truth: a listener that emits again can loop. Cells of plain data are unaffected.
 
 *Resolved where `T` is known* (2026-12-30). Whether `T` may mention `'d` is decided where `T` is concrete, not inside
@@ -184,7 +219,7 @@ total(&prices);        // T = i64: T::Knot<'d> is .{ }, and the call is total
 
 The condition is a row member that the compiler computes for every type (RFC-0317 section 7): `T::Knot<'d>` is
 `.{ Diverge }` when `T` may hold a callable, object or continuation whose row reaches `'d`, or cells of `'d`, and `.{}`
-otherwise. In generic code it stays abstract, a row variable like any other; a bound fixes it, `T: Knot<'d, Effects =
+otherwise, with `.Private` in a row counting as reaching the brands an entry may have opened. In generic code it stays abstract, a row variable like any other; a bound fixes it, `T: Knot<'d, Effects =
 .{}>` in the general spelling, for code that must stay total over every `T` it accepts. Its spelling follows RFC-0317's
 open questions 2 and 3.
 
@@ -602,22 +637,12 @@ extend<'d> Entered<'d> {                                  // illustrative; secti
    private domain, this one through an alias or another. The state is destroyed under the private brand's native handlers, as inside an entry; what its
    destructors do beyond them is the drop's destruction summary (section 3, rule 3).
 
-6. **A private domain in static storage is entered by its path** *(2026-12-30)*. A `static` that holds a `Private`, or a
-   `Lazy<T>` (RFC-0199), has one identity and is never aliased, so its entries can be told apart from every other
-   entry where the program is compiled:
-   - an entry of a static `LOGGER` performs `.Private<LOGGER>`, not `.Private`, and its closure must lack
-     `.Private<LOGGER>`; an entry through a reference keeps performing `.Private`, and its closure must lack that;
-   - such a static cannot be borrowed: `&LOGGER` is an error, since an entry through the reference would perform
-     `.Private` and could reach the static inside its own entry;
-   - `release` in a static's entry hides only that static's marker, and in any other entry only `.Private`; every
-     other marker its closure performs stays in the row (open question 21 gives the reason);
-   - a `Lazy`'s initializer runs inside the static's entry, so an initializer that reaches its own static, directly
-     or through another static's initializer, is a compile-time error. That is the re-entrant `Once` initializer of
-     Qin et al.'s study (PLDI 2020), which deadlocked at run time.
-
-   A function that logs inside another domain's entry is accepted, since `.Private<LOGGER>` is not `.Private`. A `pub`
-   function whose row names a static that is not `pub` is open question 22. *(Spelling illustrative: the marker's
-   argument is an item path, not a type.)*
+6. ~~**A private domain in static storage is entered by its path.**~~ *Withdrawn 2026-12-30 by the adversarial
+   review; open question 22.* It gave an entry of a static `LOGGER` the marker `.Private<LOGGER>` and forbade
+   borrowing the static. But `enter` takes `&self`, a method of a static `Logger` borrows it, and a shared lazy's accessor returns a
+   reference into it; an entry through such a borrow performs `.Private`, which a path entry allowed inside it, so the
+   same object could be entered twice. A private domain in static storage, and a shared lazy, are entered as any other,
+   performing `.Private`: a lazy global used inside another entry is used inside `release`.
 
 Nothing is checked at run time but rule 2a's assertion: `RefCell` counts every borrow, while a private domain's entries
 and the borrows inside them are checked when the program is compiled. Re-entering one value's private state, the usual
@@ -637,8 +662,15 @@ second lock on a Rust `Mutex` does: re-entering code uses the guard it already h
 
 What this settles:
 
-- **`Lazy<T>` (RFC-0199)** is a private domain written once; a mutable `static` (RFC-0145) is a private domain in static
-  storage, entered by its path (rule 6), and sharing it between fibers is the concurrency design's (open question 4).
+- **A shared lazy value** is a private domain written once; a mutable `static` (RFC-0145) is a private domain in static
+  storage, and sharing it between fibers is the concurrency design's (open question 4). RFC-0199's `Lazy<T>` is the
+  exclusive form, forced through `&var self`, and needs no private domain; a shared form, read through `&self`, is not
+  designed yet. Under rule 2 it cannot run its initializer inside its own entry, since an initializer that uses
+  another lazy value performs `.Private`: it computes the value outside the entry and stores it inside, as appendix
+  A.2's parser does, and keeps the first value stored. An initializer that reaches its own lazy value is then a
+  recursive call through state, and section 2's rule gives it `Diverge` (*A row with `.Private` reaches the brands an
+  entry may have opened*). *(2026-12-30, second review round: this bullet said `Lazy<T>` (RFC-0199) is a private
+  domain, which RFC-0199's `force(&var self)` does not need.)*
 - **Engine callbacks** (open question 6) can keep each object's state in a private domain entered by the callback, in place
   of `Mutate<'app>` on every function. Re-entry is the main failure of every design checked at run time that the
   prior-art study surveyed; it dominates godot-rust's issue tracker (#916, #1656, #1697), and in Godot whether an
@@ -1033,9 +1065,18 @@ carried over (metel-core#2576).
     hide only its own entry's `.Private<T>`: a randomized model of these rules (2026-12-30) found that a `release`
     hiding every marker lets `f0` enter a `U`, call `f4`, which enters a `V` and inside `release` enters the `U` again,
     with no marker left to show it. Under rule 2's single marker the enclosing `enter` restores what `release` hides.
-22. **A `pub` function that enters a private static.** Under section 6a's rule 6, `pub fun log(..)` performs
-    `.Private<LOGGER>`, which its row must state, and `LOGGER` may not be `pub`. Can a `pub` row name a static that is
-    not `pub`, as a label callers compare but cannot write, or does such a function fall back to `.Private`?
+22. **A marker per place.** Section 6a's rule 6 (withdrawn) tried to tell a static's entries from all others by its
+    path, and failed because the static is borrowed: by `enter`'s receiver, by its methods, by a shared lazy's
+    accessor. The candidate is a marker indexed by the receiver's anchor, `fun enter(&('a) self, ..) effects .{
+    .Private<'a> }`, with anchors told apart as brands are (section 3), and two anchor parameters possibly equal. It
+    needs an anchor for each static, which RFC-0277 leaves to the stored-references work. It would let a lazy global be used inside another entry, and make a cycle between `Lazy`
+    initializers (the re-entrant `Once` of Qin et al., PLDI 2020) a compile-time error. Is it worth a marker that a
+    `pub` row must state in terms of its parameters' anchors?
+23. **A continuation stored in an entry's own state.** A `ctl` handled inside an entry may store its continuation in a
+    cell of the entry's domain; a later entry, with a fresh brand, could take it out and resume frames that ran under
+    the old brand. The continuation's origin holds the anchors of the frames it captured, including the entry call's
+    (section 3; RFC-0140 section 4), so storing it in a cell that outlives the call should be an outlives error
+    (RFC-0303 section 4). Is that enough, and should section 6a say so?
 
 ## Appendix A: worked examples (2026-12-20)
 
