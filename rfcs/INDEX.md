@@ -1725,6 +1725,11 @@ implementation).
   be computed by the compiler: RFC-0305's `Discard::Effects`, and RFC-0290's `T::Knot<'d>` for cell reads that may diverge.
   Flix's associated effects are the precedent.
   Independent of RFC-0204.
+- **RFC-0318** *(draft 2026-12-31, extended, tracking metel-core#2640)* — Function pointers. A std type `FnPtr<fun(A): R>`:
+  one code pointer, sized, `Copy`, `Send` and `Sync`, implementing the callable aspect of the written type it names. Named
+  functions and closure literals with no captures convert to it where one is expected, so a `Copy` struct, a dispatch table
+  or a module-level constant can hold a callback. Anchors and effect rows come from the written type. Rust's `fn` pointers
+  are the precedent; the C calling convention is RFC-0280's.
 - **RFC-0206** *(implemented 2026-11-16, #1808; accepted 2026-11-05, #1785)* — Copy and Clone: a sealed implicit copy and an explicit clone. `Clone` is the explicit duplication aspect with Rust's signature; `Copy` is a std-declared aspect, with RFC-0212's properties over RFC-0213's super-aspect relation, granted only in the declaration (`copy struct P`, the one-word form of `derives Copy`), whose implicit copy is the representation copy (it runs no user code) and which brings a provided `Clone`. Settled against RFC-0089's multiplicity lattice (`affine` default, `Drop` and `Linear` exclude `Copy`); exact per-instantiation condition; built-in kinds are std impls or compiler rules. A user-writable hook (the earlier `ImplicitClone` design) is a deferred extension.
 
 ---
