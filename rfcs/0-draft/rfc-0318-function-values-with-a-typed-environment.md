@@ -161,10 +161,13 @@ convert:
 4. **A value of a named environment** (metel-core#2635) where its constructor is visible, with its fields in the order
    of its declaration. Behind an opaque type (RFC-0252) its fields are not visible and it does not convert, so a
    module keeps its representation private.
-5. **A named function**, including an associated function (`Square::grown`), a method used as a function
-   (`Point::norm` as `fun(&Point): f64`) and a local function (RFC-0275 section 7a), converts to `Closure<F, ()>`. A
-   generic function converts once its type arguments are fixed, from the expected type or written: `[] fun(i64): i64`
-   accepts `id`, as `id` with `T = i64`. A function generic only over anchors converts to a type that quantifies them,
+5. **A named function**, including an associated function (`Square::grown`) and a local function (RFC-0275 section
+   7a), converts to `Closure<F, ()>`. A method is not a value: `Point::norm` for a method with a receiver is `T0003`
+   (`spec.functions.associated-functions.legality-1`), and the literal `|p: &Point| -> f64 { p.norm() }`, which
+   captures nothing, converts instead. A generic function converts once its type arguments are fixed, from the
+   expected type or written: `[] fun(i64): i64` accepts `id`, as `id` with `T = i64`. The type parameters of an
+   enclosing `extend` are fixed in the same way as a function's own: `Wrapper::wrap` from `extend<T> Wrapper<T>`
+   converts to `[] fun(i64): Wrapper<i64>` with `T = i64` (open question 5). A function generic only over anchors converts to a type that quantifies them,
    compiled once. A generic closure (RFC-0197) converts in the same way, once its binder is fixed; a binder left
    undetermined is an error.
 6. **A value of another `Closure` with the same `Env`**, when the written function types would convert by the widening of
@@ -286,6 +289,7 @@ is not (RFC-0275 section 8), whether the code pointer is a struct or a primitive
 |---|---|
 | `functions/callable-types.md` | A new section "Function values with a typed environment": `Closure<F, Env>`, the sugar, the facts, calling, the conversions, and the table of section 3. No row is added to the position table: the sugar expands first |
 | `functions/callable-types.md`, `legality-20` | Its error for `copy fun(A): R` outside a parameter suggests `[E..] fun(A): R` when the captures are known |
+| `functions/first-class-functions.md`, `legality-2` | A generic function's type parameters include those of its enclosing `extend`, fixed by the same three ways (open question 5) |
 | `functions/closures/environments.md` | A literal with a written capture list, a placeholder call and a named environment convert by their fields' types and order (section 2) |
 | `functions/closures/capture-semantics.md` | `legality-37` admits a literal converted to an annotated `Closure` at module level |
 | `attributes/lang-items.md` | The key `@lang::closure` |
@@ -301,6 +305,9 @@ is not (RFC-0275 section 8), whether the code pointer is a struct or a primitive
 - A `var` form that mutates its own field across calls, and a `once` form that moves its field out.
 - Errors: captures of other types or in another order, a literal with an omitted list converted to a non-empty form,
   a capturing literal converted to `[]`, a generic `F` converted, `copy` in the type.
+- `Wrapper::wrap` from `extend<T> Wrapper<T>` converted with `T` fixed by the expected type, bound polymorphic with a
+  bare `let`, and `T0003` where nothing fixes it; `Point::norm` for a method is `T0003`, and a capture-free literal
+  calling it converts.
 - `Option<[] fun(..)>` is one word, and `[i64] fun(..)` is two (size tests).
 - A value passed to a `fun(..)` parameter and to a `&fun(..)` parameter.
 - `[i64]` as a slice type and `[i64] fun(..)` in the same signature parse as written, and `[i64] fun(..)` and
@@ -456,9 +463,15 @@ lesson as Rust's on equality.
    familiar to readers of C, Rust and Zig), and a separate std type, `Extern<fun(..)>` (Kotlin/Native's, which states
    the rules once). The choice turns on a question RFC-0027 meets anyway for layouts: whether RFC-0095 lets an
    attribute or a qualifier appear inside a type.
-5. **Methods of generic types.** `Wrapper::get` from `extend<T> Wrapper<T>` converts once `T` is fixed. Whether the
-   expected type may fix it, as for a generic function in section 2 rule 5, follows the rules for referencing such a
-   method as a value, which this RFC does not change.
+5. ~~**Methods of generic types.**~~ Answered 2026-12-31 (language owner). A method is never a value, so the question
+   concerns associated functions without a receiver. `spec.functions.first-class-functions.legality-2` fixes a
+   generic function's type parameters by an expected type, a concrete parameter position or a bare `let` that stays
+   polymorphic, and speaks of the function's own generics; a function in `extend<T> Wrapper<T>` has the `extend`'s
+   `T` as well, which a path cannot write (`Wrapper<i64>::wrap` is not an expression, and turbofish is followed by a
+   call). Its type parameters, the enclosing `extend`'s included, are fixed by the same three, and anywhere else the
+   name is `T0003`. The signature of `wrap` is `<T>(x: T) -> Wrapper<T>` whichever binder gives `T`, as
+   `legality-11` already treats a bound on an enclosing `extend` as the function's own. Rust does the same:
+   `let f: fn(i32) -> Vec<i32> = Vec::new;`.
 6. ~~**The name.**~~ Answered 2026-12-31 (language owner): `Closure<F, Env>`, with the key `@lang::closure`. It says
    what the value is, code and an environment, and does not suggest that it is the general function type, which
    `fun(A): R`, an unsized `Dyn<Call<..>>`, is; `Fun` would have, and would have differed from the keyword only by case.
