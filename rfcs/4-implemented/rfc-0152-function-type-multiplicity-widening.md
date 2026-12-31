@@ -7,7 +7,7 @@ updated: '2026-09-02'
 tracking: 'https://github.com/metel-lang/metel-core/issues/901'
 coverage:
   "1": { spec: "spec.functions.closures.legality-9" }
-  "2": { spec: "spec.functions.closures.legality-15" }
+  "2": { kind: blocked, reason: "Rule spec.functions.closures.legality-15. Its fixtures hold a written function type by value, which RFC-0275 makes an unsized object; they are pending until the rewrite of metel-core#2638.", ref: "metel-core#2638" }
   "3": { spec: "spec.functions.closures.legality-16" }
   "4": { kind: untestable, reason: "Scope-boundary section (not a general Type::Fun subtype lattice; higher-order/contravariant -> RFC-0155). The first-order widening rule it does carry is spec-anchored at legality-9/15/16." }
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/928'

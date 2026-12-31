@@ -318,6 +318,98 @@ it. Inside a written aspect application left-out anchors follow the enclosing po
 
 </details>
 
+## Opened anchors
+
+> **Pending** metel-core#2554 opened anchors are not yet implemented; no construct in this version produces a brand existential.
+
+An anchor is **opened** when a [type-binder pattern](existentials.md#spec.types.existentials.opening.legality-1)
+unpacks a [brand existential](existentials.md#spec.types.existentials.the-type.legality-3): `let <'b> a := arena;`
+opens `'b`. [An opened anchor is fresh](#spec.types.anchors.opened-anchors.legality-1), so a `Key<'a, T>` from one arena
+is never a `Key<'b, T>` of another. [It holds no loans](#spec.types.anchors.opened-anchors.legality-2): a value whose
+type mentions it holds nothing through it. [Its owner](#spec.types.anchors.opened-anchors.legality-3) is the value it
+was opened for. [A pack hides it only where no second name for its owner can
+arise](#spec.types.anchors.opened-anchors.legality-4), and [it is
+invariant](#spec.types.anchors.opened-anchors.legality-5).
+
+The rules are stated once here for every construct that will produce a brand: constructors that mint one, brand
+blocks, and the opening `let` and `with` of later chapters. In this version none of them exists yet, so a brand
+existential reaches a program only by repacking an anchor opened by value.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.types.anchors.opened-anchors.legality-1}
+
+An opened anchor is equal only to itself. Two anchors opened by value or through `&var` have two owners, by the
+[hiding rule](#spec.types.anchors.opened-anchors.legality-4). Two openings of one value through shared access may name
+one owner, and are not counted as distinct. Access is judged at the owner: opening by value a package that holds a
+shared reference to its owner is a shared opening.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Opened anchors are not yet implemented." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/3-integrated/rfc-0067-lifetime-anchors.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: Opened anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.anchors.opened-anchors.legality-2}
+
+An opened anchor holds no loans, and none can be added to it: any constraint that would add a loan is an error,
+wherever it arises, whether storing a borrow where the anchor is expected, an outlives bound `'x: 'd` or `T: 'd` whose
+left side holds a loan, a coercion, or instantiating a generic parameter with it. The diagnostic says that opened
+anchors hold no loans. The anchors of a payload count as for any value: a `Cell<'d, &(s) String>` keeps `s` borrowed
+while it lives.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Opened anchors are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: Opened anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.anchors.opened-anchors.legality-3}
+
+The owner of an opened anchor is the value it was opened for. A loan of the owner is an ordinary loan of that place,
+and is not the opened anchor. An exclusive opening keeps its loan of the owner by the
+[opening rule](existentials.md#spec.types.existentials.opening.legality-4).
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Opened anchors are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: Opened anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.anchors.opened-anchors.legality-4}
+
+A pack may hide an opened anchor only when the function that packs minted it, or opened it by value from a package it
+owns and not through a shared reference, and when no value that mentions it, other than the packed one, is live after
+the pack, counting the package it was opened from. The function that packs is the enclosing function wherever its
+code sits; an anchor a callback receives as its own parameter was opened by the function that calls it. Every pack that
+hides a type hides the anchors that the hidden type mentions and the existential's type does not, whatever the
+existential's spelling, and this rule governs them. An outlives bound keeps an anchor visible: `F: 'a`, with `F`
+mentioning `'g`, needs `'a` to name `'g`. A place cannot be hidden.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Opened anchors are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: Opened anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.anchors.opened-anchors.legality-5}
+
+An opened anchor is invariant: it is not shortened and does not unify with another anchor. A generic declaration's
+anchor parameter may be given an opened anchor or an ordinary one, and the declaration's rules do not depend on which.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Opened anchors are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: Opened anchors are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
 ## What an anchor means
 
 [An anchor names a set of loans, an **origin**](#spec.types.anchors.what-an-anchor-means.legality-1): an anchor
@@ -336,7 +428,10 @@ type is exempt. A value whose type has drop glue stays live until its drop for t
 ##### Legality Rule {#spec.types.anchors.what-an-anchor-means.legality-1}
 
 An anchor denotes an origin: a parameter is an origin variable, a binding or field path the loans of that place or,
-for a parameter, the anchors of its type, and a list the union of its entries.
+for a parameter, the anchors of its type, and a list the union of its entries. An origin is a set of loans and
+[opened anchors](#spec.types.anchors.opened-anchors.legality-1): an opened anchor is an origin that holds no loans and
+only itself as an identity, and `'g: 'a` holds when `'a` holds `'g`. Opened anchors in an origin are identities, not
+loans, and conflict with nothing.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 

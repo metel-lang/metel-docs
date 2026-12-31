@@ -2,10 +2,25 @@
 id: rfc-0274
 title: "Existential Types"
 date: '2026-12-04'
-status: accepted
+coverage:
+  "1": { spec: "spec.types.existentials.the-type.legality-1" }
+  "2": { spec: "spec.types.existentials.packing.legality-1" }
+  "3": { spec: "spec.types.existentials.opening.legality-1" }
+  "4": { spec: "spec.types.existentials.ownership.legality-1" }
+  "5": { spec: "spec.types.existentials.conversions.legality-1" }
+  "6": { spec: "spec.types.existentials.conversions.legality-2" }
+  "6a": { spec: "spec.types.existentials.conversions.legality-3" }
+  "7": { kind: untestable, reason: "A table of the forms that become cases of the existential; no rule of its own." }
+  "8": { spec: "spec.declarations.aspects.dyn-aspect.legality-1" }
+  "9": { kind: untestable, reason: "Moved to RFC-0275 section 8, which states the rules." }
+  "9a": { spec: "spec.types.existentials.sized-and-unsized-existentials.legality-1" }
+  "10": { kind: untestable, reason: "Says which readers need which rules; no rule of its own." }
+status: integrated
 bucket: core
 updated: '2026-12-30'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2554'
+impl_status: not-started
 ---
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
@@ -68,6 +83,8 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 > parameter position (section 9). Answers open questions 1, 4 and 7, and the weakening finding on metel-core#2453.
 
 > **Status — accepted (2026-12-30).** Accepted 2026-12-30 by the language owner in the RFC-0274 batch confirmation (metel-docs#987)
+
+> **Status — integrated (2026-12-30).** Integrated into types/existentials.md (new), declarations/aspects/dyn-aspect.md, types/anchors.md (Opened anchors, with RFC-0067 section 3), types/sized.md (unsizing to an existential; RFC-0172's rule 1b exception), borrow-checking (outlives over opened anchors), 2026-12-30
 
 ## Summary
 
@@ -683,7 +700,9 @@ Downcasts, reflection on a hidden type, implicit opening at any generic call, an
    the pointer (`Box<Dyn<A>>`); inline storage for small values is a library type (RFC-0274 section 8 rule 8, option D).
 8. ~~The parameter rule of section 9.~~ Answered 2026-12-29, and moved with section 9 to RFC-0275: only a function
    type written directly as a parameter's type is generic; a `Dyn<A>` parameter is a type, and a generic over an
-   aspect is written `<T: A>`, one spelling.
+   aspect is written `<T: A>`, one spelling. *Revised 2026-12-31 in RFC-0275 section 8 rule 1:* the whole type of a
+   parameter or a result, after aliases are expanded, so an alias of a function type is generic too, and a result is
+   an opaque type.
 9. ~~Migration from `dyn`.~~ Answered 2026-12-29: no transition release and no tool, since no release precedes B1
    (section 8 rule 4).
 10. ~~Methods with a pointer receiver, called through an object.~~ Deferred 2026-12-29 to its own RFC,

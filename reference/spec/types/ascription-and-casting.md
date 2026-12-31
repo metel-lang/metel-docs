@@ -37,9 +37,9 @@ fun main() -> i64 {
 
 `expr : T` constrains `expr` to type `T` and supplies `T` as its expected type. It never
 reads a value out of a reference; it may apply the unsizing coercions that an expected type
-already drives (`dyn` erasure, `&[T; N]` to `&[T]`, singleton types).
+already drives (object erasure, `&[T; N]` to `&[T]`, singleton types).
 
-<!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=bdc38da6cfc3 -->
+<!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=c07e776be7ef -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/4-implemented/rfc-0021-type-ascription.md), [rfc-0023](../../../rfcs/4-implemented/rfc-0023-ascription-vs-turbofish.md)_</span>

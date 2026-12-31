@@ -5,12 +5,12 @@ date: '2026-06-28'
 coverage:
   "1": { spec: "spec.types.anchors.reference-types.legality-1" }
   "2": { spec: "spec.types.anchors.anchor-lists.legality-1" }
-  "3": { kind: blocked, reason: "Opened anchors are unpacked from brand existentials, which enter the specification with RFC-0274.", ref: "rfc-0274" }
+  "3": { spec: "spec.types.anchors.opened-anchors.legality-1" }
   "4": { kind: blocked, reason: "Cell content is lent only by RFC-0290's scoped access, which enters with RFC-0290.", ref: "rfc-0290" }
-  "5": { spec: "spec.types.anchors.anchors-in-other-types.legality-1", deferred: [{ ref: "rfc-0274", what: "the long form of an existential anchor as an outlives bound" }, { ref: "metel-core#2576", what: "distinctness bounds (planned `#`) and `in` loans in type arguments" }] }
+  "5": { spec: "spec.types.anchors.anchors-in-other-types.legality-1", deferred: [{ ref: "metel-core#2576", what: "distinctness bounds (planned `#`) and `in` loans in type arguments" }] }
   "6": { kind: blocked, reason: "Aspect methods over cell state lend through callbacks under RFC-0290's scoped access, which enters with RFC-0290.", ref: "rfc-0290" }
   "7": { spec: "spec.types.anchors.elision.legality-1" }
-  "8": { spec: "spec.types.anchors.what-an-anchor-means.legality-1", deferred: [{ ref: "rfc-0274", what: "opened anchors as identities in origins" }] }
+  "8": { spec: "spec.types.anchors.what-an-anchor-means.legality-1" }
   "9": { kind: untestable, reason: "Worked examples of sections 2 to 8; no rule of their own." }
   "10": { kind: untestable, reason: "States what each stage allows; the rollout, not a rule." }
   "11": { kind: untestable, reason: "States the Metel-Core elaboration, which the language specification does not describe." }

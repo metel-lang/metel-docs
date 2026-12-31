@@ -7,7 +7,7 @@ date: '2026-06-01'
 coverage:
   "1": { spec: "spec.functions.closures.legality-1" }
   "2": { spec: "spec.functions.closures.legality-2" }
-  "3": { spec: "spec.functions.closures.legality-3" }
+  "3": { kind: blocked, reason: "Rule spec.functions.closures.legality-3. Its fixtures hold a written function type by value, which RFC-0275 makes an unsized object; they are pending until the rewrite of metel-core#2638.", ref: "metel-core#2638" }
   "4": { spec: "spec.functions.first-class-functions.legality-1" }
   "5": { spec: "spec.functions.named-function-declarations.legality-1" }
   "6": { spec: "spec.functions.closures.legality-4" }

@@ -72,7 +72,9 @@ An unsized type, or a type parameter whose effective bounds do not prove it size
 pointer type, as the argument of a type parameter bounded `~Sized` and as an associated type bounded `~Sized`, in a
 type alias, which is checked after its expansion, as the type of a place reached through a pointer, and as the target
 of an `extend` or the subject of a bound. It is an error as the type of a local, a parameter, a result, a field, an
-element, a capture by value or a value expression.
+element, a capture by value or a value expression, with one exception: the
+[unsized initializer](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-9) of a
+method returning `Self` called through an object, which is written only as the argument of a placing constructor.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="Unsized [T] is not yet implemented." -->
 
@@ -311,8 +313,10 @@ read. Drop checking a `[T]` uses what dropping a `T` uses.
 ## Unsizing
 
 [A type `S` unsizes to an unsized type `U`](#spec.types.sized.unsizing.legality-3) when a pointer to an `S` can be
-viewed as a pointer to a `U` by adding metadata; the one case is `[T; N]`, which unsizes to `[T]` with the metadata
-`N`. [A value of `P<.., S>` converts to `P<.., U>`](#spec.types.sized.unsizing.legality-1) for a pointer type `P` that
+viewed as a pointer to a `U` by adding metadata; one case is `[T; N]`, which unsizes to `[T]` with the metadata
+`N`, and a value unsizes to an [existential](existentials.md) that hides its type, with a table as metadata.
+
+[A value of `P<.., S>` converts to `P<.., U>`](#spec.types.sized.unsizing.legality-1) for a pointer type `P` that
 implements `CoerceUnsized` and an `S` that unsizes to `U`, at the positions where a concrete value
 becomes an [aspect object](../declarations/aspects/dyn-aspect.md): `let s: &[i64] := &a;`. The target does not move,
 and the anchors are kept. [Only the outermost pointer converts](#spec.types.sized.unsizing.legality-2): `&&[i64; 3]`
@@ -361,6 +365,11 @@ linear when `T` is, and a borrow that converts leaves the obligation with the le
 A type `S` unsizes to a type `U` exactly in these cases, each with the metadata a pointer to `U` then carries:
 
 1. `[T; N]` unsizes to `[T]`, for every `T` and `N`, with the metadata `N`.
+2. `S` unsizes to an unsized [existential](existentials.md#spec.types.existentials.sized-and-unsized-existentials.legality-1)
+   `exists<T: B> Body` when `S` is exactly `Body` with a sized witness `C` for `T`, `C` satisfies `B`, and the
+   [escape judgment](existentials.md#spec.types.existentials.packing.legality-3) holds, with the metadata a table of
+   the evidence for `B` from `C` and the size, alignment and destructor of `S`. So `Circle` unsizes to `Dyn<Shape>`.
+   A sized existential is not a target: it is packed as a value.
 
 No other pair unsizes: an unsized `S` does not unsize further, and the relation is not reflexive or transitive. The
 relation is used by the [unsizing conversion](#spec.types.sized.unsizing.legality-1), and by index and method lookup

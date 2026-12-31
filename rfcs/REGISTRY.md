@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-30'
+generated_on: '2026-12-31'
 ---
 
 # RFC Registry
@@ -13,7 +13,7 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**313 RFCs total.** 85 draft, 24 under review, 2 accepted, 23 integrated (134 live), 112 implemented, 38 superseded, 29 refused (179 settled).
+**313 RFCs total.** 85 draft, 24 under review, 0 accepted, 25 integrated (134 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
 Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
 
@@ -132,12 +132,11 @@ Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
 - **RFC-0310** — The Composition Operator >=> (`1-under-review` ; rfcs/1-under-review/rfc-0310-the-composition-operator.md ; bucket core ; date 2026-12-28 ; updated 2026-12-28)
 - **RFC-0313** — Bitwise Operators and Integer Literal Bases (`1-under-review` ; rfcs/1-under-review/rfc-0313-bitwise-operators-and-integer-literal-bases.md ; bucket core ; date 2026-12-29)
 
-## Accepted (2)
+## Accepted (0)
 
-- **RFC-0274** — Existential Types (`2-accepted` ; rfcs/2-accepted/rfc-0274-existential-types.md ; date 2026-12-04 ; updated 2026-12-30)
-- **RFC-0275** — Closure Environments (`2-accepted` ; rfcs/2-accepted/rfc-0275-closure-environments.md ; date 2026-12-04 ; updated 2026-12-30)
+*(none)*
 
-## Integrated (23)
+## Integrated (25)
 
 - **RFC-0067** — Lifetime Anchors (`3-integrated` ; rfcs/3-integrated/rfc-0067-lifetime-anchors.md ; date 2026-06-28 ; updated 2026-12-23 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/848)
 - **RFC-0071** — Ownership and Move Semantics (`3-integrated` ; rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md ; date 2026-06-28 ; updated 2026-11-02 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/795)
@@ -153,6 +152,8 @@ Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
 - **RFC-0258** — Function Composition (`3-integrated` ; rfcs/3-integrated/rfc-0258-function-composition.md ; date 2026-11-27 ; updated 2026-12-14 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2409)
 - **RFC-0259** — Aspect-qualified calls (`3-integrated` ; rfcs/3-integrated/rfc-0259-aspect-qualified-calls.md ; date 2026-11-27 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2278)
 - **RFC-0262** — Inferred Closure Capabilities (`3-integrated` ; rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2389)
+- **RFC-0274** — Existential Types (`3-integrated` ; rfcs/3-integrated/rfc-0274-existential-types.md ; date 2026-12-04 ; updated 2026-12-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2554)
+- **RFC-0275** — Closure Environments (`3-integrated` ; rfcs/3-integrated/rfc-0275-closure-environments.md ; date 2026-12-04 ; updated 2026-12-31 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2638)
 - **RFC-0277** — Strings and String Literals (`3-integrated` ; rfcs/3-integrated/rfc-0277-strings-and-string-literals.md ; date 2026-12-04 ; updated 2026-12-27 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2598)
 - **RFC-0282** — Calls through Self and type parameters (`3-integrated` ; rfcs/3-integrated/rfc-0282-calls-through-self-and-type-parameters.md ; date 2026-12-06 ; updated 2026-12-11 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2498)
 - **RFC-0289** — Owning Pointer: Box (`3-integrated` ; rfcs/3-integrated/rfc-0289-owning-pointer-box.md ; date 2026-12-14 ; updated 2026-12-26 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2596)

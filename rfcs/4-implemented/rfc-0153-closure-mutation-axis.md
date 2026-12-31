@@ -10,7 +10,7 @@ coverage:
   "1a": { spec: "spec.functions.closures.dynamics-7" }
   "2": { spec: "spec.functions.closures.legality-24" }
   "3": { spec: "spec.functions.closures.legality-10" }
-  "3a": { spec: "spec.functions.closures.dynamics-9" }
+  "3a": { kind: blocked, reason: "Rule spec.functions.closures.dynamics-9. Its fixtures hold a written function type by value, which RFC-0275 makes an unsized object; they are pending until the rewrite of metel-core#2638.", ref: "metel-core#2638" }
   "4": { spec: "spec.functions.closures.dynamics-8" }
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/929'
 impl_status: implemented

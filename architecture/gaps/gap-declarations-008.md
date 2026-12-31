@@ -1,12 +1,12 @@
 ---
 id: GAP-DECLARATIONS-008
-title: "Upcasting and Copy exist only for callable objects"
-summary: "An aspect object of any other aspect cannot convert to a super-aspect object or be Copy."
+title: "Upcasting exists only for callable objects"
+summary: "An aspect object of any other aspect cannot convert to a super-aspect object."
 scope: "reference/spec/declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-2"
 owner: language
 discovered_by: "language owner, design review of the callable aspects, 2026-12-03"
 disposition: known
-rfc: RFC-0274
+rfc: RFC-0286
 review: null
 ---
 ## Gap
@@ -20,8 +20,8 @@ An object of any aspect but a callable one cannot be narrowed to a super-aspect 
 ## Affects
 
 - `spec.declarations.aspects.dyn-aspect.legality-2`
-- `RFC-0274`
+- `RFC-0286`
 
 ## Resolution
 
-RFC-0274 (accepted 2026-12-30), on existential types, owns the general form; it is not yet integrated.
+RFC-0274 (integrated 2026-12-30) gives the general existential and withdraws `+ Copy` on objects, so no object is `Copy`. Upcasting an object to an object of a super-aspect, beyond the callable aspects, is metel-core#2634, with several aspects in one object.

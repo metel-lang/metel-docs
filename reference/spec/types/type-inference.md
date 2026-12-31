@@ -8,6 +8,12 @@ sidebar_position: 3
 
 Types are inferred by unification within a declaration (Hindley-Milner, with no inferred polymorphism). A closure has one type, fixed by its uses ([Functions — Closures](../functions/closures/index.md)); polymorphism is written or declared: a generic `fun`, a reference to one, or a closure with a written open-record parameter. Annotations are optional for local bindings and for closure parameters and return types. A named declaration is the exception: it writes the type of every parameter and its return type, or returns `()` ([Functions — Named Function Declarations](../functions/declarations.md#named-function-declarations)). Annotations may be written explicitly for documentation or to restrict a binding to a less general type.
 
+> **Pending** metel-core#2641 an expected type does not yet reach the branches of an `if` or `match`; they are unified first.
+
+[An expected type reaches each branch](#spec.types.type-inference.legality-4) of an `if` or `match` and the last
+expression of a block, so branches of different types can each convert to it:
+`let s: &Dyn<Shape> := if (c) { &square } else { &circle };`. Without one, the branches must have one type.
+
 Annotations are required only where there is no expression to infer from:
 - Struct and enum field types
 - Aspect method signatures
@@ -94,5 +100,23 @@ declaration is type-checked even if no value ever reaches the annotation.
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6IlQwMDAzIiwiY29sIjpudWxsLCJjb250YWlucyI6InVua25vd24gdHlwZSBgTWlzc2luZ2AiLCJsaW5lIjpudWxsLCJzdGF0dXMiOiJ0eXBlY2hlY2tfZXJyb3IifSwiZmlsZXMiOlt7Im5hbWUiOiJ1bmRlY2xhcmVkX3R1cGxlX2VsZW1lbnRfdHlwZS5tdGwiLCJzb3VyY2UiOiIvLyBBIHR1cGxlIHR5cGUgdmFsaWRhdGVzIGV2ZXJ5IGVsZW1lbnQuXG5mdW4gdW51c2VkKHBhaXI6IChpNjQsIE1pc3NpbmcpKSB7IH1cblxuZnVuIG1haW4oKSB7IH1cbiJ9XSwiaHJlZiI6Imh0dHBzOi8vZ2l0aHViLmNvbS9tZXRlbC1sYW5nL21ldGVsLWNvcmUvYmxvYi92MC4xNy4wL21ldGVsLWludGVycHJldGVyL3Rlc3RzL2ludGVncmF0aW9uL3NvdXJjZXMvdHlwZWNoZWNraW5nL2Fubm90YXRpb25zL3VuZGVjbGFyZWRfdHVwbGVfZWxlbWVudF90eXBlLm10bCIsIm5hbWUiOiJ1bmRlY2xhcmVkX3R1cGxlX2VsZW1lbnRfdHlwZS5tdGwifQ=="></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.types.type-inference.legality-4}
+
+When an `if`, a `match` or a block is at a place with an expected type, each of its branches, each arm and the
+block's last expression is at that place too, with the same expected type, and its value converts to that type on its
+own, as at a binding, an argument, a return value, a `break` value, an ascription, a struct-literal field or an
+array-literal element. Without an expected type, the branches, the arms and the elements of an array literal must have
+one type.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2641" reason="An expected type does not yet reach each branch; the branches are unified first." -->
+
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0275](../../../rfcs/3-integrated/rfc-0275-closure-environments.md)_</span>
+<!-- rfc.py:origins:end -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2641: An expected type does not yet reach each branch; the branches are unified first._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 </details>

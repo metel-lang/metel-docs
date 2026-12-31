@@ -2,10 +2,23 @@
 id: rfc-0275
 title: "Closure Environments"
 date: '2026-12-04'
-status: accepted
+coverage:
+  "1": { spec: "spec.functions.closures.legality-39" }
+  "2": { spec: "spec.functions.closures.legality-39" }
+  "3": { spec: "spec.functions.callable-types.legality-4" }
+  "4": { spec: "spec.functions.closures.legality-40" }
+  "4a": { spec: "spec.types.type-inference.legality-4" }
+  "5": { kind: untestable, reason: "Deferred to metel-core#2635; not part of the accepted rules." }
+  "6": { kind: untestable, reason: "Lists what changes in other designs; its rules are those of sections 1 to 4." }
+  "7": { kind: untestable, reason: "States what other designs need from the type of a closure; no rule of its own." }
+  "7a": { spec: "spec.functions.closures.legality-7" }
+  "8": { spec: "spec.functions.callable-types.legality-19" }
+status: integrated
 bucket: core
-updated: '2026-12-30'
+updated: '2026-12-31'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
+impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2638'
+impl_status: not-started
 ---
 
 > **Note 2026-12-21.** RFC-0274 section 9 makes a written function type the unsized existential `Dyn<Call<..>>`, except
@@ -31,9 +44,18 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2385'
 > without asking; a closure type is shown by its position and written type; named environments (section 5) move to
 > metel-core#2635; `copy` outside a parameter's type is an error.
 >
+> **Revised 2026-12-31 (language owner, after integration).** Section 4 drops option A: closures have no join of
+> their own, and an expected type reaches each branch instead (section 4a, a general rule). Section 8 rule 1 becomes
+> the contextual reading of a written function type: as a parameter's or a result's whole type, after aliases are
+> expanded, it is `extends` of its callable aspect, so a function returns a closure with no `Box` and an alias of a
+> function type is generic as a parameter. This revises RFC-0274 open question 8's answer of 2026-12-29 on aliases.
+> A function type by value anywhere else is an error, so a callback that takes a callback is written with `&fun`.
+
 > **Status — under review (2026-12-07).** Committed to the v0.17.0 stage Function types with RFC-0262
 
 > **Status — accepted (2026-12-30).** Accepted 2026-12-30 by the language owner in the RFC-0274 batch confirmation (metel-docs#987)
+
+> **Status — integrated (2026-12-30).** Integrated into functions/closures/environments.md (new), functions/callable-types.md (closure types of their own, written function types as Dyn of a callable aspect, the parameter rule, positions, &var as a view, copy as a parameter bound), first-class-functions (copy), closures capture-semantics (items in capture lists) and declarations (local items: paths and identity), 2026-12-30
 
 ## Summary
 
@@ -136,6 +158,35 @@ as a bare generic parameter (`first(a, b)` with two closures of the same signatu
 is the written function type with the facts that all of the incoming values have, and it is `Copy` only if every one is. A `var` that receives different closures needs an annotation, because its type
 is fixed before the second closure is seen. The cost is an error for reassignments that work today, with the fix in the
 message.
+
+**Revised 2026-12-31 (language owner): no join of closures.** Option A packed into the written function type, which is
+now unsized, so `let f := if (c) { inc } else { two };` would have given `f` an unsized type, and an implicit `Box`
+there would be the hidden allocation RFC-0274 removed. A join behind a pointer the program wrote (`&inc`, `&two`) was
+considered, but it is a rule only closures would have. Instead closures have no join of their own: values of different
+closure types meeting in one place are an error unless the place has an expected type, and section 4a makes that type
+reach each branch. The diagnostic suggests the type, with `&` or `Box::new` on each value:
+
+```metel
+let f: &fun(i64): i64 := if (c) { &inc } else { &two };
+let handlers: [Box<fun(i64): i64>; 2] := [Box::new(inc), Box::new(two)];
+```
+
+`first(inc, two)` for `first<F>(a: F, b: F)` is the same error, as for any two arguments of different types given to
+one type parameter; the program converts them first (`let a: &fun(i64): i64 := &inc;`). Prior art: Rust and C++ reject both forms and accept the same fixes; Swift and
+garbage-collected languages give closures of one signature one heap-allocated type.
+
+**Later, an opaque union.** Where the place is an opaque result (`-> fun(i64): i64`, section 8), different closures
+could share it as a structural union of their types (RFC-0165), which implements the callable aspect by member: no
+allocation, and `Copy` when each closure is. This is Rust's "`enum impl Trait`" idea. It needs RFC-0165, and a change
+to the one-concrete-type rule of return-position `extends`, so it is proposed there and is not part of this RFC.
+
+## 4a. An expected type reaches each branch
+
+*(Added 2026-12-31.)* When an `if`, a `match` or a block is at a place with an expected type, each branch, each arm and
+the block's last expression is at that place too, and converts to the expected type on its own, at the places where
+values already convert (bindings, arguments, returns, `break` values, ascriptions, fields and array elements). Without
+an expected type the branches must have one type, as today. The rule is general: `let s: &Dyn<Shape> := if (c) { &sq }
+else { &ci };` is accepted by it as well. Its implementation is metel-core#2641.
 
 ## 5. Named environments
 
@@ -298,9 +349,18 @@ twice(inc);                                      // compiled for `inc`'s environ
 ```
 
 So the most common use is written as today, is compiled for the concrete closure (GAP-FUNCTIONS-012), and allocates
-nothing. The rule covers a function type written directly as the parameter's type; a `Dyn<A>` parameter is a type, a
-function type reached through an alias or inside another type argument keeps the meaning of its position, and a
-generic over a callable is otherwise written `<F: Call<..>>`, one spelling (RFC-0274 open question 8). Facts that
+nothing.
+
+*(Revised 2026-12-31, language owner.)* The rule is the contextual reading of a written function type, the one Metel
+already gives `extends Aspect`: as the whole type of a parameter or a result, after aliases are expanded, `fun(A): B`
+is `extends Call<..>`. As a parameter it is the generic above; as a result it is an opaque type, so
+`fun adder(n: i64) -> fun(i64): i64 { [n] |x: i64| -> i64 { x + n } }` returns the closure with no `Box`, which
+section 7 had left to opaque types. `type Handler := fun(i64): i64; fun run(h: Handler)` is generic too, which revises
+the 2026-12-29 answer to RFC-0274 open question 8. A function type inside another type (`&fun(A): B`,
+`Box<fun(A): B>`) and `Dyn<A>` written out keep the meaning of their position, and a generic over a callable is
+otherwise written `<F: Call<..>>`. By value anywhere else, including as a parameter of another function type, a written
+function type is an error that suggests `&fun(A): B` or `Box<fun(A): B>`: a callback that takes a callback is
+`fun(&fun(i64): i64): i64`, since a function type cannot be generic (that would be rank-2). Facts that
 concurrency and collection check, such as `Send` (section 7), are checked on the concrete environment here, before
 anything is erased.
 
@@ -309,6 +369,7 @@ anything is erased.
 | Position | Written | Meaning |
 |---|---|---|
 | a parameter | `g: fun(A): B` | generic over the closure (rule 1) |
+| a result | `-> fun(A): B` | an opaque type: one closure, unboxed (rule 1) |
 | a parameter, dispatched at run time | `g: &fun(A): B` | one compiled body for every closure; a borrow |
 | a field, a collection element, a result | `Box<fun(A): B>` | an owned closure; the allocation is visible |
 | a `let` holding one closure | `let f := inc;` | the closure's own type (section 3) |
