@@ -375,10 +375,27 @@ lesson as Rust's on equality.
 
 ## Open questions
 
-1. **Where the brackets go.** `[E] fun(A): R` mirrors the literal, but in a type position `[i64]` is also a slice type,
-   so `[i64] fun(..)` is told apart only by the token after `]`. `fun[E](A): R`, as in Noir, has no such overlap and
-   puts the list after the keyword. The first is proposed; the second is the fallback if the overlap reads badly in
-   practice. `Closure<fun(..), (i64,)>` can always be written out.
+1. **Where the brackets go.** Open, with two main candidates; this draft is written in the first. Both keep closure
+   literals delimited by pipes, with no keyword.
+   - **A, the list before the type (as written here).** The literal is unchanged, `[k] var |x: i64| -> i64 { .. }`,
+     and the type is `[i64] var fun(i64): i64`: the list comes first in both. In a type position `[i64]` is also a
+     slice type, so the form is told apart by the token after `]`, as an expression already tells a capture list from
+     an array literal: `ClosureExpression` is tried before `ArrayLiteral`, so `[k] || { .. }` is a closure. The grammar
+     would try the closure type before `BracketArrayType` in the same way, and a type error that involves a one-field
+     form would print its expansion as a note. Nothing is migrated; both overlaps stay.
+   - **B′, the list after the opening token.** The type is `var fun[i64](i64): i64`, and the literal moves its list
+     inside the pipes, `var |[k] x: i64| -> i64 { .. }`, as Swift writes `{ [weak self] x in .. }`. One rule covers
+     both: qualifiers, the opening token (`|` or `fun`), the capture list, the parameters. A closure with captures and
+     no parameters is `|[k]| { .. }`, and a closure with no captures is unchanged. Neither position overlaps anything:
+     `fun[` is never another type, and `[` inside the pipes is never an array, so the expression rule above goes
+     away. The literal with both captures and parameters is busier, and the capture lists of the fixtures and the
+     spec (about 440) are rewritten, a change of spelling to RFC-0050. With anchors the list stays right after `fun`:
+     `fun[&('a) S]<'s>(&('s) str): i64`.
+
+   Option B, `fun[E](A): R` with the literal unchanged, removes the overlap in types but gives up the mirror between
+   the literal and its type, which is the reason for the form. Leading the literal with `fun` (`var fun[k](x: i64) ->
+   i64 { .. }`), which would also match B, was considered and set aside: closure literals keep their pipes and take no
+   keyword. `Closure<fun(..), (i64,)>` can be written out under either candidate.
 2. **Equality.** Rust's and Go's experience suggests no `Eq`, since the address of a function is not a stable identity
    under merging and inlining. A function that compares code addresses on purpose, like `fn_addr_eq`, can be added.
 3. **A bound for generic closures.** `fun register<G: Call<..> + Stateless>(g: G)` could convert `g` to `[] fun`. Rust
