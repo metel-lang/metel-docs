@@ -14,12 +14,19 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2640'
 > no captures. This revision replaces it with one general form, a written function type with a capture list,
 > `[E1, ..] fun(A): R`: a value made of a typed environment and a code pointer. The case with no captures, `[] fun(A):
 > R`, is one code pointer and covers everything `FnPtr` did. `FnPtr` is now alternative 1.
+>
+> **Revised again 2026-12-31 (language owner).** The bracket form is sugar for a std struct, `Fun<F, Env>`, whose first
+> argument is the written function type and whose second is the environment's type. Its facts, its size and its place
+> in the position table then follow from the ordinary rules for a generic struct, and code may be generic over the
+> environment. The same revision admits a `[] linear` form, converts placeholder calls (RFC-0314) and named
+> environments (metel-core#2635), and fixes the effect row of the form.
 
 ## Summary
 
 A written function type may start with a **capture list of types**, as a closure literal starts with a capture list of
 bindings. `[E1, .., En] fun(A): R` is a sized value made of fields of the types `E1` to `En`, in that order, and one
-pointer to compiled code. The code is erased; the environment's type is not. A closure literal whose written capture
+pointer to compiled code. The code is erased; the environment's type is not. The form is sugar for a std struct,
+`Fun<fun(A): R, (E1, .., En)>`, so everything it is follows from the rules for a generic struct. A closure literal whose written capture
 list has those types converts to it where one is expected, and a named function converts to `[] fun(A): R`, which is
 one code pointer:
 
@@ -73,32 +80,58 @@ state's type is known where the callback is stored, and only the code varies. Er
 
 ## 1. The type
 
-1. **Syntax.** A capture list of types, then the written function type with its qualifiers:
-   `[E1, .., En] fun(A): R`, `[E1, ..] var fun(A): R`, `[E1, ..] once fun(A): R`, and `[] fun(A): R` with none. It
-   mirrors a closure literal, `[x, &s] |a: A| -> R { .. }`, which writes its captures before its parameters. In a type
-   position, `[` followed by a type list, `]` and a function type's qualifiers or `fun` is this form; `[T]` and `[T; N]`
-   not followed by one stay the slice and array types, and `[]` is never a slice (open question 1). The parameter
-   types, the result, anchor parameters (`[] fun<'s>(&('s) T): ..`) and, once they exist, effect rows (RFC-0245) are
-   those of the written function type.
-2. **A value type in every position.** A written function type *with* a capture list is a sized, concrete type wherever
-   it is written: a parameter, a result, a field, an element, a `let`, a type argument. RFC-0275 section 8 reads a
-   written function type *without* one by its position; that reading is unchanged, and the capture list is what tells
-   the two apart. A parameter `g: [i64] fun(i64): i64` is therefore not generic.
-3. **Representation.** A value is the fields `E1` to `En` in order, laid out as a struct's would be, and one code
-   pointer. `[] fun(A): R` is the code pointer alone, one word. The code pointer is never null, so
-   `Option<[] fun(A): R>` is one word too, with `None` at the null address.
-4. **Facts.** `[E..] fun(A): R` has `Copy`, `Clone`, `Discard`, `Send` and `Sync` when a struct with fields `E1` to `En`
-   would have them (RFC-0275 section 2); the code pointer has all of them. It is linear when one of the `Ei` is, and
-   must then be written `linear`, as an environment is (RFC-0194). `copy` in the type is an error that says `Copy`
-   follows from the fields. It is not `Eq` or `Hash` (open question 2).
-5. **Calling.** The bare form implements `Call<A, R>`, `var` implements `CallMut<A, R>` and `once` implements
-   `CallOnce<A, R>`, with the implied ones below them (RFC-0161), and the anchor-quantified `for<'s>` form when its type
-   names anchors. The code receives the environment's address and the arguments: through `&`, `&var`, or, for `once`,
-   taking the value from that address. A call is one indirect call. A field is called as `(op.apply)(x)`, as for any
-   callable field.
-6. **Anchors.** A capture by reference has a reference type, `[&('a) Config] fun(Request): Response`, under the rules
-   for references in that position, elision included. The value lives no longer than its fields allow, as a struct
-   with those fields would.
+std declares the type as a lang item:
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+@lang::fun_value
+pub struct Fun<F: ~Sized, Env> { .. }    // F names the signature; the fields are the environment and the code pointer
+```
+
+1. **The signature argument.** `F` is a written function type, with its qualifiers `var`, `once` and `linear`, its
+   anchor parameters (RFC-0303) and, once they exist, its effect row (RFC-0245). As a type argument it is read as it
+   is behind a pointer (`spec.functions.callable-types.legality-20`): it names the code's signature, and no object is
+   formed. Any other argument is an error, and so is `copy`, with a message that `Copy` follows from `Env`.
+2. **The environment argument.** `Env` is any sized type. The conversions of section 2 give a tuple type, the fields
+   of the closure in order; `()` for none.
+3. **The sugar.** `[E1, .., En] q fun(A): R` is `Fun<q fun(A): R, (E1, .., En)>`, for qualifiers `q`, so
+   `[i64] fun(i64): boolean` is `Fun<fun(i64): boolean, (i64,)>` and `[] fun(i64): i64` is `Fun<fun(i64): i64, ()>`.
+   It mirrors a closure literal, `[x, &s] |a: A| -> R { .. }`, which writes its captures before its parameters. In a
+   type position, `[` followed by a type list, `]` and a function type's qualifiers or `fun` is this form; `[T]` and
+   `[T; N]` not followed by one stay the slice and array types, and `[]` is never a slice (open question 1). The sugar
+   is expanded before a type is read by its position, as an alias is.
+4. **A value type in every position.** `Fun<F, Env>` is a struct type, so it is sized wherever it is written: a
+   parameter, a result, a field, an element, a `let`, a type argument. A parameter `g: [i64] fun(i64): i64` is not
+   generic. RFC-0275 section 8 reads a written function type by its position; that reading is unchanged, and applies to
+   the written function types left after the sugar is expanded. The position table gains no row.
+5. **Representation.** A value is its environment, laid out as a field of type `Env`, and one code pointer.
+   `Fun<F, ()>` is the code pointer alone, one word. The code pointer is never null, so `Option<[] fun(A): R>` is one
+   word too, with `None` at the null address.
+6. **Facts.** std implements `Copy`, `Clone`, `Discard`, `Send` and `Sync` for `Fun<F, Env>` when `Env` has them, as
+   for any struct with a field of type `Env`; the code pointer has all of them. `Fun<F, Env>` is linear when `Env` is,
+   or when `F` is written `linear`: `[] linear once fun(): ()` is linear with no fields, as a declared `linear`
+   environment is (RFC-0275 section 2), and is then neither `Copy` nor `Discard`. It is not `Eq` or `Hash` (open
+   question 2).
+7. **Calling.** `Fun<fun(A): R, Env>` implements `Call<.{ .0: A }, R>`, `var` implements `CallMut` and `once`
+   implements `CallOnce`, with the implied ones below them (RFC-0161), and the anchor-quantified `for<'s>` form when
+   `F` names anchors (RFC-0303). The code receives the environment's address and the arguments: through `&`, `&var`,
+   or, for `once`, taking the value from that address. A call is one indirect call. A field is called as
+   `(op.apply)(x)`, as for any callable field.
+8. **Anchors.** Two kinds stay apart. Anchors in `Env` belong to the captures and are fixed when the value is made:
+   `[&('a) Config] fun(Request): Response` lives no longer than `'a`, as a struct with that field would. Anchors of `F`
+   are chosen at each call: `[&('a) Config] fun<'s>(&('s) str): i64`.
+9. **The effect row** is `F`'s. A row left out of `F` has the meaning RFC-0245 gives a function type in a type
+   argument, not rule 4b's fresh row parameter, since a `Fun` parameter is not generic; a callback that performs
+   effects writes them in its type.
+10. **Generic over the environment.** Because `Env` is a type argument, code may abstract over the state's shape:
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+struct Handlers<E: Copy> { list: List<Fun<fun(Event): boolean, E>> }   // handlers with state of one shape
+
+fun run<E: Copy>(g: Fun<fun(i64): i64, E>, x: i64) -> i64 { g(x) }
+run([k] |x: i64| -> i64 { x + k }, 1);                                 // E = (i64,), from the literal
+```
 
 ## 2. What converts to it
 
@@ -107,31 +140,39 @@ returns, `break` values, ascriptions, struct-literal fields, array-literal eleme
 type reaches (`spec.types.type-inference.legality-4`). The conversion is never inferred without an expected type. These
 convert:
 
-1. **A closure literal with a written capture list** whose fields, in the order of the list, have the types `E1` to
-   `En`. Each capture gives the type of the field it makes (RFC-0275 section 1): `[x]` the type of `x`, `[&x]` and
-   `[&var x]` a reference to it, and `[name = expr]` the type of `expr`. The types are compared as a struct's field
-   types would be, so an anchor in a field may shorten as it does in a struct. The literal's capability is checked as
-   for any literal: a body that needs `var` or `once` does not convert to the bare form.
-2. **A closure literal with no capture list** converts only to `[] fun(A): R`, and only when it captures nothing. A
+1. **A closure literal with a written capture list**, to `Fun<F, Env>` with `Env` the tuple of its fields in the order
+   of the list. Each capture gives the type of the field it makes (RFC-0275 section 1): `[x]` the type of `x`, `[&x]`
+   and `[&var x]` a reference to it, and `[name = expr]` the type of `expr`. An `Env` that is a type parameter is
+   inferred as that tuple; a written `Env` is compared with it as a struct's field types would be, so an anchor in a
+   field may shorten as it does in a struct. The literal's capability is checked as for any literal (RFC-0262): a body
+   that needs `var` or `once` does not convert to the bare form, and the `var` or `once` form is the slot that permits
+   writes to a by-value capture.
+2. **A closure literal with no capture list** converts only to `Fun<F, ()>`, and only when it captures nothing. A
    literal that omits its list and captures `Copy` values by value, as `spec.functions.closures.legality-6` allows, has
    no written order for its fields; converting it to a form with captures is an error that suggests writing the list.
-3. **A named function**, including an associated function (`Square::grown`), a method used as a function
-   (`Point::norm` as `fun(&Point): f64`) and a local function (RFC-0275 section 7a), converts to `[] fun(A): R`. A
+3. **A call with placeholders** (RFC-0314), which is a closure literal whose captures RFC-0314 section 2a orders: the
+   callee when it is not a declared function, then the receiver, then the written arguments. So `clamp(_, 0, 3)`
+   converts to `[i64, i64] fun(i64): i64`, and `clamp(_, lo, hi)` with `lo: i64` and `hi: i64` to the same type.
+4. **A value of a named environment** (metel-core#2635) where its constructor is visible, with its fields in the order
+   of its declaration. Behind an opaque type (RFC-0252) its fields are not visible and it does not convert, so a
+   module keeps its representation private.
+5. **A named function**, including an associated function (`Square::grown`), a method used as a function
+   (`Point::norm` as `fun(&Point): f64`) and a local function (RFC-0275 section 7a), converts to `Fun<F, ()>`. A
    generic function converts once its type arguments are fixed, from the expected type or written: `[] fun(i64): i64`
    accepts `id`, as `id` with `T = i64`. A function generic only over anchors converts to a type that quantifies them,
-   compiled once.
-4. **A value of another such type with the same capture list**, when the written function types would convert by the
-   widening of nested signatures (`spec.functions.callable-types.legality-8`): the qualifiers widen from bare to `var`
-   to `once`, and anchors and effect rows widen as they do there. The representation does not change, because the code
-   always receives the environment's address (section 1, rule 5).
+   compiled once. A generic closure (RFC-0197) converts in the same way, once its binder is fixed; a binder left
+   undetermined is an error.
+6. **A value of another `Fun` with the same `Env`**, when the written function types would convert by the widening of
+   nested signatures (`spec.functions.callable-types.legality-8`): the qualifiers widen from bare to `var` to `once`,
+   and anchors and effect rows widen as they do there. The representation does not change, because the code always
+   receives the environment's address (section 1, rule 7).
 
 These do not convert:
 
 - **A literal whose captures have other types, or another order.** `[a, b]` with `a: i64` and `b: boolean` converts to
   `[i64, boolean] fun(..)`, not to `[boolean, i64] fun(..)`. The list in the type is the list in the literal.
-- **A value of a generic parameter** `F: Call<..>`, since nothing gives its fields (open question 3).
+- **A value of a generic parameter** `G: Call<..>`, since nothing gives its fields (open question 3).
 - **An object** `&fun(..)` or `Box<fun(..)>`: its environment's type is erased.
-- **A named environment** (metel-core#2635), whose fields are private; whether one may convert is open question 6.
 
 <!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
 ```metel
@@ -165,14 +206,17 @@ does:
   like any other value that implements the aspect.
 - **An object does not convert back**, since its environment's type is erased.
 - **A parameter written `copy fun(A): R`** accepts it when its fields are `Copy`.
+- **`copy fun(A): R` outside a parameter**, an error by RFC-0275 section 8 rule 4, gains a fix that allocates nothing:
+  when the closure's captures are known, the message suggests `[E..] fun(A): R`, which is `Copy` when they are, before
+  the `aspect CopyCall` and `Box<Dyn<CopyCall>>` it suggests today.
 
 The types of a callable differ in how much of the closure they erase:
 
 | Erased | Type | Size | Use |
 |---|---|---|---|
 | nothing | the closure's own type; a named environment (#2635) | the fields | `let f := literal`; a generic parameter `g: fun(A): R` |
-| the code | `[E..] fun(A): R` | the fields and one word | a stored, copied callback whose state's shape is known |
-| the code, with no state | `[] fun(A): R` | one word | a function table, a constant, a C callback |
+| the code | `[E..] fun(A): R`, that is `Fun<fun(A): R, (E..)>` | the fields and one word | a stored, copied callback whose state's shape is known |
+| the code, with no state | `[] fun(A): R`, that is `Fun<fun(A): R, ()>` | one word | a function table, a constant, a C callback |
 | the code and the environment's type, within a size | `InlineDyn<Call<..>, N>` (RFC-0274 option D, not proposed) | `N` and one word | a stored closure of any small state |
 | the code and the environment | `&fun(A): R`, `Box<fun(A): R>` | a pointer and a table | any closure, borrowed or owned |
 
@@ -206,11 +250,13 @@ RFC-0280's "a closure as a parameter" becomes a value of one of these types.
 
 | Page | Change |
 |---|---|
-| `functions/callable-types.md` | A new section "Function values with a typed environment": the syntax, the facts, calling, the conversions, and the table of section 3. The position table gains a row: a written function type with a capture list is a value type in every position (amends `legality-20`'s "anywhere else by value is an error") |
-| `functions/closures/environments.md` | A literal with a written capture list converts by its fields' types and order (section 2) |
-| `functions/closures/capture-semantics.md` | `legality-37` admits a literal converted to an annotated `[E..] fun` at module level |
-| `types/sized.md` | No change: the type is sized, and the conversion is not unsizing |
-| the type grammar | `[` TypeList? `]` before a function type's qualifiers or `fun` |
+| `functions/callable-types.md` | A new section "Function values with a typed environment": `Fun<F, Env>`, the sugar, the facts, calling, the conversions, and the table of section 3. No row is added to the position table: the sugar expands first |
+| `functions/callable-types.md`, `legality-20` | Its error for `copy fun(A): R` outside a parameter suggests `[E..] fun(A): R` when the captures are known |
+| `functions/closures/environments.md` | A literal with a written capture list, a placeholder call and a named environment convert by their fields' types and order (section 2) |
+| `functions/closures/capture-semantics.md` | `legality-37` admits a literal converted to an annotated `Fun` at module level |
+| `attributes/lang-items.md` | The key `@lang::fun_value` |
+| `types/sized.md` | No change: `Fun` is a sized struct, and the conversion is not unsizing |
+| the type grammar | `[` TypeList? `]` before a function type's qualifiers or `fun`, as sugar |
 
 ## Tests for the design
 
@@ -223,49 +269,78 @@ RFC-0280's "a closure as a parameter" becomes a value of one of these types.
   a capturing literal converted to `[]`, a generic `F` converted, `copy` in the type.
 - `Option<[] fun(..)>` is one word, and `[i64] fun(..)` is two (size tests).
 - A value passed to a `fun(..)` parameter and to a `&fun(..)` parameter.
-- `[i64]` as a slice type and `[i64] fun(..)` in the same signature parse as written.
+- `[i64]` as a slice type and `[i64] fun(..)` in the same signature parse as written, and `[i64] fun(..)` and
+  `Fun<fun(..), (i64,)>` are one type.
+- A function generic over `E` in `Fun<fun(i64): i64, E>`, called with literals of two capture shapes.
+- `clamp(_, 0, 3)` converted to `[i64, i64] fun(i64): i64`; a named environment converted where its constructor is
+  visible, and rejected behind an opaque type.
+- `[] linear once fun(): ()` is neither `Copy` nor `Discard`, and must be called.
 
 ## Interactions
 
 - **RFC-0275 alternative 2**, "show the captures in the type", was rejected because a type made of the captures could
   not select the body. That was the closure's own type. Here the value carries its code, so the body is selected at run
   time, as a table selects it for an object.
-- **RFC-0275 section 8.** Its position reading applies to written function types without a capture list; section 1
-  rule 2 adds one row.
-- **RFC-0275 section 4.** Its error for two closures of different types gains a fix by value when their captures have
-  the same types: the `[E..] fun` type, which the message can print.
-- **metel-core#2635, named environments.** The nominal way to name an environment, with its code known and its
-  fields private; open question 6.
-- **RFC-0274 option D, inline objects.** `InlineDyn<A, N>` erases the environment's type and bounds its size; it covers
-  closures whose captures differ in type. It is the next row of section 3's table, not a conflict.
-- **RFC-0245, effect rows.** The row is part of the written function type, so a value keeps its callee's effects.
-- **RFC-0132, comptime**, and **RFC-0297, module-level values.** Section 4 needs only that the value is a constant.
+- **RFC-0275 sections 1 to 4.** `Fun` is one more target an environment converts to, as packing is. Section 4's rule
+  holds: two closures meet in one type only at an expected type, since the conversion is never inferred.
+- **RFC-0275 section 8.** Its position reading is unchanged and applies after the sugar is expanded; rule 4's error for
+  `copy fun` gains the fix of section 3.
+- **RFC-0262, RFC-0273.** The literal's inferred capability is checked against `F`; a capture initializer gives its
+  expression's type.
+- **RFC-0197, RFC-0198.** A generic closure converts once its binder is fixed (section 2 rule 5). A `let rec` closure
+  calls itself through its own code, statically, so erasing the code afterwards changes nothing.
+- **RFC-0194, linear closures.** A linear field or a written `linear` makes `Fun` linear (section 1 rule 6). Whether a
+  generic struct is linear when its parameter is, which rule 6 relies on for `Env`, is RFC-0194's to state for every
+  generic struct (open question 8).
+- **RFC-0314, placeholder arguments.** Section 2 rule 3.
+- **metel-core#2635, named environments.** Section 2 rule 4: a named environment converts where its constructor is
+  visible, in the order of its declaration.
+- **RFC-0274 option D, inline objects.** `InlineDyn<A, N>` erases the environment's type and bounds its size, and keeps
+  a table for size and drop; `Fun` keeps the type and needs no table. It is the next row of section 3's table, and a
+  `Fun` packs into it.
+- **metel-core#2634, objects of several aspects.** Its main use, a copyable stored callback written
+  `Dyn<Call<..> + Copy>`, is a `Fun` whose fields are `Copy`, sized and with no object. What remains is the case whose
+  captures differ in type.
+- **RFC-0301, `&own`.** `&own once fun(A): R` takes an unsized closure that the caller stores; `[E..] once fun(A): R`
+  is an owned value with its state inline. The `once` form's code takes its field from an address, the shape `&own`
+  names; nothing here depends on it.
+- **RFC-0252, opaque types.** `-> fun(A): R` hides the closure entirely; `Fun` exposes the state's shape so that the
+  value can be stored. A library that wants both writes an opaque type over a `Fun`.
+- **RFC-0303, anchor-generic callables.** Section 1 rule 8.
+- **RFC-0245, effect rows.** Section 1 rule 9.
+- **RFC-0003, `Send` and `Sync`**, which RFC-0275 section 8 checks on the concrete environment, follow from `Env`, which
+  stays visible.
+- **RFC-0132, comptime**, **RFC-0297, module-level values**, and **RFC-0145, `static`.** Section 4 needs only that the
+  value is a constant; a mutable table is a `static` holding a cell of `Fun` values.
 - **RFC-0280, Rust bindings.** Section 5.
-- **RFC-0301, `&own`.** A `once` form's code takes its field by value from an address, which is the calling shape
-  `&own` names; nothing here depends on it.
-- **metel-core#2634, objects of several aspects.** `Dyn<Call<..> + Copy>` would be a copyable object, still unsized
-  and behind a pointer. It does not replace a value whose fields are inline.
 
 ## Alternatives considered
 
 1. **A std type for the empty case only, `FnPtr<fun(A): R>`** (the first draft). It covers `[] fun` and nothing else:
    a callback with any state still needs a type parameter or a `Box`, and the C callback with user data needs a second
    design. It is a type of its own for one point of a range that one rule covers.
-2. **`[] fun` alone, with no other capture list.** A bracket form whose only legal content is empty is a local
+2. **A primitive form, with no std type** (the first revision of this draft). The bracket form then needs its own
+   rules for its facts and size, and a row in RFC-0275's position table, and code cannot be generic over the
+   environment, since a capture list has no place for a type variable.
+3. **`Fun<Args, R, Env>`, with the arguments and the result as separate parameters**, matching `Call<Args, R>`. A
+   function type carries more than its arguments and result: its qualifiers, its anchor parameters and its effect row.
+   Separate parameters would need a capability parameter, a way to quantify anchors over the arguments, and a row
+   parameter; a written function type as the first argument already has all three.
+4. **`[] fun` alone, with no other capture list.** A bracket form whose only legal content is empty is a local
    exception, not a rule.
-3. **A qualifier for "no state"**, such as Mojo's `thin`. It needs a word, covers only the empty case, and makes one
+5. **A qualifier for "no state"**, such as Mojo's `thin`. It needs a word, covers only the empty case, and makes one
    qualifier change the type's size.
-4. **Captures named in the type**, `.{ lo: i64 } fun(..)`, as a record. The names would be part of the type, so
+6. **Captures named in the type**, `.{ lo: i64 } fun(..)`, as a record. The names would be part of the type, so
    renaming a local would break a caller; a list by position matches the literal's own list and its order.
-5. **A sized `Dyn` for hidden types with no fields.** It reaches one word only by collapsing a one-entry table into the
+7. **A sized `Dyn` for hidden types with no fields.** It reaches one word only by collapsing a one-entry table into the
    code pointer, it decides "no state" from a layout rather than from the capture list, and it covers no closure with
    state.
-6. **A static reference, `&'static fun(A): R`**, with named functions and capture-free literals promoted to constants.
+8. **A static reference, `&'static fun(A): R`**, with named functions and capture-free literals promoted to constants.
    Metel has no static anchor (RFC-0145 keeps borrows of a `static` local), it costs two words and a double
    indirection per call, and it gives no C function pointer. It is worth having for other reasons and does not conflict.
-7. **Inline objects only.** They cover closures of different captures too, but bring a size limit into the type and
+9. **Inline objects only.** They cover closures of different captures too, but bring a size limit into the type and
    are a larger design; section 3 places them as the next row.
-8. **Nothing.** The uses of the motivation stay awkward, and RFC-0280 defines its own pointer type anyway.
+10. **Nothing.** The uses of the motivation stay awkward, and RFC-0280 defines its own pointer type anyway.
 
 ## Prior art
 
@@ -296,21 +371,24 @@ lesson as Rust's on equality.
 1. **Where the brackets go.** `[E] fun(A): R` mirrors the literal, but in a type position `[i64]` is also a slice type,
    so `[i64] fun(..)` is told apart only by the token after `]`. `fun[E](A): R`, as in Noir, has no such overlap and
    puts the list after the keyword. The first is proposed; the second is the fallback if the overlap reads badly in
-   practice.
+   practice. `Fun<fun(..), (i64,)>` can always be written out.
 2. **Equality.** Rust's and Go's experience suggests no `Eq`, since the address of a function is not a stable identity
    under merging and inlining. A function that compares code addresses on purpose, like `fn_addr_eq`, can be added.
-3. **A bound for generic closures.** `fun register<F: Call<..> + Stateless>(f: F)` could convert `f` to `[] fun`. Rust
+3. **A bound for generic closures.** `fun register<G: Call<..> + Stateless>(g: G)` could convert `g` to `[] fun`. Rust
    has no such bound; it would need a provided aspect for environments with no fields, and a non-empty form would need
    the fields' types as well.
-4. **The foreign calling convention**, spelled as a qualifier inside the type, and how RFC-0280 maps a
-   `[&S] fun` onto a C API's user-data parameter.
+4. **The foreign calling convention**, spelled as a qualifier inside `F`, and how RFC-0280 maps a `[&S] fun` onto a C
+   API's user-data parameter.
 5. **Methods of generic types.** `Wrapper::get` from `extend<T> Wrapper<T>` converts once `T` is fixed. Whether the
-   expected type may fix it, as for a generic function in section 2 rule 3, follows the rules for referencing such a
+   expected type may fix it, as for a generic function in section 2 rule 5, follows the rules for referencing such a
    method as a value, which this RFC does not change.
-6. **Named environments.** Whether a value of a named environment (#2635) converts to `[E..] fun` when its fields are
-   visible, and how its fields' order is given.
+6. **The name.** `Fun` mirrors the keyword it desugars from, as `Dyn` does for objects, but the two differ only by case
+   in an error message. `Closure<F, Env>` says what the value is.
 7. **`var` and `once` on `[]`.** A function with no state is callable through `&` any number of times, so `[] var fun`
    adds nothing. Section 1 allows it, so that the qualifiers are one rule; a lint may suggest the bare form.
+8. **Linearity of a generic struct.** Section 1 rule 6 makes `Fun<F, Env>` linear when `Env` is. RFC-0194 states
+   linearity for environments and declared types; whether a generic struct is linear exactly when an argument in a
+   field is, or must be declared so, is its question for every generic struct, and `Fun` follows the answer.
 
 ---
 

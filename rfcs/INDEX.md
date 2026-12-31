@@ -1730,7 +1730,10 @@ implementation).
   code pointer, with the code erased and the environment's type kept. A closure literal whose written capture list has
   those types converts to it where one is expected, and a named function converts to `[] fun(A): R`, one code pointer. So
   a `Copy` struct, a dispatch table, a module-level constant or a C callback with user data can hold a callback without a
-  type parameter or an allocation. Revised the same day from a std type `FnPtr<fun(A): R>` for the empty case only.
+  type parameter or an allocation. The form is sugar for a std struct `Fun<fun(A): R, (E1, ..)>`, so its facts and size
+  follow from the rules for a generic struct and code may be generic over the environment. Placeholder calls (RFC-0314)
+  and named environments convert by their fields' order. Revised the same day from a std type `FnPtr<fun(A): R>` for the
+  empty case only.
 - **RFC-0206** *(implemented 2026-11-16, #1808; accepted 2026-11-05, #1785)* — Copy and Clone: a sealed implicit copy and an explicit clone. `Clone` is the explicit duplication aspect with Rust's signature; `Copy` is a std-declared aspect, with RFC-0212's properties over RFC-0213's super-aspect relation, granted only in the declaration (`copy struct P`, the one-word form of `derives Copy`), whose implicit copy is the representation copy (it runs no user code) and which brings a provided `Clone`. Settled against RFC-0089's multiplicity lattice (`affine` default, `Drop` and `Linear` exclude `Copy`); exact per-instantiation condition; built-in kinds are std impls or compiler rules. A user-writable hook (the earlier `ImplicitClone` design) is a deferred extension.
 
 ---
