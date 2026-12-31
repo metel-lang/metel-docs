@@ -115,8 +115,8 @@ pub struct Closure<F: ~Sized, Env> { .. }    // F names the signature; the field
 6. **Facts.** std implements `Copy`, `Clone`, `Discard`, `Send` and `Sync` for `Closure<F, Env>` when `Env` has them, as
    for any struct with a field of type `Env`; the code pointer has all of them. `Closure<F, Env>` is linear when `Env` is,
    or when `F` is written `linear`: `[] linear once fun(): ()` is linear with no fields, as a declared `linear`
-   environment is (RFC-0275 section 2), and is then neither `Copy` nor `Discard`. It is not `Eq` or `Hash` (open
-   question 2).
+   environment is (RFC-0275 section 2), and is then neither `Copy` nor `Discard`. It is not `Eq` or `Hash`, whatever
+   `Env` is, since its code has no identity to compare (open question 2), so a struct that holds one does not derive them.
 7. **Calling.** `Closure<fun(A): R, Env>` implements `Call<.{ .0: A }, R>`, `var` implements `CallMut` and `once`
    implements `CallOnce`, with the implied ones below them (RFC-0161), and the anchor-quantified `for<'s>` form when
    `F` names anchors (RFC-0303). The code receives the environment's address and the arguments: through `&`, `&var`,
@@ -396,8 +396,11 @@ lesson as Rust's on equality.
    the literal and its type, which is the reason for the form. Leading the literal with `fun` (`var fun[k](x: i64) ->
    i64 { .. }`), which would also match B, was considered and set aside: closure literals keep their pipes and take no
    keyword. `Closure<fun(..), (i64,)>` can be written out under either candidate.
-2. **Equality.** Rust's and Go's experience suggests no `Eq`, since the address of a function is not a stable identity
-   under merging and inlining. A function that compares code addresses on purpose, like `fn_addr_eq`, can be added.
+2. ~~**Equality.**~~ Answered 2026-12-31 (language owner): no `Eq` and no `Hash`, for any `Env`. The address of a
+   function is not a stable identity: identical functions may be merged, one function may have several addresses
+   across units, and inlining removes it, so an `==` would give answers that change with optimization. Rust warns on
+   comparing `fn` pointers for this reason, and Go compares function values only to `nil`. A function that compares
+   code addresses on purpose, as Rust's `fn_addr_eq` does, is not part of this RFC and can be proposed on its own.
 3. **A bound for generic closures.** `fun register<G: Call<..> + Stateless>(g: G)` could convert `g` to `[] fun`. Rust
    has no such bound; it would need a provided aspect for environments with no fields, and a non-empty form would need
    the fields' types as well.
