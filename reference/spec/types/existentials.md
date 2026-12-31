@@ -59,7 +59,9 @@ bounds does not matter, a bound named twice adds nothing, and the arguments of e
 
 ##### Legality Rule {#spec.types.existentials.the-type.legality-2}
 
-A hidden parameter has at most one aspect bound, its **principal**. Outlives bounds and `~Sized` are not aspect bounds.
+A hidden parameter has at most one aspect bound, its **principal**. Outlives bounds and `~Sized` are not aspect bounds,
+and neither is a written `Sized`, which restates the implied bound and [changes nothing](sized.md#spec.types.sized.the-sized-aspect.legality-2):
+`exists<T: Shape + Sized> T` is `exists<T: Shape> T`.
 `exists<T: Run + Audited> T` is an error, and the diagnostic suggests an aspect that requires both: a principal's
 super-aspects are among the facts it gives, so such an existential satisfies a bound on each. Every conversion produces
 a type this rule admits.
