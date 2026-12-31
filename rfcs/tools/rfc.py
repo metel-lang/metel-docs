@@ -3069,12 +3069,10 @@ def coverage_check_problems(warnings=None):
 
     # 1b. ADR-0050 §5's RFC -> spec-id link: the linked section must exist in
     #     its own RFC (same renumbering-drift concern as 1, one hop over),
-    #     and the spec id itself must match ADR-0050 §3's grammar. Does *not*
-    #     check the id resolves to a real block in an actual spec file --
-    #     that needs scanning the spec markdown corpus for `{#...}` anchors,
-    #     deliberately out of scope here; a link with a well-formed but
-    #     nonexistent id currently just reads as "not covered" rather than
-    #     "malformed", since nothing cites a nonexistent id either.
+    #     and the spec id itself must match ADR-0050 §3's grammar, and name a
+    #     rule that some spec page declares: a rule lost from its page would
+    #     otherwise read as "not covered" rather than as missing.
+    declared_spec_ids = set().union(*spec_anchor_ids().values())
     for rid, spec_links in rfc_coverage_spec.items():
         for section, spec_id in spec_links.items():
             if rid in rfc_sections and section not in rfc_sections[rid]:
@@ -3086,6 +3084,10 @@ def coverage_check_problems(warnings=None):
                 problems.append(
                     f"{rid} §{section}: spec link `{spec_id}` doesn't match ADR-0050's "
                     f"`spec.<file>.<section>.<kind>-<n>` grammar"
+                )
+            elif spec_id not in declared_spec_ids:
+                problems.append(
+                    f"{rid} §{section}: spec link `{spec_id}` names no rule that a spec page declares"
                 )
 
     # 2. Sidecar vs. prose drift, per (fixture, RFC) pair -- only when prose
@@ -3427,6 +3429,86 @@ def coverage_check_problems(warnings=None):
     return problems, info
 
 
+
+# A link into a rule, `[words](path.md#spec.x.y.legality-n)` or `(#spec.x.y.legality-n)` on the same page, must
+# land on that rule's `{#spec...}` heading in the file it names. A rule lost from a page while its prose still
+# links to it otherwise passes every check: the coverage checks read headings and sidecars, not prose links, and the
+# site build does not fail on a broken anchor (dyn-aspect legality-8 to -11, lost from metel-docs#988).
+SPEC_ANCHOR_LINK_RE = re.compile(r"\]\((?P<path>[^)\s#]*)#(?P<id>spec\.[a-z0-9.-]+)\)")
+SPEC_ANCHOR_RE = re.compile(r"\{#(?P<id>spec\.[a-z0-9.-]+)\}")
+FENCE_RE = re.compile(r"^\s*(```|~~~)")
+LINK_CHECK_SKIP_PARTS = (".git", "archive", "5-superseded", "6-refused", "cycles")
+
+
+def _markdown_lines_outside_fences(text):
+    """(line number, line) for every line not inside a fenced code block."""
+    fence = None
+    for lineno, line in enumerate(text.splitlines(), 1):
+        m = FENCE_RE.match(line)
+        if m:
+            if fence is None:
+                fence = m.group(1)
+            elif m.group(1) == fence:
+                fence = None
+            continue
+        if fence is None:
+            yield lineno, line
+
+
+def spec_anchor_ids(files=None):
+    """{path: set of `spec.` ids declared as `{#id}` in it}, over the markdown corpus."""
+    out = {}
+    for f in files if files is not None else repo_markdown_files():
+        try:
+            out[f.resolve()] = set(SPEC_ANCHOR_RE.findall(f.read_text()))
+        except (UnicodeDecodeError, OSError):
+            continue
+    return out
+
+
+def _resolve_link_target(source, path, anchors):
+    if not path:
+        return source.resolve()
+    base = (source.parent / path).resolve()
+    for candidate in (base, base.with_name(base.name + ".md"), base / "index.md"):
+        if candidate in anchors:
+            return candidate
+    return None
+
+
+def spec_anchor_link_problems(files=None):
+    """Prose links whose `#spec.` anchor is not a rule heading in the file they name."""
+    files = list(files if files is not None else repo_markdown_files())
+    anchors = spec_anchor_ids(files)
+    declared = set().union(*anchors.values()) if anchors else set()
+    problems = []
+    for f in files:
+        if any(part in f.parts for part in LINK_CHECK_SKIP_PARTS):
+            continue
+        try:
+            text = f.read_text()
+        except (UnicodeDecodeError, OSError):
+            continue
+        try:
+            rel = f.resolve().relative_to(REPO_ROOT)
+        except ValueError:
+            rel = f
+        for lineno, line in _markdown_lines_outside_fences(text):
+            for m in SPEC_ANCHOR_LINK_RE.finditer(line):
+                path, sid = m.group("path"), m.group("id")
+                if path.startswith(("http:", "https:")):
+                    continue
+                target = _resolve_link_target(f, path, anchors)
+                if target is None:
+                    problems.append(f"{rel}:{lineno}: link to `#{sid}` names `{path}`, which is not a spec page")
+                elif sid not in anchors[target]:
+                    where = "is declared in another file" if sid in declared else "is not declared anywhere"
+                    problems.append(
+                        f"{rel}:{lineno}: link to `#{sid}` does not land on a rule in `{path or rel.name}`: "
+                        f"the rule {where} (a lost or renamed rule?)"
+                    )
+    return problems
+
 def cmd_check(args=None):
     problems = []
     warnings = []  # advisory on a pull request; failures under --strict (metel-core#1510)
@@ -3538,6 +3620,7 @@ def cmd_check(args=None):
 
     problems.extend(status_citation_problems(id_to_stage))
     problems.extend(retired_host_references())
+    problems.extend(spec_anchor_link_problems())
 
     for f in repo_markdown_files():
         # Same historical-record exemption as status_citation_problems/fix_referrers,
