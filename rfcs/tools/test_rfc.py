@@ -845,3 +845,49 @@ class ReviewTextHashTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SpecAnchorLinkTests(unittest.TestCase):
+    """A prose link into a rule must land on that rule's heading (the lost dyn-aspect rules of metel-docs#988)."""
+
+    def _pages(self, pages):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        files = []
+        for name, text in pages.items():
+            p = root / name
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text)
+            files.append(p)
+        return files
+
+    RULE = "##### Legality Rule {#spec.a.b.legality-1}\n\nText.\n"
+
+    def test_a_link_to_a_rule_on_its_own_page_passes(self):
+        files = self._pages({"a.md": "[words](#spec.a.b.legality-1)\n\n" + self.RULE})
+        self.assertEqual(rfc.spec_anchor_link_problems(files), [])
+
+    def test_a_link_to_a_rule_on_another_page_resolves_the_path(self):
+        files = self._pages({"x/a.md": self.RULE, "y/c.md": "[words](../x/a.md#spec.a.b.legality-1)\n"})
+        self.assertEqual(rfc.spec_anchor_link_problems(files), [])
+
+    def test_a_link_to_a_rule_that_no_page_declares_is_a_problem(self):
+        files = self._pages({"a.md": "[words](#spec.a.b.legality-2)\n\n" + self.RULE})
+        problems = rfc.spec_anchor_link_problems(files)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("not declared anywhere", problems[0])
+
+    def test_a_link_naming_the_wrong_page_is_a_problem(self):
+        files = self._pages({"a.md": self.RULE, "c.md": "[words](#spec.a.b.legality-1)\n"})
+        problems = rfc.spec_anchor_link_problems(files)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("declared in another file", problems[0])
+
+    def test_a_link_inside_a_code_fence_is_an_example_and_is_skipped(self):
+        files = self._pages({"c.md": "```markdown\n[words](#spec.a.b.legality-9)\n```\n"})
+        self.assertEqual(rfc.spec_anchor_link_problems(files), [])
+
+    def test_a_route_without_an_extension_resolves(self):
+        files = self._pages({"x/a.md": self.RULE, "c.md": "[words](x/a#spec.a.b.legality-1)\n"})
+        self.assertEqual(rfc.spec_anchor_link_problems(files), [])
