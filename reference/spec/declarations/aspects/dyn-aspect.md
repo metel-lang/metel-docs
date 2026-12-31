@@ -355,7 +355,7 @@ fun main() -> i64 {
 }
 ```
 
-A method that takes `self` by value is [called on an owned object, a `Box<Dyn<A>>`, and the call consumes it](#spec.declarations.aspects.dyn-aspect.legality-7).
+A method that takes `self` by value is [called on an owned object, such as a `Box<Dyn<A>>`: the call opens it and moves the hidden value out](#spec.declarations.aspects.dyn-aspect.legality-7).
 ```metel
 aspect Consumer { fun consume(self) -> i64; }
 
@@ -450,13 +450,22 @@ updates the payload while preserving the erased interface.
 
 ##### Legality Rule {#spec.declarations.aspects.dyn-aspect.legality-7}
 
-A method that takes `self` by value is callable on an owned object, `b: Box<Dyn<A>>`, and the call moves `b` under
-the ordinary loan checks: the implementation receives the payload by value, once, through the table, and the box's
-storage is released once, after the call returns or as it unwinds. A call through `&Dyn<A>` or `&var Dyn<A>` moves out
-of a reference and is rejected as [any such move](../../types/references.md#reading-a-value-out-of-a-reference) is.
-A method with generic parameters of its own is not callable through an object.
+A method that takes `self` by value is callable on an owned object, `b: P<Dyn<A>>` for a pointer type `P` that
+implements [`OwnsTarget`](../../types/box.md#spec.types.box.places-through-a-box.legality-1), such as `Box<Dyn<A>>`.
+The call [opens `b` by value](../../types/existentials.md#spec.types.existentials.opening.legality-5) and
+[moves the hidden value out through `*b`](../../types/box.md#spec.types.box.moving-out.legality-1): `b.m(x)` is
+`{ let <T> o := b; (*o).m(x) }`, an ordinary call on a value of the sized hidden type. So the implementation receives
+the value once, and `b`, left holding only its storage, releases it once, after the call returns or as it unwinds.
+The result is checked as any result of an opening is: one that mentions the hidden type is an error, except `Self` as
+the whole result, which [goes to a placing constructor](#spec.declarations.aspects.dyn-aspect.legality-9). A call
+through `&Dyn<A>` or `&var Dyn<A>` moves out of a reference and is rejected as
+[any such move](../../types/references.md#reading-a-value-out-of-a-reference) is; one through a pointer that does not
+implement `OwnsTarget`, such as `Rc<Dyn<A>>`, is rejected because its target cannot be moved out. An existential whose
+hidden type may be unsized has no by-value methods
+([rule](implementing-an-aspect.md#spec.declarations.aspects.implementing-an-aspect.legality-19)). A method with generic
+parameters of its own is not callable through an object.
 
-<!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=72c6a83e96e2 -->
+<!-- rfc.py:last_reviewed e780c6f8dd87322a782dca65d76f959ca162874c text=35211b63992b -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0285](../../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
@@ -476,6 +485,64 @@ A method with generic parameters of its own is not callable through an object.
 <details class="spec-fixture" data-fixture="eyJleHBlY3QiOnsiY29kZSI6bnVsbCwiY29sIjpudWxsLCJjb250YWlucyI6bnVsbCwibGluZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyJ9LCJmaWxlcyI6W3sibmFtZSI6InYwXzE3XzBfdHlwZV9wYXRoc19hbmRfb25lX2Z1bmN0aW9uX3Blcl9uYW1lX21lZXRfY2FsbHNfcGlwZWxpbmVzX2FuZF9hc3BlY3RzLm10bCIsInNvdXJjZSI6Ii8vIHYwLjE3LjAgaW50ZWdyYXRpb246IGEgdHlwZSBwYXRoIG5hbWVzIG9ubHkgYW4gYXNzb2NpYXRlZCBmdW5jdGlvbiAobWV0ZWwtY29yZSMyMzU2KSBhbmQgZnJlZSBmdW5jdGlvbnNcbi8vIGFyZSBub3Qgb3ZlcmxvYWRlZCAobWV0ZWwtY29yZSMyMzQ0KSB4IGRlZmF1bHQgYW5kIGtleXdvcmQgYXJndW1lbnRzLCBTZWxmOjogY2FsbHMsIHR1cmJvZmlzaCwgcGlwZWxpbmVzLFxuLy8gY29tcG9zaXRpb24gd2l0aCA/LCB3cml0dGVuIGZ1bmN0aW9uIHR5cGVzLCBjbG9zdXJlcywgbG9jYWwgZnVuY3Rpb25zLCBhbiBhc3BlY3Qgd2l0aCB0eXBlIGFyZ3VtZW50cywgYVxuLy8gZGVyaXZlZCBDbG9uZSwgYW5kIGEgYnktdmFsdWUgZHluIG9iamVjdCBvZiBhIERlaW5pdCB0eXBlLiBPbmUgZnJlZSBmdW5jdGlvbiBwZXIgbmFtZTogdGhlIHBlci10eXBlXG4vLyBiZWhhdmlvdXIgbGl2ZXMgaW4gYW4gYXNwZWN0IGJlaGluZCBvbmUgZ2VuZXJpYyBmdW5jdGlvbiwgYW5kIGEgZnJlZSBmdW5jdGlvbiwgYSBsb2NhbCBmdW5jdGlvbiBhbmQgYVxuLy8gbWV0aG9kIG1heSBzaGFyZSBhIG5hbWUgYmVjYXVzZSB0aGV5IGFyZSBub3QgdHdvIGZ1bmN0aW9ucyBvZiBvbmUgYmxvY2suIEEgbG9jYWwgZnVuY3Rpb24gaW4gYW5vdGhlclxuLy8gYmxvY2sgc2hhZG93cyBhIG1vZHVsZS1sZXZlbCBvbmUgb2YgdGhlIHNhbWUgbmFtZS5cblxuYXNwZWN0IE1lYXN1cmUgeyBmdW4gc2l6ZSgmc2VsZikgLT4gaTY0OyB9XG5hc3BlY3QgQ29udmVydDxUPiB7IGZ1biBjb252ZXJ0KHNlbGYpIC0+IFQ7IH1cbmFzcGVjdCBEZXNjcmliZSB7IGZ1biBkZXNjcmliZShzZWxmKSAtPiBTdHJpbmc7IH1cblxuc3RydWN0IE1ldGVyIGRlcml2ZXMgQ2xvbmUgeyBwdWIgbjogaTY0IH1cbmV4dGVuZCBNZXRlciB7XG4gICAgZnVuIG5ldyhuOiBpNjQsIHNjYWxlOiBpNjQgOj0gMSkgLT4gTWV0ZXIgeyBNZXRlcihuID0gbiAqIHNjYWxlKSB9XG4gICAgZnVuIG9mPFQ6IE1lYXN1cmU+KHQ6IFQpIC0+IE1ldGVyIHsgTWV0ZXIobiA9IHQuc2l6ZSgpKSB9XG4gICAgZnVuIHBhcnNlKG46IGk2NCkgLT4gT3B0aW9uPE1ldGVyPiB7IGlmIChuID4gMCkgeyBTb21lKHZhbHVlID0gTWV0ZXIobiA9IG4pKSB9IGVsc2UgeyBOb25lIH0gfVxuICAgIGZ1biB0d2ljZShuOiBpNjQpIC0+IE1ldGVyIHsgU2VsZjo6bmV3KG4sIHNjYWxlID0gMikgfVxuICAgIGZ1biBkb3VibGUoc2VsZikgLT4gTWV0ZXIgeyBNZXRlcihuID0gc2VsZi5uICogMikgfVxufVxuZXh0ZW5kIE1ldGVyOiBNZWFzdXJlIHsgZnVuIHNpemUoJnNlbGYpIC0+IGk2NCB7IHNlbGYubiB9IH1cbmV4dGVuZCBNZXRlcjogQ29udmVydDxpNjQ+IHsgZnVuIGNvbnZlcnQoc2VsZikgLT4gaTY0IHsgc2VsZi5uIH0gfVxuZXh0ZW5kIE1ldGVyOiBDb252ZXJ0PFN0cmluZz4geyBmdW4gY29udmVydChzZWxmKSAtPiBTdHJpbmcgeyBcIm1cIiB9IH1cbmV4dGVuZCBNZXRlcjogRGVzY3JpYmUgeyBmdW4gZGVzY3JpYmUoc2VsZikgLT4gU3RyaW5nIHsgXCJtZXRlclwiIH0gfVxuXG5zdHJ1Y3QgSGFuZGxlIHsgbjogaTY0IH1cbmV4dGVuZCBIYW5kbGU6IERlaW5pdCB7IGZ1biBkZWluaXQoc2VsZikgeyB9IH1cbmV4dGVuZCBIYW5kbGU6IERlc2NyaWJlIHsgZnVuIGRlc2NyaWJlKHNlbGYpIC0+IFN0cmluZyB7IFwiaGFuZGxlXCIgfSB9XG5cbmZ1biBuZXcobjogaTY0KSAtPiBpNjQgeyBuIH1cbmZ1biBwYWQodGV4dDogU3RyaW5nLCB3aWR0aDogaTY0IDo9IDgpIC0+IGk2NCB7IHdpZHRoIH1cbmZ1biBzaGFkb3dlZCgpIC0+IGk2NCB7XG4gICAgZnVuIHBhZCh0ZXh0OiBTdHJpbmcpIC0+IGk2NCB7IDEgfVxuICAgIHBhZChcInhcIilcbn1cbmZ1biBkZXNjcmliZTxUOiBEZXNjcmliZT4odmFsdWU6IFQpIC0+IFN0cmluZyB7IHZhbHVlLmRlc2NyaWJlKCkgfVxuZnVuIGRlc2NyaWJlX29iamVjdCh2YWx1ZTogZHluIERlc2NyaWJlKSAtPiBTdHJpbmcgeyB2YWx1ZS5kZXNjcmliZSgpIH1cbmZ1biB0b19pNjQ8VDogQ29udmVydDxpNjQ+Pih2YWx1ZTogVCkgLT4gaTY0IHsgdmFsdWUuY29udmVydCgpIH1cbmZ1biB0b190ZXh0PFQ6IENvbnZlcnQ8U3RyaW5nPj4odmFsdWU6IFQpIC0+IFN0cmluZyB7IHZhbHVlLmNvbnZlcnQoKSB9XG5mdW4gYXBwbHkoZjogZnVuKGk2NCk6IE1ldGVyLCBuOiBpNjQpIC0+IGk2NCB7IGYobikubiB9XG5mdW4gdG90YWwoYTogaTY0LCBiOiBpNjQpIC0+IE9wdGlvbjxpNjQ+IHtcbiAgICBsZXQgeCA6PSBNZXRlcjo6cGFyc2UoYSk/O1xuICAgIGxldCB5IDo9IGIgfD4gTWV0ZXI6OnBhcnNlKCk/O1xuICAgIFNvbWUodmFsdWUgPSB4Lm4gKyB5Lm4pXG59XG5cbmZ1biBtYWluKCkge1xuICAgIGZ1biBkb3VibGUobjogaTY0KSAtPiBpNjQgeyBuICogMiB9XG4gICAgYXNzZXJ0KGRvdWJsZSgzKSA9PSA2KTtcbiAgICBhc3NlcnQoTWV0ZXIobiA9IDMpLmRvdWJsZSgpLm4gPT0gNik7XG4gICAgYXNzZXJ0KG5ldyg0KSA9PSA0KTtcbiAgICBhc3NlcnQocGFkKFwieFwiLCAuLikgPT0gOCk7XG4gICAgYXNzZXJ0KHNoYWRvd2VkKCkgPT0gMSk7XG4gICAgYXNzZXJ0KE1ldGVyOjpuZXcoNCwgLi4pLm4gPT0gNCk7XG4gICAgYXNzZXJ0KE1ldGVyOjpuZXcoNCwgc2NhbGUgPSAzKS5uID09IDEyKTtcbiAgICBhc3NlcnQoKDQgfD4gTWV0ZXI6Om5ldyguLikpLm4gPT0gNCk7XG4gICAgYXNzZXJ0KE1ldGVyOjp0d2ljZSg1KS5uID09IDEwKTtcbiAgICBhc3NlcnQoTWV0ZXI6Om9mOjo8TWV0ZXI+KE1ldGVyKG4gPSA3KSkubiA9PSA3KTtcbiAgICBsZXQgcGFyc2U6IGZ1bihpNjQpOiBPcHRpb248TWV0ZXI+IDo9IE1ldGVyOjpwYXJzZTtcbiAgICBhc3NlcnQocGFyc2UoMikudW53cmFwX29yKE1ldGVyKG4gPSAwKSkubiA9PSAyKTtcbiAgICBsZXQgY2hhaW4gOj0gTWV0ZXI6OnBhcnNlPyA+LT4gfG06IE1ldGVyfCB7IFNvbWUodmFsdWUgPSBtLm4gKyAxKSB9O1xuICAgIGFzc2VydChjaGFpbigzKS51bndyYXBfb3IoMCkgPT0gNCk7XG4gICAgYXNzZXJ0KGNoYWluKC0zKS51bndyYXBfb3IoMCkgPT0gMCk7XG4gICAgYXNzZXJ0KGFwcGx5KHxuOiBpNjR8IHsgTWV0ZXI6Om5ldyhuLCBzY2FsZSA9IDEwKSB9LCAyKSA9PSAyMCk7XG4gICAgYXNzZXJ0KHRvdGFsKDEsIDIpLnVud3JhcF9vcigwKSA9PSAzKTtcbiAgICBhc3NlcnQodG90YWwoMSwgLTIpLnVud3JhcF9vcigwKSA9PSAwKTtcbiAgICBhc3NlcnQodG9faTY0KE1ldGVyKG4gPSA5KSkgPT0gOSk7XG4gICAgYXNzZXJ0KHRvX3RleHQoTWV0ZXIobiA9IDEpKSA9PSBcIm1cIik7XG4gICAgYXNzZXJ0KGRlc2NyaWJlKE1ldGVyKG4gPSAxKSkgPT0gXCJtZXRlclwiKTtcbiAgICBhc3NlcnQoZGVzY3JpYmUoSGFuZGxlKG4gPSAxKSkgPT0gXCJoYW5kbGVcIik7XG4gICAgYXNzZXJ0KGRlc2NyaWJlX29iamVjdChIYW5kbGUobiA9IDIpKSA9PSBcImhhbmRsZVwiKTtcbiAgICBwcmludGxuKFwib2tcIik7XG59XG4ifV0sImhyZWYiOiJodHRwczovL2dpdGh1Yi5jb20vbWV0ZWwtbGFuZy9tZXRlbC1jb3JlL2Jsb2IvdjAuMTcuMC9tZXRlbC1pbnRlcnByZXRlci90ZXN0cy9pbnRlZ3JhdGlvbi9zb3VyY2VzL2V2YWx1YXRvci9pbnRlZ3JhdGlvbi92MF8xN18wX3R5cGVfcGF0aHNfYW5kX29uZV9mdW5jdGlvbl9wZXJfbmFtZV9tZWV0X2NhbGxzX3BpcGVsaW5lc19hbmRfYXNwZWN0cy5tdGwiLCJuYW1lIjoidjBfMTdfMF90eXBlX3BhdGhzX2FuZF9vbmVfZnVuY3Rpb25fcGVyX25hbWVfbWVldF9jYWxsc19waXBlbGluZXNfYW5kX2FzcGVjdHMubXRsIn0="></details>
 </details>
 <!-- rfc.py:fixtures:end -->
+
+##### Legality Rule {#spec.declarations.aspects.dyn-aspect.legality-8}
+
+An owned object is `Box<Dyn<A>>`, made from a `Box<C>` by the unsizing conversion; dropping it runs the destructor in
+the table and then releases the box's storage. An `&var Dyn<A>` is an exclusive view of one hidden value, through which
+its methods may change it; it is not a slot, and the value cannot be replaced through it. A stored object is replaced
+through `&var Box<Dyn<A>>`, whose target is invariant. A `Box<Dyn<A>>` is never `Copy`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Owned objects as Box<Dyn<A>> are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: Owned objects as Box<Dyn<A>> are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.declarations.aspects.dyn-aspect.legality-9}
+
+A method of `A` or of one of its super-aspects whose signature mentions `Self` as its receiver and as its whole result,
+`fun m(&self, ..) -> Self`, is callable through `&Dyn<A>`, `&var Dyn<A>` or `Box<Dyn<A>>`. Its result is an **unsized
+initializer** of `Dyn<A>`. It is not a value: it is written only as the argument of a **placing constructor**, a
+function of an owning pointer that std marks as able to hold an unsized value it allocates. `Box::new`, `Rc::new` and
+`Arc::new` are placing constructors, and so are their forms that take an allocator. The constructor reads the size and
+alignment from the table, allocates, and calls the table entry, which writes the hidden type's result into that
+storage; the new pointer carries the receiver's table. If the entry unwinds, the storage is released; if the
+allocation fails, the entry is not called and the arguments are dropped. Binding, returning, storing or passing the
+initializer anywhere else is an error whose diagnostic suggests `Box::new(..)`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Calls of -> Self methods through an object are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: Calls of -> Self methods through an object are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.declarations.aspects.dyn-aspect.legality-10}
+
+`Dyn<A>` implements `A` when every method of `A` is callable through the object by the rules above, other than by
+the placing rule, and `A` is not a default aspect such as `Sized` and does not require one. So a
+`fun area_of<S: Shape + ~Sized>(s: &S)` accepts a `&Dyn<Shape>`, while an object does not implement an aspect with a
+generic method or a `-> Self` method, though its other methods stay callable. The compiler provides this implementation,
+and it counts for coherence as a written one would: `extend<T: ~Sized> T: LocalAspect` overlaps it and is an error,
+while a blanket implementation that requires `Sized` does not reach an object.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="The provided implementation of A for Dyn<A> is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: The provided implementation of A for Dyn<A> is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.declarations.aspects.dyn-aspect.legality-11}
+
+`Box<Dyn<A>>` implements `Clone` when `A` has `Clone` among its super-aspects. Its `clone` calls the object's `clone`
+through the table and places the result with `Box::new`. The compiler provides this implementation. Where only some
+implementors are `Clone`, an aspect that requires both names them: `aspect CloneShape requires Shape + Clone {}`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Cloning a boxed object is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: Cloning a boxed object is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 </details>
 

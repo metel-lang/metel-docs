@@ -248,8 +248,11 @@ keeps a shared loan by the same rule.
 
 ##### Legality Rule {#spec.types.existentials.opening.legality-5}
 
-Opening `b: Box<exists<T: B> Body>` by value consumes `b` and binds `Box<Body>` for the fresh name: the box keeps
-owning the payload, and dropping or moving the result follows [`Box`'s rules](box.md). An unsized existential that is
+Opening `b: P<exists<T: B> Body>` by value, for a pointer type `P` that implements
+[`OwnsTarget`](box.md#spec.types.box.places-through-a-box.legality-1), such as `Box`, consumes `b` and binds `P<Body>`
+for the fresh name: the pointer keeps owning the payload, and dropping it or [moving the payload
+out](box.md#spec.types.box.moving-out.legality-1) follows `P`'s rules. A by-value method call through an object opens
+its receiver this way ([rule](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-7)). An unsized existential that is
 not behind an owning pointer is not opened by value.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="The type-binder pattern is not yet implemented." -->
