@@ -478,8 +478,15 @@ lesson as Rust's on equality.
    The empty case reads oddly as a closure, so it is presented only as the sugar (section 1 rule 3). A std alias for it,
    such as `FunPtr<F>`, is not added: it would be a third spelling of one type. RFC-0232's `Fun<Args, Ret>`, an alias of
    the erased callable that the spec never defined, is withdrawn on the same day as a second spelling of `fun(A): R`.
-7. **`var` and `once` on `[]`.** A function with no state is callable through `&` any number of times, so `[] var fun`
-   adds nothing. Section 1 allows it, so that the qualifiers are one rule; a lint may suggest the bare form.
+7. ~~**`var` and `once` on `[]`.**~~ Answered 2026-12-31 (language owner): legal, with a lint for later.
+   `[] var fun(A): R` and `[] once fun(A): R` hold no value that `[] fun(A): R` does not, since it widens to both
+   (section 2 rule 6) and a literal with no captures never needs either; they only take abilities from the holder. They
+   stay legal because generic code reaches them, `Closure<once fun(), E>` at `E = ()`, and an error there would break
+   the rule that `Closure`'s facts are a struct's; because `[] linear once fun(): ()` gives `once` its meaning, an
+   obligation with no fields (RFC-0275 section 2); and because a ban would be a local exception to one rule for
+   qualifiers. When Metel has lints (`@warn` and `@allow` are reserved, RFC-0095), a lint suggests `[] fun(A): R` where
+   the program writes the empty environment itself, `[] var fun(..)`, `[] once fun(..)` or `Closure<var fun(..), ()>`,
+   without `linear`; never on a `Closure<.., E>` instantiated at `()`, whose author wrote `E`.
 8. **Linearity of a generic struct.** Section 1 rule 6 makes `Closure<F, Env>` linear when `Env` is. RFC-0194 states
    linearity for environments and declared types; whether a generic struct is linear exactly when an argument in a
    field is, or must be declared so, is its question for every generic struct, and `Closure` follows the answer.
