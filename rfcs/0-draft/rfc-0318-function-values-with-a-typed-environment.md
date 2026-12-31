@@ -176,7 +176,8 @@ These do not convert:
 
 - **A literal whose captures have other types, or another order.** `[a, b]` with `a: i64` and `b: boolean` converts to
   `[i64, boolean] fun(..)`, not to `[boolean, i64] fun(..)`. The list in the type is the list in the literal.
-- **A value of a generic parameter** `G: Call<..>`, since nothing gives its fields (open question 3).
+- **A value of a generic parameter** `G: Call<..>`, since nothing gives its fields; a parameter that wants one is
+  written `[] fun(A): R` (open question 3).
 - **An object** `&fun(..)` or `Box<fun(..)>`: its environment's type is erased.
 
 <!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
@@ -401,9 +402,25 @@ lesson as Rust's on equality.
    across units, and inlining removes it, so an `==` would give answers that change with optimization. Rust warns on
    comparing `fn` pointers for this reason, and Go compares function values only to `nil`. A function that compares
    code addresses on purpose, as Rust's `fn_addr_eq` does, is not part of this RFC and can be proposed on its own.
-3. **A bound for generic closures.** `fun register<G: Call<..> + Stateless>(g: G)` could convert `g` to `[] fun`. Rust
-   has no such bound; it would need a provided aspect for environments with no fields, and a non-empty form would need
-   the fields' types as well.
+3. ~~**A bound for generic closures.**~~ Answered 2026-12-31 (language owner): no bound in this RFC. A bound such as
+   `G: Call<..> + Stateless` would let generic code convert a `G` it received as a type parameter to `[] fun(A): R`.
+   - **The workaround covers most uses.** An API that stores callbacks with no state takes `h: [] fun(A): R`, and the
+     conversion happens at the call site, where the literal or the named function is visible. Inside generic code a
+     stateless `G` is already better than `[] fun`: it takes no bytes and is called directly. The bound would help only
+     generic code that erases a `G` into a table that is not generic, which Rust, with no such bound, also leaves to a
+     `fn`-pointer parameter.
+   - **Conditions for a later proposal.** The one-word value holds no environment, so the conversion's code makes a
+     value of `G` from nothing at each call. That is sound only when a value of `G` means nothing beyond its type, so
+     the aspect must be provided by the compiler alone, as RFC-0275 section 2's facts are, and only for closure
+     environments that capture nothing and for the types of named functions (RFC-0275 section 3). It must never hold
+     for a written type with no fields, which may be a token or a brand (RFC-0290) that this would forge, nor for a
+     `linear` environment, which this would duplicate. It is decided from the capture list, never from a layout, so
+     that `[x]` with `x: T` does not change at `T = ()`. C++ restricts its test, `std::is_convertible_v<F, R(*)(A)>`,
+     to lambda types in the same way.
+   - **The extension it would grow into** is a bound that gives the environment's type, such as `G: Call<..> +
+     Env<(i64,)>`, converting to `[i64] fun(A): R` by copying the fields; `Stateless` would be `Env<()>`. It exposes
+     a closure's field types to generic code and fixes an environment's layout as the tuple of its captures, so it is
+     left until a use needs it.
 4. **The foreign calling convention**, spelled as a qualifier inside `F`, and how RFC-0280 maps a `[&S] fun` onto a C
    API's user-data parameter.
 5. **Methods of generic types.** `Wrapper::get` from `extend<T> Wrapper<T>` converts once `T` is fixed. Whether the
