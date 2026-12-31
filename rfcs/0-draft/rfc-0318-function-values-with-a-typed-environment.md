@@ -70,7 +70,7 @@ and never `Copy`. Each closure literal has a type of its own (RFC-0275 section 1
 | A dispatch table, `[?; 16]` | one element type for different functions | `[Box<fun(..)>; 16]`, which allocates per entry and is not `Copy` |
 | A module-level table of functions | a constant value | none: a closure is not a constant (`spec.functions.closures.legality-37`) |
 | Handlers that each keep a little state | one type for closures of the same captures | `Box<fun(..)>`, one allocation each |
-| A C callback with its user data | a code pointer and a typed pointer | none; RFC-0280 maps a closure to a code pointer and an environment by hand |
+| A C callback with its user data | a code pointer and a typed pointer | none; RFC-0280 maps a closure to a code pointer and an environment, with no design |
 | Two closures in one place, by value | a common type | `&fun(..)` or `Box<fun(..)>` (RFC-0275 section 4) |
 
 A borrow `&fun(A): B` is `Copy`, but it carries an anchor, so a struct that holds one is generic over the anchor, and it
@@ -239,16 +239,44 @@ this RFC needs only that the value is a constant.
 
 ## 5. The interop boundary
 
-The code uses Metel's calling convention. A function that C or Rust calls needs a foreign convention, which is
-RFC-0280's to spell; following the precedent of every language below that has one, it belongs inside the written
-type, as a qualifier on `fun` (open question 4). Two shapes then cover the boundary:
+A `Closure`'s code uses Metel's calling convention. A pointer to code that C calls, or that C hands to Metel, needs C's.
+How it is spelled is RFC-0027's (C FFI) to decide, with RFC-0095's reserved `@extern`; this RFC fixes what such a
+**foreign code pointer** is, whatever the spelling:
 
-- `[] fun(A): R` with a foreign convention is a C function pointer: one code address.
-- `[&('a) S] fun(A): R` is a C callback and its user data, with the data typed and its anchor checked. Where a C API
-  places the user-data pointer is the API's, so RFC-0280 maps the pair onto the API's parameters; the layout here is
-  the field, then the code pointer.
+1. **No implicit environment.** C passes a callback's state as a `void*` parameter of the API's choosing, at a position
+   the API fixes: glibc's and BSD's `qsort_r` put it in different places. A foreign code pointer is the case with no
+   environment, and its user data, if any, is an ordinary parameter of its signature.
+2. **The layout of `[] fun(A): R`.** One code address, never null, so `Option` of it is C's nullable function pointer
+   in one word.
+3. **C types only.** Its parameters and result are types with a C representation, as RFC-0027 lists them.
+4. **No silent change of convention.** A Metel function becomes callable from C only where a foreign code pointer is
+   expected, and the compiler then emits a shim with C's convention. Unwinding out of the shim aborts the program,
+   since C has no unwinding (RFC-0027 section 6).
+5. **Calling one runs foreign code**, under what RFC-0026 decides for `unsafe`. A foreign code pointer does not convert
+   to `[] fun(A): R` implicitly, since that would hide it.
+6. **State crosses through the binding layer.** RFC-0280's "a closure as a parameter, a function pointer and an
+   environment" becomes a generated trampoline with C's convention, `tramp(args.., ud: *void)`, and the address of a
+   `[&('a) S] fun(A): R`'s environment, placed where the API puts its user data. How long C may keep the callback
+   decides `'a`: a callback used during the call borrows, one that C stores needs an owned or static environment. That
+   is a fact about each API, which the binding tool has and the type does not.
 
-RFC-0280's "a closure as a parameter" becomes a value of one of these types.
+Two spellings are candidates (open question 4):
+
+- **A qualifier in the signature**, `[] extern(c) fun(i64): i64`, legal only in the `F` of a `Closure` with no
+  environment, where it changes the code's convention and carries rules 1 to 5. Every language whose plain function
+  type is a code pointer puts the convention there: Rust's `extern "C" fn`, C#'s `delegate* unmanaged[Cdecl]<..>`,
+  Zig's `callconv`, D's `extern(C)`, Nim's and Odin's annotations. Swift does too, `@convention(c)`, although its plain
+  function type is a closure, as Metel's is.
+- **A separate std type**, such as `Extern<fun(i64): i64>`, a lang item that states rules 1 to 5 once and keeps
+  `Closure` and written function types free of interop; an `@extern` function converts to it as a Metel function
+  converts to `[] fun`. Languages whose plain function type is a closure object do this: Kotlin/Native's
+  `CPointer<CFunction<(Int) -> Int>>`, made by `staticCFunction` from functions that capture nothing; Haskell's
+  `FunPtr (CInt -> IO CInt)` with its `"wrapper"` and `"dynamic"` imports; Java's upcall stubs, a `MemorySegment`
+  whose `Arena` gives its lifetime; Python's ctypes, Julia and Go's cgo.
+
+Either works with `Closure` as a lang item: the compiler owns its representation, and the qualifier would sit in its
+first argument. What separates the languages above is whether their plain function type is a code pointer, and Metel's
+is not (RFC-0275 section 8), whether the code pointer is a struct or a primitive form.
 
 ---
 
@@ -318,7 +346,9 @@ RFC-0280's "a closure as a parameter" becomes a value of one of these types.
   stays visible.
 - **RFC-0132, comptime**, **RFC-0297, module-level values**, and **RFC-0145, `static`.** Section 4 needs only that the
   value is a constant; a mutable table is a `static` holding a cell of `Closure` values.
-- **RFC-0280, Rust bindings.** Section 5.
+- **RFC-0027, C FFI, and RFC-0280, Rust bindings.** Section 5: the rules for a foreign code pointer, its spelling
+  left to RFC-0027, and the trampoline that carries a closure's environment as user data.
+- **RFC-0026, `unsafe`.** Calling a foreign code pointer is under it (section 5 rule 5).
 - **RFC-0232.** Its alias `Fun<Args, Ret>` for the erased callable is withdrawn (open question 6), so the name is not
   used for two types.
 
@@ -421,8 +451,11 @@ lesson as Rust's on equality.
      Env<(i64,)>`, converting to `[i64] fun(A): R` by copying the fields; `Stateless` would be `Env<()>`. It exposes
      a closure's field types to generic code and fixes an environment's layout as the tuple of its captures, so it is
      left until a use needs it.
-4. **The foreign calling convention**, spelled as a qualifier inside `F`, and how RFC-0280 maps a `[&S] fun` onto a C
-   API's user-data parameter.
+4. **The spelling of the foreign calling convention.** Section 5 fixes what a foreign code pointer is and leaves its
+   spelling to RFC-0027, between a qualifier in the signature, `[] extern(c) fun(..)` (Swift's arrangement, the more
+   familiar to readers of C, Rust and Zig), and a separate std type, `Extern<fun(..)>` (Kotlin/Native's, which states
+   the rules once). The choice turns on a question RFC-0027 meets anyway for layouts: whether RFC-0095 lets an
+   attribute or a qualifier appear inside a type.
 5. **Methods of generic types.** `Wrapper::get` from `extend<T> Wrapper<T>` converts once `T` is fixed. Whether the
    expected type may fix it, as for a generic function in section 2 rule 5, follows the rules for referencing such a
    method as a value, which this RFC does not change.
