@@ -19,7 +19,7 @@ written with sugar. `&T` is `Ref<T>`, with its anchor left out; `&(items) T` is 
 borrows and implicit reborrowing at calls, the borrow expressions `&x` and `&var x`, and their variance. `Ref` is
 covariant in its anchor and its target; `RefVar` is covariant in its anchor and invariant in its target.
 
-The named form is writable anywhere a type is, `extend<'a, T> Ref<'a, T>: Show` included. The formatter writes the
+The named form is writable anywhere a type is, `extend<'a, T> Ref<'a, T>: Display` included. The formatter writes the
 sugar wherever a reference type is written. What a reference is does not change: `&var T` coerces to `&T` and not the
 reverse, `&T` is `Copy` and `&var T` is not, and `&x`, `&var x.field`, `&self` and `&var self` are borrows and receiver
 modes, not types.

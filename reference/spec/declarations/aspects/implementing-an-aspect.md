@@ -83,7 +83,7 @@ written `extend Type: Aspect .{ ... }`, and both forms may coexist for the same 
 
 ##### Legality Rule {#spec.declarations.aspects.implementing-an-aspect.legality-19}
 
-An implementation for an unsized type, such as `extend [i64]: Show`, omits the aspect's sized-only methods, those whose
+An implementation for an unsized type, such as `extend [i64]: Display`, omits the aspect's sized-only methods, those whose
 signature holds `Self` by value ([Sized and unsized types](../../types/sized.md#spec.types.sized.the-sized-aspect.legality-6)),
 and provides every other required method.
 

@@ -134,7 +134,7 @@ Every pack, implicit or written, checks the elaborated hidden type, including th
 evidence it selects:
 
 1. Every loan the hidden type holds is held by the existential's own anchors or outlives bounds. So
-   `fun store<T: Show>(x: T) -> Box<Dyn<Show>>` is an error unless a bound on `T` states that it holds no loan.
+   `fun store<T: Display>(x: T) -> Box<Dyn<Display>>` is an error unless a bound on `T` states that it holds no loan.
 2. An opened anchor that the hidden type mentions and the existential's type does not is hidden, and
    [the hiding rule](anchors.md#spec.types.anchors.opened-anchors.legality-4) must allow it.
 3. An outlives bound is checked against origins that hold both loans and opened anchors
@@ -422,9 +422,9 @@ existential may be borrowed and reborrowed, which passes the table on, and opene
 
 A hidden parameter has the default aspects unless its binder suppresses them, so `exists<T: Shape> T` hides a sized
 type and packing a `[i64]` into it is an error. A default aspect is a fact about the hidden type and is not one of the
-existential's own. `exists<T: Show + ~Sized> &T` is a sized existential of one layout whatever is packed: the table,
+existential's own. `exists<T: Display + ~Sized> &T` is a sized existential of one layout whatever is packed: the table,
 the address and one metadata word, which a sized hidden type leaves unused. It is packed and opened as a value, and
-opening gives a `&T` for a fresh `T: Show + ~Sized`.
+opening gives a `&T` for a fresh `T: Display + ~Sized`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Existential types are not yet implemented." -->
 
