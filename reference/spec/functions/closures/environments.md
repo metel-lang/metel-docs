@@ -13,15 +13,18 @@ Two literals have different types even when they are written the same. A closure
 [written function type](../callable-types.md) where one is expected, and keeps its own type otherwise, so generic code
 is compiled for the concrete closure.
 
-[Where two closures meet](#spec.functions.closures.legality-40), in the branches of an `if` or the elements of an
-array, the result is the written function type they share:
+[Two closures do not join to a common type](#spec.functions.closures.legality-40). In the branches of an `if` or the
+elements of an array, they need [an expected type, which reaches each branch](../../types/type-inference.md#spec.types.type-inference.legality-4),
+and a pointer, since a written function type is unsized:
 
 <!-- doc-example: skip reason="pending: metel-core#2638 closure environment types" -->
 ```metel
 fun main() {
     let inc := |x: i64| -> i64 { x + 1 };              // inc's own type
     let two := |x: i64| -> i64 { x * 2 };
-    let pick := if (true) { inc } else { two };        // fun(i64): i64, each branch packed
+    let pick: &fun(i64): i64 := if (true) { &inc } else { &two };   // each branch converts
+    let both: [Box<fun(i64): i64>; 2] := [Box::new(inc), Box::new(two)];
+    let bad := if (true) { inc } else { two };         // error: two closure types; give a type
     var g := |x: i64| -> i64 { x + 1 };
     g = |x: i64| -> i64 { x + 3 };                     // error: another closure's type; annotate `g`
 }
@@ -55,12 +58,13 @@ position and its written function type, `closure at main.mt:12 (fun(i64): i64)`,
 
 ##### Legality Rule {#spec.functions.closures.legality-40}
 
-Where values of two different closure or function types flow into one place, the branches of an `if` or `match`, the
-elements of an array literal, or one generic parameter given two arguments, the place has the written function type
-with the facts that all the incoming values have, and each value packs into it; it is `Copy` only if every one is, and
-`linear` if any one is. A `var` binding has the type of its initializer, so assigning a closure of another type to it
-is an error whose diagnostic suggests annotating the binding with the written function type. A `let` bound to one
-closure keeps that closure's own type.
+Closure and function types have no join of their own. Values of two different closure or function types that flow
+into one place, the branches of an `if` or `match`, the elements of an array literal, or one generic parameter given
+two arguments, are an error unless the place has an expected type, which [reaches each
+branch](../../types/type-inference.md#spec.types.type-inference.legality-4) and to which each value converts, such as
+`&fun(A): B` or `Box<fun(A): B>`. The diagnostic suggests that type, with `&` or `Box::new` on each value. A `var`
+binding has the type of its initializer, so assigning a closure of another type to it is the same error. A `let` bound
+to one closure keeps that closure's own type.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2638" reason="Closure environment types are not yet implemented." -->
 

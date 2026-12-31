@@ -700,7 +700,9 @@ Downcasts, reflection on a hidden type, implicit opening at any generic call, an
    the pointer (`Box<Dyn<A>>`); inline storage for small values is a library type (RFC-0274 section 8 rule 8, option D).
 8. ~~The parameter rule of section 9.~~ Answered 2026-12-29, and moved with section 9 to RFC-0275: only a function
    type written directly as a parameter's type is generic; a `Dyn<A>` parameter is a type, and a generic over an
-   aspect is written `<T: A>`, one spelling.
+   aspect is written `<T: A>`, one spelling. *Revised 2026-12-31 in RFC-0275 section 8 rule 1:* the whole type of a
+   parameter or a result, after aliases are expanded, so an alias of a function type is generic too, and a result is
+   an opaque type.
 9. ~~Migration from `dyn`.~~ Answered 2026-12-29: no transition release and no tool, since no release precedes B1
    (section 8 rule 4).
 10. ~~Methods with a pointer receiver, called through an object.~~ Deferred 2026-12-29 to its own RFC,

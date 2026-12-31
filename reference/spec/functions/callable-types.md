@@ -4,10 +4,14 @@ sidebar_position: 3.5
 
 # Callable types
 
-> **Pending** metel-core#2638 closure environment types, written function types as `Dyn` of a callable aspect, the parameter rule and `&var` of a function type as a view are not yet implemented; a closure literal still has its written function type.
+> **Pending** metel-core#2638 closure environment types, written function types as `Dyn` of a callable aspect, a function type as a parameter's or a result's type, and `&var` of a function type as a view are not yet implemented; a closure literal still has its written function type.
 
-A written function type is not a type former of its own. [`fun(A, B): R` is an erased callable
-object](#spec.functions.callable-types.legality-1) over the aspect that says how the value may be called:
+Examples and fixtures that hold a function type by value, as in `let f: fun(i64): i64 := inc;`, or pass a callback
+to a callback by value, show the current form and are migrated with that issue.
+
+A written function type is not a type former of its own. [`fun(A, B): R` names the callable
+aspect](#spec.functions.callable-types.legality-1) that says how a value may be called, and as a type it is the erased
+object of that aspect:
 
 <!-- doc-example: skip reason="a listing of type spellings, not a program" -->
 ```metel
@@ -16,16 +20,23 @@ var fun(i64): i64      // Dyn<CallMut<.{ .0: i64 }, i64>>
 once fun(i64): i64     // Dyn<CallOnce<.{ .0: i64 }, i64>>
 ```
 
-A written function type is unsized, so it is held behind a pointer, `&fun(A): B` or `Box<fun(A): B>`, with one
-exception: [a parameter whose type is a written function type is generic over the
-closure](#spec.functions.callable-types.legality-19), so `fun twice(g: fun(i64): i64)` is compiled for each closure it
-is given and packs nothing. Every closure literal and every named function used as a value [has a type of its
+A written function type is unsized, so it is held behind a pointer, `&fun(A): B` or `Box<fun(A): B>`, except where
+[its position makes it `extends` of its aspect](#spec.functions.callable-types.legality-19). As a parameter's type it
+is generic over the closure, so `fun twice(g: fun(i64): i64)` is compiled for each closure it is given and packs
+nothing. As a result type it is an opaque type, so a function returns a closure with no `Box`.
+[Anywhere else by value it is an error](#spec.functions.callable-types.legality-20), so a callback that takes a
+callback is written `fun(&fun(i64): i64): i64`. Every closure literal and every named function used as a value [has a type of its
 own](#spec.functions.callable-types.legality-4), which packs into a written function type where one is expected.
 
 <!-- doc-example: skip reason="pending: metel-core#2638 written function types as existentials are not yet implemented" -->
 ```metel
 fun twice(g: fun(i64): i64) -> i64 { g(g(1)) }   // generic over the closure
 fun run_all(gs: &List<Box<fun(i64): i64>>) { .. } // owned closures, one compiled body
+fun adder(n: i64) -> fun(i64): i64 {               // an opaque result: the closure, unboxed
+    [n] |x: i64| -> i64 { x + n }
+}
+type Handler := fun(i64): i64;
+fun run(h: Handler) -> i64 { h(1) }                // also generic: aliases are expanded first
 fun main() {
     let inc := |x: i64| -> i64 { x + 1 };          // the closure's own type
     twice(inc);                                    // compiled for `inc`, nothing packed
@@ -55,15 +66,16 @@ parameter](#spec.functions.callable-types.legality-7). [Nested signatures widen]
 
 ##### Legality Rule {#spec.functions.callable-types.legality-1}
 
-`fun(P₀, …, Pₙ): R` is [`Dyn<A<.{ .0: P₀, …, .n: Pₙ }, R>>`](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-1),
-an unsized object type, where `A` is `Call` for the bare form, `CallMut` for `var`, and `CallOnce` for `once` and
-`once var`. `copy` is [a bound of a parameter](#spec.functions.callable-types.legality-7). `Call` requires `CallMut` at
+`fun(P₀, …, Pₙ): R` names the callable aspect `A<.{ .0: P₀, …, .n: Pₙ }, R>`, where `A` is `Call` for the bare
+form, `CallMut` for `var`, and `CallOnce` for `once` and `once var`. As a type it is the unsized object type
+[`Dyn<A<..>>`](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-1), except as a
+parameter's or a result's type ([legality-19](#spec.functions.callable-types.legality-19)). `copy` is [a bound of a parameter](#spec.functions.callable-types.legality-7). `Call` requires `CallMut` at
 the same arguments, and `CallMut` requires `CallOnce`. A misused qualifier is a diagnostic about a missing aspect. An omitted
 result is `()` before this mapping applies, so `fun(i64)` is `Dyn<Call<.{ .0: i64 }, ()>>`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2588" reason="An omitted result in a written function type is not yet implemented in the parser." -->
 
-<!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=f353cb58f8e6 -->
+<!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=69e81dc3cfe2 -->
 
 <!-- rfc.py:origins:start -->
 <span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>
@@ -322,12 +334,16 @@ replaced through `&var Box<fun(A): B>`.
 
 ##### Legality Rule {#spec.functions.callable-types.legality-19}
 
-A parameter whose type is a written function type, written directly, is an inferred type parameter `F` bounded by the
-function type's callable aspect, as an effect row makes it generic over its row: `fun twice(g: fun(i64): i64)` is
-`fun twice<F: Call<.{ .0: i64 }, i64>>(g: F)`. A call is compiled for the argument's own type and packs nothing. The
-rule covers a function type written directly as the parameter's type: a `Dyn<A>` parameter, a function type reached
-through an alias and one inside another type argument keep the meaning of their position. Facts that a callee checks
-of a closure, such as `Send`, are checked on the argument's own type.
+Where the whole type of a named function's or method's parameter or result is a written function type, after
+aliases are expanded, it is [`extends A`](../declarations/aspects/function-parameter-bounds.md#spec.declarations.aspects.aspect-bounds-on-function-type-parameters.legality-1)
+of its callable aspect `A`. A parameter is an inferred type parameter `F: A`, as an effect row makes it generic over its
+row: `fun twice(g: fun(i64): i64)` is `fun twice<F: Call<.{ .0: i64 }, i64>>(g: F)`, and a call is compiled for the
+argument's own type and packs nothing. A result is [an opaque
+type](../declarations/aspects/function-parameter-bounds.md#spec.declarations.aspects.aspect-bounds-on-function-type-parameters.legality-14)
+whose concrete type is the closure or function the body returns. So `type Handler := fun(i64): i64;` makes
+`fun run(h: Handler)` generic. A function type inside another type, as in `&fun(A): B` or `Box<fun(A): B>`, and
+`Dyn<A>` written out are not covered. Facts that a callee checks of a closure, such as `Send`, are checked on the
+argument's own type.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2638" reason="The parameter rule is not yet implemented." -->
 
@@ -341,10 +357,13 @@ of a closure, such as `Send`, are checked on the argument's own type.
 
 ##### Legality Rule {#spec.functions.callable-types.legality-20}
 
-Outside a parameter written directly, a written function type is the unsized object of
+Everywhere else a written function type is the unsized object of
 [legality-1](#spec.functions.callable-types.legality-1), held behind a pointer: `&fun(A): B` borrows a closure and is
-dispatched at run time, `Box<fun(A): B>` owns one in a field, a collection element or a result, and the allocation is
-visible. A `let` that holds one closure, `let f := inc;`, has the closure's own type.
+dispatched at run time, and `Box<fun(A): B>` owns one in a field, a collection element or a result, where the
+allocation is visible. By value it is an error that suggests `&fun(A): B` or `Box<fun(A): B>`: in a `let` or field
+annotation, as a closure literal's parameter, and as a parameter or result of another function type, so a callback
+that takes a callback is `fun(&fun(i64): i64): i64`. A `let` that holds one closure, `let f := inc;`, has the
+closure's own type.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2638" reason="Written function types as unsized objects are not yet implemented." -->
 
