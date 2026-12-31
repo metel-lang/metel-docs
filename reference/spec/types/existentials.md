@@ -59,7 +59,9 @@ bounds does not matter, a bound named twice adds nothing, and the arguments of e
 
 ##### Legality Rule {#spec.types.existentials.the-type.legality-2}
 
-A hidden parameter has at most one aspect bound, its **principal**. Outlives bounds and `~Sized` are not aspect bounds.
+A hidden parameter has at most one aspect bound, its **principal**. Outlives bounds and `~Sized` are not aspect bounds,
+and neither is a written `Sized`, which restates the implied bound and [changes nothing](sized.md#spec.types.sized.the-sized-aspect.legality-2):
+`exists<T: Shape + Sized> T` is `exists<T: Shape> T`.
 `exists<T: Run + Audited> T` is an error, and the diagnostic suggests an aspect that requires both: a principal's
 super-aspects are among the facts it gives, so such an existential satisfies a bound on each. Every conversion produces
 a type this rule admits.
@@ -134,7 +136,7 @@ Every pack, implicit or written, checks the elaborated hidden type, including th
 evidence it selects:
 
 1. Every loan the hidden type holds is held by the existential's own anchors or outlives bounds. So
-   `fun store<T: Show>(x: T) -> Box<Dyn<Show>>` is an error unless a bound on `T` states that it holds no loan.
+   `fun store<T: Display>(x: T) -> Box<Dyn<Display>>` is an error unless a bound on `T` states that it holds no loan.
 2. An opened anchor that the hidden type mentions and the existential's type does not is hidden, and
    [the hiding rule](anchors.md#spec.types.anchors.opened-anchors.legality-4) must allow it.
 3. An outlives bound is checked against origins that hold both loans and opened anchors
@@ -248,8 +250,11 @@ keeps a shared loan by the same rule.
 
 ##### Legality Rule {#spec.types.existentials.opening.legality-5}
 
-Opening `b: Box<exists<T: B> Body>` by value consumes `b` and binds `Box<Body>` for the fresh name: the box keeps
-owning the payload, and dropping or moving the result follows [`Box`'s rules](box.md). An unsized existential that is
+Opening `b: P<exists<T: B> Body>` by value, for a pointer type `P` that implements
+[`OwnsTarget`](box.md#spec.types.box.places-through-a-box.legality-1), such as `Box`, consumes `b` and binds `P<Body>`
+for the fresh name: the pointer keeps owning the payload, and dropping it or [moving the payload
+out](box.md#spec.types.box.moving-out.legality-1) follows `P`'s rules. A by-value method call through an object opens
+its receiver this way ([rule](../declarations/aspects/dyn-aspect.md#spec.declarations.aspects.dyn-aspect.legality-7)). An unsized existential that is
 not behind an owning pointer is not opened by value.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="The type-binder pattern is not yet implemented." -->
@@ -422,9 +427,9 @@ existential may be borrowed and reborrowed, which passes the table on, and opene
 
 A hidden parameter has the default aspects unless its binder suppresses them, so `exists<T: Shape> T` hides a sized
 type and packing a `[i64]` into it is an error. A default aspect is a fact about the hidden type and is not one of the
-existential's own. `exists<T: Show + ~Sized> &T` is a sized existential of one layout whatever is packed: the table,
+existential's own. `exists<T: Display + ~Sized> &T` is a sized existential of one layout whatever is packed: the table,
 the address and one metadata word, which a sized hidden type leaves unused. It is packed and opened as a value, and
-opening gives a `&T` for a fresh `T: Show + ~Sized`.
+opening gives a `&T` for a fresh `T: Display + ~Sized`.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Existential types are not yet implemented." -->
 

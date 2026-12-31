@@ -84,6 +84,14 @@ impl_status: not-started
 
 > **Status — accepted (2026-12-30).** Accepted 2026-12-30 by the language owner in the RFC-0274 batch confirmation (metel-docs#987)
 
+> **Revised 2026-12-31 (language owner, after integration): by-value calls through an object.** Calling a `self`
+> method on an owned object is no longer a rule of its own for `Box`. It is derived: the call opens the receiver by
+> value (section 3, rule 6) and moves the hidden value out through `*b`, as `spec.types.box.moving-out.legality-1`
+> allows for any pointer that implements `OwnsTarget`. So `b.m(x)` is `{ let <T> o := b; (*o).m(x) }`. Rule 6 is
+> stated for every `P: OwnsTarget`, not only `Box`. The derivation agrees by construction with the placing rule for
+> `-> Self` results and with `implementing-an-aspect.legality-19` (no by-value methods on an unsized type), and it
+> reaches `&own` (RFC-0301) if that type implements `OwnsTarget`. `Rc` and `Arc` stay excluded because they do not.
+
 > **Status — integrated (2026-12-30).** Integrated into types/existentials.md (new), declarations/aspects/dyn-aspect.md, types/anchors.md (Opened anchors, with RFC-0067 section 3), types/sized.md (unsizing to an existential; RFC-0172's rule 1b exception), borrow-checking (outlives over opened anchors), 2026-12-30
 
 ## Summary
@@ -210,9 +218,10 @@ not open: `let v := shape;` moves the package, so a local can hold an existentia
    live, not only while the opened binding is used. So after `let <'a> a := &var p;`, a loan-free `Key<'a>` kept
    after the last use of `a` keeps `p` exclusively borrowed, and opening `&var p` again while the key lives is a borrow
    conflict. A shared opening keeps a shared loan by the same rule.
-6. **Opening an owning pointer by value.** `let <T> v := b;` for `b: Box<exists<T: B> Body>` consumes `b` and
-   binds `v: Box<Body>` for the fresh `T`: the box keeps owning the payload, and dropping or moving `v` follows
-   `Box`'s rules. Opening an unsized existential that is not behind an owning pointer by value is an error, since its
+6. **Opening an owning pointer by value.** `let <T> v := b;` for `b: P<exists<T: B> Body>`, where `P` implements
+   `OwnsTarget` (a `Box`; revised 2026-12-31 from `Box` alone), consumes `b` and binds `v: P<Body>` for the fresh `T`:
+   the pointer keeps owning the payload, and dropping `v` or moving its payload out follows `P`'s rules. A by-value
+   method call through an object opens its receiver this way. Opening an unsized existential that is not behind an owning pointer by value is an error, since its
    value cannot be moved as a whole.
 7. **Escape.** A result, a stored value or an assignment whose type mentions the opened type or brand is an error
    unless it is packed again by section 2's judgment; a borrowed opening keeps the original loan in the origin of
