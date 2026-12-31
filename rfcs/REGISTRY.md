@@ -104,7 +104,7 @@ Open RFCs by bucket: 35 core, 35 extended, 22 addition, 18 undecided.
 - **RFC-0315** — Anchor Families (`0-draft` ; rfcs/0-draft/rfc-0315-anchor-families.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
 - **RFC-0316** — Generic Associated Types (`0-draft` ; rfcs/0-draft/rfc-0316-generic-associated-types.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
 - **RFC-0317** — Associated rows (`0-draft` ; rfcs/0-draft/rfc-0317-associated-rows.md ; bucket core ; date 2026-12-30)
-- **RFC-0318** — Function pointers: a capture-free, copyable function type (`0-draft` ; rfcs/0-draft/rfc-0318-function-pointers-a-capture-free-copyable-function-type.md ; bucket extended ; date 2026-12-31)
+- **RFC-0318** — Function values with a typed environment: [E] fun(A): R (`0-draft` ; rfcs/0-draft/rfc-0318-function-values-with-a-typed-environment.md ; bucket extended ; date 2026-12-31)
 
 ## Under Review (24)
 
