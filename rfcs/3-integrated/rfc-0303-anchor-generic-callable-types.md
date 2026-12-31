@@ -34,6 +34,12 @@ impl_status: not-started
 > **Status — accepted (2026-12-24).** Accepted by the language owner, 2026-12-24, after three bounded review rounds (metel-docs#955)
 
 > **Status — integrated (2026-12-24).** Spec text landed in callable types, first-class functions, anchors, closures, borrow checking and dereference; the checker work is metel-core#848, with the rest of anchors
+>
+> **Revised 2026-12-31 (language owner, after integration): no methods as values.** Section 2's "a method used
+> as a value" meant a function of an `extend` block, and its example, `Slot<'env>::echo`, takes no receiver. Since
+> metel-core#2466 a type path to a method with a receiver is `T0003` (`spec.functions.associated-functions.legality-1`),
+> so `spec.functions.first-class-functions.legality-11` now says "associated function" and drops the clause on a
+> receiver's anchor, which described a case that cannot occur.
 
 ## Summary
 
@@ -275,9 +281,10 @@ written parameter types:
   &var('b) Option<&('a) i64>) where 's: 'a` named as a value is `fun<'b>(&('x) i64, &var('b) Option<&('y) i64>): ()`
   for anchors `'x: 'y` chosen at the naming, and does not convert to `fun<'s, 'a, 'b>(..)`. Bounds implied by the
   parameter types are not declared bounds and fix nothing.
-- **A method used as a value** follows the same rule after its owner is fixed. Naming `Slot<'env>::echo` fixes the
+- **An associated function used as a value** *("a method used as a value" before the 2026-12-31 revision)* follows
+  the same rule after its owner is fixed. Naming `Slot<'env>::echo` fixes the
   enclosing type's anchors (`'env`), or the selected aspect instance's for an aspect method named as a value (RFC-0228
-  section 3.4); a receiver's anchor is a parameter anchor like any other. The method's own anchors are then classified
+  section 3.4). The function's own anchors are then classified
   as above, and the quantified signature's result must be well-formed from the parameters' implied bounds (section 1):
   `fun echo<'s>(p: &('s) i64) -> &('env) &('s) i64 where 's: 'env` declares the bound its result needs, which no
   parameter implies, so `'s` is fixed at the naming, and the naming proves `'s: 'env` for the anchor it fixes, as a

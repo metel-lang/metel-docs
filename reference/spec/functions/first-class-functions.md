@@ -336,10 +336,11 @@ Copying a copyable closure, such as a parameter of type `copy fun(T): U`, duplic
 
 ##### Legality Rule {#spec.functions.first-class-functions.legality-11}
 
-A named function or method used as a value is quantified over its anchor parameters that appear in its parameter types
+A named function used as a value, an associated function included, is quantified over its anchor parameters that appear in its parameter types
 and that no declared bound mentions, whether written inline, in a `where` clause or on an enclosing `extend`. Bounds implied by the parameter types are not declared bounds. Every other anchor parameter is fixed
-where the function is named, and its bounds are proved there. A method's owner is fixed first: the enclosing type's
-anchors, or the selected aspect instance's; a receiver's anchor is a parameter anchor. An anchor whose use in the result
+where the function is named, and its bounds are proved there. An associated function's owner is fixed first: the
+anchors of the enclosing type, or of the aspect implementation that the path selects. A method, which has a receiver, is
+not a value ([associated functions](declarations.md#spec.functions.associated-functions.legality-1)). An anchor whose use in the result
 needs a bound the parameters do not imply is mentioned by a declared bound, so it is fixed at the naming; a declaration
 whose types need a bound it does not declare is an error at the declaration. Legality-2's requirement of a concrete
 instantiation concerns type parameters: a function generic only over anchors is a value, and its quantified anchors stay
