@@ -1730,7 +1730,7 @@ implementation).
   code pointer, with the code erased and the environment's type kept. A closure literal whose written capture list has
   those types converts to it where one is expected, and a named function converts to `[] fun(A): R`, one code pointer. So
   a `Copy` struct, a dispatch table, a module-level constant or a C callback with user data can hold a callback without a
-  type parameter or an allocation. The form is sugar for a std struct `Fun<fun(A): R, (E1, ..)>`, so its facts and size
+  type parameter or an allocation. The form is sugar for a std struct `Closure<fun(A): R, (E1, ..)>`, so its facts and size
   follow from the rules for a generic struct and code may be generic over the environment. Placeholder calls (RFC-0314)
   and named environments convert by their fields' order. Revised the same day from a std type `FnPtr<fun(A): R>` for the
   empty case only.
