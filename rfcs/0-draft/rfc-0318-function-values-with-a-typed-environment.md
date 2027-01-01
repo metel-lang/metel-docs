@@ -29,6 +29,10 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2640'
 > `Closure<fun(A): R>` where it is stored, with no new word and no bracket. The revision also orders the captures of a
 > composition chain (section 2 rule 3) and keeps `CallDefaults` out of `F` (section 1 rule 1). The prior-art report
 > behind it is `reports/rfc-0318-prior-art-2026-12-31/` (metel-docs-internal).
+>
+> **Revised 2027-01-01 (language owner).** Open question 4 is answered with a std lang item for foreign code
+> pointers, `Extern<fun(..)>` (section 5), and open question 8 with the existing class computation and a field rule
+> for the code pointer (section 1 rule 6).
 
 ## Summary
 
@@ -136,10 +140,13 @@ pub struct Closure<F: ~Sized, Env := ()> { .. }   // F names the signature; the 
 5. **Representation.** A value is its environment, laid out as a field of type `Env`, and one code pointer.
    `Closure<F, ()>` is the code pointer alone, one word. The code pointer is never null, so `Option<Closure<fun(A): R>>`
    is one word too, with `None` at the null address.
-6. **Facts.** std implements `Copy`, `Clone`, `Discard`, `Send` and `Sync` for `Closure<F, Env>` when `Env` has them, as
-   for any struct with a field of type `Env`; the code pointer has all of them. `Closure<F, Env>` is linear when `Env` is,
-   or when `F` is written `linear`: `Closure<linear once fun(): ()>` is linear with no fields, as a declared `linear`
-   environment is (RFC-0275 section 2), and is then neither `Copy` nor `Discard`. It is not `Eq` or `Hash`, whatever
+6. **Facts.** `Closure<F, Env>`'s class is computed per instantiation from its owned fields, as every generic type's
+   is (`spec.ownership.ownership-classes.legality-7`). Its owned fields are the environment, a field of type `Env`, and
+   the code pointer, which counts as an owned field that is linear when `F` is written `linear` and `Copy` otherwise,
+   as `Box<T>`'s target counts as an owned field (`spec.types.box.the-type.legality-2`). So std's `Copy`, `Clone`,
+   `Discard`, `Send` and `Sync` hold when `Env` has them and `F` is not `linear`, and `Closure<F, Env>` is linear when
+   `Env` is or `F` is written `linear`: `Closure<linear once fun(): ()>` is linear with no fields, as a declared
+   `linear` environment is (RFC-0275 section 2), and is then neither `Copy` nor `Discard` (open question 8). It is not `Eq` or `Hash`, whatever
    `Env` is, since its code has no identity to compare (open question 2), so a struct that holds one does not derive them.
 7. **Calling.** `Closure<fun(A): R, Env>` implements `Call<.{ .0: A }, R>`, `var` implements `CallMut` and `once`
    implements `CallOnce`, with the implied ones below them (RFC-0161), and the anchor-quantified `for<'s>` form when
@@ -271,7 +278,8 @@ The types of a callable differ in how much of the closure they erase:
 |---|---|---|---|
 | nothing | the closure's own type; a named environment (#2635) | the fields | `let f := literal`; a generic parameter `g: fun(A): R` |
 | the code | `Closure<fun(A): R, (E..)>` | the fields and one word | a stored, copied callback whose state's shape is known |
-| the code, with no state | `Closure<fun(A): R>` in a field, `Closure<fun(A): R, ()>` in a parameter | one word | a function table, a constant, a C callback |
+| the code, with no state | `Closure<fun(A): R>` in a field, `Closure<fun(A): R, ()>` in a parameter | one word | a function table, a constant |
+| the code, with no state, in C's convention | `Extern<fun(A): R>` (section 5) | one word | a C callback |
 | the code and the environment's type, within a size | `InlineDyn<Call<..>, N>` (RFC-0274 option D, not proposed) | `N` and one word | a stored closure of any small state |
 | the code and the environment | `&fun(A): R`, `Box<fun(A): R>` | a pointer and a table | any closure, borrowed or owned |
 
@@ -289,44 +297,51 @@ is RFC-0132's to define; this RFC needs only that the value is a constant.
 ## 5. The interop boundary
 
 A `Closure`'s code uses Metel's calling convention. A pointer to code that C calls, or that C hands to Metel, needs C's.
-How it is spelled is RFC-0027's (C FFI) to decide, with RFC-0095's reserved `@extern`; this RFC fixes what such a
-**foreign code pointer** is, whatever the spelling:
+It is a **foreign code pointer**, a std lang item of its own (open question 4):
+
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+@lang::extern_fun
+pub struct Extern<F: ~Sized> { .. }   // F names a signature of C types; the field is one code address
+```
+
+How a function is declared foreign, which types are C types and how `unsafe` is written stay RFC-0027's (C FFI) and
+RFC-0026's, with RFC-0095's reserved `@extern`. This RFC fixes what `Extern<F>` is:
 
 1. **No implicit environment.** C passes a callback's state as a `void*` parameter of the API's choosing, at a position
    the API fixes: glibc's and BSD's `qsort_r` put it in different places. A foreign code pointer is the case with no
    environment, and its user data, if any, is an ordinary parameter of its signature.
-2. **The layout of `Closure<fun(A): R, ()>`.** One code address, never null, so `Option` of it is C's nullable
-   function pointer in one word.
+2. **The layout.** One code address, never null, so `Option<Extern<F>>` is C's nullable function pointer in one
+   word. It is `Copy`, `Discard`, `Send` and `Sync`, and not `Eq` or `Hash`, for the reason of open question 2. `F` is
+   a written function type with no qualifier: a foreign function has no receiver kind, no `linear` and no effect row.
 3. **C types only.** Its parameters and result are types with a C representation, as RFC-0027 lists them.
-4. **No silent change of convention.** A Metel function becomes callable from C only where a foreign code pointer is
-   expected, and the compiler then emits a shim with C's convention. Unwinding out of the shim aborts the program,
+4. **No silent change of convention.** A Metel function becomes callable from C only where an `Extern<F>` is
+   expected: a named function, or a closure literal that captures nothing, converts to it at the places of section 2,
+   and the compiler then emits a shim with C's convention. A foreign function declared with `@extern` converts to it
+   with no shim. Unwinding out of the shim aborts the program,
    since C has no unwinding (RFC-0027 section 6).
-5. **Calling one runs foreign code**, under what RFC-0026 decides for `unsafe`. A foreign code pointer does not convert
-   to `Closure<fun(A): R>` implicitly, since that would hide it.
+5. **Calling one runs foreign code.** `Extern<F>` implements no callable aspect, so it is not accepted by a
+   `fun(..)` parameter or a `Call` bound, and does not convert to `Closure<F>`, since that would hide it. A call
+   `f(x)` of an `Extern` value is an operation of its own, allowed where RFC-0026 allows `unsafe` operations. A
+   program that wants a Metel callable writes a closure that makes the call in its `unsafe` block.
 6. **State crosses through the binding layer.** RFC-0280's "a closure as a parameter, a function pointer and an
    environment" becomes a generated trampoline with C's convention, `tramp(args.., ud: *void)`, and the address of a
    `Closure<fun(A): R, (&('a) S,)>`'s environment, placed where the API puts its user data. How long C may keep the
    callback decides `'a`: a callback used during the call borrows, one that C stores needs an owned or static
    environment. That is a fact about each API, which the binding tool has and the type does not.
 
-Two spellings are candidates (open question 4):
+<!-- doc-example: skip reason="proposal -- not accepted by the interpreter" -->
+```metel
+@extern(c) fun qsort(base: *void, n: usize, size: usize, cmp: Extern<fun(*void, *void): i32>);
 
-- **A qualifier in the signature**, `Closure<extern(c) fun(i64): i64>`, legal only with `Env = ()`, where it changes
-  the code's convention and carries rules 1 to 5. Since `()` is the only environment it admits, the elision of section
-  1 rule 3 has one choice in a parameter as well, and `()` never needs writing. Every language whose plain function
-  type is a code pointer puts the convention in the type: Rust's `extern "C" fn`, C#'s
-  `delegate* unmanaged[Cdecl]<..>`, Zig's `callconv`, D's `extern(C)`, Nim's and Odin's annotations. Swift does too,
-  `@convention(c)`, although its plain function type is a closure, as Metel's is; so do Kotlin/Native and Rust in the
-  sense that a foreign convention there implies no captures.
-- **A separate std type**, such as `Extern<fun(i64): i64>`, a lang item that states rules 1 to 5 once and keeps
-  `Closure` and written function types free of interop; an `@extern` function converts to it as a Metel function
-  converts to `Closure<fun(..)>`. Languages whose plain function type is a closure object do this: Kotlin/Native's
-  `CPointer<CFunction<(Int) -> Int>>`, made by `staticCFunction` from functions that capture nothing; Haskell's
-  `FunPtr (CInt -> IO CInt)` with its `"wrapper"` and `"dynamic"` imports; Java's upcall stubs, a `MemorySegment`
-  whose `Arena` gives its lifetime; Python's ctypes, Julia and Go's cgo.
+fun cmp_i64(a: *void, b: *void) -> i32 { .. }
 
-Either works with `Closure` as a lang item: the compiler owns its representation, and the qualifier would sit in its
-first argument.
+unsafe { qsort(p, n, 8, cmp_i64); }            // cmp_i64 converts: the compiler emits a shim with C's convention
+let hook: Option<Extern<fun(i64): i64>> := ..;  // C's nullable function pointer, one word
+```
+
+Only C's convention is covered. Another, such as Windows' `stdcall`, would be a later defaulted parameter,
+`Extern<F, Abi := abi::C>`, with no change to code that leaves it out.
 
 ---
 
@@ -339,7 +354,8 @@ first argument.
 | `functions/first-class-functions.md`, `legality-2` | A generic function's type parameters include those of its enclosing `extend`, fixed by the same three ways (open question 5) |
 | `functions/closures/environments.md` | A literal with a written capture list, a placeholder call, a composition chain and a named environment convert by their fields' types and order (section 2) |
 | `functions/closures/capture-semantics.md` | `legality-37` admits a literal converted to an annotated `Closure` at module level |
-| `attributes/lang-items.md` | The key `@lang::closure` |
+| `attributes/lang-items.md` | The keys `@lang::closure` and `@lang::extern_fun` |
+| `ownership/classes.md`, or `types/closure.md` if the type gets its own page | `Closure`'s code pointer counts as an owned field, linear when `F` is written `linear` (section 1 rule 6) |
 | `types/sized.md` | No change: `Closure` is a sized struct, and the conversion is not unsizing |
 | the type grammar | No change; a later RFC may add the sugar for a non-empty environment (open question 1) |
 | the page RFC-0293 gives the elision of type parameters | Nothing from this RFC: it uses that rule, with `Closure`'s `Env` as one of its cases |
@@ -368,7 +384,11 @@ first argument.
   a chain with a stored stage and a placeholder stage by its stages' order; a named environment converted where its
   constructor is visible, and rejected behind an opaque type.
 - A named function with default parameter values converted, and called with every argument.
-- `Closure<linear once fun(): ()>` is neither `Copy` nor `Discard`, and must be called.
+- `Closure<linear once fun(): ()>` is neither `Copy` nor `Discard`, and must be called; `Closure<fun(), (L,)>` with
+  a linear `L` is linear, and with `L` a type parameter its class follows the argument.
+- `Extern<fun(..)>`: `qsort` with a named comparator; a capturing literal rejected; `Option<Extern<..>>` is one word;
+  a call outside `unsafe` rejected; an `Extern` passed to a `fun(..)` parameter rejected; a qualifier or a non-C type
+  in `F` rejected.
 
 ## Interactions
 
@@ -386,9 +406,8 @@ first argument.
   expression's type.
 - **RFC-0197, RFC-0198.** A generic closure converts once its binder is fixed (section 2 rule 5). A `let rec` closure
   calls itself through its own code, statically, so erasing the code afterwards changes nothing.
-- **RFC-0194, linear closures.** A linear field or a written `linear` makes `Closure` linear (section 1 rule 6). Whether a
-  generic struct is linear when its parameter is, which rule 6 relies on for `Env`, and when an argument that no field
-  stores says so, which it relies on for `F`, is RFC-0194's to state for every generic struct (open question 8).
+- **RFC-0194, linear closures.** A linear field or a written `linear` makes `Closure` linear (section 1 rule 6), by
+  the existing class computation and a field rule of the kind `Box` has; nothing is asked of RFC-0194.
 - **RFC-0314, placeholder arguments, and RFC-0258 and RFC-0310, composition.** Section 2 rule 3.
 - **RFC-0265, callable defaults, and RFC-0248, default values.** `F` holds no `CallDefaults` (section 1 rule 1), and a
   named function's defaults are dropped when it converts (section 2 rule 5). If RFC-0265 later gives defaults a
@@ -418,8 +437,9 @@ first argument.
   stays visible.
 - **RFC-0132, comptime**, **RFC-0297, module-level values**, and **RFC-0145, `static`.** Section 4 needs only that the
   value is a constant; a mutable table is a `static` holding a cell of `Closure` values.
-- **RFC-0027, C FFI, and RFC-0280, Rust bindings.** Section 5: the rules for a foreign code pointer, its spelling
-  left to RFC-0027, and the trampoline that carries a closure's environment as user data.
+- **RFC-0027, C FFI, and RFC-0280, Rust bindings.** Section 5: `Extern<F>`, the rules for a foreign code pointer,
+  and the trampoline that carries a closure's environment as user data. RFC-0027 keeps foreign declarations and the
+  list of C types.
 - **RFC-0026, `unsafe`.** Calling a foreign code pointer is under it (section 5 rule 5).
 - **RFC-0232.** Its alias `Fun<Args, Ret>` for the erased callable is withdrawn (open question 6), so the name is not
   used for two types.
@@ -562,11 +582,16 @@ one is copying a pointer and no form with no state is needed.
      Env<(i64,)>`, converting to `Closure<fun(A): R, (i64,)>` by copying the fields; `Stateless` would be `Env<()>`.
      It exposes a closure's field types to generic code and fixes an environment's layout as the tuple of its
      captures, so it is left until a use needs it.
-4. **The spelling of the foreign calling convention.** Section 5 fixes what a foreign code pointer is and leaves its
-   spelling to RFC-0027, between a qualifier in the signature, `Closure<extern(c) fun(..)>` (Swift's arrangement, the
-   more familiar to readers of C, Rust and Zig, and the one that needs no second type), and a separate std type,
-   `Extern<fun(..)>` (Kotlin/Native's, which states the rules once). The choice turns on a question RFC-0027 meets
-   anyway for layouts: whether RFC-0095 lets an attribute or a qualifier appear inside a type.
+4. ~~**The spelling of the foreign calling convention.**~~ Answered 2027-01-01 (language owner): a std lang item,
+   `Extern<fun(..)>` (section 5), settled here rather than left to RFC-0027, which has no design for callbacks. The
+   other candidate, a qualifier inside `F`, `Closure<extern(c) fun(..)>`, needed four exceptions inside `Closure`: a
+   qualifier legal only in its `F`, only with `Env = ()`, a `Call` implementation that is `unsafe` for one `F` and safe
+   for the others, and a carve-out from section 2 rule 6 so that the two do not widen into each other. It also needs a
+   qualifier, or an attribute, inside a type, where RFC-0095 places attributes only on declarations. The languages
+   that put the convention in the type, Rust, C#, Zig and D, are those whose plain function type is a code pointer;
+   Metel's is a closure, and its code pointer is itself a std struct, so the choice is between two lang items. Among
+   languages whose plain function type is a closure, Kotlin/Native (`CPointer<CFunction<..>>`), Haskell (`FunPtr`),
+   Java (upcall stubs), Julia and Python's ctypes use a separate type; Swift's `@convention(c)` is the exception.
 5. ~~**Methods of generic types.**~~ Answered 2026-12-31 (language owner). A method is never a value, so the question
    concerns associated functions without a receiver. `spec.functions.first-class-functions.legality-2` fixes a
    generic function's type parameters by an expected type, a concrete parameter position or a bare `let` that stays
@@ -593,11 +618,12 @@ one is copying a pointer and no form with no state is needed.
    reserved, RFC-0095), a lint suggests the bare form where the program writes `var` or `once` without `linear` and its
    `Env` is `()`, written or by default in a field; never on a `Closure<.., E>` instantiated at `()`, whose author
    wrote `E`, nor on an elided parameter, which is generic.
-8. **Linearity of a generic struct.** Section 1 rule 6 makes `Closure<F, Env>` linear when `Env` is, and when `F` is
-   written `linear` although no field stores `F`. RFC-0194 states linearity for environments and declared types;
-   whether a generic struct is linear exactly when an argument in a field is, or must be declared so, and how a
-   lang item takes it from an argument it does not store, is its question for every generic struct, and `Closure`
-   follows the answer.
+8. ~~**Linearity of a generic struct.**~~ Answered 2027-01-01 (language owner). The `Env` half was already answered:
+   "a generic type's class is computed per instantiation from its owned fields"
+   (`spec.ownership.ownership-classes.legality-7`), so `Closure<F, Env>` is linear exactly when `Env` is, with no rule
+   from RFC-0194. The `F` half is a field rule of the kind `Box` has, whose target "counts as an owned field"
+   (`spec.types.box.the-type.legality-2`): the code pointer counts as an owned field, linear when `F` is written
+   `linear` and `Copy` otherwise (section 1 rule 6). The class then follows from the ordinary computation.
 
 ---
 
