@@ -23,7 +23,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2640'
 >
 > **Revised a third time 2026-12-31 (language owner).** The struct is the spelling the rules are written in, and the
 > capture-list sugar, `[E1, ..] fun(A): R`, is no longer part of the proposal: whether to add it, for a non-empty
-> environment only, is open question 1 (revised 2027-01-01). `Env` defaults to `()`, and a
+> environment only, is deferred to a later RFC (open question 1, 2027-01-01). `Env` defaults to `()`, and a
 > left-out `Env` follows the elision of type parameters that RFC-0143 decided on 2026-12-24 for allocators: the default
 > in a field, any environment in a parameter (section 1 rule 3). The function value with no environment is then
 > `Closure<fun(A): R>` where it is stored, with no new word and no bracket. The revision also orders the captures of a
@@ -341,7 +341,7 @@ first argument.
 | `functions/closures/capture-semantics.md` | `legality-37` admits a literal converted to an annotated `Closure` at module level |
 | `attributes/lang-items.md` | The key `@lang::closure` |
 | `types/sized.md` | No change: `Closure` is a sized struct, and the conversion is not unsizing |
-| the type grammar | No change, unless open question 1 adds the sugar for a non-empty environment |
+| the type grammar | No change; a later RFC may add the sugar for a non-empty environment (open question 1) |
 | the page RFC-0293 gives the elision of type parameters | Nothing from this RFC: it uses that rule, with `Closure`'s `Env` as one of its cases |
 
 ## Tests for the design
@@ -496,8 +496,18 @@ one is copying a pointer and no form with no state is needed.
 
 ## Open questions
 
-1. **Capture-list sugar for a non-empty environment.** Open (language owner, 2027-01-01). The rules of this RFC are
-   written for `Closure<F, Env := ()>`, and its empty case needs no brackets. A sugar would give the case with state a
+1. ~~**Capture-list sugar for a non-empty environment.**~~ Deferred 2027-01-01 (language owner) to a later RFC. The
+   rules of this RFC are written for `Closure<F, Env := ()>`, and its empty case needs no brackets.
+   - **Why it can wait.** Neither position is a program today: the type grammar never writes a type after another,
+     so `[i64] fun(..)` is a parse error, and `fun` is always followed by `(`; closure parameters are identifiers, not
+     patterns, so `|[k] x|` meets no array pattern. The sugar would expand as an alias does, so no rule here depends
+     on it, and it never meets elision, since a non-empty list writes `Env`. B′'s rewrite of capture lists grows with
+     the fixtures and stays mechanical before B1.
+   - **The syntax it keeps.** Until that RFC, no other proposal takes `[` TypeList `]` before a function type's
+     qualifiers or `fun` in a type, `fun[` after the keyword, or `[` right after a closure's opening `|`, without
+     stating what it leaves for this sugar.
+
+   The text below records the design for that RFC. A sugar would give the case with state a
    form that mirrors the literal's own capture list: `[E1, .., En] q fun(A): R` for
    `Closure<q fun(A): R, (E1, .., En)>`, with at least one type in the list, so `[] fun(..)` is never written and the
    empty case has one spelling. It would be expanded before a type is read by its position, as an alias is, and a

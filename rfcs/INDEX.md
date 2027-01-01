@@ -1734,7 +1734,7 @@ implementation).
   elision of type parameters: `()` in a field, any environment in a parameter. Placeholder calls (RFC-0314), composition
   chains and named environments convert by their fields' order. Revised the same day from a std type `FnPtr<fun(A): R>`
   for the empty case only, and then from a capture-list sugar `[E1, ..] fun(A): R`; sugar for a non-empty
-  environment is an open question.
+  environment is deferred to a later RFC.
 - **RFC-0206** *(implemented 2026-11-16, #1808; accepted 2026-11-05, #1785)* — Copy and Clone: a sealed implicit copy and an explicit clone. `Clone` is the explicit duplication aspect with Rust's signature; `Copy` is a std-declared aspect, with RFC-0212's properties over RFC-0213's super-aspect relation, granted only in the declaration (`copy struct P`, the one-word form of `derives Copy`), whose implicit copy is the representation copy (it runs no user code) and which brings a provided `Clone`. Settled against RFC-0089's multiplicity lattice (`affine` default, `Drop` and `Linear` exclude `Copy`); exact per-instantiation condition; built-in kinds are std impls or compiler rules. A user-writable hook (the earlier `ImplicitClone` design) is a deferred extension.
 
 ---
