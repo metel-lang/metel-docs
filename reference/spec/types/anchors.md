@@ -365,6 +365,10 @@ while it lives.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Opened anchors are not yet implemented." -->
 
+<!-- rfc.py:origins:start -->
+<span class="rigor-backlink">_Referenced by: [rfc-0242](../../../rfcs/3-integrated/rfc-0242-library-defined-references-and-generalized-place-access.md)_</span>
+<!-- rfc.py:origins:end -->
+
 <!-- rfc.py:exemption:rendered:start -->
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: Opened anchors are not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->

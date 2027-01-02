@@ -9,7 +9,7 @@ coverage:
   "3": { spec: "spec.ownership.narrowing.legality-8" }
   "4": { spec: "spec.types.box.drop.dynamics-1", deferred: [{ ref: "rfc-0283", what: "cleanup of a box when a panic unwinds" }] }
   "5": { spec: "spec.types.box.aspects.legality-1", deferred: [{ ref: "rfc-0080", what: "`Send` and `Sync` for `Box<T>`" }] }
-  "6": { spec: "spec.types.box.unsized-targets.legality-1", deferred: [{ ref: "rfc-0143", what: "runtime-length `Box<[T]>`" }, { ref: "rfc-0274", what: "owned `dyn A` in a box" }] }
+  "6": { spec: "spec.types.box.unsized-targets.legality-1", deferred: [{ ref: "rfc-0143", what: "runtime-length `Box<[T]>`" }] }
   "7": { spec: "spec.ownership.ownership-classes.legality-8" }
   "8": { spec: "spec.types.box.the-type.dynamics-1" }
   "9": { spec: "spec.types.box.representation.legality-1" }
