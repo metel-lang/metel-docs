@@ -184,7 +184,7 @@ Of the standard library's aspects, only the three callable ones mark a parameter
 ## Non-goals
 
 - Marking parameters of user aspects. Their blanket implementations, objects and views interact with determination in
-  more ways than the callable aspects do. A later design, with existential types (RFC-0252) or compile-time evaluation,
+  more ways than the callable aspects do. A later design, with existential types (RFC-0274) or compile-time evaluation,
   may open it.
 - Reading a determined value from an associated type.
 - Inferring unmarked arguments from an implementing type.

@@ -567,7 +567,7 @@ should also be composable per-field as Niko proposes, is open for this RFC.
    projections disjoint and tracks each returned reference's origin and access footprint
    to its respective projection. Known transparent field sets can establish disjointness;
    a future row-disjointness constraint could provide it for generic rows, and an opaque
-   view requires an exported checked guarantee (RFC-0252). Reject overlapping exclusive
+   view requires an exported checked guarantee (RFC-0319). Reject overlapping exclusive
    loans when the necessary proof is unavailable. The syntax of a generic constraint and
    the origin and borrow-checking implementation remain with their respective proposals;
    this is a target rule, not a claim about the current checker.

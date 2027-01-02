@@ -1,203 +1,151 @@
 ---
 id: rfc-0252
-title: "Opaque Types and Borrowable Projections"
+title: "Opaque Types"
 date: '2026-11-25'
+updated: '2027-01-02'
 status: draft
 bucket: extended
+tracking: 'https://github.com/metel-lang/metel-core/issues/2645'
 ---
+
+> **Split 2027-01-02 (language owner, stage review of `[v0.18.0] Existential types`).** This RFC keeps opaque types.
+> Borrowable projections and disjointness contracts (former sections 2, 3 and 5, and open questions 3, 4, 5, 9 and 10)
+> move to RFC-0319, which depends on origin and loan rules not yet settled. Opaque types do not, and were held back by
+> them. Added in the split: the cost guarantee (section 2), the relation to a result `extends A` (section 3) and to
+> RFC-0275's aliases (section 4), and the relation to RFC-0200's newtypes (section 6).
 
 ## Summary
 
-A public opaque type gives clients a stable abstract identity and explicitly stated
-aspect bounds while hiding its representation. A separate borrowable projection relates
-an owner place to an opaque type and specifies the origin and access footprint of the
-result. Checked disjointness contracts let clients use independent projections together.
-Existential packages can share abstract-type and bound-checking machinery without making
-an opaque projection a per-value existential. Syntax throughout this RFC is illustrative.
-Nothing here is accepted or implemented.
+A public opaque type gives clients a stable abstract identity and explicitly stated aspect bounds while hiding its
+representation. It is an existential type packed once, in its declaration, instead of once per value: every use names
+the same hidden type, so it costs nothing at run time. It is the named form of a result `extends A`, and the zero-cost
+counterpart of RFC-0274's `exists<T: A> ..`. Syntax throughout this RFC is illustrative. Nothing here is accepted or
+implemented.
 
 ```metel
-pub struct Store<T> { entries: List<T>, audit: Log, pub label: String }
-pub opaque type Entries<T> for Store<T> := Store<T>.{ .entries };
-pub opaque type Audit<T> for Store<T> := Store<T>.{ .audit };
-pub disjoint Entries<T>, Audit<T>;
-```
+aspect Step { fun step(&var self) -> boolean; }
 
-Transparent residual names may instead use type aliases once generic residual targets
-are supported. This is a candidate alternative to a dedicated view declaration, not a
-decision to remove RFC-0109.
+pub opaque type Machine: Step := Counter;   // outside this module: a type known only to implement Step
+
+pub fun machine() -> Machine { Counter(n = 0) }
+
+// In another module:
+var ms: List<Machine> := List::new();       // a real type: fields, lists, lets
+ms.push(machine());
+ms.push(machine());                         // the same type both times
+```
 
 ## Motivation
 
-A public method can expose a narrow borrowing contract without publishing private field
-names. A client needs an identity for the hidden part and a checked relationship to the
-particular owner's storage. Opaque type abstraction and existential packages both hide
-representation and expose stated bounds, but neither an abstract type name nor a hidden
-witness alone proves a projection, a loan origin or disjointness.
+- **A zero-cost existential.** `exists<T: A> ..` hides a witness per value, and pays for it with evidence in the value
+  or the pointer and calls through it. Whether the compiler can remove that cost depends on what it can see, which no
+  program can rely on. Where a module has one representation to hide, the language should let the program say so and
+  guarantee the cost.
+- **A stable name.** A result `extends A` hides a type at no cost, but it has no name: it cannot be a field type, a list
+  element or a `let` annotation, and a library cannot name it in its documentation or in two signatures.
+- **Representation hiding.** A library can change the representation of a public type without breaking clients, as
+  long as the stated bounds still hold.
 
 ## 1. Opaque types
 
-A defining module gives a public opaque type a hidden representation and states which
-aspect bounds are available to clients. Outside that module the type has stable identity:
-two occurrences of `Entries<String>` identify the same abstract type, while distinct
-instantiations are equal only under the language's generic type equality rules. Clients
-cannot infer the representation, its field labels, field types or unstated aspect impls
-through alias expansion, structural bounds, row extraction, reflection, inference or
-diagnostics. The compiler checks each published bound against its implementation.
+A defining module gives a public opaque type a hidden representation and states which aspect bounds are available to
+clients. Outside that module the type has stable identity: two occurrences of `Machine`, or of `Entries<String>` for a
+generic opaque type, identify the same abstract type, while distinct instantiations are equal only under the language's
+generic type equality rules. Clients cannot infer the representation, its field labels, field types or unstated aspect
+implementations through alias expansion, structural bounds, row extraction, reflection, inference or diagnostics. The
+compiler checks each published bound against its implementation.
 
-Inside the defining module the representation is known. Whether the opaque type is
-identical to its representation there or has distinct identity with explicit wrapping is
-an open choice, especially for coherence and partial moves. It must not permit a private
-representation to escape into a public type or inferable row. An opaque type's ownership,
-size, destruction, lifetime and validity properties must be sufficient for its permitted
-uses; opacity is not a promise of a uniform layout. The public interface must not erase
-resource obligations or fabricate `Copy`, `Discard`, or `Drop` guarantees.
+Inside the defining module the representation is known. Whether the opaque type is identical to its representation there
+or has distinct identity with explicit wrapping is open question 1, especially for coherence and partial moves. It must
+not permit a private representation to escape into a public type or inferable row. An opaque type's ownership, size,
+destruction, lifetime and validity properties must be sufficient for its permitted uses. The public interface must not
+erase resource obligations or fabricate `Copy`, `Discard` or `Drop` guarantees: a `Copy` bound is published only when the
+representation is `Copy`, and a linear representation (RFC-0089) makes the opaque type linear.
 
-## 2. Borrowable projections
+## 2. Cost
 
-The `for Store<T>` part of the example proposes a checked public relationship: for each
-valid owner place, a borrow of `Entries<T>` projects into that same owner instance. A
-shared projection requires compatible shared access; an exclusive projection requires
-exclusive access to its footprint. The projected borrow cannot outlive its owner borrow;
-reborrows suspend or restrict parent access under the ordinary reference rules. A public
-method taking a narrowed receiver may use the projection to borrow the owner at a call.
+*(Added 2027-01-02.)* An opaque type has exactly the layout of its representation, and a call through one of its stated
+bounds is a direct call to the representation's implementation. No evidence is stored, in the value or anywhere else,
+and no table is built. Generic code instantiated with an opaque type is compiled as for its representation. This is a
+guarantee, not an optimization: there is only one witness, fixed by the declaration, so there is nothing to dispatch on.
 
-```metel
-extend<T> Store<T> {
-    pub fun count(&self: Entries<T>) -> i32 { self.entries.len() }
-    pub fun add(&var self: Entries<T>, item: T) { self.entries.push(item); }
-}
-// Outside the module
-store.add(item);                  // illustrative automatic projection
-let part := &var store.Entries;   // illustrative explicit projection
-```
+Hiding is a compile-time fact. Separate compilation (RFC-0276) may need the representation's layout to compile a client,
+as a public struct with private fields does; the client still cannot observe it.
 
-Inside the module the checker may use the actual fields of each projection. The module may change a projection's hidden
-fields only while every published access and disjointness contract stays true, so such a change can break a contract
-although the names remain private. Callers can hold and pass projected references. They cannot name, list, destructure
-or rebuild the hidden fields.
+## 3. Existentials and `extends A`
 
-The module must prove the hidden representation denotes a valid part of the owner and
-that every exposed projection and method respects its declared footprint. The abstract
-projection is a place/access contract, not an owned partial value, a raw pointer cast, or
-a license to move out hidden fields. Layout and reference representation are left to
-RFC-0241 and RFC-0242. Returned references must preserve the projected origin and all
-validity dependencies through generic calls, aggregates and existential packaging.
+*(Revised 2027-01-02.)* A named opaque type is a stable interface identity whose representation is chosen by its
+defining module. An existential package may contain a different hidden witness in each value. Opening a package
+introduces a fresh rigid witness and the explicitly retained bounds; independent openings do not establish witness
+equality. Repeated uses of an opaque type at the same arguments instead refer to its stable identity. Both use common
+checking of abstract types and evidence, but their equality, scope and cost differ:
 
-## 3. Disjointness contracts
+| | hidden type chosen | how many | run-time cost | where it is written |
+|---|---|---|---|---|
+| `exists<T: A> ..`, `Dyn<A>` (RFC-0274) | at each pack | one per value | evidence, calls through it | anywhere a type is |
+| result `extends A` | by the function | one per function | none | a result |
+| `opaque type X: A := C` | by the declaration | one per declaration | none | anywhere a type is |
 
-Externally, two distinct opaque projections of the same owner are conservatively treated
-as overlapping unless a checked public contract proves otherwise. A declaration such as
-`pub disjoint Entries<T>, Audit<T>;` is illustrative. The defining module checks it for
-all permitted generic instantiations. A whole-owner borrow overlaps each projection. Loans
-from different owners are handled by ordinary place and alias reasoning; type inequality
-or distinct names alone do not prove different storage.
+A result `extends A` is an opaque type with no name, one per function: `fun one() -> extends Shape` behaves as a private
+`opaque type One: Shape := ..` returned by `one`. Its rules (one concrete type on every path, independent opaque types for
+different functions) are this RFC's with the declaration left implicit, and the two are specified together so they do not
+drift. A value of an opaque type packs into an existential like any value, with the opaque type as the witness:
+`let b: Box<Dyn<Step>> := Box::new(machine());`.
 
-```metel
-let entries := &var store.Entries;
-let audit := &var store.Audit; // allowed while both live only if disjointness is proven
-use_entries(entries);
-use_audit(audit);
-```
+RFC-0274 owns existential types: how they are packed, opened, owned and borrowed.
 
-The contract is part of the public interface: a representation change that invalidates
-it is rejected unless the contract is changed. A private-fields-only restriction could
-make every opaque projection disjoint from public fields by construction; whether to
-adopt that restriction is open. Nested projections, empty footprints, generic row
-constraints and composition of disjointness facts need formal rules. Other ways to establish
-disjointness are weaker: exporting every pair that the private fields happen to make disjoint would let a hidden change
-silently remove a public capability, treating all projections as overlapping closes the use case, and a fixed partition
-of the owner makes overlapping projections hard to combine. `R # S` is a
-possible notation for row disjointness, not an established operator in this RFC.
+## 4. Not an alias
 
-## 4. Existentials and shared abstraction
+*(Added 2027-01-02.)* An opaque type is a type, not an alias. RFC-0275 section 8 expands aliases before it reads a
+written function type by its position, so `type Handler := fun(i64): i64; fun run(h: Handler)` is generic. An opaque type
+is not expanded: `opaque type Handler: Call<.{ .0: i64 }, i64> := Inc;` names one closure type, and `fun run(h:
+Handler)` takes exactly that type, with no generic and no table.
 
-A named opaque type is a stable interface identity whose representation is chosen by its
-defining module. An existential package may contain a different hidden witness in each
-value. Opening a package introduces a fresh rigid witness and the explicitly retained
-bounds; independent openings do not establish witness equality. Repeated uses of an
-opaque alias at the same arguments instead refer to its stable identity. Both can use
-common checking of abstract types and evidence, but their equality and scope differ.
+## 5. Declaration
 
-RFC-0274 owns existential types: how they are packed, opened, owned and borrowed. A borrowed existential that contains a
-borrow of an `Entries` projection must keep that loan's owner origin, access mode, duration and validity dependencies.
-
-## 5. Worked boundaries
-
-```metel
-// External caller
-let label := &store.label;
-let entries := &var store.Entries; // permitted only if public contract proves disjoint
-// entries.entries  // error: hidden field
-```
-
-A field-wise row loop or a public structural bound on the opaque `Entries` cannot reveal
-its hidden row. If a public API promises `Entries<T>: Countable`, generic code may use
-that bound, but cannot infer additional aspects from the representation. A partial move
-producing `Store<T>.{ .entries }` must not accidentally acquire an opaque abstraction's
-behavior merely by naming the same hidden fields. The choice between hidden equality and
-distinct identities, including its consequences for RFC-0214, remains unresolved.
+The spelling is open (question 5). The sketch uses `opaque type Name: Bounds := Representation;`: the colon list states
+the published bounds, as the colon list of a native opaque type does (`spec.functions.opaque-host-types.legality-3`), and
+the representation is any type visible in the defining module. A generic opaque type binds its parameters as a type
+alias does, `pub opaque type Entries<T>: Countable := List<T>;`.
 
 ## 6. Alternatives
 
-1. **Opaque views** (RFC-0251, merged on 2026-12-04). A declaration of its own names a hidden part of one owner type and
-   is both the type and the projection:
-
-   ```metel
-   pub opaque view Entries for Store { entries }
-   pub opaque view Audit for Store { audit }
-   pub disjoint Entries, Audit;
-   ```
-
-   The syntax is more focused, and it repeats part of what abstract types do. Its rules on access and disjointness are
-   the candidates of sections 2 and 3. The spelling is question 9.
-2. **Only existential packages.** Packages hide per-value witnesses but need additional
-   origin and projection facts to represent a borrow of a known owner part.
-3. **Opaque types plus ordinary functions.** A function returning a reference can hide
-   details, but callers need a public footprint and disjointness contract to hold another
-   borrow of the owner at the same time.
-4. **Transparent aliases only.** Existing aliases expand to their representations and
-   cannot publish a private field list in a public signature.
+1. **Only existential packages.** `exists<T: A> ..` hides the same facts, but per value, with a fresh type at every
+   opening and evidence at run time (section 3).
+2. **Only a result `extends A`.** No cost, but no name: it cannot be a field, an element or an annotation.
+3. **A struct with private fields.** `pub struct Machine { state: Counter }` already hides a representation at no cost,
+   but every aspect must be implemented again by forwarding, and the wrapper is visible to the module itself.
+4. **Newtypes with aspect forwarding (RFC-0200).** A `newtype` is a distinct nominal type with one field and forwarded
+   aspects. If open question 1 is answered "distinct type with explicit wrapping", an opaque type is close to a newtype
+   that forwards exactly its published bounds and hides its field; the two drafts should then become one.
+5. **Transparent aliases only.** Aliases expand to their representations and hide nothing.
 
 ## 7. Interactions and staging
 
-- **RFC-0109 and RFC-0160:** transparent named residuals could use aliases rather than a
-  dedicated view syntax. Generic residual targets need grammar and typechecking work;
-  narrowed receivers are a separate feature. This RFC does not decide RFC-0109's surface.
-- **RFC-0243:** public structural bounds see only public fields. Opacity and projection do not publish a hidden row.
-- **RFC-0146 and RFC-0144:** row-polymorphic receivers and the splitting of references, for hidden parts.
-- **RFC-0214:** aspect implementations on residuals and template behavior
-  after narrowing are unresolved. Opaque identity must not silently settle them.
-- **RFC-0122, RFC-0241, RFC-0242, RFC-0067 and RFC-0159:** borrow checking, Core places,
-  general access, origins and validity dependencies need a common soundness argument.
-- **RFC-0237 and RFC-0238:** aspects as comptime values and
-  derivation providers are distinct from opaque type identity.
-- **RFC-0089 and RFC-0071:** linearity, destruction and partial moves must be preserved,
-  including across hidden representations and abnormal exits.
-
-This work is deferred from the current row-visibility settlement. It cannot claim safe
-simultaneous borrowing until the required loan and origin rules are available and tested.
+- **RFC-0274:** existential types. An opaque type is the zero-cost, per-declaration counterpart (section 3).
+- **RFC-0275 section 8:** the expansion of aliases does not reach an opaque type (section 4).
+- **RFC-0200:** newtypes (section 6, alternative 4).
+- **RFC-0319:** borrowable projections and disjointness contracts, split from this RFC. They build on opaque types.
+- **RFC-0243:** public structural bounds see only public fields. Opacity does not publish a hidden row.
+- **RFC-0214:** aspect implementations on residuals. Opaque identity must not silently settle them.
+- **RFC-0237 and RFC-0238:** aspects as comptime values and derivation providers are distinct from opaque type identity.
+- **RFC-0089 and RFC-0071:** linearity, destruction and partial moves must be preserved across hidden representations.
+- **RFC-0276:** separate compilation and the layout a client needs (section 2).
 
 ## Open questions
 
-1. Is an opaque declaration equal to its representation internally, or a distinct type?
-   How do coherence, residual impls and explicit wrapping work under each choice?
-2. What exactly is public: owner relation, projection name, aspect bounds, size, ownership
-   and validity facts? How are representation leaks prevented through inference and tools?
-3. Are projections private-field-only? How do public fields, nested parts, empty parts and
-   generic owners affect overlap and evolution?
-4. How are disjointness facts stated, checked, composed and exported without leaking rows?
-5. How do references, returned origins, lifetimes and dependencies survive projection,
-   generic calls, aggregates and existential packaging?
-6. How are unsized or dynamically represented opaque types passed, and which operations
-   require a known layout? What ABI and separate-compilation contracts are needed?
-7. How are `Drop`, linearity, partial moves, destruction, panic and invalidation handled?
-8. Can users implement aspects on an opaque type or its hidden representation, and where?
-   How are super-aspects, conditional bounds and ownership capabilities checked?
-9. How should a projection be spelled and named, and should it be declared separately
-   from the opaque type? How do automatic method receiver narrowing and direct borrows work?
-10. Can extended aliases replace RFC-0109's transparent view declarations? May a caller split, combine or narrow a
-    projection without seeing its fields?
+1. Is an opaque declaration equal to its representation inside its module, or a distinct type? How do coherence,
+   implementations on the representation and explicit wrapping work under each choice, and does the distinct answer
+   merge this RFC with RFC-0200?
+2. What exactly is public: the aspect bounds, size, ownership and validity facts? How are representation leaks prevented
+   through inference, diagnostics and tools?
+3. How are unsized opaque types passed (`opaque type Text: Show + ~Sized := str`), and what ABI and separate-compilation
+   contracts are needed (section 2)?
+4. Can users implement aspects on an opaque type, or on its hidden representation, and where? How are super-aspects,
+   conditional bounds and ownership capabilities checked?
+5. The spelling: `opaque type`, or a `type` declaration with a colon list, which would need a rule telling it apart from
+   an alias (section 4).
+6. Is a result `extends A` respecified as an anonymous opaque type in the spec, or only described as one (section 3)?
 
 ## Decision
 

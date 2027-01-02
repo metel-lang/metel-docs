@@ -32,7 +32,7 @@ records, and an adapter that moves some fields from one parameter to another, ne
 
 The missing fact is already recorded. GAP-TYPES-008: a record literal takes one spread, because bounds can state that a
 row lacks a label but not that two rows share none. It suggests a bound such as `R # S` and says it needs an RFC of its
-own, which this is meant to be. RFC-0252 section 3 and RFC-0255 name that notation as a candidate without adopting it,
+own, which this is meant to be. RFC-0319 section 2 (formerly RFC-0252 section 3) and RFC-0255 name that notation as a candidate without adopting it,
 and the draft post `blog/rows-next-2026-10-15.md` sketches `where A # B`, after Ur/Web's `[r1 ~ r2]`.
 
 ---
@@ -107,7 +107,7 @@ order to keep such a method (RFC-0274).
 - **GAP-TYPES-008** and **RFC-0178** (implemented). Sections 1 and 2 would close the gap: two spreads in one literal for
   rows proved disjoint. RFC-0191's rules for written labels are unchanged.
 - **RFC-0274** (draft). Existential types that keep row-generic methods.
-- **RFC-0252** (draft). Its section 3 concerns disjoint *borrow
+- **RFC-0319** (draft, split from RFC-0252). Its section 2 concerns disjoint *borrow
   footprints* of opaque projections. Disjoint labels do not by themselves prove that two places do not overlap.
 - **RFC-0265** (under review). The first intended use.
 
