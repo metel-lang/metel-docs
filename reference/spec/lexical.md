@@ -30,12 +30,12 @@ By convention:
 ## Keywords
 
 ```
-and       as        aspect    break     continue  derived   else
-enum      export    extend    extends   false     for       fun
-if        impl      import    let       loop      match     mut
-once      or        pub       public    record    requires  return
-root      self      std       struct    super     true      var
-where     while
+and       as        aspect    break     continue  derived   dyn
+else      enum      export    extend    extends   false     for
+fun       if        impl      import    let       loop      match
+mut       once      or        pub       public    record    requires
+return    root      self      std       struct    super     true
+var       where     while
 ```
 
 > **Pending** metel-core#2554 `dyn` is still a keyword in the interpreter; with [aspect objects](declarations/aspects/dyn-aspect.md) spelled `Dyn<A>`, a library type, it is not one.
