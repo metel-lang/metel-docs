@@ -764,4 +764,4 @@ Downcasts, reflection on a hidden type, implicit opening at any generic call, an
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** Accepted 2026-12-30 (language owner) for v0.18.0, Existential types, in the batch confirmation (metel-docs#987). Integrated 2026-12-30 into types/existentials.md, declarations/aspects/dyn-aspect.md, types/anchors.md (with RFC-0067 section 3) and types/sized.md (metel-docs#988, #989; pin metel-core#2639). Revised 2027-01-02: packing is a conversion (metel-docs#996), and existentials with no evidence (metel-docs#999). Implementation: metel-core#2554, in Rewrite backlog.

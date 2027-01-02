@@ -7,7 +7,7 @@ coverage:
   "2": { spec: "spec.ownership.borrow-checking.liveness.legality-1", deferred: [{ ref: "rfc-0074", what: "`Rc` and `Arc` handles among the trusted storage types of drop checking" }, { ref: "rfc-0143", what: "the drop fact of storage in an allocator other than the global heap" }] }
   "3": { spec: "spec.ownership.borrow-checking.conflicts.legality-1" }
   "4": { spec: "spec.ownership.borrow-checking.reborrows.legality-1" }
-  "5": { spec: "spec.ownership.borrow-checking.outlives.legality-1", deferred: [{ ref: "rfc-0274", what: "opened anchors as identities in origins, and their escape check" }] }
+  "5": { spec: "spec.ownership.borrow-checking.outlives.legality-1" }
   "6": { spec: "spec.ownership.borrow-checking.writes-through-a-shared-layer.legality-1" }
   "7": { spec: "spec.ownership.borrow-checking.closures.legality-1" }
   "8": { spec: "spec.ownership.borrow-checking.liveness.legality-3" }

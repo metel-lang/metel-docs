@@ -154,9 +154,6 @@ Packing never makes a loan longer, and no conversion removes an outlives bound.
 <span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: The escape judgment is not yet implemented._</span>
 <!-- rfc.py:exemption:rendered:end -->
 
-</details>
-
-
 ##### Legality Rule {#spec.types.existentials.packing.legality-4}
 
 `pack<C1, .., Cn> e` packs `e` with the witnesses `C1` to `Cn`, one for each hidden parameter in order, as the
@@ -167,6 +164,12 @@ suggests removing it, so that a written `pack` always marks a witness the reader
 existential type is an error.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Packing is not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: Packing is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
 
 ## Opening
 

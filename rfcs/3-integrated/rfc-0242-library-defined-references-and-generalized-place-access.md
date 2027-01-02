@@ -7,7 +7,7 @@ coverage:
   "1a": { spec: "spec.ownership.dereference.acting-like-a-reference.legality-1" }
   "2": { kind: untestable, reason: "Guards are ordinary library values; the section gives library design, not a language rule." }
   "3": { kind: blocked, reason: "Arena dependents are boxes with an arena allocator, Box<T, A>, which RFC-0143 section 9.4 only directs and RFC-0143 specifies.", ref: "rfc-0143" }
-  "4": { kind: blocked, reason: "Opened anchors enter the specification with RFC-0274.", ref: "rfc-0274" }
+  "4": { spec: "spec.types.anchors.opened-anchors.legality-2" }
   "5": { kind: untestable, reason: "Proof obligations of trusted library code, stated in the formal model." }
   "6": { kind: untestable, reason: "Where the earlier draft went; no rule." }
   "7": { spec: "spec.types.anchors.reference-types.legality-1" }

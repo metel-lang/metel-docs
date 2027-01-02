@@ -465,4 +465,4 @@ program writes an adapter closure.
 
 ## Decision
 
-**Outcome:** *(pending)*
+**Outcome:** Accepted 2026-12-30 (language owner) for v0.18.0, Existential types, in the RFC-0274 batch confirmation (metel-docs#987). Integrated 2026-12-30 into functions/closures/environments.md and functions/callable-types.md (metel-docs#988, #989; pin metel-core#2639). Implementation: metel-core#2638, with metel-core#2641 for expected types in branches, in Rewrite backlog.
