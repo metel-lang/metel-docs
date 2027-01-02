@@ -2,11 +2,14 @@
 id: adr-0051
 title: "Retire the metel-docs-internal → metel-docs Sync: One Public Source, Two Direct Submodules"
 date: '2026-08-22'
-status: proposed
+status: superseded by ADR-0071
 relates: adr-0050
 implements: issue #809
 updated: '2026-08-23'
 ---
+
+> **Superseded by ADR-0071 (2027-01-02).** Development moves to private repositories, and `metel-docs` receives
+> releases by fast-forward; it is no longer the repository edited directly.
 
 > **Implementation tracking issue filed 2026-08-23** — metel-core#809, an 8-item
 > checklist mirroring this ADR's own Sequencing section directly, one item per step.
