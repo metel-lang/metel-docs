@@ -377,6 +377,12 @@ An unsized existential has no stated size, as `[T]` has none (RFC-0172), and it 
 existential stores its evidence beside its body, in the value; an unsized one in the pointer's metadata (rule 2). In
 both, the metadata describes the whole instantiated body: its size, alignment and destructor with the witness for `T`.
 
+*(Added 2027-01-02.)* **An existential with no evidence.** When its bounds name no aspect (only outlives bounds and
+`~Sized`) and its body's size, alignment and destructor are the same for every witness (each hidden parameter is a
+brand, or occurs only behind a reference), an existential has no evidence and exactly the representation of its body:
+packing and opening it have no run-time effect, and `exists<'b> Arena<'b>` is laid out as an `Arena`. A body that owns
+its hidden type, `exists<T> .{ .state: Box<T> }`, needs `T`'s destructor and has evidence although it is sized.
+
 **2. The pointer carries the evidence.** A pointer to an unsized existential is the address of the hidden value and a
 table: the evidence for each bound, taken from the hidden type, and the size, alignment and drop glue of the whole packed
 body (section 9a, item 5). This is the metadata of
@@ -503,8 +509,15 @@ cloneable ones: `aspect CloneShape requires Shape + Clone {}`.
 **7. Explicit opening stays.** `let <T> v := s;` (section 3) is for code that needs two uses to agree on one hidden
 type. A call through the evidence is the short form of an opening around one call.
 
-A generic function cannot be compiled separately for a hidden type, so calling one with an opened type compiles a version
-that receives the evidence as an argument, and inside it rule 5's restriction holds for that type. Whether two aspects
+Where the hidden type is not known when the program is compiled, calling a generic function with an opened type uses
+a version of it that receives the evidence as an argument, and inside it rule 5's restriction holds for that type.
+*(Revised 2027-01-02.)* Where the compiler can tell the witness, as when the pack is in the same function or after
+inlining, it may use the version compiled for the witness instead, and call through the evidence directly: no program
+can observe the difference, since nothing can learn the hidden type (section 3, rule 4). This is a cost model, not a
+rule a program can rely on; a program that needs one hidden type at no cost names it with an opaque type (RFC-0252).
+*Formerly (to 2027-01-02):* "A generic function cannot be compiled separately for a hidden type, so calling one with an
+opened type compiles a version that receives the evidence as an argument", which read as forbidding that
+specialization. Whether two aspects
 share one table is not visible to a program.
 
 **8. Owned objects: the options (moved from RFC-0289 section 6, 2026-12-26).** Before this section, the spec lets a concrete value become an owned `dyn A` by value (`dyn-aspect` legality-6), which

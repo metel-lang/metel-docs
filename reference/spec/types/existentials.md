@@ -407,6 +407,10 @@ witness](#spec.types.existentials.sized-and-unsized-existentials.legality-1): `e
 `exists<T: A> T` is unsized and used behind a pointer. [A pointer to an existential is an existential of a
 pointer](#spec.types.existentials.sized-and-unsized-existentials.legality-2), and carries the evidence as its
 metadata. [A hidden type is sized unless the binder says `~Sized`](#spec.types.existentials.sized-and-unsized-existentials.legality-3).
+[Some existentials carry no evidence at all](#spec.types.existentials.sized-and-unsized-existentials.legality-4): a
+brand existential such as `exists<'b> Arena<'b>`, and one such as `exists<T> .{ .item: &T, .len: i64 }` whose bounds
+name no aspect and whose body holds the hidden type only behind references. They have exactly the representation of
+their body, so hiding the type costs nothing at run time.
 
 <details>
 <summary>Formal rules</summary>
@@ -450,6 +454,21 @@ type and packing a `[i64]` into it is an error. A default aspect is a fact about
 existential's own. `exists<T: Display + ~Sized> &T` is a sized existential of one layout whatever is packed: the table,
 the address and one metadata word, which a sized hidden type leaves unused. It is packed and opened as a value, and
 opening gives a `&T` for a fresh `T: Display + ~Sized`.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Existential types are not yet implemented." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: Existential types are not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+##### Legality Rule {#spec.types.existentials.sized-and-unsized-existentials.legality-4}
+
+An existential has no evidence when its bounds name no aspect, only outlives bounds and `~Sized`, and its body's size,
+alignment and destructor are the same for every witness: each hidden parameter is a brand, or occurs in the body only
+behind a reference. Such an existential has exactly the representation of its body, with nothing stored beside it or
+in a pointer to it, and packing and opening it have no run-time effect. `exists<'b> Arena<'b>` is laid out as an
+`Arena`. A body that owns its hidden type, as `exists<T> .{ .state: Box<T> }` does, needs the destructor of `T` and has
+evidence, although it is sized.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Existential types are not yet implemented." -->
 
