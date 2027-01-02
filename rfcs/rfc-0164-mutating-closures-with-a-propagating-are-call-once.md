@@ -180,18 +180,18 @@ narrow case. Not revisited here.
 
 ## Relationship to existing RFCs
 
-- **RFC-0153 (Closure Mutation Axis, `4-implemented`)** — this amends the `?` half of §1a
+- **RFC-0153 (Closure Mutation Axis)** — this amends the `?` half of §1a
   "Early exit" and spec `dynamics-13`; the `return` half and everything else are
   unchanged.
-- **RFC-0134 (Closure Call Capability, `4-implemented`)** — supplies `once` and its
+- **RFC-0134 (Closure Call Capability)** — supplies `once` and its
   "consume at the call expression" rule; the classification here rides RFC-0134 §2's
   existing CFG analysis.
-- **RFC-0152 (Function-Type Multiplicity Widening, `4-implemented`)** — unaffected; `once
+- **RFC-0152 (Function-Type Multiplicity Widening)** — unaffected; `once
   var` widens like any other `once` value.
-- **RFC-0122 (Borrow Checking, `integrated`)** — orthogonal. RFC-0122 makes the
+- **RFC-0122 (Borrow Checking)** — orthogonal. RFC-0122 makes the
   `mutating`-call exclusive-borrow rule static; this RFC is about *multiplicity*, not
   borrow shape. No dependency either way.
-- **RFC-0140 (Algebraic Effects, `draft`)** — if `?` is later expressed through
+- **RFC-0140 (Algebraic Effects)** — if `?` is later expressed through
   the effect/handler machinery, "a `?` that propagates past the closure" becomes "an
   effect that is not handled within the closure body"; the rule's phrasing should track
   whatever RFC-0140 settles for `?`'s desugaring, but the intent is stable.

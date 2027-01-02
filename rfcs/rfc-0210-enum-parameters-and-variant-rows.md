@@ -21,7 +21,7 @@ variant's type, so a successful `Interval::Closed(...)` cannot produce `Empty`. 
 a design direction, not a settled type system or permission to implement it.
 
 The previous proposal used `<enum E>` and `..E` for a row of variants and based enum
-derivation on RFC-0209's per-aspect templates. RFC-0209 is superseded, nominal row-based
+derivation on RFC-0209's per-aspect templates. RFC-0209 is not pursued, nominal row-based
 derivation is deferred, and RFC-0254's agreed initial direction gives an enum an empty
 **ordinary structural field row**. Consequently `..E` cannot simultaneously mean that
 field row and a variant inventory. This RFC does not choose a replacement spelling,

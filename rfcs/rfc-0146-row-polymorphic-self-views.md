@@ -18,18 +18,18 @@ bucket: extended
 > covers the *fixed* projected `drop` receiver and depends on RFC-0109, not on this RFC.)
 >
 > **Overlap check (`rfc.py new` similarity + `INDEX.md` records cluster + `REGISTRY.md`):**
-> - **RFC-0121 (Open Rows, `4-implemented`, `metel-core#792`)** owns the `row` kind,
+> - **RFC-0121 (Open Rows, `metel-core#792`)** owns the `row` kind,
 >   `..R`, row algebra (extension/removal), row unification, and row-conditional
 >   typestate. This RFC is a *consumer and a strict scoping* of that mechanism: receiver
 >   position only, lower-bounded only, no algebra, no row-conditional impls. Not a
 >   competing proposal — see §6 and Open Question 1 (wait for RFC-0121, or carve out the
 >   minimal lower-bounded-row-variable slice and hand the rest back).
-> - **RFC-0123 (Field-Wise Row Constraints, `4-implemented`, `metel-core#793`)** also
+> - **RFC-0123 (Field-Wise Row Constraints, `metel-core#793`)** also
 >   quantifies over `<row R>` but applies an *aspect* bound to every field of a row
 >   (`where all R: Display`). Different constraint kind — presence of fields vs. a
 >   capability of each field's type — and independent of this RFC; both are consumers of
 >   RFC-0121's `<row R>`.
-> - **RFC-0109 (Self-View Narrowing, `draft`, `metel-core#842`)** lets a method
+> - **RFC-0109 (Self-View Narrowing, `metel-core#842`)** lets a method
 >   name a *fixed* residual and take it as its receiver — `view V for S { a }` then
 >   `self: &V`, which it defines as exactly `self: &S.{ .a }`. This RFC generalizes that
 >   fixed residual to a parametric one; it builds directly on RFC-0109's
@@ -37,11 +37,11 @@ bucket: extended
 > - **RFC-0144 (Reference-Destructuring Patterns, `superseded` by RFC-0302, `metel-core#843`)**
 >   is RFC-0109's split-off sibling — `&var { a, b } = h;` pattern work, unrelated to
 >   receiver typing. Named only to disambiguate.
-> - **RFC-0044 (Explicit Receiver Semantics, implemented)** — the receiver forms
+> - **RFC-0044 (Explicit Receiver Semantics)** — the receiver forms
 >   (`&self` / `&var self`) this RFC's row-parametric receiver slots into.
-> - **RFC-0118 (Row Bounds, implemented)** — `{ a, .. }` open-bound spelling, reused
+> - **RFC-0118 (Row Bounds)** — `{ a, .. }` open-bound spelling, reused
 >   verbatim for the `where` clause here.
-> - **RFC-0137 (Nominal Types as Branded Rows, `4-implemented`)** — the `(brand, row)`
+> - **RFC-0137 (Nominal Types as Branded Rows)** — the `(brand, row)`
 >   representation and the narrowing lattice, now in `reference/spec/ownership/index.md`
 >   ("Partial moves", "Narrowing", "Passing a residual to a function", "Drop dispatch
 >   against a narrowed residual"). Cited as normative spec, with RFC-0137 as design
@@ -79,7 +79,7 @@ exactly one shape (a lower bound). It is the enabling mechanism behind
 
 ## Motivation
 
-RFC-0137 (implemented) makes every struct value carry a `(brand, row)`, and a partial
+RFC-0137 makes every struct value carry a `(brand, row)`, and a partial
 move or a field projection narrows a value's static type to a residual of the same brand
 (`Handle` → `Handle.{ .fd }`). RFC-0109 lets a method name a *fixed* residual —
 `view FdView for Handle { fd }` — and take it as `self: &FdView`, defined there as
@@ -260,7 +260,7 @@ Deliberately excluded, all RFC-0121 (or RFC-0114) territory:
   probably wanted eventually; deferred so this RFC stays scoped to the one position
   section 7 needs.
 
-If RFC-0121 is accepted first, this RFC becomes a short "`row R` in receiver position,
+With RFC-0121 in place first, this RFC becomes a short "`row R` in receiver position,
 lower-bounded, erased" application of it. If this RFC is wanted sooner, it carves out
 only that minimal slice — a lower-bounded row variable unified structurally at the use
 site — and RFC-0121 keeps the algebra. Either way the split is recorded here and in
@@ -344,25 +344,25 @@ In a generic `Drop` impl (`extend<T> Pair<T>: Drop`) the bound is a fixed set of
 ## References
 
 - `reference/spec/ownership/index.md` — "Partial moves", "Narrowing", "Passing a residual to
-  a function", "Drop dispatch against a narrowed residual" (RFC-0137, integrated); the
+  a function", "Drop dispatch against a narrowed residual" (RFC-0137); the
   normative rules this RFC's receiver types and use-site checks build on
-- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — design history for the
+- RFC-0137 (Nominal Types as Branded Rows) — design history for the
   above; §7 (generic structs), §8 (cost)
-- RFC-0121 (Open Rows, `4-implemented`, `metel-core#792`) — owns `<row R>`, `..R`, row
+- RFC-0121 (Open Rows, `metel-core#792`) — owns `<row R>`, `..R`, row
   algebra and unification; this RFC is a scoped consumer (see §6, Open Question 1)
-- RFC-0123 (Field-Wise Row Constraints, `4-implemented`, `metel-core#793`) — the other
+- RFC-0123 (Field-Wise Row Constraints, `metel-core#793`) — the other
   `<row R>` consumer; per-field aspect bounds, orthogonal to this RFC
-- RFC-0109 (Self-View Narrowing, `draft`, `metel-core#842`) — fixed named
+- RFC-0109 (Self-View Narrowing, `metel-core#842`) — fixed named
   residual receivers (`view V for S { a }`, `self: &V` = `self: &S.{ .a }`); this RFC
   generalizes the residual to a parameter
 - RFC-0144 (Reference-Destructuring Patterns, `superseded` by RFC-0302, `metel-core#843`) —
   RFC-0109's split-off sibling; pattern work, unrelated to receiver typing
-- RFC-0118 (Row Bounds, implemented) — `{ a, .. }` open-bound spelling reused for the
+- RFC-0118 (Row Bounds) — `{ a, .. }` open-bound spelling reused for the
   `where` clause
-- RFC-0044 (Explicit Receiver Semantics, implemented) — receiver forms `&self` / `&var self`
-- RFC-0071 (Ownership and Move Semantics, `3-integrated`, partial-move tracking not yet
+- RFC-0044 (Explicit Receiver Semantics) — receiver forms `&self` / `&var self`
+- RFC-0071 (Ownership and Move Semantics, partial-move tracking not yet
   implemented, `metel-core#858`) — the move-tracking foundation residuals depend on
-- RFC-0147 (Projection-Receiver Destructors, `1-under-review`) — the sibling *fixed*
+- RFC-0147 (Projection-Receiver Destructors) — the sibling *fixed*
   `drop` receiver form; depends on RFC-0109, not on this RFC
 - `metel-core#858` — RFC-0137 slice 2 (move-triggered narrowing/widening, row-bounded
   `Drop` dispatch); the implementation context that prompted this RFC

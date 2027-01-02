@@ -128,7 +128,7 @@ return types and its `once`/`var` qualifiers, and is move-only (RFC-0166). There
 `-> impl Callable` to avoid writing it: RFC-0161 (`dyn Callable`) is `1-under-review` and
 RFC-0037's `-> impl Aspect` applies to aspects. A factory that returns a capturing closure with a
 non-trivial type therefore has no unwritten form until RFC-0161 lands. This is a deliberate cost of
-treating the signature as the interface, and it should be revisited when RFC-0161 is accepted.
+treating the signature as the interface, and it should be revisited with RFC-0161.
 
 ### Cause of the split
 
@@ -359,7 +359,7 @@ Implementation detail goes in an ADR at `3-integrated`. The constraints:
 
 ## Integration cross-check (2026-10-30)
 
-Worked against the integrated spec, the implemented RFCs it touches, and the sibling RFCs still under review
+Worked against the integrated spec, the implemented RFCs it touches, and the sibling RFCs
 (RFC-0195, RFC-0196, RFC-0197, RFC-0198):
 
 - **`fun triple(x: i64) { x * 3 }`**: `T0001` at the body with the `-> i64` help and, because all five conditions

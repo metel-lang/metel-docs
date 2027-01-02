@@ -147,7 +147,7 @@ first. So:
    against the rolling binary from step 1, which accepts the new spelling. A pin bump then gives core the new spec.
 3. **Core drops the old spelling.** The rewrite tool runs over core's programs, the old forms become the errors of
    section 1, and core CI checks the result against the pin from step 2. A final check confirms that the
-   pinned spec's examples pass on the new binary. If RFC-0310 is accepted at the same time, the two cutovers may
+   pinned spec's examples pass on the new binary. If RFC-0310 lands at the same time, the two cutovers may
    share their steps.
 
 **Other consumers.** The website's syntax highlighting (`metel-website`) and `metel-lsp` (RFC-0225) are told of the

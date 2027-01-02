@@ -22,7 +22,7 @@ impl_status: implemented
 > RFC-0157). Implementation shape: **ADR-0052**. Tracker metel-core#269.
 
 > **Scoped deliberately narrow.** This proposes only the type-level distinction move
-> checking needs for closures — not a revival of RFC-0046 (refused), not `linear`
+> checking needs for closures — not a revival of RFC-0046, not `linear`
 > vocabulary, not `Drop`-for-closures. RFC-0050's capture-list syntax is a separate
 > document; this RFC is the capability half.
 
@@ -56,7 +56,7 @@ Rust-style single hierarchy.
 
 *(An earlier version of this Summary justified the inference by analogy to "how
 `Copy`/`Drop` are already structurally derived elsewhere in the language." That analogy
-was false in both halves and is withdrawn: RFC-0071 (`3-integrated`) establishes `Copy`
+was false in both halves and is withdrawn: RFC-0071 establishes `Copy`
 is deliberately **declared**, not derived, and the affine-`once` decision below notes
 `Drop` is an explicit opt-in aspect too. §2 had already replaced the analogy with the receiver-kind
 argument; the Summary had not been updated to match.)*
@@ -112,14 +112,14 @@ closure's *value* travels, not just at its immediate call site.
 
 ## Background: what exists and what doesn't
 
-- **RFC-0006 (`4-implemented`)** is the current, shipped capture model: closures
+- **RFC-0006** is the current, shipped capture model: closures
   capture free variables **by value (clone) at creation**. Sharing mutable state across
   closures goes through an explicit pointer taken before closing over it — capture itself
   never aliases. This RFC does not change any of that; it is about what happens to a
   capture *after* it is inside the closure.
 - **`is_copy` currently treats every `Type::Fun` as `Copy`**, unconditionally. That is
   correct for a named function pointer — it is word-sized and carries no captured state,
-  and RFC-0061 §7.2 (`4-implemented`) specifies exactly this outcome, though as
+  and RFC-0061 §7.2 specifies exactly this outcome, though as
   `std::core`-provided blanket impls that turn out not to exist (see that RFC's
   2026-08-14 correction, and the two-notions-of-`Copy` finding in Open Questions below;
   the *move checker's* answer is what this bullet is about) — and wrong for a closure
@@ -131,7 +131,7 @@ closure's *value* travels, not just at its immediate call site.
   which correctly needed function pointers to stay `Copy` but widened the rule to every
   `Type::Fun`). Worth noting so this isn't mistaken for a broader pattern: `Type::Fun` is
   not the only structural type answering `Copy` unconditionally — `InferType::Array` does
-  too — but that one is **correct and deliberate**, per RFC-0126 (`4-implemented`), which
+  too — but that one is **correct and deliberate**, per RFC-0126, which
   redefined `T[]` as a non-owning borrowed view that is `Copy` regardless of its element
   type. Only the `Type::Fun` case is a regression. (That both are hardcoded in the
   typechecker rather than expressed as stdlib impls is tracked separately as
@@ -164,7 +164,7 @@ nothing re-clones it. Metel's runtime does re-clone it: `call_runtime_callable`
 closure.captured.clone();` on every call, from the closure's original captured
 snapshot, which is never written back to. A Metel closure cannot retain mutated state
 across repeated calls to itself today — not as an oversight, but because RFC-0006
-(`4-implemented`) deliberately routes every cross-call mutable-sharing need through an
+deliberately routes every cross-call mutable-sharing need through an
 *explicit* pointer taken before closing over it, stating its own rationale as "no
 implicit aliasing — the programmer always sees a clone at the definition site." An
 `FnMut`-shaped capability would mean a closure holding private mutable state nothing
@@ -219,7 +219,7 @@ soundly so (each copy gets its own counter). RFC-0153 §3's earlier "not `Copy`"
 withdrawn accordingly.
 
 **Why no existing mechanism can express this rule — checked, not assumed.** RFC-0061
-(`4-implemented`) §2 allows `std::core` to write conditional blanket impls against
+§2 allows `std::core` to write conditional blanket impls against
 structural constructors, and §7.2 uses exactly that to grant bare function pointers
 `Copy`. A natural question is whether closures could get this rule the same way — some
 conditional impl reading "`Copy` when the captures are `Copy`." They cannot, for a
@@ -533,7 +533,7 @@ once it's out, so is the reason for a nominal split:
   that cost is what adopting RFC-0152's first-order rule removes.
 
 **This directly conflicts with RFC-0061 §7.4's description, worth flagging rather than
-silently overriding.** RFC-0061 (`4-implemented`) states closures "have distinct
+silently overriding.** RFC-0061 states closures "have distinct
 anonymous types... generated per-closure-site," explicitly distinguishing them from
 `fun(A) -> B`. Checked directly against the type-checker's own representation
 (`metel-frontend/src/types/mod.rs`) rather than assumed: `Type` has exactly one
@@ -647,12 +647,12 @@ genuinely out of scope here.
   opened once this idea was worth writing down rather than only naming. **Note the
   relationship has since tightened for §1 specifically:** §4's `use_multiplicity` field
   *is* RFC-0135's "`Copy` is `many` for the by-value-use operation," applied to closures.
-  §1 needs somewhere to put its answer regardless of whether RFC-0135 is accepted, so
+  §1 needs somewhere to put its answer whatever RFC-0135 decides, so
   this is not a hard dependency — but the two documents now describe the same
-  representation, and if RFC-0135 is refused, §1's second field stays and simply keeps
+  representation, and without RFC-0135, §1's second field stays and simply keeps
   the name `Copy` rather than gaining the unified vocabulary.
 
-  **Update (2026-08-31):** **RFC-0157 (Closure Capture Default (Move), `2-accepted`; regular-value analysis split to RFC-0162)**
+  **Update (2026-08-31):** **RFC-0157 (Closure Capture Default (Move); regular-value analysis split to RFC-0162)**
   recommends exactly that outcome — `Copy` keeps its name on ordinary types, no
   `Copy → many` rename; `once`/`many` stays internal vocabulary plus §3's function-type
   qualifier. Under that recommendation `use_multiplicity` is read as an internal
@@ -812,7 +812,7 @@ re-examining, because the trade-off it was made against will have changed.
   downstream consumer — but this RFC's own motivation (the `f(); f()` soundness repro)
   never depended on RFC-0050. RFC-0050's `&var`/`&`/clone capture-list syntax is untouched
   and independently timed.
-- **RFC-0061 (Structural Aspect Bounds), `4-implemented`** — specifies `Copy`/`Clone`/
+- **RFC-0061 (Structural Aspect Bounds)** — specifies `Copy`/`Clone`/
   `Send`/`Sync`/`Callable` for bare function pointers (§7) as `std::core`-provided
   blanket impls — a specification this RFC's own investigation found is **not
   implemented** (function types satisfy no aspects at all), now recorded as a dated
@@ -880,7 +880,7 @@ re-examining, because the trade-off it was made against will have changed.
   and a non-empty one is rejected outright, so `Drop` is purely type-level today. The
   affine-`once` decision's cost is measured against this, and the decision is worth
   re-examining once #261 lands.
-- `metel-core#739` — "Function types satisfy no aspects, so RFC-0061 §7 is unimplemented
+- `metel-core#739` — "Function types satisfy no aspects, so RFC-0061 §7 does not apply to them
   and move checking compensates with a hardcoded `Copy` special case," filed from this
   RFC's Open Questions investigation. Owns the two-notions-of-`Copy` split this RFC
   records but deliberately does not close.

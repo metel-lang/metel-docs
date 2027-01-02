@@ -202,7 +202,7 @@ therefore enforced where such a bound is discharged, which is at a call:
    containing the call. Every field of an anonymous record or a `record` is public (RFC-0120). A field of a
    nominal type has the visibility it was declared with (RFC-0032).
 2. **A grant entitles the template, not its callers.** Whatever mechanism eventually grants a template
-   authority over private fields — RFC-0209's proposed header-entry grant is superseded, and the question is
+   authority over private fields — RFC-0209's proposed header-entry grant is gone, and the question is
    presently unowned (RFC-0250's reconciliation note) — must follow this shape: the template may read and
    build every field of the row it was granted, and calls made inside the template are entitled to it. Code
    that calls the template's methods with a label, such as `set(.secret, v)` on a builder (RFC-0222), is a
@@ -245,7 +245,7 @@ variable:
 
 | form | meaning |
 |---|---|
-| `.name`, `.0` | a label literal; as the label of a row field it is RFC-0221's and is implemented |
+| `.name`, `.0` | a label literal; as the label of a row field it is RFC-0221's |
 | `.[l]` | the label that the parameter `l` stands for |
 | `.[expr]` | the label that a comptime-known expression gives, as in `self.[field.name]` (RFC-0174) |
 
@@ -386,7 +386,7 @@ still needs a checked mapping from the type to a field name.
 - **RFC-0151 (Tuples as numeric-label rows):** numeric labels are `Label` values (§8).
 - **RFC-0122 section 9:** owns the ownership of draining a field (§4).
 - **RFC-0222 (Builder aspect):** the first consumer. Its `set` takes `comptime l: Label`.
-- **RFC-0121, RFC-0090 (superseded):** both said "no label kind is required". That stays true: this RFC adds a
+- **RFC-0121, RFC-0090:** both said "no label kind is required". That stays true: this RFC adds a
   value type and no kind.
 
 ---

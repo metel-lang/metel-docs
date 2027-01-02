@@ -680,7 +680,7 @@ and host modules), the stdlib declarations (`metel-frontend/stdlib`), and the re
 
 This RFC is the version to accept now. What waits for another design is that design's, and may change programs when
 it lands. **The implementation may skip a stand-in** *(language owner, 2026-12-27)*: there are no releases before B1,
-and probably none before refinement types, so if RFC-0202 is implemented first, `str` and `text.os` may be built
+and probably none before refinement types, so if refinement types (RFC-0202) come first, `str` and `text.os` may be built
 directly as the family of section 7a instead of as native types, and if RFC-0293 is, `from_literal` may take its
 comptime parameter instead of the literal-only rule of section 3. Either is allowed only if what section 6's B1
 stage relies on carries over (the trusted intrinsics and their loans) and `str` keeps its aspect evidence (`Display`,

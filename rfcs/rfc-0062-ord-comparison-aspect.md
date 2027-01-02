@@ -77,7 +77,7 @@ pub fun clamp<T: Ord>(x: T, low: T, high: T) -> T { min(max(x, low), high) }
 ## Interactions
 
 - **RFC-0168** (equality): supplies `Eq`, which `Ord` refines. Accept it first.
-- **RFC-0213** (super-aspects, implemented): the relation between the two.
+- **RFC-0213** (super-aspects): the relation between the two.
 - **RFC-0011** (operators): the operators over aspects.
 - **RFC-0176** (`Hash`): independent. `Hash` does not imply `Ord`.
 - **RFC-0238** (derivation): a derived `Ord` compares the fields in declaration order, and an enum's variants in declaration order.

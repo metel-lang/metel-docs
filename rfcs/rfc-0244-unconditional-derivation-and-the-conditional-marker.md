@@ -55,7 +55,7 @@ Three things follow. The default of a bare entry changes from *computed* to *non
 removed, since `copy` is `copy()` and `copy(T)` is `derives Clone(T), Copy(T)`. And `(..)` is one rule for every aspect with a
 field-wise derivation, so `copy?` is its sugar and not an exception.
 
-It amends RFC-0227 and RFC-0239, both implemented, and is the rule RFC-0238 section 2 applies to a derivation's `Flow` parameters.
+It amends RFC-0227 and RFC-0239 and is the rule RFC-0238 section 2 applies to a derivation's `Flow` parameters.
 
 ---
 
@@ -165,20 +165,20 @@ Strictness needs no new check. `derives A()` already requires the empty flow to 
 
 ## Interaction with other work
 
-- **RFC-0227** (implemented). Section 1's "No parentheses asks the compiler to compute the arguments" becomes "`(..)` asks ...", and
+- **RFC-0227**. Section 1's "No parentheses asks the compiler to compute the arguments" becomes "`(..)` asks ...", and
   "no parentheses" means the empty flow. Section 1's `derives Clone()` is the same as `derives Clone`. Section 3 (the `pub` rule) is
   restated by section 4 above and is unchanged in effect for the computed form. Its examples change: `Plain<T> derives Clone` becomes
   `derives Clone(..)`.
-- **RFC-0238** (under review). A derivation that takes arguments reads the marks of this RFC: a bare entry gives each `Flow`
+- **RFC-0238**. A derivation that takes arguments reads the marks of this RFC: a bare entry gives each `Flow`
   parameter the empty flow and `(..)` the computed one. RFC-0238 section 2 states that rule, so it is stated once, and this RFC
   covers std's `Clone` and `Copy` (metel-core#2151).
-- **RFC-0239** (implemented). Sections 1, 2 and 4 are superseded; the first rule of section 3 stays. The RFC moves to
+- **RFC-0239**. Sections 1, 2 and 4 are superseded; the first rule of section 3 stays. The RFC moves to
   `5-superseded` only if the whole of it is replaced; this RFC supersedes the argument list, and states the remainder in section 3.
-- **RFC-0234** (implemented). The keyword stays the one-word form of `derives Clone, Copy`. The flow entailment of section 2 of that
+- **RFC-0234**. The keyword stays the one-word form of `derives Clone, Copy`. The flow entailment of section 2 of that
   RFC is unchanged: with `(..)` on both entries the computed `Clone` flow is inside the computed `Copy` flow.
-- **RFC-0207** (implemented). The class keyword grammar gains `?` on `copy`.
-- **RFC-0224** (integrated). Rules 1 to 3 and 9 are unchanged. Rule 3's fix-it text changes.
-- **RFC-0219** (implemented). `copy` before a closure literal and in a written function type are different positions and
+- **RFC-0207**. The class keyword grammar gains `?` on `copy`.
+- **RFC-0224**. Rules 1 to 3 and 9 are unchanged. Rule 3's fix-it text changes.
+- **RFC-0219**. `copy` before a closure literal and in a written function type are different positions and
   unaffected. `?` is not accepted there.
 - **Std** (`core.mtl`). `Option` and `Result` already state their flows (`derives Clone(T), Copy(T)` and `derives Clone(T, E),
   Copy(T, E)`), so they do not change. `List` declares no `derives`.
@@ -212,7 +212,7 @@ Strictness needs no new check. `derives A()` already requires the empty flow to 
    `derives Clone(T), Copy(T)`. A later RFC could give the stated form a different, clearer spelling (the `where` form in the
    alternatives is one candidate) without touching `(..)`. Recommendation: leave it, and revisit when the `derives` stated form is
    next changed. **Decided 2026-11-23:** no one-word spelling; a `pub` conditionally-`Copy` type writes `derives Clone(T), Copy(T)`.
-3. **Does `(..)` apply to a user's derivation before RFC-0238 is accepted?** Only std's `Clone` and `Copy` have a field-wise
+3. **Does `(..)` apply to a user's derivation without RFC-0238?** Only std's `Clone` and `Copy` have a field-wise
    derivation today, so the marks have no user-visible effect on a user's aspect until then. Recommendation: accept this RFC for
    the two std derivations and let RFC-0238 state the rule for derivations that take arguments. **Decided 2026-11-23:** as
    recommended; RFC-0238 section 2 states it, and this implementation covers std's `Clone` and `Copy`.

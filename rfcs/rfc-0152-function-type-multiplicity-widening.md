@@ -231,7 +231,7 @@ Alternatives) under which the whole coercion dissolves into bound-subsetting —
 
 *(Higher-order variance and "should this become a subtype lattice," which were
 Open Questions here before the 2026-08-30 split, are now RFC-0155's. Timing vs
-RFC-0134 is resolved: they are accepted together — see the status note.)*
+RFC-0134 is resolved: the two go together — see the status note.)*
 
 ## References
 

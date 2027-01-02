@@ -35,5 +35,5 @@ instantiation, or the argument must be a concrete function type.
 
 ## Resolution
 
-None recorded: no RFC or issue plans higher-rank polymorphism. RFC-0138 (implemented) defines
+None recorded: no RFC or issue plans higher-rank polymorphism. RFC-0138 defines
 the current boundary.

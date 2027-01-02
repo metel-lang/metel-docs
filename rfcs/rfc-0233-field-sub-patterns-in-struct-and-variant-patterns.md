@@ -95,12 +95,12 @@ plain bindings) and the unqualified-variant section. The spec's Struct patterns 
 
 ## Interaction with other work
 
-- **RFC-0107** (implemented): the bare form and the single-segment variant rewrite are unchanged; this RFC adds to the entries
+- **RFC-0107**: the bare form and the single-segment variant rewrite are unchanged; this RFC adds to the entries
   of the patterns it specifies.
-- **RFC-0032** (implemented): section 5's visibility rule applies unchanged to every named field, with or without a sub-pattern.
-- **RFC-0151** (implemented): the record pattern's nested sub-patterns and its field-wise exhaustiveness are the model, and share
+- **RFC-0032**: section 5's visibility rule applies unchanged to every named field, with or without a sub-pattern.
+- **RFC-0151**: the record pattern's nested sub-patterns and its field-wise exhaustiveness are the model, and share
   their implementation (metel-core#2035).
-- **RFC-0221** (implemented): the rule that a name is dotted when it is a row label and bare when it is a member a nominal type
+- **RFC-0221**: the rule that a name is dotted when it is a row label and bare when it is a member a nominal type
   declares settles the spelling.
 - **RFC-0100** (section 3, "Representation patterns"): the language owner approved this RFC's spelling there on 2026-11-26
   (`Point { x: 0, y: vertical }`, a refutable field making the pattern refutable, a private field not nameable outside its

@@ -7,7 +7,7 @@ bucket: undecided
 ---
 
 > **Status — draft (2026-12-03).** Split from RFC-0258 when it was narrowed to the `>->` operator. The text on `then`
-> was written while RFC-0258 was under review. Not scheduled.
+> was written against an earlier RFC-0258. Not scheduled.
 
 ## Summary
 
@@ -40,7 +40,7 @@ Four homes for the operation:
 |---|---|---|---|
 | A. Compiler-provided `then` on written function types | by a compiler rule | only after coercion to a written type | a special case in the compiler |
 | B. Default method on `CallOnce` | yes | yes | **ruled out**, see below |
-| C. Free functions over written function types | one function per qualifier | by coercion, once RFC-0232 is implemented | no method syntax; no single signature |
+| C. Free functions over written function types | one function per qualifier | by coercion (RFC-0232) | no method syntax; no single signature |
 | D. A separate aspect with `then`, implemented for every `F: CallOnce` | yes | yes | direct calls to blanket methods are not supported (metel-core#2185) |
 
 **B is ruled out.** `then` has its own type parameters, so it is excluded from an object's vtable. An object then does

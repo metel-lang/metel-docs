@@ -86,7 +86,7 @@ alternatives considered on 2026-12-09:
 - **`Handle.fd(v)`**, naming the residual type as a conversion: longer than the brace form.
 - **`v.{field}`**, dropping the label dot inside the braces: depends on metel-core#2021 (RFC-0230) and applies to every row
   form, not only projections; it is decided there.
-- **Narrowing at the call by value** (`describe(h)` for a `Handle.fd` parameter): RFC-0137 section 4 (integrated) rules out
+- **Narrowing at the call by value** (`describe(h)` for a `Handle.fd` parameter): RFC-0137 section 4 rules out
   implicit truncation at a call boundary. Not adopted here.
 - **Narrowing at the call by reference** (`describe(&h)` for a `&Handle.fd` parameter): nothing moves or is discarded, so
   RFC-0137 section 4's reason does not apply. **Adopted in RFC-0109 section 2.1**, with the in-place borrowed projection

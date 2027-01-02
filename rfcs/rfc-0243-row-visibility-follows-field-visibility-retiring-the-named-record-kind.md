@@ -27,7 +27,7 @@ structural matching, and because publishing the row publishes its fields, every 
 whether that bit deserves a separate declaration kind, now that three things have changed since RFC-0120 and RFC-0137 argued for
 it: named views name, narrow and destructure a struct's row (RFC-0109, RFC-0144, RFC-0146 to RFC-0148); the opt-in for
 row-conditional impls moves from the declaration kind to an explicit, per-grant check (RFC-0202 section 6, RFC-0250
-section 0 — RFC-0209's own header-entry proposal for this is superseded); and RFC-0202 needs tuple structs to satisfy
+section 0 — RFC-0209's own header-entry proposal for this is not pursued); and RFC-0202 needs tuple structs to satisfy
 row predicates.
 
 It lists every option discussed, with worked examples of what each gains and costs, and states a non-binding lean for what is
@@ -324,7 +324,7 @@ remains relevant only if per-field granularity is wanted.
   It does serve *one-off by-value* structural use (`invoice.to_record().describe()`), which needs no exposure at all.
 - *Reading B: `derives ToRecord` as the exposure marker.* Possible, and RFC-0120 says tier 3 "gets tier 2's conversions for free".
   It conflates "my full row can be relabelled by code that sees every field" with "my public fields are matchable", and inherits
-  ToRecord's all-or-nothing visibility, so per-field choice is lost. RFC-0209 (superseded) already declined reusing
+  ToRecord's all-or-nothing visibility, so per-field choice is lost. RFC-0209 already declined reusing
   `ToRecord` for derivation for a reason that still holds regardless: both directions are by-value and `clone` takes
   `&self`.
 
@@ -566,8 +566,8 @@ under O1 and O4 they do not.
 
 ## Interactions
 
-- **RFC-0120** (implemented): superseded in part by O2, O3 or O4 (the kind goes; the capability moves).
-- **RFC-0137** (integrated): section 3's eligibility becomes a property of the public (or exposed) row instead of a brand flag. Its
+- **RFC-0120**: superseded in part by O2, O3 or O4 (the kind goes; the capability moves).
+- **RFC-0137**: section 3's eligibility becomes a property of the public (or exposed) row instead of a brand flag. Its
   worked example (`h.{ .fd, .name }` rejected "because if it satisfied the bound, declaring `record` would buy nothing") describes the
   outcome O2 accepts. Residuals: a narrowed residual's public row is its present fields intersected with the brand's public
   fields (open question 5).
@@ -577,7 +577,7 @@ under O1 and O4 they do not.
 - **RFC-0209** (superseded by this RFC and RFC-0250): originally the per-aspect gate O3 was framed on; O3's actual
   mechanism no longer needs it. Its open question 4 (a template reading fields the module keeps private) lapsed with it
   and moves to RFC-0250's general case, the only design that could need private-field authority.
-- **RFC-0119** (accepted): unchanged under every option except O6 B, with one lapse: RFC-0120 section 1 gave record types
+- **RFC-0119**: unchanged under every option except O6 B, with one lapse: RFC-0120 section 1 gave record types
   `to_record`/`from_record` "for free" as tier 3, which lapses with the kind (on paper only; it was never implemented).
 - **RFC-0121, RFC-0060**: row-conditional impls and their coherence; O3 narrows the first, and the same-aspect overlap check in E5
   depends on the second.
@@ -601,9 +601,9 @@ under O1 and O4 they do not.
 
 ## Alternatives considered
 
-1. **Make every struct row-visible, impls included.** Declined by RFC-0137 and RFC-0209 (superseded); E4 is the
+1. **Make every struct row-visible, impls included.** Declined by RFC-0137 and RFC-0209; E4 is the
    reason, and it stands on its own regardless of RFC-0209's fate.
-2. **A brand parameter kind** (`extend<struct S, ..R> …`). Declined by RFC-0209 (superseded): the gate returns under
+2. **A brand parameter kind** (`extend<struct S, ..R> …`). Declined by RFC-0209: the gate returns under
    another name — still true of O3's actual mechanism.
 3. **Matching against the site-visible row.** Rejected (E6).
 4. **Abolish views or keep the blunt rule.** V1 keeps the gap between "public name" and "private parts" that RFC-0109 section 8 names.
@@ -618,7 +618,7 @@ under O1 and O4 they do not.
 - **Two visibility axes** (access versus matching) under O4, and a per-(type, aspect) axis under O3's actual mechanism
   (RFC-0202 section 6, RFC-0250 section 0).
 - **Opaque views need a place algebra** the borrow checker does not have yet.
-- **Churn on integrated and implemented RFCs** (RFC-0120, RFC-0137, RFC-0121).
+- **Churn on RFCs** (RFC-0120, RFC-0137, RFC-0121).
 
 ## Open questions
 

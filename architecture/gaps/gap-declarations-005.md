@@ -38,7 +38,7 @@ The workaround is a hand-written `extend`.
 ## Resolution
 
 Planned: RFC-0238 (derivation registration, tracked as metel-core#2158) proposes that an aspect becomes derivable by implementing
-`Derivable`, with a comptime function that writes the impl, and waits on the comptime core and execution model (RFC-0092, RFC-0132). RFC-0222 (draft) is the
+`Derivable`, with a comptime function that writes the impl, and waits on the comptime core and execution model (RFC-0092, RFC-0132). RFC-0222 is the
 template-derivation case (`derives Builder`) the same mechanism has to account for. The compiler-written `Clone` derivation is to be
 replaced by the comptime derive (metel-core#1829). The gap closes when a user aspect can be declared derivable and the spec text of the
 property table changes.

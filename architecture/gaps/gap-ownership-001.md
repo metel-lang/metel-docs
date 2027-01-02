@@ -15,7 +15,7 @@ The ownership rules stop a reference from being consumed and prevent moving
 out through one, but they grant no exclusivity guarantee: the reborrow's
 duration is not tracked, and shared-XOR-exclusive is not enforced. The
 Language Spec assigns that to a future borrow checker, which RFC-0122
-proposes and which is still under review.
+proposes.
 
 `T[]` inherits the same hole. RFC-0126 describes it as "produced only by
 borrowing a `List<T>`, a `[T; N]`, or another slice"

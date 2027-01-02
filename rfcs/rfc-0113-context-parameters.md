@@ -55,7 +55,7 @@ syntax in its core design: if the mechanism is general, resolving the allocator 
 
 ### 1. The allocator cluster spent four elision rules on one general problem
 
-RFC-0065 (refused) is almost entirely about threading one value through a call tree
+RFC-0065 is almost entirely about threading one value through a call tree
 without writing it everywhere. Its §1 elides the allocator in type position, §1a handles
 the tag-only case, §1b elides it in *call-argument* position, and §2 does the same for
 lifetime anchors. All four share one stated invariant — "elision is legal only when the
@@ -335,7 +335,7 @@ other — which is evidence for the decomposition thesis rather than an extra ru
      intermediate frame carries its requirement in its type, so it need not be re-declared
      — the value-side answer to the same question.
 5. **Does this subsume RFC-0065 §1b, or coexist with it?** §4 asserts it should subsume it.
-   The migration is not specified here, and RFC-0065 is `2-accepted`, so this is a real
+   The migration is not specified here, and RFC-0065 stands, so this is a real
    cross-RFC amendment to sequence, not a footnote.
 
 ---
@@ -348,9 +348,9 @@ other — which is evidence for the decomposition thesis rather than an extra ru
 - `reports/substructural-types/allocators-as-emergent-synthesis.md` §1–§2 — the
   decomposition table this RFC fills the missing row of, and the precise statement of what
   context parameters do and do not replace.
-- RFC-0065 (Allocator Ergonomics, refused) — §1/§1a/§1b, the four elision rules this
+- RFC-0065 (Allocator Ergonomics) — §1/§1a/§1b, the four elision rules this
   generalizes; its 2026-07-20 second pass is the reverted-shadowing precedent behind §3.1.
-- RFC-0076 (Brand Types, draft) — the capability-token pattern whose invented `given`
+- RFC-0076 (Brand Types) — the capability-token pattern whose invented `given`
   keyword this replaces (§5).
 - RFC-0075 (withdrawn) — inter-function inference; the line §1.1 declines to cross.
 - Kotlin KEEP-0367 (context parameters, stable 2.4) — the named-parameter design this

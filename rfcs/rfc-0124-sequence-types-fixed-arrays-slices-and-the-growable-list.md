@@ -63,7 +63,7 @@ text's ranges, and `list[i]` indexes a list. Lengths and indices are `u64`.
 ## Motivation
 
 The spec says of the split that it "reflects the current design" and "is not considered final" (GAP-TYPES-002), and
-nothing tracks the gap. Since RFC-0172 and RFC-0289 were integrated, every part of the split has a rule; what is left
+nothing tracks the gap. With RFC-0172 and RFC-0289 in the spec, every part of the split has a rule; what is left
 is to state the contract as one, close the gap, and fix three inconsistencies the integrated text carries:
 
 - An index is a `u64`, but `len()` returns `i64`, and `List::get` and `List::set` take an `i64`, so `a[a.len() - 1]`
@@ -84,7 +84,7 @@ dropping it drops its elements in index order.
 
 > **Note (2026-12-29).** RFC-0312 (integrated 2026-12-29), which takes RFC-0132's length parameters, grants array `Copy` and `Clone`
 > in a declaration instead of an `extend`, which `Copy` forbids: `[T; N]` is the lang item `Array<T, N>`, declared
-> `derives Clone(_T), Copy(_T)`. RFC-0311 (draft) would add `Eq(_T)` and `Structural(_T)`.
+> `derives Clone(_T), Copy(_T)`. RFC-0311 would add `Eq(_T)` and `Structural(_T)`.
 
 **`[T]` is a run of `T`s whose length is not part of its type.** It is unsized (RFC-0172): it is never held by value,
 and a pointer to it carries the length as its metadata, a `u64`.
@@ -453,7 +453,7 @@ None.
 ## History
 
 - 2026-07-25: drafted with the questions of fixed arrays, views and the growable list together.
-- 2026-07-27: the role of `T[]` as a `Copy` borrowed view split out as RFC-0126 (`4-implemented`).
+- 2026-07-27: the role of `T[]` as a `Copy` borrowed view split out as RFC-0126.
 - 2026-08-13: the question of a `List<T>` written in Metel split out as RFC-0133, merged back as a note on
   2026-12-04 (now metel-core#276).
 - 2026-09-28 and 2026-09-29: judged low priority; the bare, unchecked `T[]` adopted as the interim model.

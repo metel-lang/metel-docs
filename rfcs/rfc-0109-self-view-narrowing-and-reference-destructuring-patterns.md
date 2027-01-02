@@ -495,38 +495,38 @@ should also be composable per-field as Niko proposes, is open for this RFC.
 
 ## 9. Interaction with other RFCs
 
-- **RFC-0044 (Explicit Receiver Semantics, implemented)** — amended. The three
+- **RFC-0044 (Explicit Receiver Semantics)** — amended. The three
   receiver forms (`self`, `&self`, `&var self`) are unchanged; self-view narrowing
   adds an optional named-view refinement *to* `&self`/`&var self`, not a fourth
   receiver kind. §6's tuple-of-views `self` extends §9's addressability table by one
   row rather than replacing it. Precedent for amending RFC-0044 already exists
   (RFC-0067a).
-- **RFC-0137 (Nominal Types as Branded Rows, `4-implemented`)** — supplies
+- **RFC-0137 (Nominal Types as Branded Rows)** — supplies
   everything §1-§3 above used to derive independently: the `(brand, row)`
   representation, the eligibility gate, residual-typed parameters, and the subset
-  lattice. This RFC now depends on RFC-0137 directly rather than on the superseded
+  lattice. This RFC now depends on RFC-0137 directly rather than on the
   RFC-0090/RFC-0091 vocabulary it originally cited for the same ideas. Section 2.1
   amends RFC-0137 section 4 for references only: a borrow of a wider row of the same
   brand is accepted where a borrow of a residual is expected; by-value parameters stay
   exact.
-- **RFC-0229 (Single-Field Projection Shorthand, `draft`)** — `&Handle.fd` would be the
+- **RFC-0229 (Single-Field Projection Shorthand)** — `&Handle.fd` would be the
   type-position shorthand of `&Handle.{ .fd }`. Section 2.1 removes most of the reason
   for a value-position shorthand.
 - **Specification** — on integration, `spec.ownership.narrowing.dynamics-1`'s reserved
   borrowing form becomes the borrowed projection of section 2.1, and the residual-parameter
   rules gain borrowed narrowing.
-- **RFC-0120 (Named Records, `4-implemented`)** — a named view stays outside
+- **RFC-0120 (Named Records)** — a named view stays outside
   RFC-0120's tier system entirely (§1, §4) — it's a name for a plain struct's own
   residual, not an opt-in named-record declaration; the two mechanisms don't
   overlap despite superficially similar syntax (`view X for T { … }` vs. `record X {
   … }`).
-- **RFC-0091 (Linear Records, `superseded`)** — §7 above specializes part of its §2.1
+- **RFC-0091 (Linear Records)** — §7 above specializes part of its §2.1
   open aliasing question, inheriting only the part that's actually the same
   question.
-- **RFC-0032 (Field-Level Visibility, implemented)** — §8's private-field checks,
+- **RFC-0032 (Field-Level Visibility)** — §8's private-field checks,
   reused directly; §8 also identifies a gap that belongs to RFC-0137, not to this
   RFC.
-- **RFC-0071 (Ownership and Move Semantics, `3-integrated`, move-check implemented
+- **RFC-0071 (Ownership and Move Semantics, move-check implemented
   behind `--move-check`)** — both mechanisms in this RFC are inert without
   RFC-0071's field-sensitive borrow tracking being the default path; see the status
   note at the top.
@@ -613,25 +613,25 @@ should also be composable per-field as Niko proposes, is open for this RFC.
 
 - Niko Matsakis, [View types for Rust](https://smallcultfollowing.com/babysteps/blog/2021/11/05/view-types/)
   — the motivating comparison this RFC closes the gap against.
-- RFC-0044 (Explicit Receiver Semantics, implemented) — the three receiver forms this
+- RFC-0044 (Explicit Receiver Semantics) — the three receiver forms this
   RFC amends.
-- RFC-0067a (Reference Types, implemented) — precedent for amending RFC-0044; the
+- RFC-0067a (Reference Types) — precedent for amending RFC-0044; the
   `&T`/`&var T` vocabulary self-views build on.
-- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — supplies the
+- RFC-0137 (Nominal Types as Branded Rows) — supplies the
   representation, eligibility gate, residual-parameter typing, and subset lattice
   §1-§3 above build directly on, superseding this RFC's original citations of
   RFC-0090 §9 / RFC-0091 §2.2 for the same ideas.
-- RFC-0120 (Named Records, `4-implemented`) — the tier system a named view stays
+- RFC-0120 (Named Records) — the tier system a named view stays
   deliberately outside of (§1, §4).
-- RFC-0091 (Linear Records, `superseded`) — §2.1's open aliasing question, partially
+- RFC-0091 (Linear Records) — §2.1's open aliasing question, partially
   inherited by §7.
-- RFC-0089 (Linear Types, `1-under-review`; its §3.1 moved to RFC-0215) §3.1 — the fiat-`Linear` brand-carrying
+- RFC-0089 (Linear Types; its §3.1 moved to RFC-0215) §3.1 — the fiat-`Linear` brand-carrying
   exception; §4 explains why this RFC no longer claims to be a second instance of
   it.
-- RFC-0032 (Field-Level Visibility, implemented) — the private-field-access check §8
+- RFC-0032 (Field-Level Visibility) — the private-field-access check §8
   reuses; the rule a view exposed through a `pub` function must not be allowed to
   bypass.
-- RFC-0071 (Ownership and Move Semantics, `3-integrated`, move-check implemented
+- RFC-0071 (Ownership and Move Semantics, move-check implemented
   behind `--move-check`) — the field-sensitive move/borrow tracking both mechanisms
   in this RFC assume exists.
 - RFC-0144 (Reference-Destructuring Patterns, `superseded` by RFC-0302, split from this RFC) — the

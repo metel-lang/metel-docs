@@ -174,18 +174,18 @@ downwards, `Copy`, and a restriction on exclusive borrows. Those rules are for t
 
 ## Interactions
 
-- **RFC-0232** (integrated). The written form `fun(P...): R` is one of the three objects. It owns that mapping, the
+- **RFC-0232**. The written form `fun(P...): R` is one of the three objects. It owns that mapping, the
   object rules, nested variance and widening.
-- **RFC-0228** (integrated). Each aspect has impl identity by its arguments.
-- **RFC-0259** (integrated). A qualified call names one of the three methods.
-- **RFC-0265** (under review). Must be reconciled with three aspects.
-- **RFC-0134, RFC-0152, RFC-0153, RFC-0166, RFC-0219** (integrated or implemented). The closure qualifiers keep their
+- **RFC-0228**. Each aspect has impl identity by its arguments.
+- **RFC-0259**. A qualified call names one of the three methods.
+- **RFC-0265**. Must be reconciled with three aspects.
+- **RFC-0134, RFC-0152, RFC-0153, RFC-0166, RFC-0219**. The closure qualifiers keep their
   rules; sections 3 and 4 state them as aspects.
-- **RFC-0122** (under review). Section 2g makes a place behind a shared layer unwritable, for callables as for all
+- **RFC-0122**. Section 2g makes a place behind a shared layer unwritable, for callables as for all
   values.
-- **RFC-0169** (under review). Not a dependency.
-- **RFC-0194** (under review). A linear callable is `CallOnce`; what obliges it to be called is that RFC's.
-- **RFC-0262** (under review). Inferred closure qualifiers feed section 3.
+- **RFC-0169**. Not a dependency.
+- **RFC-0194**. A linear callable is `CallOnce`; what obliges it to be called is that RFC's.
+- **RFC-0262**. Inferred closure qualifiers feed section 3.
 
 ---
 

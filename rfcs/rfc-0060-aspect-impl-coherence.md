@@ -68,7 +68,7 @@ A violating impl is a compile-time error (`T0014 — orphan implementation`).
 > constructor. A bare-parameter blanket impl (`extend<T: Bound> T: Aspect` — see this
 > RFC's own §3/§5 examples below, which already use exactly this form) has none: `T`
 > is the impl's own generic parameter, not a declared struct or enum. RFC-0097
-> (draft) formalizes that target-locality is vacuously unsatisfiable for this shape of
+> formalizes that target-locality is vacuously unsatisfiable for this shape of
 > impl, so such an impl is permitted only via the aspect side of this rule.
 
 The orphan rule guarantees that coherence is checkable locally: a module can only
@@ -223,5 +223,5 @@ Metel avoids it entirely by making overlap unconditionally illegal.
 - RFC-0081 (Negative Impls) — negative impl priority over blanket impls; depend on §5.
 - RFC-0096 (Auto-Impl Aspects) — ownership of the auto-impl mechanism this RFC only
   refers to for coherence purposes.
-- RFC-0097 (Orphan Rule for Bare-Parameter Blanket Impls, implemented) — formalizes §1
+- RFC-0097 (Orphan Rule for Bare-Parameter Blanket Impls) — formalizes §1
   for the `extend<T: Bound> T: Aspect` case this RFC's own §3/§5 examples already use.

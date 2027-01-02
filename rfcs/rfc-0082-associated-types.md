@@ -416,7 +416,7 @@ under the overlap rules. No current use case requires defaults.
   blocks that define associated types.
 - RFC-0063 (Allocator Handles) — primary consumer; `type AllocationError` in the
   `Alloc` aspect; `AllocationError = !` for infallible impls.
-- RFC-0069 (Sub-Region Typing, refused) — `SubRegion<R>` definition §7 amended;
+- RFC-0069 (Sub-Region Typing) — `SubRegion<R>` definition §7 amended;
   retracted 2026-07-05, §7 kept as historical record only.
 - RFC-0074 (Shared Pointers) — `Deref` impl for `Rc<T>` and `Arc<T>`; associated type
   `Target = T`.

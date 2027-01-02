@@ -47,7 +47,7 @@ impl_status: implemented
 > (multi-aspect bounds, including `dyn Aspect + Send`): resolved to at most one
 > method-bearing aspect plus any number of marker aspects — see §9. UQ4 (vtable
 > caching): resolved for the current interpreter, piggybacking on RFC-0060's
-> already-`4-implemented` coherence pass — see §9. Both were proposed and flagged as
+> coherence pass — see §9. Both were proposed and flagged as
 > unreviewed when first written, then confirmed the same day (see §9's own alternatives
 > analysis for UQ1 — accepting general multi-aspect bounds unconditionally was
 > evaluated and rejected on cost, not left unconsidered).
@@ -275,7 +275,7 @@ This requires the concrete type's size and drop function to be in the vtable. Th
 compiler generates these entries for every coercion site.
 
 Ownership and move timing follow whatever RFC-0071 already governs for an ordinary
-owned struct value today (`3-integrated`, move-check implemented behind
+owned struct value today (move-check implemented behind
 `--move-check`) — moved, not `Copy`, dropped when the owning binding goes out of
 scope.
 
@@ -378,7 +378,7 @@ accepting `&dyn Aspect` has a single compiled form that dispatches at runtime.
      both today declares a new aspect whose methods cover what's needed and
      implements it directly (real duplication, no delegation to the individual
      `Display`/`Debug` impls); ergonomic composition sugar for that is RFC-0104
-     (Multi-Aspect Extend Blocks with Shared Bodies, `0-draft`), a separate,
+     (Multi-Aspect Extend Blocks with Shared Bodies), a separate,
      already-tracked question this resolution doesn't reopen.
 
    **Cost of accepting general multi-aspect bounds unconditionally, evaluated and
@@ -452,7 +452,7 @@ accepting `&dyn Aspect` has a single compiled form that dispatches at runtime.
    separately-compiled-backend case stays genuinely deferred.**
    Vtable generation is lazy and memoized, keyed by `(concrete type's SymbolId,
    aspect's SymbolId)` — the same identity pair RFC-0060's coherence pass
-   (`metel-frontend/src/coherence.rs`, `4-implemented`) already groups impls by
+   (`metel-frontend/src/coherence.rs`) already groups impls by
    (`by_aspect: HashMap<SymbolId, Vec<CollectedImpl>>`, each `CollectedImpl`
    already carrying `method_names` and the target type's canonical key). A
    vtable for `(T, Aspect)` is materialized the first time that pair is actually
@@ -480,17 +480,17 @@ accepting `&dyn Aspect` has a single compiled form that dispatches at runtime.
 - RFC-0035 — parameter-position `impl Aspect`; static dispatch counterpart.
 - RFC-0037 (Return-Position impl Aspect) — return-type static dispatch; use `dyn`
   instead when different concrete types may be returned at runtime.
-- RFC-0060 (Aspect Impl Coherence, `4-implemented`) — coherence rules determine which
+- RFC-0060 (Aspect Impl Coherence) — coherence rules determine which
   `(T, Aspect)` pairs have vtables generated.
-- RFC-0071 (Ownership and Move Semantics, `3-integrated`, move-check implemented
+- RFC-0071 (Ownership and Move Semantics, move-check implemented
   behind `--move-check`) — drop and move semantics of the owned form.
-- RFC-0067a (References, `4-implemented`) — the borrowed forms (`&dyn Aspect`,
+- RFC-0067a (References) — the borrowed forms (`&dyn Aspect`,
   `&var dyn Aspect`) need nothing beyond this.
-- RFC-0045 (Mutable Address-Of for Lvalue Paths, `4-implemented`) — the existing
+- RFC-0045 (Mutable Address-Of for Lvalue Paths) — the existing
   fat-pointer pattern (`FieldReference`) §2 points to as precedent.
 - RFC-0141 (Aspect Objects: Explicit Allocator Placement) — the `@[r] dyn Aspect`
   region-tagged extension, split out 2026-08-25; depends on this RFC and RFC-0063.
-- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — added 2026-08-27: a
+- RFC-0137 (Nominal Types as Branded Rows) — added 2026-08-27: a
   narrowed residual's row could otherwise reach §5's coercion-to-`dyn Aspect` boundary
   with no static check against its `Drop` impl's required field set; §5 above states
   the resulting checkpoint.

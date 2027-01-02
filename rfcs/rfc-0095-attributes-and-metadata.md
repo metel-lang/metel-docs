@@ -42,7 +42,7 @@ impl_status: not-started
 > resolution, `std::meta`'s kinds of item, and the compiler's attributes, declared without a body in `std::lang`
 > (section 2). Comptime calls with `@` in expressions, comptime methods, library attributes (the `attribute` form with a
 > body or metadata, attributes written as comptime functions, `@with`, `@apply`, composition, `@inherited`) and the
-> metadata model (`get`, `get_all`, `has`, the former section 8a) moved to RFC-0298, under review for v0.19.0 with
+> metadata model (`get`, `get_all`, `has`, the former section 8a) moved to RFC-0298 for v0.19.0 with
 > RFC-0132, on which they depend. PROCESS.md's split rule: the two halves are closed by different things, a decision
 > now and a dated dependency. The text of RFC-0298 is the design this RFC recorded on 2026-12-16 and 2026-12-17.
 
@@ -404,7 +404,7 @@ directions) may serve instead of an attribute. `cfg` is not reserved.
 - **RFC-0294, RFC-0297.** Attributes are resolved with names; arguments are constant expressions (RFC-0297).
 - **RFC-0132.** Comptime evaluation, which RFC-0298 needs.
 - **RFC-0248.** Default parameters; in an attribute they are implied, with no `..`.
-- **RFC-0295** (draft). Option parameters for ordinary functions; open.
+- **RFC-0295**. Option parameters for ordinary functions; open.
 - **RFC-0099** (refused 2026-12-15). Attribute paths use `::`: `@display::skip`, `@lang::copy`.
 - **Layout and representation (#2515)**, **RFC-0027.** `@repr` and `@extern`.
 - **RFC-0212.** `T0045` for std-only attributes.

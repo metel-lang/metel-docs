@@ -222,7 +222,7 @@ scrutinee type; `_` or a differently-named binding must be used instead. This mi
 well-known Rust ergonomic surprise (`bindings_with_variant_name`) rather than avoiding
 it, and is called out as an open question below rather than resolved silently.
 
-RFC-0101 (Grammar-Enforced Naming Case Conventions, draft) reduces how often this
+RFC-0101 (Grammar-Enforced Naming Case Conventions) reduces how often this
 actually bites in practice, if both RFCs ship: variants are PascalCase and ordinary
 bindings are snake_case, so a bare pattern identifier that happens to be PascalCase is
 already, by convention, unlikely to be an intended fresh binding. RFC-0101 §"Unresolved
@@ -360,12 +360,12 @@ not questions:
   `check_match_exhaustiveness`, `is_catch_all_pattern`, `pattern_covers_variant`.
 - `src/evaluator/pattern.rs` — `match_pattern`, the runtime counterpart.
 - `src/typeinference/mod.rs` — `EnumInfo`, `TypeDefinitionRegistry::enum_info`.
-- RFC-0101 (Grammar-Enforced Naming Case Conventions, draft) — Unresolved Question 1
+- RFC-0101 (Grammar-Enforced Naming Case Conventions) — Unresolved Question 1
   anticipates this exact proposal; see §3 above.
-- RFC-0106 (Optional Braces for Empty Constructors, implemented) — the other recent
+- RFC-0106 (Optional Braces for Empty Constructors) — the other recent
   enum-variant ergonomics RFC; scoped to construction only, doesn't touch pattern
   position at all (see "Resolved while drafting").
-- RFC-0100 (Constructor-Call Construction, implemented) §3 — a related but orthogonal
+- RFC-0100 (Constructor-Call Construction) §3 — a related but orthogonal
   axis (destructuring *shape*, `{ field }` vs. call-parens) explicitly kept unchanged by
   that RFC; this RFC only touches *qualification*, not shape.
 - RFC-0099 (Dot-Separated Module Paths, refused 2026-12-15) — proposes `::` → `.` for

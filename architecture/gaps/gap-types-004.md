@@ -14,9 +14,9 @@ review: null
 **Resolved.** The spec sketched three ways to implement an aspect for a record: one
 concrete row (`GAP-DECLARATIONS-001`, separately tracked), every row of a given shape,
 and every row. The second and third needed row variables (now specified, RFC-0121,
-`3-integrated` — `spec.types.generics.open-rows.*`) and, for a body to actually use a
+`spec.types.generics.open-rows.*`) and, for a body to actually use a
 field generically, a way to require an aspect of every field in the row (now specified,
-RFC-0123, `3-integrated` — `spec.types.generics.field-wise-row-constraints.legality-1`,
+RFC-0123 — `spec.types.generics.field-wise-row-constraints.legality-1`,
 `where each R: Aspect`). A fully correct implementation of the current Language Spec
 would now deliver both forms; what remains is a pure implementation shortfall
 (`LIMIT-TYPES-002`), not a spec gap.

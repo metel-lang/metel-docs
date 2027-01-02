@@ -183,9 +183,9 @@ fun finish(s: dyn Session) -> Result<(), IoError> { s.close() }   // the only wa
 
 ### RFCs amended
 
-- **RFC-0008** (implemented): section 3, the receiver rule.
-- **RFC-0232** (integrated): section 4, rule 7, which becomes a case of this rule.
-- **RFC-0284** (integrated): section 2's object-safety paragraph, which names `deinit` as an exception.
+- **RFC-0008**: section 3, the receiver rule.
+- **RFC-0232**: section 4, rule 7, which becomes a case of this rule.
+- **RFC-0284**: section 2's object-safety paragraph, which names `deinit` as an exception.
 
 ### Implementation
 
@@ -211,13 +211,13 @@ has no aspect with a by-value method besides `call_once`'s and `deinit`'s.
 
 ## Interactions
 
-- **RFC-0008** (implemented). Its receiver rule is replaced (section 1).
-- **RFC-0232** (integrated). Its consuming call is a case of section 2.
-- **RFC-0284** (integrated, metel-docs#877). Its `deinit` exception is removed; its receiver and call rules are
+- **RFC-0008**. Its receiver rule is replaced (section 1).
+- **RFC-0232**. Its consuming call is a case of section 2.
+- **RFC-0284** (metel-docs#877). Its `deinit` exception is removed; its receiver and call rules are
   unchanged.
 - **RFC-0268** (set aside 2026-12-03). This RFC carries its rule forward, and RFC-0268 is marked superseded by it when
   this RFC is accepted.
-- **RFC-0274** (draft). Its section 4 calls a by-value method on the value that opening by value gives. For `dyn`,
+- **RFC-0274**. Its section 4 calls a by-value method on the value that opening by value gives. For `dyn`,
   that is section 2 of this RFC, so this RFC is the case of RFC-0274 that `dyn` needs now. It does not settle RFC-0274's
   open questions, storage included: an owned object owns its value whatever its representation.
 
@@ -232,7 +232,7 @@ has no aspect with a by-value method besides `call_once`'s and `deinit`'s.
   so at that switch object safety either stays a condition for writing `dyn A` or becomes a rule about which calls an
   implicit opening allows, with T0025 moving to the call. That choice is RFC-0274's. These rules are per method, so they
   fit either answer.
-- **RFC-0089 and RFC-0194** (under review). Linear objects and linear closures behind objects build on section 2
+- **RFC-0089 and RFC-0194**. Linear objects and linear closures behind objects build on section 2
   (section 5).
 - **RFC-0071 and the move checker.** A consuming call is a move. Use-after-move errors are the move checker's, which is
   not yet on by default.

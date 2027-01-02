@@ -32,6 +32,6 @@ read the named fields through the reference instead.
 ## Resolution
 
 Not scheduled, and no RFC proposes the spelling. The splitting rules it needs are specified
-(RFC-0122, integrated). RFC-0302 (draft binding modes) keeps a named record rest owned, so a
+(RFC-0122). RFC-0302 (binding modes) keeps a named record rest owned, so a
 borrowed scrutinee with a named record rest stays an error there too. RFC-0175's `drain_field`
 sketch has the same shape.

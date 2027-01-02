@@ -185,8 +185,7 @@ genuinely named type (`Pair<A, B>`, `Container<T>`, `Wrapper<T>`) with a real,
 nameable outermost constructor. `extend<T: Bound> T: Aspect` — where the target is
 the impl's own bare generic parameter, with no struct or enum wrapping it — has no
 such constructor, so §3.3's orphan rule as stated doesn't say what "local" means for
-it. This shape is deferred to RFC-0097 (Orphan Rule for Bare-Parameter Blanket Impls,
-draft, not yet accepted), which resolves it as vacuously unsatisfiable on the
+it. This shape is deferred to RFC-0097 (Orphan Rule for Bare-Parameter Blanket Impls), which resolves it as vacuously unsatisfiable on the
 type side (permitted only through the aspect side of the orphan rule). This RFC's own
 implementation does not need to support that shape.
 
@@ -228,7 +227,7 @@ innermost unsatisfied bound.
   this RFC deferred conditional impls (Q6).
 - RFC-0060 (Aspect Impl Coherence) — orphan rule and overlap detection; conditional
   impls must satisfy both.
-- RFC-0097 (Orphan Rule for Bare-Parameter Blanket Impls, implemented) — this RFC's own
+- RFC-0097 (Orphan Rule for Bare-Parameter Blanket Impls) — this RFC's own
   examples never show the target as a bare impl parameter (`for T` rather than
   `for Type<T>`); RFC-0097 covers that case, which RFC-0080 §1.2 already uses.
 - RFC-0061 (Structural Aspect Bounds) — blanket impls for structural type constructors;

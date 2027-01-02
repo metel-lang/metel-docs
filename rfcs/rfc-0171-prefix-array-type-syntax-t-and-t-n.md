@@ -197,7 +197,7 @@ window):
 
 ## Relationship to RFC-0084
 
-RFC-0084 is `6-refused`. It considered the *other* resolution to this same bracket
+RFC-0084 considered the *other* resolution to this same bracket
 mismatch — moving `[T; N]` to match `T[]`'s postfix convention — and refused it on
 Rust-familiarity and migration-cost grounds. This RFC does not reopen that specific
 proposal or dispute its refusal; it resolves the same underlying inconsistency by moving
@@ -266,9 +266,9 @@ it settled the other one.
 
 ## References
 
-- RFC-0053 (Fixed-Size Array Type, `4-implemented`) — `[T; N]`'s origin, unchanged by
+- RFC-0053 (Fixed-Size Array Type) — `[T; N]`'s origin, unchanged by
   this RFC.
-- RFC-0084 (Fixed-Size Array Syntax — Retaining `[T; N]`, `6-refused`) — the same
+- RFC-0084 (Fixed-Size Array Syntax — Retaining `[T; N]`) — the same
   bracket-mismatch tension, opposite resolution; see "Relationship to RFC-0084" above.
 - RFC-0132 (Comptime Execution Model, `1-under-review`, §3 settled 2026-09-27) — needs
   no change under this RFC's direction (§3 above), unlike the postfix alternative.

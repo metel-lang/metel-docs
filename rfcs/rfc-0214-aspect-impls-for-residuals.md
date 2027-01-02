@@ -123,7 +123,7 @@ extend DocTitle: Clone {
 **Row-generic impl.** The impl is generic over the whole row of the brand through a row binder
 (RFC-0208), with a field-wise bound (RFC-0123) and a body that walks the row (RFC-0174). It applies to
 the whole type and to every residual whose present fields all satisfy the bound. It is the written
-counterpart of a derivation: the compiler's row template, if a successor to RFC-0209 (superseded) exists, would be
+counterpart of a derivation: the compiler's row template, if a successor to RFC-0209 exists, would be
 this impl, generated (section 5).
 
 ```metel
@@ -157,7 +157,7 @@ method, RFC-0216. `derives` stays the normal path; this is the power-user form.
 **Self-returning methods.** In a row-bounded impl `Self` is the matched residual, of unknown width. A
 method that returns `Self` or takes it by value cannot construct the missing fields, so it is an error
 in a row-bounded impl unless the missing fields are handled by a template (`where R: A`, RFC-0123) —
-a template mechanism for nominal types that RFC-0209 proposed and is now superseded, unowned until a
+a template mechanism for nominal types that RFC-0209 proposed and that is no longer pursued, unowned until a
 successor exists. `Clone` therefore needs the exact-shape form, the template, or the row-generic form with
 residual construction (RFC-0216). Methods that only read
 (`fmt`, `eq(&self, other: &Self)` over the required fields) are fine.
@@ -176,7 +176,7 @@ residual construction (RFC-0216). Methods that only read
    it, two row-bounded impls whose required sets are both contained) overlap and are `T0015`. There is
    no most-specific rule.
 4. **Templates.** If the type's header grants the aspect through whatever mechanism eventually succeeds
-   RFC-0209 (superseded), the derivation (section 5) would cover every residual, and a residual impl of
+   RFC-0209, the derivation (section 5) would cover every residual, and a residual impl of
    the same aspect, including a row-generic one (which covers the whole type too, so a separate
    whole-type impl overlaps it), would overlap it (`T0015`), as a
    written impl overlaps a derived one (RFC-0207 rule 4). A type that wants a written residual impl does
@@ -233,7 +233,7 @@ extend Row: PartialEq {
 ## 5. Derived impls on residuals
 
 *Merged from RFC-0217 on 2026-12-04.* The sections above are about impls that an author writes. This one is about impls
-that a declaration requests with `derives`, and about `Copy`. RFC-0211 (implemented) says what a residual satisfies today:
+that a declaration requests with `derives`, and about `Copy`. RFC-0211 says what a residual satisfies today:
 `Copy` by a rule in the compiler, and no other derived aspect (`T0012`). The goal is that a derivation, which works field
 by field, reaches every residual:
 
@@ -246,7 +246,7 @@ q.clone()                    // Doc.{ .title }: clones the present field
 let p2 := p.{ .x };          // Point.{ .x }, Copy because x is
 ```
 
-The mechanism is open. RFC-0209's row templates were to provide it and are superseded. A derivation run at comptime
+The mechanism is open. RFC-0209's row templates were to provide it and are not pursued. A derivation run at comptime
 (RFC-0238) over the present fields is the likely replacement. "Derivation" below stands for either.
 
 **Legality.**
@@ -299,7 +299,7 @@ impls and full-width normalization affect any restriction? See the worked counte
 and candidates above. This question blocks settling the proposed static-type rule.
 
 1. **How is a residual value built?** An exact-shape or row-generic `clone` returns `Self`, a residual,
-   and a residual is produced today only by projection or partial move. RFC-0216 (draft) proposes a
+   and a residual is produced today only by projection or partial move. RFC-0216 proposes a
    construction form restricted to the defining module; its spelling and the constructor-invariant risk
    of RFC-0137 section 6 are open there.
 2. **Methods with different receiver rows in one impl.** The union is the required set; whether a
@@ -320,7 +320,7 @@ and candidates above. This question blocks settling the proposed static-type rul
    `field.type` inside the branch, so a loop body can treat one named field specially while keeping the others
    generic.
 
-10. **The derivation mechanism of section 5**, now that RFC-0209 is superseded, and whether a user's derivable aspect gets
+10. **The derivation mechanism of section 5**, without RFC-0209's templates, and whether a user's derivable aspect gets
     the same behaviour on residuals. Presumably it does.
 11. **Residuals of generic types** and of types with row parameters: whether a derivation's condition is evaluated before
     or after narrowing.

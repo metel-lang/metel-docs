@@ -148,7 +148,7 @@ spawn { log_event(data) };   // sugar for .detach() — intentional, not acciden
 **What this RFC does not settle: which mechanism actually enforces "must consume."**
 The original version of this section asserted `Fiber<T>` "is a **linear type**" and cited
 "the linearity checker (RFC-0028)" as what makes forgetting to join or detach a compile
-error. RFC-0028 is refused, and no replacement RFC for linearity exists — `linear-types.md`
+error. RFC-0028 does not provide it, and no replacement RFC for linearity exists — `linear-types.md`
 (metel-docs-internal) is exploration, not a numbered proposal, and its own open questions
 include exactly this: `structured-concurrency.md` §3 treats "which mechanism carries the
 must-join guarantee" as the central open concurrency question, reopened 2026-07-07 as
@@ -330,7 +330,7 @@ The precise relationship: `T: Sync` means that holding multiple `&T` references 
 
 ### Observing other fibers — see RFC-0300
 
-RFC-0300 (draft) proposes a marker effect, `.Shared`, performed by every operation whose result can depend on another
+RFC-0300 proposes a marker effect, `.Shared`, performed by every operation whose result can depend on another
 fiber or reads or writes state another fiber can reach: `Mutex` and `RwLock` locking, atomic operations, channel
 operations, `Arc` counts. `Send` and
 `Sync` are unchanged by it. It belongs to the shared-mutation model of RFC-0290 (metel-core#2518).
@@ -468,7 +468,7 @@ If Metel later wants scoped fibers that borrow from the enclosing scope, the unc
 
 ## Interaction with linearity — genuinely unresolved, see the note in "Fiber handles and linearity"
 
-The original version of this section cited RFC-0028 as the linearity checker enforcing `Fiber<T>`/`Thread<T>` must be joined or detached. RFC-0028 is refused. This is not restated as settled fact — see the note above and `structured-concurrency.md` §3 for the actual, live state of this question. What survives independent of which mechanism wins: `Mutex<LinearT>` and `Arc<LinearT>` should remain forbidden once `Linear` exists as a real aspect (a linear value cannot be soundly shared), and channel send remains a natural consumption point for a linear value regardless of how the fiber-handle question resolves.
+The original version of this section cited RFC-0028 as the linearity checker enforcing `Fiber<T>`/`Thread<T>` must be joined or detached. RFC-0028 no longer provides it. This is not restated as settled fact — see the note above and `structured-concurrency.md` §3 for the actual, live state of this question. What survives independent of which mechanism wins: `Mutex<LinearT>` and `Arc<LinearT>` should remain forbidden once `Linear` exists as a real aspect (a linear value cannot be soundly shared), and channel send remains a natural consumption point for a linear value regardless of how the fiber-handle question resolves.
 
 ---
 
@@ -493,10 +493,10 @@ No fiber handles. Simple but makes accidental resource leaks undetectable at com
 *Rewritten 2026-08-24. Several items in the original "Resolved Questions" table asserted more than this RFC's current dependencies actually support; restated honestly below rather than left as claimed resolutions.*
 
 1. **Which mechanism enforces "a `Fiber<T>` must be joined or detached"?** (See "Fiber handles and linearity.") Not resolved — this RFC's original dependency (RFC-0028) is refused. `structured-concurrency.md` §3 tracks the live version of this question; not duplicated here.
-2. **Is the crate-wide-only granularity of runtime switching (§ Design Philosophy, § Custom runtime implementations) sufficient, or is a finer-grained, scoped mechanism wanted** — e.g. two different runtimes coexisting in one compiled program? The type-alias mechanism specified here needs nothing beyond ordinary type inference and works today; a scoped alternative would most plausibly be expressed via context parameters (RFC-0113, `1-under-review`) threading a runtime value implicitly through a call tree the way an allocator already is — genuinely new machinery with a real prerequisite, not a refinement of what's here. No concrete use case has been named that the crate-wide mechanism can't already serve by splitting into separate crates/modules; this stays open rather than assumed necessary.
+2. **Is the crate-wide-only granularity of runtime switching (§ Design Philosophy, § Custom runtime implementations) sufficient, or is a finer-grained, scoped mechanism wanted** — e.g. two different runtimes coexisting in one compiled program? The type-alias mechanism specified here needs nothing beyond ordinary type inference and works today; a scoped alternative would most plausibly be expressed via context parameters (RFC-0113) threading a runtime value implicitly through a call tree the way an allocator already is — genuinely new machinery with a real prerequisite, not a refinement of what's here. No concrete use case has been named that the crate-wide mechanism can't already serve by splitting into separate crates/modules; this stays open rather than assumed necessary.
 3. **Whether the scheduler should ever be expressible as an effect handler** (the OCaml 5 model: `spawn`/channel operations as effect operations with a default handler, swappable by installing a different one) rather than a value or a type alias. This RFC predates the algebraic-effects exploration entirely (`algebraic-effects.md`, metel-docs-internal) and takes no position on it. `algebraic-effects.md` §9 already found that performing an effect inside a spawned fiber composes correctly through the ordinary sendability rules with no special-casing — effects and fibers are already independently sound — so this question is about a possible *additional*, deeper unification, not a prerequisite for anything specified here.
 4. Fiber names and observability — deferred to a tooling RFC. No syntax change proposed here.
-5. `Sync`'s relationship to `&T`/`&var T` concurrent access beyond "references are unsafe by default" is not fully worked out — RFC-0067's own liveness/NLL interaction (still under review) likely bears on this and hasn't been checked against it.
+5. `Sync`'s relationship to `&T`/`&var T` concurrent access beyond "references are unsafe by default" is not fully worked out — RFC-0067's own liveness/NLL interaction likely bears on this and hasn't been checked against it.
 
 6. **Projecting a `Mutex` guard.** RFC-0242 section 1a uses `g.map(|c| &var c.count)` on a `Guard<'m, T>` as its
    projection example, and RFC-0303 gives its callback a type, `once fun(&var T): &var U`, generic over the anchor it is
@@ -516,10 +516,10 @@ No fiber handles. Simple but makes accidental resource leaks undetectable at com
 - Language spec: `docs/public/spec.md`
 - RFC-0063 (Allocator Handles) — `@a T` sendability rule (§7), replacing this RFC's
   original independent pointer-`Send` derivation.
-- RFC-0067 (Lifetime Anchors, integrated) / RFC-0067a (Reference Types, implemented) —
+- RFC-0067 (Lifetime Anchors) / RFC-0067a (Reference Types) —
   `&T`/`&var T`, replacing the `*T`/`*mut T` syntax this RFC originally specified
-  against (RFC-0043, now superseded).
-- RFC-0074 (Shared Ownership, draft) — `Arc<T>`'s actual specification; this RFC no
+  against (RFC-0043).
+- RFC-0074 (Shared Ownership) — `Arc<T>`'s actual specification; this RFC no
   longer independently re-derives it.
 - `reports/substructural-types/structured-concurrency.md` (metel-docs-internal) — the
   actively-maintained continuation of this RFC's fiber/channel model: the `||`
@@ -528,8 +528,8 @@ No fiber handles. Simple but makes accidental resource leaks undetectable at com
   discussion Open Question 2 above summarizes.
 - `reports/substructural-types/linear-types.md` (metel-docs-internal) — where
   linearity now lives, since RFC-0028 (this RFC's original dependency) is refused.
-- RFC-0044 (Explicit Receiver Semantics, implemented).
-- RFC-0026 (Unsafe Blocks, draft, unimplemented) — `unsafe`-only OS-primitive access.
+- RFC-0044 (Explicit Receiver Semantics).
+- RFC-0026 (Unsafe Blocks) — `unsafe`-only OS-primitive access.
 - Go specification: goroutines and select statements.
 - Go memory model.
 

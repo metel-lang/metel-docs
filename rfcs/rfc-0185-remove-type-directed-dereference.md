@@ -179,7 +179,7 @@ let n: i64 := loop { break (p: i64); };        let n: i64 := loop { break *p; };
 
 RFC-0112's whole subject (the provenance tag, the four categories, the enforcement in §3,
 the declined extensions in §4) is moot if read-copy does not exist. Its unresolved questions
-1, 2 and 5 disappear. If this RFC is accepted, RFC-0112 moves to `5-superseded`. If RFC-0112
+1, 2 and 5 disappear. This RFC supersedes RFC-0112. If RFC-0112
 is accepted instead, this one is refused. They are two answers to one question and the
 corpus should hold only one.
 
@@ -210,9 +210,9 @@ corpus should hold only one.
   changes. The corpus measure above bounds it.
 - **More `*` in code.** Code that returns a `Copy` value read through a reference now says
   so. That is the point of the change, and it is also a keystroke cost.
-- **Churn in implemented RFCs.** RFC-0067a (§3a), RFC-0110 (its measured-table row), RFC-0108
+- **Churn in RFCs.** RFC-0067a (§3a), RFC-0110 (its measured-table row), RFC-0108
   (the "type-directed copy" cross-reference) cite the mechanism; their prose is amended and
-  RFC-0112 is superseded.
+  this RFC supersedes RFC-0112.
 - **Diagnostics work.** Every site that formerly accepted the conversion now needs the
   `*r` suggestion; without it the error ("expected `i64`, found `&i64`") is a regression for
   anyone who relied on the old rule.

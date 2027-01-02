@@ -111,7 +111,7 @@ copy struct Local<T> { value: T }                                    // non-pub:
   `via` must be the declaration's own type parameters (checked after parsing), so `,` never needs name resolution to
   tell an entry from a parameter.
 - In v0.16.0 only a `Copy` entry may take `via`; a `via` on any other entry, or on a negative entry, is an error naming
-  this rule. The other markers adopt it in their own RFCs (section 3); draft RFC-0227 proposes the general rule, `via` on
+  this rule. The other markers adopt it in their own RFCs (section 3); RFC-0227 proposes the general rule, `via` on
   every field-wise derived impl.
 
 **The interface.** The stated set, or the computed one for a non-`pub` type that omits it, is stored as the type's
@@ -193,7 +193,7 @@ Computing sets for a recursive declaration is the per-component fixed point of R
 - **`Clone`.** A `Copy` type has the provided `Clone` (RFC-0206 section 2 rule 2); `derives Copy via T` gives it the same
   flow, so `Wrapper<X>: Clone` when `X: Copy`. A type that is `Clone` and not `Copy` keeps `derives Clone`, whose
   condition is computed exactly from the fields, like a `Copy` flow, through the flow of each type a field names (a field
-  type that derives `Copy` contributes its `Copy` flow); it cannot yet be stated (draft RFC-0227).
+  type that derives `Copy` contributes its `Copy` flow); it cannot yet be stated (RFC-0227).
 - **`Discard`, `Send`, `Sync` (direction, not normative).** They are "every field" markers, so a flow set describes
   them exactly, and RFC-0206 section 6 already stores their conditions in the same language. `Discard` is computed from
   the fields; a `pub` generic type's stated `Discard` condition (RFC-0206 D19) is a conjunction over its parameters, with a
@@ -321,7 +321,7 @@ marks as unverified are marked so here.
 
 ## Relationship to existing RFCs
 
-- **RFC-0206** (integrated). Section 6's stored interface, condition language and recursion rules are used unchanged.
+- **RFC-0206**. Section 6's stored interface, condition language and recursion rules are used unchanged.
   Amended if this RFC is accepted: the `when` placeholder in the "End state" paragraph and step 2 becomes the flow
   list; section 2 gains rules 8 and 9 above; the unstated-condition error of step 4 becomes rule 3 here. Section 2
   rule 3 (exact predicate) stays; its undecided diagnostic narrows to the cases with no stored flow (Prototype result).

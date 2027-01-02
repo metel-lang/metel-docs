@@ -150,7 +150,7 @@ storable in a channel, shippable to a worker fiber — **with no special annotat
 ### 4. The `&r var T` tension — the one genuine new constraint
 
 This is the most significant interaction, and it comes entirely from RFC-0067 (Lifetime
-Anchors, `1-under-review`).
+Anchors).
 
 `&r var T` is exclusive, non-sendable, and non-escaping by construction (the borrow
 checker guarantees no `&r var T` outlives its anchor `r`). If a computation holds an
@@ -201,7 +201,7 @@ cleanup machinery is needed.**
 ### 6. Handler state via struct-owned allocators
 
 A handler accumulating state during effect handling is a natural fit for a struct-owned
-allocator (RFC-0068, `2-accepted`):
+allocator (RFC-0068):
 
 ```metel
 struct TraceHandler(@a: BumpAlloc) {
@@ -394,45 +394,44 @@ else in this design is an existing rule applied to one new value type, not a new
 The allocator-tag examples and rules below reflect the earlier allocator model.
 Revisit them against the allocator design before accepting this RFC.
 
-- **RFC-0071 (Ownership and Move Semantics, `3-integrated`)** — supplies affine ownership,
+- **RFC-0071 (Ownership and Move Semantics)** — supplies affine ownership,
   `Copy`/`Drop` exclusion, and drop ordering, which §2/§5 depend on directly. No changes
   requested to RFC-0071 itself.
-- **RFC-0063 (Allocator Handles, `6-refused`)** and **RFC-0065 (Allocator Ergonomics,
-  `6-refused`)** — supply the allocator-tag sendability rules §3/§8 apply unchanged, and
+- **RFC-0063 (Allocator Handles)** and **RFC-0065 (Allocator Ergonomics)** — supply the allocator-tag sendability rules §3/§8 apply unchanged, and
   the elision this RFC's examples assume.
-- **RFC-0066 (Allocated-Value Extraction, `6-refused`)** and **RFC-0067 (Lifetime
-  Anchors, `1-under-review`)** — supply the move-out form §7 reuses and the `&r var T`
+- **RFC-0066 (Allocated-Value Extraction)** and **RFC-0067 (Lifetime
+  Anchors)** — supply the move-out form §7 reuses and the `&r var T`
   borrow-checker guarantee §4 depends on entirely. §4 is a real ergonomic tension in
   RFC-0067's own design surfacing here, not a defect in either RFC.
-- **RFC-0068 (Struct-Owned Allocators, `6-refused`)** — the mechanism §6 applies to
+- **RFC-0068 (Struct-Owned Allocators)** — the mechanism §6 applies to
   handler structs with no modification.
-- **RFC-0072 (Negative Bounds, `4-implemented`)** — supplies `T: !Drop`, referenced in the
+- **RFC-0072 (Negative Bounds)** — supplies `T: !Drop`, referenced in the
   summary table for scoped-allocator continuation internals.
-- **RFC-0010 (String Interpolation, `4-implemented`)** — §12's entire finding depends on
+- **RFC-0010 (String Interpolation)** — §12's entire finding depends on
   RFC-0010's own qualified-status ruling (2026-08-12) that `${...}` is full-expression by
   design. This RFC does not ask RFC-0010 to change; it names the consequence and defers
   the resolution to Open Question 7.
-- **RFC-0113 (Context Parameters, `draft`)** — §11's reading of the effect row as
+- **RFC-0113 (Context Parameters)** — §11's reading of the effect row as
   a row of borrowed handler references depends directly on RFC-0113's "ambiguity is always
   a compile error" resolution rule. Not a dependency in the blocking sense — this RFC does
   not require RFC-0113 to reach any particular stage first — but the two should stay
   reconciled; see Open Question 6.
-- **RFC-0076 (RC Brands, `draft`)** — sketches `HandlerToken<'b, E>` for handler-state
+- **RFC-0076 (RC Brands)** — sketches `HandlerToken<'b, E>` for handler-state
   exclusivity and O(1) brand-directed dispatch against an earlier form of this design; not
   yet reconciled with this RFC's own evidence-passing discussion (§10) in either direction
   — Open Question 3.
-- **RFC-0091 (Linear Records, `superseded`)** and `linear-types.md` (report, not yet an RFC)
+- **RFC-0091 (Linear Records)** and `linear-types.md` (report, not yet an RFC)
   — §9 depends on the `Linear` multiplicity model these define; the linear-value-at-
   effect-site check (§9, Open Question 2) is real work belonging to both documents and is
   specified in neither yet.
-- **RFC-0003 (Concurrency Model, `draft`)** and `structured-concurrency.md` (report) —
+- **RFC-0003 (Concurrency Model)** and `structured-concurrency.md` (report) —
   §8's fiber-boundary interaction depends on `spawn`/`Chan<T>` as specified there; this RFC
   takes no position on the open `JoinHandle`-vs-`JoinToken` question RFC-0003 itself
   carries.
-- **RFC-0064 (Fork-Join Parallelism, `6-refused`)** — superseded by the `spawn`/`Chan<T>`
+- **RFC-0064 (Fork-Join Parallelism)** — superseded by the `spawn`/`Chan<T>`
   model above; §8 (originally scoped against `||`) has been rescoped accordingly and cites
   nothing from RFC-0064.
-- **RFC-0122 (Borrow Checking, `integrated`)** — supplies the borrow-checker machinery
+- **RFC-0122 (Borrow Checking)** — supplies the borrow-checker machinery
   §4's `&r var T` non-escaping guarantee depends on being actually enforced.
 
 ---
@@ -518,22 +517,21 @@ review might reasonably decide don't block acceptance.*
   Open Question 3 and RFC-0076 both carry
 - `reports/substructural-types/access-and-presence-rows.md`,
   `reports/substructural-types/nominal-types-as-branded-rows.md` — §11's row machinery
-- RFC-0071 (Ownership and Move Semantics, `3-integrated`) — affine ownership, `Drop`,
+- RFC-0071 (Ownership and Move Semantics) — affine ownership, `Drop`,
   drop ordering
-- RFC-0063 (Allocator Handles, `6-refused`), RFC-0065 (Allocator Ergonomics,
-  `6-refused`) — allocator-tag sendability
-- RFC-0066 (Allocated-Value Extraction, `6-refused`) — move-out form reused in §7
-- RFC-0067 (Lifetime Anchors, `integrated`) — the `&r var T` guarantee §4 depends on
-- RFC-0068 (Struct-Owned Allocators, `6-refused`) — §6's handler-state mechanism
-- RFC-0072 (Negative Bounds, `4-implemented`) — `T: !Drop`
-- RFC-0010 (String Interpolation, `4-implemented`) — §12's undeclared-effect-site finding
-- RFC-0113 (Context Parameters, `draft`) — §11's labeling discipline
-- RFC-0076 (RC Brands, `draft`) — Open Question 3's `HandlerToken<'b, E>` sketch
-- RFC-0091 (Linear Records, `superseded`) — §9's dependency, alongside `linear-types.md`
-- RFC-0003 (Concurrency Model, `draft`) — §8's `spawn`/`Chan<T>` boundary
-- RFC-0064 (Fork-Join Parallelism, `6-refused`) — superseded by the model RFC-0003 and
+- RFC-0063 (Allocator Handles), RFC-0065 (Allocator Ergonomics) — allocator-tag sendability
+- RFC-0066 (Allocated-Value Extraction) — move-out form reused in §7
+- RFC-0067 (Lifetime Anchors) — the `&r var T` guarantee §4 depends on
+- RFC-0068 (Struct-Owned Allocators) — §6's handler-state mechanism
+- RFC-0072 (Negative Bounds) — `T: !Drop`
+- RFC-0010 (String Interpolation) — §12's undeclared-effect-site finding
+- RFC-0113 (Context Parameters) — §11's labeling discipline
+- RFC-0076 (RC Brands) — Open Question 3's `HandlerToken<'b, E>` sketch
+- RFC-0091 (Linear Records) — §9's dependency, alongside `linear-types.md`
+- RFC-0003 (Concurrency Model) — §8's `spawn`/`Chan<T>` boundary
+- RFC-0064 (Fork-Join Parallelism) — superseded by the model RFC-0003 and
   `structured-concurrency.md` now specify; §8 no longer depends on it
-- RFC-0122 (Borrow Checking, `integrated`) — enforces the `&r var T` non-escaping
+- RFC-0122 (Borrow Checking) — enforces the `&r var T` non-escaping
   guarantee §4 relies on
 - `rfcs/PROCESS.md` — the `2-accepted` pre-registered-blocker rule this RFC's header
   applies

@@ -63,7 +63,7 @@ Reviewed 2026-11-07 against the real grammar (prototype and site counts in secti
 
 RFC-0100 prohibits `Type { x = 1 }` and `Enum::Variant { x = 1 }` in expression position (its §5) and replaces
 them with calls. If that lands, a brace group in expression position is a block or an anonymous record, and
-nothing else. The collision that RFC-0187 (refused) described is then between those two alone:
+nothing else. The collision that RFC-0187 described is then between those two alone:
 
 - A single pun `{ x }` is a record pun in an expression position and a block only where a block is required (a function, `if` or loop body). RFC-0187's workaround is the trailing comma `{ x, }`.
 - The empty literal `{}` is an empty block in body and arm positions and an empty record elsewhere (§5).
@@ -216,7 +216,7 @@ under either reading and the workarounds are no longer needed.
   and `{ .x: T, ..R }` are the same shape.
 - **RFC-0187 (Anonymous record delimiters, refused 2026-11-07):** this RFC removes the pun collision without a
   new delimiter, and the empty record needs none (§5), so no case for a delimiter remained.
-- **RFC-0183 (Initialization-only walrus):** integrated, and swept before this RFC (stage order `pub`, `:=`, keyword arguments, construction
+- **RFC-0183 (Initialization-only walrus):** swept before this RFC (stage order `pub`, `:=`, keyword arguments, construction
   calls, dotted labels), so its tail-assignment rules apply first. Once this RFC lands, `{ x = 1 }` is a parse error and a block ending in an
   assignment needs its `;`.
 - **RFC-0191 (One-field record update):** `{ ..s, .a = 10 }`. Its open question on the replacement marker is
@@ -273,7 +273,7 @@ Exit check: no contradiction with the integrated spec (records, patterns, row bo
 | Dotted fields for structs and enums too | `Point { .x = 1 }` | The earlier form of this RFC. Dropped: RFC-0100 removes struct and enum brace construction, and a head already says whose fields they are, so the dot adds nothing there. |
 | A spelling for the empty record (`{\| \|}`) | `{\| \|}` for `{}` | Removes the position rule, but adds a special spelling for one value, and rewrites every `{}` value in current code. Unneeded once `()` and `{}` are one type (§5). |
 | Bare fields + statement-only assignment | `{ x = 1 }`, `{ x, }` for one pun | The smaller change. Leaves the pun needing a trailing comma and the label with two spellings. Viable if the label model is not adopted. |
-| `{\| … \|}` delimiters (RFC-0187, refused) | `{\| x = 1 \|}` | Solves the pun and the empty record. Does not unify the label spelling, and adds a delimiter pair. Not exclusive of this RFC. |
+| `{\| … \|}` delimiters (RFC-0187) | `{\| x = 1 \|}` | Solves the pun and the empty record. Does not unify the label spelling, and adds a delimiter pair. Not exclusive of this RFC. |
 | Bare projection lists | `Handle.{ fd, ..R }` | Simpler head rule, but then a list of labels is spelled two ways in one signature (`{ .fd, ..R }` and `Handle.{ fd, ..R }`), and RFC-0188's `!{.fd}` would differ from `.{ fd }`. Rejected. |
 | Dotted literals only | `{ .x = 1 }` literal, `{ x: T }` type | Cheaper in signatures. Keeps the second spelling at exactly the sites where a label variable is written. |
 | Zig-style | `.{ .x = 1 }` | Clashes with `..{` row-literal splices (RFC-0180) and dot paths (RFC-0099). Heavier. |

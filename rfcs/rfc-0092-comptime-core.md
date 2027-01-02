@@ -219,8 +219,7 @@ This is worth more than a passing mention, because it isn't a free-standing desi
 choice — it interacts with two things Metel's generics already commit to in accepted
 RFCs, one confirming the unification and one in tension with it.
 
-**Monomorphization is already assumed, not a retrofit.** RFC-0008 (Aspect Objects,
-accepted) draws its entire dynamic-dispatch proposal as a contrast against an existing
+**Monomorphization is already assumed, not a retrofit.** RFC-0008 (Aspect Objects) draws its entire dynamic-dispatch proposal as a contrast against an existing
 default: "Static dispatch (generics + monomorphisation) requires the concrete type to
 be known at compile time... a function accepting `extends Aspect` is monomorphised per
 caller type." That is exactly what comptime-parameter semantics produce: a distinct,
@@ -233,7 +232,7 @@ RFC-0036, RFC-0037, RFC-0061, RFC-0072, RFC-0082) currently relies on without
 specifying how it happens.
 
 **Bound-checking timing is a real tension, not a free unification.** RFC-0061
-(Structural Aspect Bounds, accepted) already assumes a *bound checker*: aspect bounds
+(Structural Aspect Bounds) already assumes a *bound checker*: aspect bounds
 like `T: Display` are checked with "a precise diagnostic" when a bound cannot be
 satisfied, implying failures are caught systematically against the bound, not merely
 wherever a missing method happens to be called. Zig's actual comptime generics have no
@@ -486,12 +485,12 @@ or it sits unused exactly as long as this one did.
   case for this RFC's mechanism (via RFC-0093)
 - RFC-0093 (Derive Registration) — depends on this RFC
 - RFC-0094 (Comptime Metaprogramming) — depends on this RFC, generalizes `emit`
-- RFC-0055 (Comptime, superseded) — original design sketch; §0's execution model
+- RFC-0055 (Comptime) — original design sketch; §0's execution model
   (`comptime let`/`fun`/`if`) and Open Questions 6-8 are inherited from it, reconciled
   2026-07-09 after `INDEX.md` surfaced the overlap
 - RFC-0053 (Fixed-Size Array Type) / RFC-0084 (Fixed-Size Array Syntax) — `[T; N]`'s `N`
   is the concrete motivating case for `comptime let` (§0)
-- RFC-0083 (Public Value Exports, superseded) — original `pub let` design; folded into
+- RFC-0083 (Public Value Exports) — original `pub let` design; folded into
   §0a 2026-07-12, its Codeberg tracking issue (#539) closed unimplemented in favor of
   this RFC's `pub comptime let` mechanism
 - Prior art: Zig `comptime`, `@typeInfo`, `comptime T: type`

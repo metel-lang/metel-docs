@@ -35,8 +35,8 @@ missing from RFC-0092 — folded into RFC-0092 §0. Its recursion/allocation/err
 open questions are now RFC-0092 Open Questions 6-8. Its aspect-inspection question
 (OQ-4) is answered more precisely by RFC-0093's `#derive(Aspect)` registration. Its
 `#cfg`-collapses-into-`comptime if` observation independently corroborates RFC-0095's
-Open Question 4 rather than needing merging into it. RFC-0055 is now superseded
-(`5-superseded/rfc-0055-comptime.md`) — kept as the first concrete proof that
+Open Question 4 rather than needing merging into it. RFC-0055
+(`rfc-0055-comptime.md`) is kept as the first concrete proof that
 `INDEX.md` and the check-before-opening-a-new-RFC rule (`PROCESS.md`) earn their keep.
 
 ---
@@ -52,8 +52,8 @@ restriction it depended on. Surfaced while deciding whether to implement Codeber
 building a bespoke restricted evaluator now, then reconciling it against `comptime let`
 later once RFC-0092 lands. Resolved instead by folding RFC-0083 into RFC-0092 §0a:
 public value exports are `pub` applied to `comptime let`, not a parallel mechanism.
-Issue #539 closed unimplemented. RFC-0083 is now superseded
-(`5-superseded/rfc-0083-public-value-exports.md`); `reference/spec/modules/index.md`'s
+Issue #539 closed unimplemented. RFC-0083
+(`rfc-0083-public-value-exports.md`) is kept as history; `reference/spec/modules/index.md`'s
 `pub let` section (added when RFC-0083 integrated) was reverted to its pre-integration
 wording ("public value exports are not supported in the current version"), since the
 feature is no longer backed by a settled RFC — the mechanism now lives in draft-stage
@@ -92,7 +92,7 @@ was found and reconciled, and where this session did most of its work.
 > re-partition.
 
 > **Re-promoted, 2026-09-03 — the deferral condition is substantially met.** RFC-0116/
-> RFC-0117/RFC-0118 are implemented/integrated and RFC-0120 is implemented; RFC-0119 (the
+> RFC-0117, RFC-0118 and RFC-0120 are in the spec; RFC-0119 (the
 > `ToRecord` floor RFC-0215 §3 (split from RFC-0089) actually depends on) is still `1-under-review` but
 > milestoned v0.13.1, ahead of where linear types are going. **RFC-0089 and RFC-0091**
 > move back to `1-under-review`, **milestoned v0.21.1** — a third design-settlement lane
@@ -108,7 +108,7 @@ was found and reconciled, and where this session did most of its work.
 > cluster that also needs it. Tracking: metel-core#952.
 >
 > **The largest single consequence, after two corrections:** the records cluster has **no
-> dependency on RFC-0076 (Brand Types, `draft`)**. That claim was first made when
+> dependency on RFC-0076 (Brand Types)**. That claim was first made when
 > fiat-linearity was deferred, **withdrawn** hours later as overstated (it held only for
 > by-value conversion; the by-reference mode looked likely to reinstate a brand through
 > reassembly provenance), and then **restored on different grounds** when RFC-0119 dropped
@@ -119,7 +119,7 @@ was found and reconciled, and where this session did most of its work.
 > evidence only became sound after a second, independent decision.
 >
 > **RFC-0116 was unaffected throughout** — no conversions, no borrows, no provenance. The
-> one external dependency that is certain is RFC-0071 (`3-integrated`, 0% implemented), and
+> one external dependency that is certain is RFC-0071 (Ownership and Move Semantics), and
 > it gates RFC-0117 onward, not RFC-0116, which is why the split is six-way rather than
 > three-way.
 
@@ -176,7 +176,7 @@ above it are.
   construction forms both give construction without a *named* alternative constructor.
 - **RFC-0126** *(implemented 2026-07-27, #593, split from RFC-0124)* — T[] as a Copy
   Borrowed View — extracts the one part of RFC-0124 that was already settled rather than
-  leaving it waiting on RFC-0124's harder open questions. RFC-0054 (`4-implemented`) already
+  leaving it waiting on RFC-0124's harder open questions. RFC-0054 already
   declared `T[]` "the immutable/read-only array type"; this RFC takes that at face value:
   `T[]` is a non-owning, immutable, unconditionally-`Copy` view produced only by borrowing,
   and array literals retype to `[T; N]`. **Opened because #578 and #579 were blocked on
@@ -346,7 +346,7 @@ above it are.
   reference regardless of this RFC. No longer depends on RFC-0114 for widening itself
   (RFC-0114 remains the fix for the pre-existing, RFC-0137-independent
   constructor-invariant-bypass risk). A third gap, sharper than originally framed once
-  RFC-0008 moved to `2-accepted`, was also closed: coercion to `dyn Aspect` needed its
+  RFC-0008's design settled, was also closed: coercion to `dyn Aspect` needed its
   own required-set checkpoint before erasure discards a residual's row, cross-referenced
   on RFC-0008's own side too. **All three sibling revisions its "Relationship to
   existing RFCs" commits to are complete as of 2026-08-27**: RFC-0117's nominal-type
@@ -357,8 +357,8 @@ above it are.
   to a function, Drop dispatch against a narrowed residual, and Widening subsections;
   `types.md`'s row-bound table gains a representational reframe. Every new rule is
   `blocked`-exempted against metel-core#836 — nothing here is implemented yet, only
-  designed and spec-anchored. Cross-checked against RFC-0071 (`3-integrated`),
-  RFC-0116/RFC-0118 (implemented), and RFC-0008 (`2-accepted`, the `dyn Aspect`
+  designed and spec-anchored. Cross-checked against RFC-0071,
+  RFC-0116/RFC-0118, and RFC-0008 (the `dyn Aspect`
   coercion checkpoint) — no new soundness gap found.
   **§5 amended 2026-08-28** (with the matching `ownership.md` edit): the `Drop` required
   field set is *declared on the `drop` receiver type*, not inferred from the body — Open
@@ -371,7 +371,7 @@ above it are.
   narrowing)* — Row Narrowing — moving a field out narrows the record's type — or a
   nominal struct's, via RFC-0137's brand-preserving narrowing — to the closed 2^*N*
   subset lattice, no row variables and no unification; path-sensitive via RFC-0071's
-  existing move tracking. Depends on RFC-0116 and on **RFC-0071** (`3-integrated`).
+  existing move tracking. Depends on RFC-0116 and on **RFC-0071**.
   **All three open questions resolved 2026-08-29:** OQ1/OQ2 via RFC-0137 §5's row-bounded
   `Drop` dispatch; **OQ3 by scoping this RFC to *flat* narrowing** — a record-typed field
   is moved as a unit, the residual's row never carries a narrower type for a field it
@@ -385,7 +385,7 @@ above it are.
   `(brand, field-map)` identity, tuple-field residuals (RFC-0071 §9a tracks tuple
   elements like struct fields), **recursive `Drop` receiver shapes** rather than a flat
   required-field set, and control-flow-join rules for path-dependent nested residuals.
-  Depends on RFC-0117, RFC-0137 (`4-implemented`), and **RFC-0147/0148**'s narrowed
+  Depends on RFC-0117, RFC-0137, and **RFC-0147/0148**'s narrowed
   `drop`-receiver syntax, so it is scheduled after them (provisionally v0.18.1,
   metel-core#900).
 - **RFC-0151** *(implemented 2026-11-15, #1956; opened 2026-08-29)* — Tuples as Numeric-Label Rows — make
@@ -449,7 +449,7 @@ above it are.
 
 **RFC-0090's own fate** — superseded 2026-07-24, its dependents re-homed elsewhere:
 RFC-0089/RFC-0091 (re-promoted 2026-09-03, see the note above — now under **Linear
-closures / concurrency**, below) and RFC-0109 (under review, listed here since it's
+closures / concurrency**, below) and RFC-0109 (listed here since it's
 part of the same records/views substrate review):
 
 - **RFC-0090** *(superseded 2026-07-24 by RFC-0116–0121)* — Structural Records — Rows and Tiers — bare-row bounds (`HasField`/
@@ -533,7 +533,7 @@ part of the same records/views substrate review):
   receiver. This is RFC-0121's `<row R>` kind scoped to exactly one position (the
   receiver) and one shape (a lower bound), with none of the row algebra or
   row-conditional impls. Generalizes RFC-0109's *fixed* named residual (`self: &V` =
-  `self: &S.{ .a }`) to a *parametric* one. Depends on RFC-0137's integrated
+  `self: &S.{ .a }`) to a *parametric* one. Depends on RFC-0137's
   representation, RFC-0109's residual-typed-receiver form, and either RFC-0121's
   acceptance or a carved-out minimal lower-bounded-row-variable slice (Open Question 1).
   **v0.18.1** (issue #886) — a dedicated "row-polymorphism consumers" point release
@@ -604,7 +604,7 @@ part of the same records/views substrate review):
 - **RFC-0171** *(integrated 2026-09-28)* — Prefix Array Type Syntax `[T]` / `[T; N]`
   — the dynamic array type moves from postfix `T[]` to prefix `[T]`, matching `[T; N]`'s
   existing convention (`[T; N]` itself is untouched). Same bracket-mismatch tension as
-  RFC-0084 (`6-refused`), opposite resolution — RFC-0084 considered moving `[T; N]` to
+  RFC-0084, opposite resolution — RFC-0084 considered moving `[T; N]` to
   match `T[]`'s postfix convention and refused it; this RFC moves the other spelling
   instead, for reasons RFC-0084 never weighed (`metel-core#1292`'s storage-contract
   framing; RFC-0132 §3, unchanged by this direction; and a nested-array grammar
@@ -795,7 +795,7 @@ number, a backwards RFC-0067a split direction).
 - **RFC-0077** *(refused 2026-12-02)* — Allocator Generics — `<A: Alloc>` impl headers, variance
   for `@a T`.
 - **RFC-0139** *(draft, opened 2026-08-24, rewritten 2026-12-15, redesigned 2026-12-21; metel-core#831)* — Garbage-collected heaps. A heap (`GcHeap<R>`, its root type written with the anchor left out) holds values reached through `Gc<'g, T>`, a `Copy` handle with no owner; cycles are collected. Handles exist only inside a mutation block, `with m := heap.mutate();`, which opens a fresh anchor `'g` that cannot leave the block and borrows the heap for the whole block, so `collect(&var self)` runs only between blocks, where no handle exists: the collector finds roots without stack maps, may move objects and needs no write barrier. Long-lived state hangs off the root or stashed roots. A block is an RFC-0290 domain, so fields change through `Cell<'g, T>`. `Trace<'g>` keeps edges within one heap; destructors run at sweep only for types that do not mention `'g`. This is Rust's `gc-arena` without the closure. The 2026-12-18 design (collect wherever `&var` access is held unless a value that exposes the brand is live) is set aside: it needed the inferred loan role RFC-0067 dropped. Replaces the `Alloc::Pointer<T>` draft, which needed the refused `@a T`.
-- **RFC-0074** *(draft)* — Shared Pointers (Rc/Arc) — blocked on RFC-0076 (brand
+- **RFC-0074** — Shared Pointers (Rc/Arc) — blocked on RFC-0076 (brand
   introduction mechanism unresolved).
 - **RFC-0075** *(refused 2026-12-04)* — Region Inference — deliberately deferred until
   real annotation-burden data exists.
@@ -877,7 +877,7 @@ implementation).
   interpreter's existing implicit allocation (`Rc<RefCell<Value>>`, already used by
   `Array`/`Reference`/`MutReference` with no allocator annotation) — object safety,
   vtable dispatch, coercion, ownership/drop, heterogeneous collections. Depends only
-  on RFC-0060 (`4-implemented`). Integrated into `reference/spec/declarations/index.md`'s
+  on RFC-0060. Integrated into `reference/spec/declarations/index.md`'s
   `dyn Aspect` section (`spec.declarations.aspects.dyn-aspect.legality-1..6`,
   `.dynamics-1`); coverage frontmatter added for §§1–8 as part of the retroactive
   lifecycle walk. §3 was split into §3/§3a/§3b so each object-safety rule anchors its
@@ -907,7 +907,7 @@ implementation).
   method/associated-type resolution) by the time this integrated — corrected to reuse
   `T0012` instead, per RFC-0072's own precedent for the negative-bound direction.
   Explicitly defers bare-parameter blanket impls (`extend<T: Bound> T: Aspect`) to
-  RFC-0097 (now implemented) — every example in this RFC targets a
+  RFC-0097 — every example in this RFC targets a
   genuinely named type. Worked
   example checks composition with RFC-0082's equality-constrained bounds (both are the
   same `Bound` structure, so no new machinery needed). Implemented (issue #545):
@@ -1078,11 +1078,11 @@ implementation).
   5's deadline without this RFC). The long-standing borrow-before-downgrade blocker is
   resolved via strong-update-on-the-brand in the RFC's own text, not left open — still
   needs re-checking against RFC-0119's current shape rather than the
-  superseded RFC-0090 draft this RFC was originally written against. Re-promoted
+  RFC-0090 draft this RFC was originally written against. Re-promoted
   alongside RFC-0089 (companion issue), same v0.21.1 lane, same reasoning.
-- **RFC-0049** *(superseded 2026-10-29 by RFC-0194)* — `linear fun` Type System. Built on the refused RFC-0046; its
+- **RFC-0049** *(superseded 2026-10-29 by RFC-0194)* — `linear fun` Type System. Built on RFC-0046; its
   questions (unconsumed closures, captured linear values, subtyping) are answered by RFC-0194 against the shipped closure model.
-- **RFC-0262** *(under review, #2259)* — Inferred Closure Capabilities. Infer
+- **RFC-0262** *(#2259)* — Inferred Closure Capabilities. Infer
   literal call capabilities from capture ownership and mutation, and check the written public
   callable contract.
 - **RFC-0273** *(draft 2026-12-04, split from RFC-0262)* — Named Capture Initializers. `[name = expression]` evaluates
@@ -1269,7 +1269,7 @@ implementation).
   and Function Types — split from RFC-0134 §3a. Replaces `(...)` for both the closure
   literal and the function type with `|...|`: `|x, y| { body }` (block only; return type
   inferred when omitted) and `|A, B| -> C` (`->` and return type mandatory in a written
-  type). RFC-0041 (`4-implemented`) was right to drop `fun` but chose `(...)`, which
+  type). RFC-0041 was right to drop `fun` but chose `(...)`, which
   collides with grouping, calls, and — anticipating RFC-0151's `(A, B)` record type —
   ambiguously with tuple/record types. `once` (RFC-0134) and `var` (RFC-0153) prefix the
   `|`; `&` / `&var` wrap outside those. **Supersedes RFC-0041 `closures.legality-1`–`3`**:
@@ -1289,7 +1289,7 @@ implementation).
   `0-draft/`; several of its dependencies (RFC-0001, RFC-0002, RFC-0025, RFC-0028,
   RFC-0043) are now superseded or refused, including the one it leaned on for "the
   linearity checker enforces fiber handles must be joined or detached" (RFC-0028,
-  refused, no replacement RFC exists). Pointer/reference syntax updated throughout
+  no replacement RFC exists). Pointer/reference syntax updated throughout
   (`*T`/`*mut T` → `&T`/`&var T`); the `Arc<T>` section shrunk to point at RFC-0074
   instead of independently re-deriving it. See `reports/substructural-types/
   structured-concurrency.md` (metel-docs-internal) for the actively-maintained
@@ -1319,7 +1319,7 @@ implementation).
 ## Small, mostly standalone syntax/ergonomics items
 
 - **RFC-0004** — `main()` return type — should it return `Result`?
-- **RFC-0185** *(implemented, v0.15.0)* — Remove type-directed dereference. Retires the implicit read-copy out of a
+- **RFC-0185** *(v0.15.0)* — Remove type-directed dereference. Retires the implicit read-copy out of a
   reference (RFC-0067a §3a): reading through a reference is always `*r`; selector auto-deref
   stays. It is RFC-0112's declined "Strict Go" alternative and supersedes it. Tracked by
   metel-core#1596; implemented by metel-core#1631.
@@ -1332,13 +1332,13 @@ implementation).
   recorded in RFC-0098; familiarity won. Hard cut with a `T0003` hint ("`Perhaps` is now
   `Option`"), no alias; `Option` stays shadowable like `Result` and `List`; RFC-0182 was
   rewritten to say `Option`; dated posts stay as records.
-- **RFC-0182** *(implemented, v0.15.0)* — `?` on `Option`.
+- **RFC-0182** *(v0.15.0)* — `?` on `Option`.
   Early-return `None` from an `Option`-returning function;
   the operand and return type constructors must match, and the mixed cases stay errors
   (bridged by `.ok_or`/`.ok`). Replaces the `?`-on-`Option` rejection in
-  `functions.md`; supersedes the unresolved parts of refused RFC-0079 §6 and its Open
+  `functions.md`; supersedes the unresolved parts of RFC-0079 §6 and its Open
   Question 4. Tracked by metel-core#1593 (report: #1589).
-- **RFC-0186** *(implemented, v0.15.0)* — Rows as an operator on record parameters. Removes the `row` generic kind and replaces
+- **RFC-0186** *(v0.15.0)* — Rows as an operator on record parameters. Removes the `row` generic kind and replaces
   `where all R: A` with `where ..R: A`: a parameter is `record R`, `..R` is its row (`..` stays an
   unpacking operator), and the field-wise constraint is `where ..R: A`, with no keyword (amended
   2026-10-27, metel-core#1653; the interim `each` never shipped). Amends RFC-0121 and RFC-0123 and
@@ -1418,7 +1418,7 @@ implementation).
   https://app.clickup.com/t/86cap1wzb, not by this RFC).
 - **RFC-0017** — Language Edition System.
 - **RFC-0026** — Unsafe Blocks — deferred, depends on a stable memory-safety model
-  (RFC-0028, refused — needs re-pointing at whatever supersedes it).
+  (RFC-0028 — needs re-pointing at whatever supersedes it).
 - **RFC-0027** — C FFI.
 - **RFC-0033** — Field-Level Mutability — additive `let` field annotation.
 - **RFC-0038** *(superseded 2026-12-04 by RFC-0008 and RFC-0252)* — `impl Aspect` in Struct Fields / Existential Types.
@@ -1500,7 +1500,7 @@ implementation).
   auto-deref — `==` has no operand check at all, so it typechecks and then aborts at runtime
   for references, structs, enums (including `Option`), arrays, tuples and unit. Filed as
   issue #561; aspect-dispatch design fix at #259 / RFC-0062.
-- **RFC-0098** *(implemented)* — Surface Keyword Renames — `extend Type` /
+- **RFC-0098** — Surface Keyword Renames — `extend Type` /
   `extend Type: Aspect` (reordered target-first, Swift precedent — not `impl X with Y`
   as first drafted), `public` → `pub`, `mut` → `var` (bindings, reference types, and
   reference expressions together). Three independent, purely lexical renames with no
@@ -1570,7 +1570,7 @@ implementation).
   values are a separator site under the invariant (`x: T := e`) but the production is a
   future RFC's. Target v0.13.1 (metel-core#910). See
   `reports/syntax/colon-classifies-equals-labels-walrus-binds.md`.
-- **RFC-0101** *(draft)* — Grammar-Enforced Naming Case Conventions — PascalCase for type
+- **RFC-0101** — Grammar-Enforced Naming Case Conventions — PascalCase for type
   declarations (struct/enum/aspect/generic params) and enum variants, camelCase for
   `fun` declarations (free functions, methods, associated functions), SCREAMING_CASE for
   constants (module-level, immutable `let` bindings — no dedicated `const` keyword
@@ -1626,7 +1626,7 @@ implementation).
   RFC-0060) rather than a new stage, since that pass already collects every
   `Decl::Impl` across every loaded module before checking orphan/overlap rules —
   confirmed directly against the actual implementation, not assumed; and a real
-  interaction with RFC-0096 (Auto-Impl Aspects, superseded) was found and fixed by placing
+  interaction with RFC-0096 (Auto-Impl Aspects) was found and fixed by placing
   a requirement on RFC-0096's own implementation instead of special-casing it here —
   `Send`/`Sync`/`Linear` must be injected into the same aspect-implementation
   registry an ordinary `extend` block populates (RFC-0096 §5 already half-commits to
@@ -1698,7 +1698,7 @@ implementation).
   Builds on RFC-0200.
 - **RFC-0203** *(draft 2026-11-01)* — List comprehensions: sugar over iterator adapters and `collect`.
   Depends on RFC-0190 and RFC-0124.
-- **RFC-0204** *(implemented, #2265)* — Pipelines. `x |> f(a)` evaluates the input before the stage
+- **RFC-0204** *(#2265)* — Pipelines. `x |> f(a)` evaluates the input before the stage
   and inserts it as the first positional argument. A stage may end in `?`. Independent of RFC-0205.
   Reusable composition moved to RFC-0258.
 - **RFC-0258** *(under review 2026-12-02, #2269; v0.17.0; narrowed 2026-12-03)* — Function
@@ -1780,32 +1780,32 @@ misleading. Do **not** duplicate stage counts, generated status summaries, or ot
 derivable facts here — those belong in `REGISTRY.md`, and `rfc.py check` treats that
 generated file as the exact source of truth.
 
-- **RFC-0207** *(implemented, #1786, #1800)* — Declaration clauses: `derives` and the colon list. Two clauses after a type's name: the colon list (user `declared` markers, an unchecked promise) and `derives` for aspects the compiler generates (`derives Copy`, `derives Clone`); `derives` replaces the request half of RFC-0093's `#derive`. The class keywords `copy` and `linear` (RFC-0089) are sugar for these clauses; affine is the default and has no keyword. Cut down from the earlier `header`/`derivable`/`provides` design.
+- **RFC-0207** *(#1786, #1800)* — Declaration clauses: `derives` and the colon list. Two clauses after a type's name: the colon list (user `declared` markers, an unchecked promise) and `derives` for aspects the compiler generates (`derives Copy`, `derives Clone`); `derives` replaces the request half of RFC-0093's `#derive`. The class keywords `copy` and `linear` (RFC-0089) are sugar for these clauses; affine is the default and has no keyword. Cut down from the earlier `header`/`derivable`/`provides` design.
 - **RFC-0208** *(integrated 2026-11-30, #1789; binder slice)* — Row-only generic parameters. `<..R>` binds ordinary field rows, including numeric rows; RFC-0254 proposes universal type-row extraction. Variant inventories are under review in RFC-0210.
 - **RFC-0209** *(superseded 2026-11-26 by RFC-0243 and RFC-0250)* — Per-aspect row visibility. Proposed a header entry making a nominal type's row visible to the row-conditional impls of that one aspect. Its opt-in principle is independently stated in RFC-0243's Decisions; the actual grant mechanisms that ship are RFC-0202 section 6 (a predicate fact, colon list) and RFC-0250 section 0 (adopted behavior, always named) — neither uses this RFC's header-entry/template design. See its own Reconciliation section for what carried forward and what didn't (RFC-0210, RFC-0217, RFC-0222 depended directly on the mechanism and now need a successor).
-- **RFC-0210** *(under review, #1791; unmilestoned)* — Enum variant types and variant rows. Explores variant-preserving construction and variant inventories, reconciled with the ordinary field-row binder and enum extraction in RFCs 0208 and 0254. Amended 2026-12-04: a constructor has its enum's type unless a variant type is written or expected, and the first version has no methods or aspect implementations on individual variants. Briefly milestoned in v0.17.0 Row visibility (2026-11-26), then removed the same day: that stage's own RFCs (RFC-0243 open question 6, RFC-0254's extracted-row table) name this RFC as where enum handling is deferred to, but neither is blocked on it.
+- **RFC-0210** *(#1791; unmilestoned)* — Enum variant types and variant rows. Explores variant-preserving construction and variant inventories, reconciled with the ordinary field-row binder and enum extraction in RFCs 0208 and 0254. Amended 2026-12-04: a constructor has its enum's type unless a variant type is written or expected, and the first version has no methods or aspect implementations on individual variants. Briefly milestoned in v0.17.0 Row visibility (2026-11-26), then removed the same day: that stage's own RFCs (RFC-0243 open question 6, RFC-0254's extracted-row table) name this RFC as where enum handling is deferred to, but neither is blocked on it.
 - **RFC-0211** *(implemented 2026-11-16, #1830; integrated 2026-11-13, #1792)* — Aspects on residuals. What a residual `T.{ .fields }` satisfies in v0.16.0: structural `Copy` with its provided `Clone` when the brand grants `Copy` and the present fields are `Copy`, the existing `Drop` dispatch, and `T0012` for everything else (a written impl never applies to a residual; a derived impl waits for RFC-0217). The row-template half is RFC-0217.
-- **RFC-0217** *(superseded 2026-12-04 by RFC-0214)* — Row templates for aspects on residuals. The end state: a granted aspect's row template applies to every residual of the granted brand, replacing the native structural `Copy` of v0.16.0. Needed RFC-0209 (now superseded — no successor mechanism yet) and RFC-0210. Already self-described as not a dependency of anything shipping, including the Copy/Clone settlement.
-- **RFC-0212** *(implemented, #1795, #1803)* — Aspect declaration properties. What an aspect declaration may state: `declared` (granted only in a type's declaration), `auto` (deferred), and the std-only `implicit` (a by-value use copies the representation instead of moving). Lets `Copy`, `Send`, `Sync` and `Linear` be ordinary declarations instead of special cases by name.
-- **RFC-0213** *(implemented, #1796, #1801)* — Super-aspects. The nominal refinement relation `aspect A: B` split from RFC-0168: a proof of `A` proves `B`, an impl of `A` requires `B`, negative closure, and a `deriving` mark making the derivation of the sub-aspect derive the super-aspect.
+- **RFC-0217** *(superseded 2026-12-04 by RFC-0214)* — Row templates for aspects on residuals. The end state: a granted aspect's row template applies to every residual of the granted brand, replacing the native structural `Copy` of v0.16.0. Needed RFC-0209 (no successor mechanism yet) and RFC-0210. Already self-described as not a dependency of anything shipping, including the Copy/Clone settlement.
+- **RFC-0212** *(#1795, #1803)* — Aspect declaration properties. What an aspect declaration may state: `declared` (granted only in a type's declaration), `auto` (deferred), and the std-only `implicit` (a by-value use copies the representation instead of moving). Lets `Copy`, `Send`, `Sync` and `Linear` be ordinary declarations instead of special cases by name.
+- **RFC-0213** *(#1796, #1801)* — Super-aspects. The nominal refinement relation `aspect A: B` split from RFC-0168: a proof of `A` proves `B`, an impl of `A` requires `B`, negative closure, and a `deriving` mark making the derivation of the sub-aspect derive the super-aspect.
 - **RFC-0224** *(integrated 2026-11-10, #1940; implementation #1941)* — Stated flow for the ownership markers of generic types. The declaration surface and rules for RFC-0206 section 6's stored condition: `derives Copy via T` states the flow set of parameters a marker depends on (checked sufficient against the fields, may be larger, mandatory on `pub` types when non-empty), instead of the `when` placeholder (#1815). General for the "every field" markers (`Copy`, `Discard`, `Send`, `Sync`), normative for `Copy` and its provided `Clone` in v0.16.0. Rules for residuals, projections (rejected), conditional exclusions (rejected) and negative evidence. Policy-narrowed `Copy` decided out (2026-11-10). Revised after an adversarial review: it does not compute a class; linearity and `Drop` stay RFC-0089's. Relates to RFC-0206/0207/0213/0089.
-- **RFC-0227** *(implemented, #2067; tracker metel-core#2002, v0.16.0)* — Derivation arguments. Replaces RFC-0224's `via` keyword with arguments to the derivation: `derives Clone(A, B)`, `derives Copy()`; the compiler-provided field-wise derivations take a flow (a list of the declaration's type parameters), a derivation with no parameters takes none, and the `pub` rule applies to every field-wise derive. Registration of user derivations is a later RFC.
+- **RFC-0227** *(#2067; tracker metel-core#2002, v0.16.0)* — Derivation arguments. Replaces RFC-0224's `via` keyword with arguments to the derivation: `derives Clone(A, B)`, `derives Copy()`; the compiler-provided field-wise derivations take a flow (a list of the declaration's type parameters), a derivation with no parameters takes none, and the `pub` rule applies to every field-wise derive. Registration of user derivations is a later RFC.
 - **RFC-0228** *(integrated 2026-12-03, #2276, Function types)* — Aspects with type arguments. The instantiated aspect identifies an impl, its evidence, and its associated types. Calls through a bound select that identity. Ambiguous direct calls report `T0013`. Expected-type selection is deferred.
 - **RFC-0259** *(integrated 2026-12-03, #2278, Function types)* — Aspect-qualified calls. Owns explicit call-site selection of an instantiated aspect and its receiver method, deferred from RFC-0228.
 - **RFC-0214** *(draft again 2026-12-04, was under review, opened 2026-11-04; tracker metel-core#2003, Views and projections)* — Aspect impls for residuals. Generalises RFC-0137's row-bounded `Drop` dispatch to any aspect: an impl declares the residual it needs on its method receivers, targets one exact shape or view, or is generic over the whole row (`extend Doc: A<record R>`). Not a dependency of the Copy/Clone settlement.
 - **RFC-0216** *(draft 2026-11-05)* — Constructing rows and residuals from per-field results. A computed-label record literal and a defining-module residual construction, so `Clone`/`Default` can be written once over a row inside a `comptime for` body (RFC-0174 open question 7). Construction half of RFC-0214's row-generic impl. Not a dependency of the Copy/Clone settlement.
-- **RFC-0221** *(implemented, #1847)* — Dotted row labels. Anonymous record fields and row/projection labels are `.name`; nominal declarations, brace construction and patterns use bare member names. The label rule survives the RFC-0100 rollback (#1945). Anonymous outer delimiters are separately under review in RFC-0225; unit and empty-record types remain distinct.
-- **RFC-0225** *(implemented 2026-11-12, #1943; #1949)* — Dot-prefixed anonymous records. Writes types as `.{ .x: i64 }` and values as `.{ .x = 0 }`, consistently extending the opener to patterns and row constraints. Revisits RFC-0221's delimiter alternative and RFC-0187's refused goal; specifies empty records, projections and the retained `..{ ... }` literal-row spelling. Scheduling lives in #1943's milestone.
+- **RFC-0221** *(#1847)* — Dotted row labels. Anonymous record fields and row/projection labels are `.name`; nominal declarations, brace construction and patterns use bare member names. The label rule survives the RFC-0100 rollback (#1945). Anonymous outer delimiters are separately under review in RFC-0225; unit and empty-record types remain distinct.
+- **RFC-0225** *(implemented 2026-11-12, #1943; #1949)* — Dot-prefixed anonymous records. Writes types as `.{ .x: i64 }` and values as `.{ .x = 0 }`, consistently extending the opener to patterns and row constraints. Revisits RFC-0221's delimiter alternative and RFC-0187's goal; specifies empty records, projections and the retained `..{ ... }` literal-row spelling. Scheduling lives in #1943's milestone.
 - **RFC-0229** *(draft 2026-11-14, narrowed 2026-12-09)* — Single-field projection shorthand. `Type.field` for `Type.{ .field }` in type position only (`fun f(h: &Handle.fd)`). No expression-position form: `v.field` stays field access, a type named in an expression keeps the braces, and the call-site case is RFC-0109 section 2.1's borrowed narrowing (`describe(&h)`); records the value-position alternatives and why each was not adopted. `Type.a.b` reserved for RFC-0150. Builds on RFC-0137, RFC-0116, RFC-0221 and RFC-0225.
 - **RFC-0230** *(draft 2026-11-14; metel-core#2021)* — Negative label entry without the dot. Writes a negative row-bound entry as `!label` / `!label: T` instead of `!.label` / `!.label: T`, positive entries staying `.label`. Amends RFC-0189 section 1 and reverses, for negative entries, the choice RFC-0221 made on purpose; asks whether only negated entries drop the dot, what `!.0` and `!.[L]` become, and whether the labels inside `!{ }` keep theirs. Related: RFC-0188, RFC-0175, RFC-0225, RFC-0229.
 - **RFC-0233** *(draft 2026-11-16; metel-core#2055)* — Field sub-patterns in struct and variant patterns. A struct or variant pattern entry takes `field: pattern` (rename, literal, nested pattern) as a record pattern's does; bare names stay, field names stay undotted, visibility (RFC-0032 section 5) and RFC-0107's resolution unchanged. Extends RFC-0107 without amending it.
-- **RFC-0234** *(implemented, #2066; tracker metel-core#2064)* — Super-aspect derivation is an obligation. A `deriving` mark on a super-aspect no longer generates it: `derives Copy` requires `Clone` to be derived in the same clause (`derives Clone, Copy`; `copy struct` declares both), and a hand-written `Clone` beside it is an error. The `Clone` of a `Copy` type is the copy, by construction. Split from RFC-0227.
-- **RFC-0235** *(implemented, #2068; tracker metel-core#2065, v0.16.0)* — Super-aspects written with `requires`. A dedicated keyword introduces an aspect's super-aspects (`aspect Ord requires Eq`, `aspect Copy requires derived Clone, !Drop`) and the mark that a super-aspect must be derived is spelled `derived`, so the colon after a declared name always means "is an instance of". Prerequisite of RFC-0236.
+- **RFC-0234** *(#2066; tracker metel-core#2064)* — Super-aspect derivation is an obligation. A `deriving` mark on a super-aspect no longer generates it: `derives Copy` requires `Clone` to be derived in the same clause (`derives Clone, Copy`; `copy struct` declares both), and a hand-written `Clone` beside it is an error. The `Clone` of a `Copy` type is the copy, by construction. Split from RFC-0227.
+- **RFC-0235** *(#2068; tracker metel-core#2065, v0.16.0)* — Super-aspects written with `requires`. A dedicated keyword introduces an aspect's super-aspects (`aspect Ord requires Eq`, `aspect Copy requires derived Clone, !Drop`) and the mark that a super-aspect must be derived is spelled `derived`, so the colon after a declared name always means "is an instance of". Prerequisite of RFC-0236.
 - **RFC-0236** *(draft 2026-11-16)* — Inline implementations in a declaration. A struct, enum or aspect declaration carries its aspect implementations in named blocks beside its fields (`Display { fun fmt .. }`, `Token { .. }` for inherent methods); `extend` adds only what the declaration does not list. Supersedes RFC-0105 and RFC-0104. Depends on RFC-0235.
 - **RFC-0237** *(draft 2026-11-16)* — Aspects as comptime values. An aspect, with or without arguments, is a comptime value of kind `Aspect`; comptime parameters and bounds may name it; an aspect may declare that its `Self` is an aspect, so an aspect can be the subject of an impl. Prerequisite of RFC-0238. Waits on comptime (RFC-0092, RFC-0132).
 - **RFC-0238** *(draft 2026-11-16)* — Derivation registration. An aspect becomes derivable by implementing the std aspect `Derivable` for itself (`extend Serialize: Derivable { type Args; comptime fun derive(..) }`); `derives A(args)` resolves through that impl, the orphan rule decides who may register, and `derivable` stops being a std-only property. Supersedes the registration half of RFC-0093 when accepted. Depends on RFC-0227 and RFC-0237.
-- **RFC-0239** *(implemented, #2072; tracker metel-core#2071, v0.16.0)* — Arguments on the `copy` class keyword. `copy(T) struct Foo<T>` is `derives Clone(T), Copy(T)`: the class keyword takes the flow of the declaration it stands for, so a `pub` generic copyable type keeps the one-word form. `copy struct` with no list is unchanged; an explicit entry beside it replaces the keyword's, and a list plus an explicit entry is an error. Depends on RFC-0227 and RFC-0234 (implemented).
-- **RFC-0240** *(accepted, #2134)* — Surface function type syntax. Writes `fun(T): R`, preserving grouping and prefix qualifiers. Declarations and closure result annotations keep their arrow. RFC-0232 owns the callable semantics and generic alias.
+- **RFC-0239** *(#2072; tracker metel-core#2071, v0.16.0)* — Arguments on the `copy` class keyword. `copy(T) struct Foo<T>` is `derives Clone(T), Copy(T)`: the class keyword takes the flow of the declaration it stands for, so a `pub` generic copyable type keeps the one-word form. `copy struct` with no list is unchanged; an explicit entry beside it replaces the keyword's, and a list plus an explicit entry is an error. Depends on RFC-0227 and RFC-0234.
+- **RFC-0240** *(#2134)* — Surface function type syntax. Writes `fun(T): R`, preserving grouping and prefix qualifiers. Declarations and closure result annotations keep their arrow. RFC-0232 owns the callable semantics and generic alias.
 - **RFC-0241** *(under-review 2026-11-19 — metel-core#2095, theme Core representation; drafted 2026-11-17)* — Metel-Core: a formal semantic foundation for Metel. Direction-setting, not syntax. Proposes a minimal explicitly typed core language and abstract machine defining ownership, borrowing and memory-access semantics independently of the surface syntax and the compiler, formalized incrementally in Lean 4 (declarative judgments, executable checkers, preservation/progress/memory safety). Four staged scopes (ownership, borrowing, origins, brands and access witnesses), the arena case study, differential testing against the compiler, Metel-Core as the compiler's typed representation layer (section 7: layers L0-L5, design rules, staging, generics options left open; checks as a filter so compiled code need not wait on the borrow checker; refinement as a later Core extension, section 7.9, read with RFC-0202). Adjacent to RFC-0122, RFC-0159, RFC-0076, RFC-0143.
 - **RFC-0242** *(integrated 2026-12-22, implementation metel-core#2571; accepted 2026-12-22 for v0.18.0, metel-core#2556; was under review 2026-12-15; was draft 2026-11-17, replaced 2026-11-18, rewritten 2026-12-15)* — Library-defined references: dereference, guards and anchors. Written for the target model with origins, not B0. `Deref` returns `&T` with `self`'s origin and drives auto-dereference and indexing; guards are values holding a reference and releasing in their destructor, linear where a leak would break the library's invariant. Anchors replace `@s`, `depends valid` and `revokes`: a dependent (arena box) holds a shared loan of its anchor, so freeing or resetting, which take it exclusively, conflict under the ordinary borrow rules. Where identity matters (GC arenas, branded cells), the anchor's brand is an invariant origin (RFC-0159). `&T` and `&var T` stay the only reference types (#2117 option A proposed). Lending functions are kept as an alternative and as the B0 stopgap; access witnesses deferred (#2116).
 - **RFC-0254** *(integrated 2026-11-30; metel-core#2195)* — Universal row extraction and retiring record parameters. Gives every type an extractable row and replaces the record generic parameter kind.
@@ -1960,8 +1960,8 @@ generated file as the exact source of truth.
   Needed by RFC-0145 and RFC-0199.
 - **RFC-0232** *(integrated 2026-12-03, amended the same day, #2287)* — Function types as regular types. A written function type is an erased object over `Call`, `CallMut` or `CallOnce` (RFC-0161), plus `Copy` for `copy`; the argument list is a positional row; a closure literal has a written function type; widening is upcasting and dropping `Copy`, with nested widening gated on metel-core#2159. Callable objects alone have a consuming call, upcasting, `Copy` and their own rule for exclusive borrows.
 - **RFC-0226** *(superseded 2026-11-11)* — Explicit and inferred nominal construction. Consolidated into RFC-0100; retained here as the proposal history.
-- **RFC-0223** *(implemented, #1854)* — Keyword arguments at every function call. `name = value` binds free, associated, method and aspect-call arguments; declarations keep `:`. Split from RFC-0100; keyword arguments remain implemented independently of its constructor-call rollback. Depends on RFC-0183 so `f(x = 1)` is never a positional assignment.
-- **RFC-0222** *(draft 2026-11-07)* — Builder aspect. `derives Builder` would give a struct a typestate builder written as a std row template, not a generated type: `Building<T, Need, Have>` tracks the fields set in its type, one generic `set(.label, v)` keyed by a comptime `Label`, and `build()` only when `Have` equals `Need`, calling `new T(..fields)` (RFC-0100/0114). No per-struct code. Named setters (`.host(v)`) and field defaults are out of scope; its own Costs section already named RFC-0209 as one of a "dependency pile" blocking acceptance, and RFC-0209 is now superseded — this RFC needs a real replacement for the grant mechanism, not just RFC-0209's resolution, before it can proceed.
+- **RFC-0223** *(#1854)* — Keyword arguments at every function call. `name = value` binds free, associated, method and aspect-call arguments; declarations keep `:`. Split from RFC-0100; keyword arguments remain implemented independently of its constructor-call rollback. Depends on RFC-0183 so `f(x = 1)` is never a positional assignment.
+- **RFC-0222** *(draft 2026-11-07)* — Builder aspect. `derives Builder` would give a struct a typestate builder written as a std row template, not a generated type: `Building<T, Need, Have>` tracks the fields set in its type, one generic `set(.label, v)` keyed by a comptime `Label`, and `build()` only when `Have` equals `Need`, calling `new T(..fields)` (RFC-0100/0114). No per-struct code. Named setters (`.host(v)`) and field defaults are out of scope; its own Costs section already named RFC-0209 as one of a "dependency pile" blocking acceptance, and RFC-0209 is no longer pursued — this RFC needs a real replacement for the grant mechanism, not just RFC-0209's resolution, before it can proceed.
 - **RFC-0215** *(superseded 2026-12-04 by RFC-0089)* — Partial consumption of mixed-multiplicity structs. Split from RFC-0089: partial consumption through `ToRecord`, the brand-carrying conversion for fiat-linear structs, `NonLinear<T>`; keeps RFC-0089's section numbers 3 to 5. RFC-0089 is now the lattice, the `Linear` aspect and the class keywords.
 - **RFC-0218** *(integrated 2026-11-07, #1837)* — Spell visibility `pub`. Reverses section 2 of RFC-0098: the visibility keyword is `pub` again, `public` becomes the reserved legacy spelling with a fix-it. A token rename with no semantic effect; composes with the prefix keywords (`pub copy struct`). Targeted at v0.16.0.
 - **RFC-0219** *(implemented 2026-11-15, #1839, #2048)* — The `copy` function-type qualifier. A narrow split of RFC-0163 in the style of RFC-0166: `copy |T| -> U` requires a capture-proved copyable callable and lets the holder copy it; bare `|T| -> U` stays move-only; no `Erased` state. Contextual keyword. Targeted at v0.16.0 (Copy migration stage).

@@ -364,7 +364,7 @@ from Eiffel and Ada in having no class invariants (RFC-0202 covers them), and fr
   - the prologue evaluates the `expects` clauses, then the `old(..)` values into hidden locals;
   - an epilogue evaluates the `ensures` clauses, on every normal exit, including the one through `?`.
   The call site passes its location for blame, which the interpreter already has.
-- **Discharge:** RFC-0202's evaluation discharger for literal and comptime arguments. Until RFC-0202 is implemented, every
+- **Discharge:** RFC-0202's evaluation discharger for literal and comptime arguments. Without RFC-0202's discharger, every
   obligation is *Unknown* and checked at run time, which is a complete implementation of this RFC's meaning.
 - **New diagnostics:**
   - a run-time error for a violated contract, and one for a contract that could not be evaluated;

@@ -13,7 +13,7 @@ review: null
 
 **Resolved.** A derived impl could state which type parameters it depends on only for `Copy` (`derives Copy via T`); `via` on any other
 entry was an error, so a derived `Clone` had only a computed flow and a `pub` generic type's `Clone` interface moved with its fields.
-RFC-0227 (Derivation Arguments, `4-implemented`) replaces `via` with an argument list on the entry, `derives Clone(T), Copy(T)`,
+RFC-0227 (Derivation Arguments) replaces `via` with an argument list on the entry, `derives Clone(T), Copy(T)`,
 accepted for every field-wise derivation, and widens the `pub` rule of `declaration-clauses.legality-13` to `Clone`.
 
 ## Impact

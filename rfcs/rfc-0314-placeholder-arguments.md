@@ -205,17 +205,17 @@ Clean and OxCaml have a garbage collector, so neither answers who owns the calle
 
 ## Interactions
 
-- **RFC-0205 (hole sections, draft).** Amended with this draft to share section 3's rule and to say which locals a section may
+- **RFC-0205 (hole sections).** Amended with this draft to share section 3's rule and to say which locals a section may
   use. Either RFC can land first; until RFC-0205 does, a `_` that is not a whole argument is an error.
-- **RFC-0223 (implemented).** Extended: a placeholder is an argument that binds its parameter without a value.
-- **RFC-0248 (implemented).** Unchanged. Its section 4 expected `(connect(_, ..))` to come from RFC-0205; it comes from here.
-- **RFC-0204 (implemented).** Unchanged; see 5a.
-- **RFC-0258 (composition, integrated).** The model for section 2. Its operands are captured by value in the same way.
+- **RFC-0223.** Extended: a placeholder is an argument that binds its parameter without a value.
+- **RFC-0248.** Unchanged. Its section 4 expected `(connect(_, ..))` to come from RFC-0205; it comes from here.
+- **RFC-0204.** Unchanged; see 5a.
+- **RFC-0258 (composition).** The model for section 2. Its operands are captured by value in the same way.
 - **RFC-0232, RFC-0240.** No change to callable types or their spelling.
-- **RFC-0247 (variadic parameters, under review).** A positional placeholder may land in an open rest: `log("info", _)`
+- **RFC-0247 (variadic parameters).** A positional placeholder may land in an open rest: `log("info", _)`
   is a function of one more argument, whose type must be determined (2g).
-- **RFC-0256 (row expansion, draft).** `f(..row)` is the sole argument of its call, so it does not combine with a placeholder.
-- **RFC-0293 (stage and supply, draft).** Its open question 5 asks whether `get(.name, _)` gives a function value directly.
+- **RFC-0256 (row expansion).** `f(..row)` is the sole argument of its call, so it does not combine with a placeholder.
+- **RFC-0293 (stage and supply).** Its open question 5 asks whether `get(.name, _)` gives a function value directly.
   Here it is a placeholder call. Its static argument needs no capture, so it captures nothing and is `Copy`.
 - **RFC-0275 (closure environments).** The environment type is that of the closure the call means.
 - **Anchors (metel-core#848).** The type of a result that holds a loan should show the loan's anchor. The current

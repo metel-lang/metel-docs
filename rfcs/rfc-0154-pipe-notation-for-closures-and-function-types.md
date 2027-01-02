@@ -72,7 +72,7 @@ freed entirely for grouping and for tuples / records (RFC-0151).
 
 ## Motivation
 
-**RFC-0041 (`4-implemented`) was right to drop the `fun` keyword** from closure
+**RFC-0041 was right to drop the `fun` keyword** from closure
 literals — `items.map(fun(x: i64) -> i64 { x * 2 })` is noisier than it needs to
 be. But it landed on `(...)`, and that spelling now collides in three ways:
 
@@ -263,7 +263,7 @@ No runtime effect; nothing leaves the compiler.
 
 ## Interactions
 
-- **RFC-0041 (`4-implemented`)** — this amends its surface syntax and **supersedes** its
+- **RFC-0041** — this amends its surface syntax and **supersedes** its
   rule that `->` precede every closure body (spec `closures.legality-1`/`-2`/`-3`): with
   `|...|` self-disambiguating, the arrow is written only with a return type. Closure
   semantics — capture, `fun`-only-for-named, return-type *inference* from the body — are
@@ -273,17 +273,17 @@ No runtime effect; nothing leaves the compiler.
 - **RFC-0153 (Closure Mutation Axis)** — its `var` qualifier likewise (§4).
 - **RFC-0163 (Function-Type Use-Multiplicity Surface, superseded by RFC-0219 and RFC-0232)** — owns the
   type-only `copy` qualifier. This RFC deliberately does **not** pre-declare `copy` in its
-  grammar: if RFC-0163 is accepted it adds `copy` to `fun_type_qualifier` and runs its own
+  grammar: RFC-0163 adds `copy` to `fun_type_qualifier` and runs its own
   corpus sweep, prefixing whatever spelling this RFC lands. No dependency in the other
   direction.
-- **RFC-0160 (Type Aliases, `4-implemented`)** — co-lands in v0.13.0. Aliases are the
+- **RFC-0160 (Type Aliases)** — co-lands in v0.13.0. Aliases are the
   recommended tool for anything deeper than the one level §5's recommended parentheses
   cover; RFC-0160's RHS uses this RFC's `|...|` form.
-- **RFC-0151 (Tuples as Numeric-Label Rows, `4-implemented`, v0.16.0 Copy migration (metel-core#1956))** — the *anticipated*
+- **RFC-0151 (Tuples as Numeric-Label Rows, v0.16.0 Copy migration (metel-core#1956))** — the *anticipated*
   reason `(A, B) -> C` must stop being a function type. This RFC frees `(...)` ahead of
   it; the `|(A, B)| -> C` one-record-parameter form becomes writable only once `(A, B)`
   type syntax lands.
-- **RFC-0125 (Variadic Generics, `draft`, unscheduled)** — when it lands,
+- **RFC-0125 (Variadic Generics, unscheduled)** — when it lands,
   `|...Ts| -> R` folds a pack into the parameter list with no extra rule beyond §1.
 - **RFC-0061** — its `fun(A) -> B` function-pointer prose is *already* superseded in the
   spec (`declarations.md`: "no separate function-pointer type … `fun(A) -> B` is a parse

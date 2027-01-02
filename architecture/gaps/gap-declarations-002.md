@@ -34,5 +34,5 @@ constraints exactly.
 ## Resolution
 
 Planned: RFC-0149 (aspect method constraint domain inclusion, letting an
-implementation weaken a constraint) is under review, tracked as metel-core#895. The two
+implementation weaken a constraint), tracked as metel-core#895. The two
 negative fixtures pin the current behaviour and flip to positive fixtures when it lands.

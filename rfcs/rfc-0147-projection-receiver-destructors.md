@@ -43,17 +43,17 @@ bucket: core
 > on RFC-0146 → RFC-0121 rather than on RFC-0109.
 >
 > **Overlap check (`rfc.py new` similarity + `INDEX.md` + `REGISTRY.md`):**
-> - **RFC-0109 (Self-View Narrowing, `draft`, `metel-core#842`, v0.18.1)** —
+> - **RFC-0109 (Self-View Narrowing, `metel-core#842`, v0.18.1)** —
 >   supplies the residual-typed `self` receiver (`view V for S { a }`, `self: &V` =
 >   `self: &S.{ .a }`, and the anonymous `self: &S.{ .a }` form). **Hard dependency.**
-> - **RFC-0137 (`4-implemented`) §5** / `reference/spec/ownership/index.md` own the dispatch
+> - **RFC-0137 §5** / `reference/spec/ownership/index.md` own the dispatch
 >   *rule*, amended 2026-08-28 to the declared-receiver required set this RFC's fixed
 >   form plugs into.
 > - **RFC-0148 (Row-Parametric Destructors)** — the parametric generalization; shares
 >   this RFC's move-check rule, dispatch, and `dyn Aspect` checkpoint verbatim.
-> - **RFC-0072 (Negative Bounds, implemented)** — `!Drop`; unaffected by which form a
+> - **RFC-0072 (Negative Bounds)** — `!Drop`; unaffected by which form a
 >   `Drop` impl is authored in (§2).
-> - **RFC-0008 (Aspect Objects, `2-accepted`; slice 1 implemented, `metel-core#865`)** —
+> - **RFC-0008 (Aspect Objects; slice 1 implemented, `metel-core#865`)** —
 >   the `dyn Aspect` drop-pointer and the coercion checkpoint this RFC's declared set
 >   feeds.
 
@@ -329,21 +329,21 @@ named fields' types and what dropping the other fields uses."
   `…legality-4` body containment check, `…dynamics-1` dispatch rule, `…legality-2` `dyn
   Aspect` coercion checkpoint); "`Drop`", "`Copy` and `Drop` are mutually exclusive",
   "Partial moves", "Widening"
-- RFC-0109 (Self-View Narrowing, `draft`, `metel-core#842`, v0.18.1) — the
+- RFC-0109 (Self-View Narrowing, `metel-core#842`, v0.18.1) — the
   residual-typed `self` receiver; **hard dependency**
-- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — §5 (amended 2026-08-28 to
+- RFC-0137 (Nominal Types as Branded Rows) — §5 (amended 2026-08-28 to
   the declared-receiver required set this RFC's fixed form plugs into; Open Question 2
   superseded there), §7 (generic structs), Open Question 6 (generic-conditional `Drop`,
   inherited unresolved)
 - RFC-0146 section 7 (Row-Parametric Destructors, merged from RFC-0148) — the parametric
   generalization; shares §2 verbatim, depends on RFC-0146 → RFC-0121 instead of RFC-0109
-- RFC-0071 (Ownership and Move Semantics, `3-integrated`, partial-move tracking not yet
+- RFC-0071 (Ownership and Move Semantics, partial-move tracking not yet
   implemented, `metel-core#858`) — §7 blanket partial-move-with-`Drop` ban (superseded in
   design by the spec section), `Copy`/`Drop` exclusion
-- RFC-0116 (Anonymous Record Types, implemented) — §4 projection type the receiver is
+- RFC-0116 (Anonymous Record Types) — §4 projection type the receiver is
   annotated with
-- RFC-0072 (Negative Bounds, implemented) — `!Drop`, unaffected by form choice
-- RFC-0008 (Aspect Objects, `2-accepted`; slice 1 `metel-core#865`, coercion
+- RFC-0072 (Negative Bounds) — `!Drop`, unaffected by form choice
+- RFC-0008 (Aspect Objects; slice 1 `metel-core#865`, coercion
   `metel-core#863`) — the `dyn Aspect` drop-pointer and coercion checkpoint
 - `metel-core#858` — RFC-0137 slice 2 (move-triggered narrowing/widening, row-bounded
   `Drop` dispatch); implements this form for v0.18.1

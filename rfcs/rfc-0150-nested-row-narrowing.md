@@ -174,13 +174,13 @@ so the tree is finite.
 
 - RFC-0117 (Row Narrowing) — the flat rule this extends; its Open Question 3 and §3
   name this RFC as the recursive follow-up
-- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — the `(brand, row)`
+- RFC-0137 (Nominal Types as Branded Rows) — the `(brand, row)`
   representation and §5 row-bounded `Drop` dispatch this must make recursive
 - RFC-0147 / RFC-0148 — narrowed `drop` receiver forms; §4's recursive receiver shape
   is declared in their syntax, so this RFC is scheduled after them
 - RFC-0116 (Anonymous Record Types) — the type-former; §1's typed-row projection form
   is an addition to its grammar
-- RFC-0071 (Ownership and Move Semantics, `3-integrated`) — §9a tuple-element tracking
+- RFC-0071 (Ownership and Move Semantics) — §9a tuple-element tracking
   (§3), the move-checker join/fixpoint behavior (§5), and §7's `Drop` partial-move ban
 - RFC-0119 (Record Conversions) — `to_record` / `from_record`; §6's recursion
 - RFC-0114 (Constructor Aspect and Canonical Construction) — nested widening

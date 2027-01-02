@@ -16,7 +16,7 @@ A panic unwinds whether or not it is handled: every value still live in the fram
 ending, nested panics continue rather than abort, and the process then exits with a non-zero status. `Copy` and
 `Drop` stay mutually exclusive. The rename of `Drop` to `Deinit` and the by-value destructor are RFC-0284.
 
-These rules amend RFC-0071 (Ownership and Move Semantics, integrated) sections 4 and 5. They were decided by the
+These rules amend RFC-0071 (Ownership and Move Semantics) sections 4 and 5. They were decided by the
 language owner on 2026-12-08 and 2026-12-09 in metel-docs#874 and are held here, rather than in the integrated RFC, so
 that they reach the specification only through review (`rfcs/PROCESS.md`). They go together with RFC-0089 section 2.5
 (one ending per value), which relies on them, RFC-0260 section 1 and RFC-0261 (destructor suppression).
@@ -154,7 +154,7 @@ type whose `drop` performs it.
 - Inert `Drop` does not weaken it. The rule is about types, it is implemented, and the corpus fixtures that exercise it declare
   `Drop` with an empty body for that reason. When destructors run, it is what keeps the number of runs at one.
 - Keeping it is the compatible choice: relaxing it later breaks no program, and tightening it later would.
-- RFC-0162 (superseded) raised relaxing it if a soundness argument held. None is known, and RFC-0206, which delivered that RFC's
+- RFC-0162 raised relaxing it if a soundness argument held. None is known, and RFC-0206, which delivered that RFC's
   direction, kept the exclusion.
 
 ---
@@ -167,7 +167,7 @@ When this RFC is integrated:
 - The specification changes listed in RFC-0089 section 2.5 ("Specification changes on integration") for
   `ownership/drop.md` and the closure pages are made, with fixture coverage blocked on metel-core#261 until
   destructors run.
-- RFC-0206 (implemented) section 2: the sentence on a panicking field `clone` takes the rule of section 1 above
+- RFC-0206 section 2: the sentence on a panicking field `clone` takes the rule of section 1 above
   ("A derived `clone` that panics"); fixture coverage is blocked on metel-core#261 with the rest of unwinding.
 
 ---

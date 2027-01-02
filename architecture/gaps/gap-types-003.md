@@ -12,7 +12,7 @@ review: null
 ## Gap
 
 **Resolved.** Nominal structs do not satisfy row bounds, and the only record type used
-to be the anonymous record. RFC-0120 (Named Records, `4-implemented`) specifies and now
+to be the anonymous record. RFC-0120 (Named Records) specifies and now
 implements a nominal `record` declaration kind whose row is structurally visible
 (`spec.declarations.records.*`).
 

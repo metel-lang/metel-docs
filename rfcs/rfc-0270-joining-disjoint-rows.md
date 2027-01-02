@@ -94,22 +94,22 @@ order to keep such a method (RFC-0274).
 
 ## Interactions
 
-- **RFC-0121** (implemented), **RFC-0180** (implemented), **RFC-0208** and **RFC-0243** (integrated). Their rows,
+- **RFC-0121**, **RFC-0180**, **RFC-0208** and **RFC-0243**. Their rows,
   literal rows, binders and bounds are unchanged. This extends what one row may be built from.
-- **RFC-0125** (under review). Concatenation that renumbers positions stays there.
+- **RFC-0125**. Concatenation that renumbers positions stays there.
 - **RFC-0067, RFC-0290, RFC-0245** (2026-12-23). `#` is also the planned bound for anchors, read as sets of loans and
   opened anchors (RFC-0067 section 8): `'d # 'e` says two brands are distinct (metel-core#2576). Row disjointness over
   entries of a brand-indexed interface comes down to it, `..{ Mutate<'a> } # ..{ Mutate<'b> }` when `'a # 'b`. Effect
   rows are sets and merge an overlap (RFC-0245 rule 9), so there `#` only proves entries distinct; it never makes a
   join legal.
-- **RFC-0255** and **RFC-0256** (under review). Row sections and argument expansion stay exact; a general join is not
+- **RFC-0255** and **RFC-0256**. Row sections and argument expansion stay exact; a general join is not
   assumed by them.
-- **GAP-TYPES-008** and **RFC-0178** (implemented). Sections 1 and 2 would close the gap: two spreads in one literal for
+- **GAP-TYPES-008** and **RFC-0178**. Sections 1 and 2 would close the gap: two spreads in one literal for
   rows proved disjoint. RFC-0191's rules for written labels are unchanged.
-- **RFC-0274** (draft). Existential types that keep row-generic methods.
-- **RFC-0319** (draft, split from RFC-0252). Its section 2 concerns disjoint *borrow
+- **RFC-0274**. Existential types that keep row-generic methods.
+- **RFC-0319** (split from RFC-0252). Its section 2 concerns disjoint *borrow
   footprints* of opaque projections. Disjoint labels do not by themselves prove that two places do not overlap.
-- **RFC-0265** (under review). The first intended use.
+- **RFC-0265**. The first intended use.
 
 ---
 

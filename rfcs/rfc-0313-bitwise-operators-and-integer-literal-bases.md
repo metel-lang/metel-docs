@@ -206,14 +206,14 @@ exist.
 
 ## Interactions
 
-- **RFC-0011** (under review). Gives the aspects their shape, `Output` and operand modes; this RFC adds eleven
+- **RFC-0011**. Gives the aspects their shape, `Output` and operand modes; this RFC adds eleven
   operator aspects in that shape and answers its question on `Not`.
-- **RFC-0142** (under review). Overflow and division panic unconditionally; a shift out of range does too. The
+- **RFC-0142**. Overflow and division panic unconditionally; a shift out of range does too. The
   `checked_` and `wrapping_` shifts belong to its families.
-- **RFC-0249** (integrated). Scalar operators stay intrinsic; the bitwise ones already appear in its list.
+- **RFC-0249**. Scalar operators stay intrinsic; the bitwise ones already appear in its list.
 - **RFC-0297.** Constants may use intrinsic scalar operators (section 6).
-- **RFC-0154** (implemented). `|` against a pipe closure, decided by operand position (section 2).
-- **RFC-0258** (integrated). `>->` left `<<` and `>>` to shifts.
+- **RFC-0154**. `|` against a pipe closure, decided by operand position (section 2).
+- **RFC-0258**. `>->` left `<<` and `>>` to shifts.
 - **RFC-0172.** `~` stays the bound form; bitwise complement is `!`.
 - **RFC-0140, metel-core#2139.** `^` is free since effects are written `effects`.
 

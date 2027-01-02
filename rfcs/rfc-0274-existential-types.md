@@ -340,8 +340,8 @@ its declaration, as Rust infers it:
 1. **Positions.** A parameter used by value in a field, behind `&`, in `Box`, or in a covariant parameter of another
    type is in a covariant position. Behind `&var`, in a shared-writable position, in a function type's parameter or
    result, in an aspect argument or a projection, or in an invariant parameter of another type, it is in an invariant
-   position. A shared-writable position is the content of a type that carries RFC-0290's shared-mutation lang key; until
-   RFC-0290 is integrated, no declared type has one.
+   position. A shared-writable position is the content of a type that carries RFC-0290's shared-mutation lang key; without
+   RFC-0290, no declared type has one.
 2. **The parameter.** A type parameter is covariant when every use is in a covariant position, and invariant
    otherwise. A parameter used nowhere is covariant. Recursive declarations are solved together, starting from
    covariant. A native or opaque host type is invariant in each parameter unless its declaration says otherwise.
@@ -420,7 +420,7 @@ its definition:
 fun show_all<comptime A: Aspect>(xs: &List<Box<Dyn<A>>>) where A: Object { .. }
 ```
 
-Until RFC-0237 is integrated, the lang key `dyn` gives the parameter its kind and checks the bound, with the same
+Without RFC-0237, the lang key `dyn` gives the parameter its kind and checks the bound, with the same
 errors. The bound covers checking only: the table, the unsizing and the metadata of `Dyn<A>` stay with the lang key. `Dyn<A>` replaces the `dyn` keyword, which is removed: `&dyn Shape` is
 written `&Dyn<Shape>`, `Box<dyn Shape>` is `Box<Dyn<Shape>>`. A keyword that only abbreviated a library type would be a
 second spelling of it. There is no release that accepts both spellings and no rewriting tool (open question 9): no

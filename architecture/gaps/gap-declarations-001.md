@@ -35,4 +35,4 @@ using a named struct instead. Auto-derived aspects are unaffected.
 
 ## Resolution
 
-Resolved by RFC-0151 (`4-implemented`): a tuple is the row of integer labels, so `extend (i64, i64): Area { … }` is a concrete row target, and a tuple satisfies an aspect bound through the row impls of `Display`, `Clone` and `Copy`. Evidence: `typechecking/aspects/extend_concrete_tuple_target_is_a_row_target`, a local aspect implemented for a tuple and called on a tuple value. A tuple still has no `Eq`, `Ord` or `Hash`; that is operator dispatch (`LIMIT-TYPE-CONSTRUCTION-003`), not this gap.
+Resolved by RFC-0151: a tuple is the row of integer labels, so `extend (i64, i64): Area { … }` is a concrete row target, and a tuple satisfies an aspect bound through the row impls of `Display`, `Clone` and `Copy`. Evidence: `typechecking/aspects/extend_concrete_tuple_target_is_a_row_target`, a local aspect implemented for a tuple and called on a tuple value. A tuple still has no `Eq`, `Ord` or `Hash`; that is operator dispatch (`LIMIT-TYPE-CONSTRUCTION-003`), not this gap.

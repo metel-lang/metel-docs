@@ -41,17 +41,17 @@ impl_status: implemented
 > quietly closed by being restated as prose.
 >
 > `rfc.py new`'s overlap check flagged RFC-0120, RFC-0116, RFC-0089, RFC-0117, RFC-0090 —
-> checked each: RFC-0116 (Anonymous Record Types, implemented) owns the record
+> checked each: RFC-0116 (Anonymous Record Types) owns the record
 > *type-former* this RFC narrows nominal values into, and is a dependency, not an
-> overlap. RFC-0117 (Row Narrowing, implemented) specifies narrowing for records and
+> overlap. RFC-0117 (Row Narrowing) specifies narrowing for records and
 > explicitly defers narrowing a *nominal* type as out of its own scope (§3: "depends on
 > nominal types carrying rows at all") — this RFC is that missing dependency, not a
-> restatement. RFC-0120 (Named Records, `4-implemented`) provides an **opt-in** third declaration
+> restatement. RFC-0120 (Named Records) provides an **opt-in** third declaration
 > kind, `record X { … }`, that carries `(row, brand)`; this RFC's central claim is that
 > *every* struct already does, unconditionally — narrower in one sense (structs only,
 > no new declaration keyword) and broader in another (no opt-in). §"Relationship to
 > RFC-0120" below states the reconciliation precisely rather than leaving the two RFCs
-> to silently disagree. RFC-0089 (Linear Types, under review) depends on per-field
+> to silently disagree. RFC-0089 (Linear Types) depends on per-field
 > multiplicity, which this RFC does not add — flagged only because both touch structs'
 > internal representation. RFC-0090 (Structural Records, superseded 2026-07-24) is the
 > six-way split's source document; §9 there sketched representation-sharing without the
@@ -127,7 +127,7 @@ would say, with no benefit from naming the struct at all beyond avoiding repetit
 field types.
 
 **2. Partial moves have no type to be moved into.** RFC-0071 (Ownership and Move
-Semantics, `3-integrated`) tracks a partial move as compiler-internal bookkeeping
+Semantics) tracks a partial move as compiler-internal bookkeeping
 invisible to the type itself — the value's type stays `Handle` even after a field is
 gone. That state cannot be named, passed to a function, or returned; the natural pattern
 of "take one field out, keep using the rest of the struct" has no expression beyond the
@@ -377,7 +377,7 @@ outcome. Dynamic dispatch through `dyn Aspect` is still out of scope for the bod
 — **except at the one checkpoint below.**
 
 **Coercion to `dyn Aspect` is a required-set checkpoint (resolved 2026-08-27 — see Open
-Question 8).** RFC-0008 (Aspect Objects, `4-implemented`) §2 gives every `dyn Aspect` fat
+Question 8).** RFC-0008 (Aspect Objects) §2 gives every `dyn Aspect` fat
 pointer a drop-pointer to the concrete type's `Drop` destructor whenever the concrete
 type implements `Drop` — regardless of which aspect the object is principally coerced
 to. Once erased, the row information this RFC's row-bounded dispatch relies on is gone,
@@ -504,8 +504,7 @@ applicability-timing caveat.
 ## 8. Cost
 
 **On solid ground independently of this RFC's own status:** a *view* — borrowed access
-to a narrower row — costs exactly what taking a reference already costs (RFC-0067a,
-implemented); it is a small value holding references to specific fields, no different in
+to a narrower row — costs exactly what taking a reference already costs (RFC-0067a); it is a small value holding references to specific fields, no different in
 kind from any struct already containing reference fields. The eligibility gate (§3) is a
 single declaration-time flag, O(1) per declaration, unrelated to move-tracking.
 
@@ -539,7 +538,7 @@ whole. **This correction was not fully propagated: the References section still 
 the old, wrong claim until this revision (2026-08-25) — see Decision.**
 
 One case needed resolving, not just flagging: dynamic dispatch through `dyn Aspect`
-(RFC-0008, `4-implemented`) could otherwise let a residual narrower than a `Drop` impl's
+(RFC-0008) could otherwise let a residual narrower than a `Drop` impl's
 required set reach a scope-exit drop with no static row information left to check
 against, once erased. §5's own new coercion-site checkpoint closes this without needing
 an actual runtime row representation — the check runs before erasure, while the
@@ -733,7 +732,7 @@ this corpus's append-only convention for exactly this situation.*
    **Does not block acceptance, 2026-08-25.** This RFC does not introduce a new
    instance of the question or make an existing one worse — it is the same
    corpus-wide open item RFC-0090 §9 and RFC-0118's own Open Question 4 already carry,
-   and RFC-0118 is `4-implemented` today with this exact question still open,
+   and RFC-0118 shipped with this exact question still open,
    establishing direct precedent that it doesn't gate acceptance or implementation
    elsewhere in the corpus. No reason for this RFC to be held to a stricter bar than
    RFC-0118 already was for the identical question. Stays open, tracked where it
@@ -750,7 +749,7 @@ this corpus's append-only convention for exactly this situation.*
    never varies with row content. See RFC-0121 §3 for the full rule and its scope.
    Owning implementation issue: metel-core#833. ~~**Caveat, noted 2026-08-25 on
    reversion:** this resolution's own soundness rests on RFC-0121 §3's text, and
-   RFC-0121 itself is `1-under-review`, not accepted — if RFC-0121 §3 changes before
+   RFC-0121 is not settled — if RFC-0121 §3 changes before
    RFC-0121 lands, this resolution goes stale silently. No tracking link currently
    forces a re-check; left as-is rather than opening a fifth question for a
    dependency-staleness risk this RFC shares with most of the corpus (see OQ1's own
@@ -863,37 +862,37 @@ this corpus's append-only convention for exactly this situation.*
   document responds to
 - `reports/substructural-types/brand-kind-unification.md` §8 — the single
   identity-kind proposal §1 and §7 reuse rather than inventing a fourth mechanism
-- RFC-0116 (Anonymous Record Types, implemented) — the record type-former narrowing
+- RFC-0116 (Anonymous Record Types) — the record type-former narrowing
   produces values of; §4 there is the projection expression this RFC's narrowing
   matches exactly
-- RFC-0117 (Row Narrowing, implemented) — specifies narrowing for records; this RFC
+- RFC-0117 (Row Narrowing) — specifies narrowing for records; this RFC
   supplies the nominal-type dependency §3 there used to defer, folded in 2026-08-27
-- RFC-0118 (Row Bounds, implemented) — `<record T: { … }>`; already establishes that a
+- RFC-0118 (Row Bounds) — `<record T: { … }>`; already establishes that a
   nominal struct does not satisfy a row bound, the same principle §3 here extends to a
   struct's own projected type
-- RFC-0119 (Record Conversions, draft) — tier 2, `#derive(ToRecord, FromRecord)`; §3
+- RFC-0119 (Record Conversions) — tier 2, `#derive(ToRecord, FromRecord)`; §3
   above confirms this RFC leaves that tier's brand-stripping behavior unchanged; needs a
   small clarifying addition per Open Questions #3 / "Relationship to existing RFCs"
-- RFC-0120 (Named Records, `4-implemented`) — tier 3, the opt-in `record` kind this RFC's §3
+- RFC-0120 (Named Records) — tier 3, the opt-in `record` kind this RFC's §3
   reconciles with rather than replaces
-- RFC-0121 (Open Rows, `4-implemented`) §3 — resolves Open Question 4 (2026-08-25):
+- RFC-0121 (Open Rows) §3 — resolves Open Question 4 (2026-08-25):
   brand-keyed impls take priority over row-conditional ones; that resolution's own
   soundness is contingent on RFC-0121 itself being accepted (see Open Question 4's
   caveat, added 2026-08-25)
-- RFC-0071 (Ownership and Move Semantics, `3-integrated`) — §7's blanket
+- RFC-0071 (Ownership and Move Semantics) — §7's blanket
   partial-move-with-`Drop` ban this RFC's §5 supersedes *in design only*; §7's ban is
   real, tested, `--move-check`-enforced behavior today (move-check itself is
   implemented, gated off by default — corrected 2026-08-25, see §8); also the
   move-tracking foundation §2 and §8 depend on
-- RFC-0114 (Constructor Aspect and Canonical Construction, draft) — the answer for the construction half of the
+- RFC-0114 (Constructor Aspect and Canonical Construction) — the answer for the construction half of the
   constructor-invariant bypass risk §6 discusses (it does not close the widening route, RFC-0114 §3); not a dependency for
   widening itself since Open Question 5's resolution (2026-08-27), only for closing
   the bypass risk that predates and is independent of this RFC
-- RFC-0008 (Aspect Objects, `4-implemented`, tracked metel-core#837) — §5's new
+- RFC-0008 (Aspect Objects, tracked metel-core#837) — §5's new
   coercion-to-`dyn Aspect` checkpoint (Open Question 8, resolved 2026-08-27) is a real
   dependency now that RFC-0008 has an active tracking issue, not the dormant document
   this RFC originally treated it as
-- RFC-0089 / RFC-0091 (Linear Types, under review; Linear Records, superseded) — per-field
+- RFC-0089 / RFC-0091 (Linear Types; Linear Records) — per-field
   multiplicity, deliberately out of scope here (see Out of Scope)
 
 ---
@@ -935,7 +934,7 @@ verified fact — the required-field-set computation itself needs no change, and
 applicability-timing is assumed to resolve per call site with `T` concrete, consistent
 with metel-core#736's confirmed typechecking behavior, but unverifiable until
 drop-insertion (`#261`) exists. A third gap, sharper than Open Question 8's original
-framing, surfaced while re-examining it now that RFC-0008 is `2-accepted` rather than
+framing, surfaced while re-examining it now that RFC-0008's design is settled rather than
 dormant: coercion to `dyn Aspect` could erase a residual's row before a required-set
 check ever ran against it. Resolved with a new checkpoint in §5, the same mechanism
 §4's call boundary already uses. `PROCESS.md`'s bar for `2-accepted` is now met by

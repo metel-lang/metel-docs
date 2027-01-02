@@ -18,7 +18,7 @@ impl_status: implemented
 > **Scope.** This RFC carries one decision — **D5, the closure-capture default is
 > `move`** — and its rationale. It began as a broader "Copy and Clone Model Re-analysis";
 > the regular-value `Copy`/`Clone` model critique, the P0–P3 design space, and the
-> prior-art survey are now **RFC-0162** (`1-under-review`, v0.17.0), so this document is
+> prior-art survey are now **RFC-0162** (v0.17.0), so this document is
 > D5-only.
 
 > **Status — integrated (2026-09-01).** Closure cluster spec-integrated (Dynamics 5 = D5); coverage.spec frontmatter added; fixtures blocked on metel-core#925. Shape: ADR-0052.
@@ -76,7 +76,7 @@ fixes that, and the capability cluster (RFC-0134 `call_multiplicity`, RFC-0152 w
 RFC-0153 mutation axis, RFC-0050 capture lists) is where Metel iterates past
 `Fn`/`FnMut`/`FnOnce`.
 
-Follow-up: RFC-0006 (`4-implemented`) is amended to match through the normal path — its
+Follow-up: RFC-0006 is amended to match through the normal path — its
 body + `spec/functions.md` sync ride the cluster's implementation PR; RFC-0006 is now
 `spec_status: pending`, `amended_by: rfc-0157, rfc-0050, rfc-0153`. The regular-value
 follow-ups (RFC-0158 `Clone`/`Share`, the D3 relaxation, an RFC-0135 disposition) are
@@ -88,17 +88,17 @@ follow-ups (RFC-0158 `Clone`/`Share`, the D3 relaxation, an RFC-0135 disposition
   extracted sibling. Carries D1–D4, the P0–P3 design space, the prior-art survey, and the
   "keep Rust's regular-value model" recommendation with its open questions. No v0.13.0
   consumer.
-- **RFC-0050 (Closure Capture Lists, `4-implemented`, #803)** — carries the surface rule:
+- **RFC-0050 (Closure Capture Lists, #803)** — carries the surface rule:
   capture list required for a non-`Copy`/by-ref capture, bare `[s]` = move for non-`Copy`,
   `[s.clone()]` for an explicit copy. D5 settled RFC-0050's deferred ownership-transfer
   question as "no keyword."
-- **RFC-0134 (Closure Call Capability, `4-implemented`, #269)** — the matching amendment:
+- **RFC-0134 (Closure Call Capability, #269)** — the matching amendment:
   `many` by default, `once` written explicitly, §2 a check against that default.
-- **RFC-0153 (Closure Mutation Axis, `4-implemented`, #902)** — §1a's move-once environment
+- **RFC-0153 (Closure Mutation Axis, #902)** — §1a's move-once environment
   with write-back is the runtime side of "the per-call re-clone is removed".
-- **RFC-0006 (Closure Capture Semantics, `4-implemented`)** — the default this RFC
+- **RFC-0006 (Closure Capture Semantics)** — the default this RFC
   changes; amended (see above).
-- **RFC-0071 (Ownership and Move Semantics, `3-integrated`)** — the affine foundation D5
+- **RFC-0071 (Ownership and Move Semantics)** — the affine foundation D5
   makes closure capture conform to.
 
 ## Open Questions

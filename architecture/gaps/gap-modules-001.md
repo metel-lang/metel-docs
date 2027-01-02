@@ -31,4 +31,4 @@ implementation shortfall.
 
 ## Resolution
 
-Resolved by RFC-0294 (`3-integrated`): imports may form cycles (`spec.modules.circular-imports.legality-1`), and only evaluation must be acyclic (`spec.modules.checking-order.legality-2`). The current interpreter still rejects a circular graph; that is the implementation's, tracked by metel-core#2567 and the `Pending` marker on the rule, with the fixture `module_loading/a_circular_module_graph_loads` skipped until it lands.
+Resolved by RFC-0294: imports may form cycles (`spec.modules.circular-imports.legality-1`), and only evaluation must be acyclic (`spec.modules.checking-order.legality-2`). The current interpreter still rejects a circular graph; that is the implementation's, tracked by metel-core#2567 and the `Pending` marker on the rule, with the fixture `module_loading/a_circular_module_graph_loads` skipped until it lands.

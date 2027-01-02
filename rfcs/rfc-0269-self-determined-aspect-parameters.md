@@ -161,19 +161,19 @@ through negative bounds are not specific to this proposal (metel-core#2284).
 
 ## Interactions
 
-- **RFC-0228** (integrated). Impl identity by all arguments stays, and so does the meaning of a negative impl or bound.
+- **RFC-0228**. Impl identity by all arguments stays, and so does the meaning of a negative impl or bound.
   This adds an overlap condition and one source of inference, for aspects that opt in. All implementations at keys that
   can be equal agree on the determined arguments, and those arguments are read from the key alone. So an implementation
   added elsewhere can make a bound stop holding, as a negative bound allows today, but cannot give a key another value.
-- **RFC-0060** (implemented) and **RFC-0081** (negative impls). Section 2 adds a condition to the overlap test and
+- **RFC-0060** and **RFC-0081** (negative impls). Section 2 adds a condition to the overlap test and
   stays local to the two implementations.
 - **RFC-0177** (structural coercion). Section 4 chooses no coercion for these aspects.
 - **RFC-0213** (super-aspects). A requirement carries the same arguments. Implementations of a requiring aspect that
   would need two values for one key of a required aspect cannot both have it.
-- **RFC-0161** (integrated). The three callable aspects would mark `Ret`. This closes GAP-FUNCTIONS-014 and narrows
+- **RFC-0161**. The three callable aspects would mark `Ret`. This closes GAP-FUNCTIONS-014 and narrows
   GAP-FUNCTIONS-009. Written function types already have one result for their parameters.
-- **RFC-0232** (integrated). Objects name every argument, so object types are unchanged.
-- **RFC-0258** (under review). A composition wrapper needs no parameter for the intermediate type.
+- **RFC-0232**. Objects name every argument, so object types are unchanged.
+- **RFC-0258**. A composition wrapper needs no parameter for the intermediate type.
 - **RFC-0082** (associated types). Another way to state one value per key, with the value written in the
   implementation. RFC-0161 records why it was not used.
 

@@ -30,7 +30,7 @@ bucket: core
 
 > **Narrowed 2026-12-21 to generative brands (language owner, metel-core#2116).** What a brand is (its kind, freshness,
 > rigidity, introduction, non-escape) moved to RFC-0067 section 3 and RFC-0291; this RFC keeps the primitive brand block
-> and what brands are for. It no longer depends on RFC-0063 (refused). Its "Why regions do not need explicit brands"
+> and what brands are for. It no longer depends on RFC-0063. Its "Why regions do not need explicit brands"
 > argument is removed with it: arenas take a loan, and a brand only where identity matters (RFC-0242 section 4).
 
 > **Respelled 2026-12-21** for RFC-0067's merged anchors (language owner): brands are anchors opened at a binding,
@@ -527,7 +527,7 @@ naturally with the lifetime/borrow system.
 
 ## References
 
-- RFC-0063 (Allocator Handles, refused) — `@a T` allocator-owned value types, replaced by `Box<T, A>` (RFC-0289,
+- RFC-0063 (Allocator Handles) — `@a T` allocator-owned value types, replaced by `Box<T, A>` (RFC-0289,
   RFC-0143 section 9.4); an arena's identity is a brand in its allocator, `ArenaRef<'b>`. Note this
   RFC was rewritten 2026-07-05 from the original "Region Handles" draft, splitting the
   allocator from the lifetime anchor (RFC-0067); the `@[r] T` bracket syntax this RFC

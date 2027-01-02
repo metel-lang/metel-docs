@@ -26,8 +26,8 @@ coverage:
 >
 > **This is the piece of the cluster with no dependencies at all**, and the reason the
 > split is six-way rather than three-way: it can be accepted and implemented today,
-> without RFC-0071 (Ownership and Move Semantics, `2-accepted`, 0% implemented), without
-> RFC-0076 (Brand Types, `draft`), and without any row-kind or row-unification
+> without RFC-0071 (Ownership and Move Semantics) implemented, without
+> RFC-0076 (Brand Types), and without any row-kind or row-unification
 > machinery. Everything else in the cluster sits behind one of those.
 
 > **Status — under review (2026-07-24).** Scheduled for v0.12.0 as the records entry point: no dependency on RFC-0071, RFC-0076, or any row kind.
@@ -273,7 +273,7 @@ whether the result carries the source's brand is RFC-0120's.
 A bare identifier inside projection braces is always a **field label**, never a row
 variable. That rule exists because the two were genuinely ambiguous before the `..` marker
 was adopted — `Handle.{ .fd }` and `Handle.{ R }` were separated only by case convention,
-which would have made the design depend on RFC-0101 (`0-draft`) to disambiguate. Row
+which would have made the design depend on RFC-0101 to disambiguate. Row
 variables are written `..R` and belong to RFC-0121.
 
 ## 5. Considered and declined: a fully record-based type system

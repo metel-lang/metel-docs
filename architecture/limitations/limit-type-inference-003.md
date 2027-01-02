@@ -46,4 +46,4 @@ recorded as an implementation limitation.
 
 ## Resolution
 
-Resolved by RFC-0178 (`4-implemented`): record rest patterns are specified in `spec.expressions.record-rest-patterns.legality-1` to `-3`, and the typechecker accepts a pattern ending in `..` against a concrete anonymous record. Evidence: `evaluator/records/anonymous_record_pattern_rest.mtl` is the shape this record reproduced, and it now runs (`x is 1`). The `// limit:` marker in `patterns.rs` is removed in a follow-up core change.
+Resolved by RFC-0178: record rest patterns are specified in `spec.expressions.record-rest-patterns.legality-1` to `-3`, and the typechecker accepts a pattern ending in `..` against a concrete anonymous record. Evidence: `evaluator/records/anonymous_record_pattern_rest.mtl` is the shape this record reproduced, and it now runs (`x is 1`). The `// limit:` marker in `patterns.rs` is removed in a follow-up core change.

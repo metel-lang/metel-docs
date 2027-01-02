@@ -24,4 +24,4 @@ A library type may offer several signatures, and callers or wrappers over it mee
 
 ## Resolution
 
-RFC-0269 (draft) narrows it: aspect parameters that the type determines, so the callable aspects would mark their result. Limiting a type to one parameter list is not proposed. RFC-0228 (integrated), which distinguishes implementations by aspect arguments, states the rule this gap is about.
+RFC-0269 narrows it: aspect parameters that the type determines, so the callable aspects would mark their result. Limiting a type to one parameter list is not proposed. RFC-0228, which distinguishes implementations by aspect arguments, states the rule this gap is about.

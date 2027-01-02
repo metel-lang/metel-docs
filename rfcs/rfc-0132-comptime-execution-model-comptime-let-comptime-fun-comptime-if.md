@@ -43,7 +43,7 @@ bucket: core
 > never checked could be written.
 
 > **Updated 2026-08-31 — `comptime let` / `pub comptime let` and `var` in examples now
-> use `:=`.** RFC-0136 (Walrus for Kept Bindings, `4-implemented`) makes `:=` the separator
+> use `:=`.** RFC-0136 (Walrus for Kept Bindings) makes `:=` the separator
 > for every kept binding; `comptime let` is `let`-family, so it takes `:=` (type
 > annotation stays `:`; compound ops like `*=`/`+=` stay `=`). RFC-0132 spells it that
 > way from the start so it never needs a second migration — see §1. This RFC does not
@@ -384,7 +384,7 @@ one spelling for a module-level function (`fun`), is open.
 
 > **Moved (2026-12-28 and 2026-12-29, language owner).** Sections 3.1 to 3.5 are restated as the minimum for
 > `[T; N]` in RFC-0312 (Compile-Time Length Parameters), for the Storage contract stage, and in general in
-> RFC-0311 (Compile-Time Values and Parameters, draft), with RFC-0293's supply rule for value parameters and any
+> RFC-0311 (Compile-Time Values and Parameters), with RFC-0293's supply rule for value parameters and any
 > `Structural` type as a parameter type. Section 3.6a to 3.6c, label parameters, go to RFC-0175, which
 > owns `Label`; section 3.6d is superseded by RFC-0293. The text below is kept as the record of how it was ratified.
 

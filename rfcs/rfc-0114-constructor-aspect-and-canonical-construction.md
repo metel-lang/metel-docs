@@ -18,7 +18,7 @@ bucket: undecided
 > derivation resembles in spirit but does not reuse directly (§7); none of the others
 > touch construction at all. Depends on RFC-0100 (implemented, 2026-11-27) for
 > removing bare struct literals from general construction, and names RFC-0026 (`unsafe`
-> blocks, `0-draft`, deferred) as the foundation for §6's escape hatch.
+> blocks, deferred) as the foundation for §6's escape hatch.
 
 > **Revised 2026-11-27, language owner — §1.1's privilege rule is superseded.**
 > RFC-0100 §3 makes privileged construction impl-scoped: the nominal brace literal is
@@ -87,7 +87,7 @@ bucket: undecided
 > `Wrapper(.{ .x = 1, .y = 2 })` supplies a record as one field value.
 > Both routes must use the same validation and result policy. RFC-0100's dedicated
 > literal spelling does not itself accept arbitrary expressions after `..`. This RFC's
-> own reconciliation with RFC-0100's accepted design, including its section 3 privileged
+> own reconciliation with RFC-0100's design, including its section 3 privileged
 > representation-construction form, is not yet done — a gap for whoever next picks up
 > RFC-0114, not fixed here.
 
@@ -452,7 +452,7 @@ implementation is exactly `row`, unchecked. This is the sharper statement of wha
 `unsafe` is buying: not "skip a branch", but "affix the brand without earning it."
 
 **This depends on RFC-0026 (`unsafe` blocks), which is not a solid foundation yet.**
-RFC-0026 is `0-draft`, and its own header still describes itself as deferred pending
+RFC-0026's own header describes itself as deferred pending
 RFC-0028 (Memory and Reference Model) and RFC-0046 (Linear Closure Capture) — **both of
 which are actually `6-refused`**, not open or unresolved as RFC-0026's text currently
 claims. That drift is RFC-0026's own to fix, not addressed here, but it means the
@@ -564,7 +564,7 @@ not yet settled. Ordinary functions may separately choose among variants.
    under-review RFC**, which is a larger consequence than the question itself: RFC-0114 is
    now compatible with RFC-0115, with RFC-0100, with both, or with neither.
 3. **What derives `Construct`'s default implementation, mechanically?** §5's resolution
-   sharpens this rather than settling it: RFC-0082 (associated types, `4-implemented`)
+   sharpens this rather than settling it: RFC-0082 (associated types)
    explicitly declined a *general* default-associated-type mechanism — "a default would
    create a compiler-generated impl that could conflict with user impls under the
    overlap rules" — but that objection is about a *partial* default merging into a

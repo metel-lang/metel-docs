@@ -232,17 +232,17 @@ real work is the sweep, which has three recent precedents (RFC-0098, RFC-0130, R
 
 - **metel-core#701** — the tracking issue; its body established the inconsistency
   against `grammar.pest` and the breaking-change framing this RFC formalizes.
-- **RFC-0130** (`extends Aspect`, implemented) — direct process template: a
+- **RFC-0130** (`extends Aspect`) — direct process template: a
   single-rule surface-syntax normalization with a mechanical sweep and a `neg_*`
   hard-switch guard, same v0.13 release.
-- **RFC-0136** (Walrus for Kept Bindings, implemented) — the largest recent
+- **RFC-0136** (Walrus for Kept Bindings) — the largest recent
   surface-syntax migration; source of the AST-driven-rewriter approach and the
   "no transition alias, not used publicly" migration stance.
-- **RFC-0098** (Surface Keyword Renames, implemented) — the "normalize the unargued
+- **RFC-0098** (Surface Keyword Renames) — the "normalize the unargued
   inheritance" practice this RFC continues.
-- **RFC-0108** (Reference-Transparent Match Scrutinees, implemented),
-  **RFC-0107** (Unqualified Enum Variants in Match Patterns, implemented),
-  **RFC-0018** (Match Arm Blocks, implemented) — the match-semantics RFCs this change
+- **RFC-0108** (Reference-Transparent Match Scrutinees),
+  **RFC-0107** (Unqualified Enum Variants in Match Patterns),
+  **RFC-0018** (Match Arm Blocks) — the match-semantics RFCs this change
   explicitly does **not** touch.
 - `reference/spec/expressions/index.md` "Pattern Matching" — the spec section that gains the
   new Legality Rule at integration.

@@ -267,7 +267,7 @@ Private field access already has an error code proposed in RFC-0032 (T0013). Mut
 > Private field access actually shipped as **T0009** (`visibility error: cannot ...
 > private field`, `typechecker/inference.rs`), not T0013 — T0013 went to ambiguous
 > aspect method resolution instead. T0014 is now claimed by RFC-0060 (orphan
-> implementation), integrated this session. Whichever error code this RFC eventually
+> implementation). Whichever error code this RFC eventually
 > ships with needs to be picked fresh against `public/reference/error-codes.md`'s
 > actual state at that time, not either number recommended above.
 
@@ -283,7 +283,7 @@ Should the compiler/linter suggest adding `let` to plain fields that are never m
 
 ## Timing Recommendation
 
-This RFC is a natural companion to RFC-0032 (Field-Level Visibility). The two RFCs compose at the field annotation level (`pub let field: Type`) and should ideally be implemented in the same release to avoid a two-phase grammar change. If RFC-0032 is accepted first and implemented without `let`, the grammar extension is still backwards-compatible — `let` is a new optional annotation, not a change to existing syntax.
+This RFC is a natural companion to RFC-0032 (Field-Level Visibility). The two RFCs compose at the field annotation level (`pub let field: Type`) and should ideally be implemented in the same release to avoid a two-phase grammar change. If RFC-0032 lands first, without `let`, the grammar extension is still backwards-compatible — `let` is a new optional annotation, not a change to existing syntax.
 
 No existing feature blocks this RFC. It can be targeted to the same version as RFC-0032.
 

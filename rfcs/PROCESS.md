@@ -62,6 +62,30 @@ under-review, accepted and refused RFCs are not published. Until this date each 
 (`draft/` to `refused/`) and the folder was the source of truth; old links through those folders
 are reported as dangling by `rfc.py check`.
 
+**Status in references (2027-01-02, language owner).** A document does not state another RFC's status:
+not `RFC-0074 (Shared Ownership, draft)`, not `RFC-0062, which is still a draft`, not `the integrated
+RFC-0071`. The status is the other RFC's `status:` field; a copy of it in prose goes stale when that RFC
+advances, and misleads the reader who trusts it. Name the RFC by number and title, and let the reader
+look the status up (`REGISTRY.md`, the website's RFC index). Three things are allowed: a status word
+with a date in the same sentence ("accepted on 2026-12-08"), since a dated event never goes stale; a
+relation (`superseded by RFC-0146`); and an RFC speaking of itself. A dependency is not written as a
+condition on another RFC's status (`until RFC-0109 is accepted`): it is the `depends:` field, or a link
+to the issue it waits for. Dated records keep what was true when they were written and are exempt:
+release notes, reports, ADRs, the blog, archives, and superseded and refused RFCs. `rfc.py check`
+reports a statement of another RFC's status as a problem.
+
+**Design issues (2027-01-02, language owner).** An issue whose title begins with an RFC's id
+(`RFC-0283: ...`) is about that RFC: its design issue, the one the RFC's `tracking:` field names, or an
+implementation issue titled the same way. Its body starts with a line of its own linking the RFC's text:
+
+```text
+RFC: https://github.com/metel-lang/metel-docs/blob/main/rfcs/rfc-0283-panic-unwinding-and-destructor-semantics.md
+```
+
+The link never changes, because an RFC file never moves. `rfc.py new` prints the line for a new RFC,
+and `rfc.py check` warns about an open design issue whose line is missing or names another file
+(a warning, since issues change outside a docs change; `check --strict`, run at a release, fails on it).
+
 **draft.** A design sketch. May be thorough or a one-paragraph stub (RFC-0005 was
 currently the latter — that's fine, drafts are allowed to be incomplete). No obligation
 to check for conflicts yet, but see "Before opening a new RFC" below. An RFC also waits here when nobody is settling it

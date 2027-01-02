@@ -561,7 +561,7 @@ not closed (RFC-0243, Migration).
    about the whole row? May a predicate bound appear on a parameter that is not a row, and is it then simply unsatisfied?
 7. **Carried from the original draft.** Is a `satisfying` keyword preferable to attribute syntax (`#refine(...)`)? Must the predicate
    be total, and what happens at compile time when it overflows or divides by zero (section 1 requires totality)? Does `unchecked`
-   need `unsafe` (RFC-0026 is a draft) or is module-private enough? Do `Copy`, `Clone` and `Drop` of a refined type follow the base
+   need `unsafe` (RFC-0026) or is module-private enough? Do `Copy`, `Clone` and `Drop` of a refined type follow the base
    unconditionally? How are refined types represented in generic code (`List<Percent>`)?
 8. **Length.** If RFC-0125's result types need a length, this RFC needs const generics; if they do not, it does not.
 9. **Error text.** The `T0012` note for an unsatisfied row predicate names the missing label; for an open row it must say the row is

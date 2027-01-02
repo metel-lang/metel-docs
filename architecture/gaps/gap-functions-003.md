@@ -25,5 +25,5 @@ None remaining.
 
 ## Resolution
 
-Resolved 2026-12-04. RFC-0219 (implemented) added the `copy` qualifier. RFC-0232 (integrated) says that a bare function type is
+Resolved 2026-12-04. RFC-0219 added the `copy` qualifier. RFC-0232 says that a bare function type is
 `dyn Call` with no `Copy`, which is the state RFC-0163 described. RFC-0163 is superseded by both.

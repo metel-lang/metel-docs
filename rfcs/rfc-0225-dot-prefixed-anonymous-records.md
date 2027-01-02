@@ -194,13 +194,13 @@ whether the existing parser-error machinery can provide the targeted suggestion.
 
 ## Interactions and prior decisions
 
-- **RFC-0100 (implemented):** nominal construction is plain call syntax, `Point(args)`;
+- **RFC-0100:** nominal construction is plain call syntax, `Point(args)`;
   its earlier inferred `.(...)` form is withdrawn and deferred to a future RFC. Either
   way, `.{ ... }` remains structural regardless of expected type.
   Whole-row literal constructor arguments use `..{ .x = 1 }`, retaining the
   dedicated `..{` introducer rather than composing `..` with `.{`. This is value
   argument syntax, distinct by context from the existing `..{ .x: i64 }` type
-  argument. RFC-0226 was superseded when its proposal was consolidated into RFC-0100.
+  argument. RFC-0226's proposal was consolidated into RFC-0100.
 
 
 - **RFC-0221:** retains dotted labels and revisits only the outer delimiter.
@@ -209,7 +209,7 @@ whether the existing parser-error machinery can provide the targeted suggestion.
   and preserves the dedicated literal-row introducer described in section 3.
   Acceptance requires the prototype to demonstrate that the forms coexist; the objection cannot
   simply be deleted without evidence.
-- **RFC-0187 (refused):** proposed `{| ... |}` to separate records from blocks.
+- **RFC-0187:** proposed `{| ... |}` to separate records from blocks.
   This RFC revisits that goal with a different opener while retaining RFC-0221's
   labels. It does not reopen RFC-0187 or change its historical refusal.
 - **RFC-0183:** assignment remains a statement, `:=` remains initialization-only,
@@ -354,7 +354,7 @@ run; the metel-lsp formatter and highlighting; the changelog and migration comma
 ## References
 
 RFC-0116 (anonymous records), RFC-0121 (open rows), RFC-0123 (field-wise row
-constraints), RFC-0187 (refused record delimiters), RFC-0221 (dotted row labels),
+constraints), RFC-0187 (record delimiters), RFC-0221 (dotted row labels),
 RFC-0180 (literal-row arguments), RFC-0186 (record parameters and row operator),
 RFC-0099 (proposed dot paths), RFC-0100 (construction calls), RFC-0183
 (initialization-only walrus), RFC-0189 (negative row bounds), RFC-0191 (record

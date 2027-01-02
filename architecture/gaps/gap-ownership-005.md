@@ -26,7 +26,7 @@ parked.take().unwrap().resume(());  // then push through a stale `p`
 
 So the stage rule (RFC-0290 section 3, rule 4) rejects a `ctl` operation handled outside the lend. A correct
 implementation of the design keeps this behaviour, which makes it a gap rather than an implementation limit. The spec
-has no chapter for cells yet; the scope moves to it when RFC-0290 section 3 is integrated.
+has no chapter for cells yet; the scope moves to it with RFC-0290 section 3.
 
 ## Impact
 

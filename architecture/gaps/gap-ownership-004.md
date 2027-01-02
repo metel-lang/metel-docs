@@ -17,7 +17,7 @@ review: null
 present fields are `Copy`, with the provided `Clone`, and that every other aspect that needs an impl is `T0012` on a residual. The `Copy`
 rule is native compiler logic. A correct implementation of the current spec still has this property, because the language has no way
 to write an aspect's impl over the *fields of a residual*: a written impl never applies to a residual (RFC-0211 rule 2), a derived impl
-does not either (rule 3), and impls for a residual are not expressible (RFC-0214 is a draft). The same holds for structural `Copy` of
+does not either (rule 3), and impls for a residual are not expressible (RFC-0214 proposes them). The same holds for structural `Copy` of
 named types, which RFC-0206 lists as a "named, time-boxed exception".
 
 ## Impact

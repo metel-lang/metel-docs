@@ -161,7 +161,7 @@ suggests in place of a function are annotated, so they satisfy the rule.
 The generic-function suggestion is made only for a closure that captures nothing. A capturing
 polymorphic helper cannot be a `fun` (a `fun` does not capture, RFC-0195); it takes the state it
 captures as a parameter of a `fun<T>`, as in Rust. RFC-0197 (a generic binder on a closure) would
-give it a closure spelling and is under review.
+give it a closure spelling.
 
 ---
 

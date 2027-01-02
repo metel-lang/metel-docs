@@ -332,7 +332,7 @@ still lacks the required `host`.
 
 1. **Written form of a type that carries `CallDefaults`.** The first version names the aspect
    explicitly: `dyn Callable<Args, Ret> + CallDefaults<Slots>`, as in section 7. The conversion
-   from a declaration is the implicit coercion of Rule 6. RFC-0240 is implemented and says
+   from a declaration is the implicit coercion of Rule 6. RFC-0240 says
    nothing about defaults, so a shorter spelling inside the `fun(...)` form needs a separate
    follow-up RFC that amends RFC-0240's grammar and fixtures, and must be checked against
    RFC-0248's default syntax in parameter position. It would add sugar for this type and

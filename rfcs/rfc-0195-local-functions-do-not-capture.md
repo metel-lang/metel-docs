@@ -208,7 +208,7 @@ nested generic functions is amended. No new error code is proposed.
 
 ## Integration cross-check (2026-10-30)
 
-Worked against the integrated spec, the implemented RFCs it touches, and the sibling RFCs still under review
+Worked against the integrated spec, the implemented RFCs it touches, and the sibling RFCs
 (RFC-0193, RFC-0196, RFC-0197, RFC-0198):
 
 - **The #1708 repro, both forms**: `fun bump() { n += 1; }` and `fun bump<T>(x: T) -> T { n += 1; x }` each name `n`, a

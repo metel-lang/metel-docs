@@ -90,7 +90,7 @@ This is a pure rename. It changes no semantics, no AST shape, no type-checking b
   both types is known." That migration has happened (`Perhaps` and `Result` are declared in
   `std::core`), and this RFC does not touch `.yolo()`; if it is to be reconsidered it is a
   separate question.
-- **RFC-0079** (refused) describes `Perhaps` and `Result` as the two primary types; nothing
+- **RFC-0079** describes `Perhaps` and `Result` as the two primary types; nothing
   in it is a design objection to the name.
 
 ---
@@ -150,7 +150,7 @@ a hard cut, or one release in which `Perhaps` remains as a deprecated alias.
   qualified path and message that says `Perhaps` changes. The rewrite is mechanical
   (token `Perhaps` in type or path position, never a variable name), but it is a
   whole-codebase edit.
-- **Churn in implemented RFCs and the spec.** RFC-0020, RFC-0098, RFC-0142 and
+- **Churn in RFCs and the spec.** RFC-0020, RFC-0098, RFC-0142 and
   others use `Perhaps` in normative examples; the spec has dozens of mentions. Anchors stay
   stable; prose changes.
 - **Loss of a distinctive spelling** (RFC-0098's point). Unquantifiable, and the thing most
@@ -190,11 +190,11 @@ a hard cut, or one release in which `Perhaps` remains as a deprecated alias.
 
    **Decided (2026-10-26): shadowable**, like `Result` and `List` (`legality-9`). No new
    reserved-name rule; `int_03_generic_option_chain` and the shadowing fixtures keep working.
-4. **Timing relative to `?` on `Option`.** If RFC-0182 is accepted, should it be rewritten
+4. **Timing relative to `?` on `Option`.** If RFC-0182 is adopted, should it be rewritten
    to say `Option` first so the new rule never ships under the old name?
 
    **Decided (2026-10-26): yes.** RFC-0182's prose and examples were rewritten to `Option` with this
-   RFC's acceptance. RFC-0182 stays under review; only its wording changed.
+   RFC's acceptance. Only RFC-0182's wording changed.
 5. **Documentation and blog.** The v0.14.0 records post and getting-started pages show
    `Perhaps`. Are published posts rewritten, or left as dated records with a note?
 

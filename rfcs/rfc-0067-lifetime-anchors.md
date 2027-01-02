@@ -608,7 +608,7 @@ origin that holds the opened anchor as an identity and no loans. The shorthand a
 | "valid for exactly as long as `r` is in scope" | a bound on validity; liveness ends a borrow earlier (section 8) |
 | the design amendment's four models | model 3, with model 4's origin variables as anchor parameters (section 8) |
 | auto-dereference of `@a T` and its coercion to `&T` | dropped: `@a T` was refused with RFC-0063. The owning pointer is RFC-0289's `Box<T>` |
-| RFC-0065 section 2's elision rules | restated here (section 7); RFC-0065 is refused |
+| RFC-0065 section 2's elision rules | restated here (section 7), not cited from RFC-0065 |
 
 ---
 

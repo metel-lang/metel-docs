@@ -289,30 +289,30 @@ Both libraries encode in traits what section 1 writes directly. Both encodings n
 
 If this RFC is accepted, the following texts change. None has been edited with this draft.
 
-- **RFC-0139 (garbage-collected heaps, draft).** `extend<R> GcHeap<R>`, `extend<R, 'g> Mutation<R, 'g>`, `stash<S>` and
+- **RFC-0139 (garbage-collected heaps).** `extend<R> GcHeap<R>`, `extend<R, 'g> Mutation<R, 'g>`, `stash<S>` and
   `fetch<S>` declare `R<'_>` and `S<'_>`. "No higher-kinded parameter is written" becomes a reference to this RFC. "A type
   that mentions no anchor is its own family" is 2b's constant family. `Mutation<R, 'g>` also declares its anchor after its
   type parameter, which `spec.types.anchors.anchor-lists.legality-3` does not allow.
-- **RFC-0290 (shared mutation, under review).** `Private<S>` declares `S<'_>`. Section 6b, rule 5, becomes a reference to
+- **RFC-0290 (shared mutation).** `Private<S>` declares `S<'_>`. Section 6b, rule 5, becomes a reference to
   section 2 here, and stops equating `Private<Memo>` with `Private<exists<'d> Memo<'d>>` (2f), also in section 6a's example.
   This answers the second part of its open question 9: a parameter over a brand, not an alias.
-- **RFC-0304 (loans of cell content, draft).** Section 6's `extend<S> Private<S>` declares `S<'_>`.
-- **RFC-0067 (anchors, integrated).** The rule that a type's anchor arguments are all written or all left out stands:
+- **RFC-0304 (loans of cell content).** Section 6's `extend<S> Private<S>` declares `S<'_>`.
+- **RFC-0067 (anchors).** The rule that a type's anchor arguments are all written or all left out stands:
   `Pair<'a, '_>` writes both. A family position is one more place that fixes what a left-out anchor means.
-- **RFC-0303 (anchor-generic callables, integrated).** Its occurrence rule is widened by 6b. Its rule that what is outside a
+- **RFC-0303 (anchor-generic callables).** Its occurrence rule is widened by 6b. Its rule that what is outside a
   quantifier is fixed first is what makes 5c exact.
-- **RFC-0242 (library-defined references, integrated).** Unchanged. 6f keeps its decision against aspects over a type with its
+- **RFC-0242 (library-defined references).** Unchanged. 6f keeps its decision against aspects over a type with its
   anchor left out.
-- **RFC-0316 (generic associated types, draft).** Its quantified bounds use 6b. A projection with one anchor open,
+- **RFC-0316 (generic associated types).** Its quantified bounds use 6b. A projection with one anchor open,
   `T::Item<'_>`, is a family argument when 3a holds for it.
 - **RFC-0274 (existentials).** `exists<'d> S<'d>` needs no new rule.
 - **RFC-0291 (opening at `let`).** `with m := heap.mutate();` opens the anchor that `R<'m>` is then applied to.
 - **RFC-0228 (coherence).** Overlap compares families by 4a.
 - **RFC-0160 (type aliases).** An alias with one anchor parameter can be passed without its argument. It is expanded, not a
   type of its own.
-- **RFC-0308 (self-referential values, draft).** Separate: it names an owner in the same value, where a family names no
+- **RFC-0308 (self-referential values).** Separate: it names an owner in the same value, where a family names no
   owner. Its `Move` is one of 3c's default bounds.
-- **RFC-0314 (placeholder arguments, draft).** `'_` and `_` both mark an opening, and each mark is its own.
+- **RFC-0314 (placeholder arguments).** `'_` and `_` both mark an opening, and each mark is its own.
 - **Implementation.** Anchors are not implemented (metel-core#848), so families cannot come before them.
 
 ---

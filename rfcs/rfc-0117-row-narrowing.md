@@ -17,7 +17,7 @@ impl_status: implemented
 > split happened and what the six pieces are).
 >
 > **Depends on RFC-0116 (Anonymous Record Types) and on RFC-0071 (Ownership and Move
-> Semantics).** RFC-0071 was `2-accepted` but **0% implemented** at the time this note
+> Semantics).** RFC-0071 was **0% implemented** when this note
 > was written — confirmed by direct grep of the interpreter for borrow/move-tracking
 > infrastructure. That was a sequencing dependency on already-accepted work, not a
 > ratification blocker on a draft, but it was the reason this is a separate RFC from
@@ -65,7 +65,7 @@ space of possible residuals is the subset lattice, bounded by 2^*N* and trivial 
 realistic struct sizes.
 
 **The same rule applies to a nominal struct's own row, not only an anonymous record's**
-(RFC-0137, `3-integrated`) — see §1's own worked example.
+(RFC-0137) — see §1's own worked example.
 
 ---
 
@@ -120,8 +120,7 @@ fun main() {
 ```
 
 `Handle.{ .fd }` is a real, ordinary value of the *same brand* as `Handle` — not a
-coincidentally-shaped anonymous record. RFC-0137 (Nominal Types as Branded Rows,
-`3-integrated`) supplies the `(brand, row)` representation this depends on; the rule
+coincidentally-shaped anonymous record. RFC-0137 (Nominal Types as Branded Rows) supplies the `(brand, row)` representation this depends on; the rule
 itself, the subset-lattice bound, and "the residual is an ordinary value" all apply
 exactly as stated above, for either kind.
 
@@ -240,14 +239,14 @@ accepts is a genuinely different capability and belongs to RFC-0121.
 - `public/rfcs/rfc-0090-structural-records.md` §3 step 1 — the source, which
   bundled narrowing with the type-former
 - RFC-0116 (Anonymous Record Types) — the type-former this narrows
-- RFC-0071 (Ownership and Move Semantics, `3-integrated`) — supplies the move
+- RFC-0071 (Ownership and Move Semantics) — supplies the move
   tracking this rule is a type-level consequence of; partial-move tracking itself is
   gated behind `--move-check`, off by default
 - RFC-0114 (Constructor Aspect and Canonical Construction) — the inverse operation:
   completing a row fires `construct` rather than a bare write
 - `reports/substructural-types/nominal-types-as-branded-rows.md` §4 — the `Drop`-dispatch
   leak that arises when narrowing is extended to nominal types
-- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — supplies nominal-type
+- RFC-0137 (Nominal Types as Branded Rows) — supplies nominal-type
   narrowing directly and the branded `(brand, row)` representation; §3's own stated
   dependency folded in 2026-08-27 (§1's nominal-type worked example); its §5 row-bounded
   `Drop` dispatch resolves Open Questions 1 and 2

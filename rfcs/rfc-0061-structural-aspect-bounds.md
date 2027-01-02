@@ -234,10 +234,10 @@ The following blanket impls are natural but deferred pending their aspect defini
 
 | Impl | Blocked on |
 |---|---|
-| `extend<T: Ord> T[]: Ord` — lexicographic ordering | RFC-0062 (Ord Comparison Aspect, under review) |
+| `extend<T: Ord> T[]: Ord` — lexicographic ordering | RFC-0062 (Ord Comparison Aspect) |
 | `extend<T: Hash> T[]: Hash` — element-wise hashing | No Hash RFC yet |
 
-Until RFC-0062 is accepted, `T[]` does not implement `Ord`. Until a Hash RFC is
+Without an `Ord` aspect (RFC-0062 proposes one), `T[]` does not implement `Ord`. Until a Hash RFC is
 accepted, `T[]` does not implement `Hash`. The blanket impls will be added to
 `std::core` when the respective aspect RFCs are accepted.
 
@@ -382,21 +382,21 @@ aspect impls are specified in RFC-0050.
   their aspect impls; distinct from function pointer types.
 - RFC-0060 (Aspect Impl Coherence) — orphan rule; structural constructors owned by
   `std::core`; overlap detection.
-- RFC-0062 (Ord Comparison Aspect, under review) — prerequisite for `extend<T: Ord> T[]: Ord`.
+- RFC-0062 (Ord Comparison Aspect) — prerequisite for `extend<T: Ord> T[]: Ord`.
 - RFC-0066 (Region Pointer Extraction) — §2.2 move-out constraint requires `T: !Drop`;
   array `!Drop` propagation now belongs to RFC-0096.
 - RFC-0071 (Ownership and Move Semantics) — `Copy`/`Drop` mutual exclusion; function
   pointers are `Copy`.
 - RFC-0080 (Stdlib Aspects) — `Clone`, `Send`, `Sync` formal definitions; `Copy`
   implies `Clone` blanket; function pointer `Send`/`Sync` follows from §3.2/§4.2.
-- RFC-0096 (Auto-Impl Aspects, superseded) — owns array propagation of `Send`/`Sync`/`Drop`
+- RFC-0096 (Auto-Impl Aspects) — owns array propagation of `Send`/`Sync`/`Drop`
   that an earlier draft of this RFC had carried as §5.
 - RFC-0008 (Aspect Objects) — `Callable<A, B>` object safety; `dyn Callable<A, B>`.
 - RFC-0054 — `List<T>` as a nominal struct; `List<T>` impls are separate from array
   impls and coexist.
-- RFC-0126 (`T[]` as a Copy Borrowed View, `4-implemented`) — replaced §1.1's owning-buffer
+- RFC-0126 (`T[]` as a Copy Borrowed View) — replaced §1.1's owning-buffer
   array model with a non-owning view that is `Copy` unconditionally; see the 2026-08-14
   partial-supersession note above.
-- RFC-0134 (Closure Call Capability, implemented) — the RFC whose §4 investigation found
+- RFC-0134 (Closure Call Capability) — the RFC whose §4 investigation found
   §7.4's "distinct anonymous types" claim below doesn't match the implementation; see
   the 2026-08-14 correction note above.

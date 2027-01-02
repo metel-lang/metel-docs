@@ -41,7 +41,7 @@ impl_status: not-started
 > precisely (sections 2 to 5 and 9), and section 12 is an integration list. Parts owned by other RFCs moved to them:
 > runtime-length `Box<[T]>` and the allocator parameter (section 10.1) to RFC-0143, `Box<str>` to RFC-0277, `Box<Dyn<A>>`
 > and the owned-`dyn` options to RFC-0274. Section 6 keeps the owning `CoerceUnsized` contract and `Box<[T; N]>` to
-> `Box<[T]>`, now that RFC-0172 is integrated.
+> `Box<[T]>`, with RFC-0172.
 
 > **Status — accepted (2026-12-26).** Accepted by the language owner after two review rounds; open questions decided
 

@@ -15,7 +15,7 @@ impl_status: implemented
 
 > **New RFC.** Created despite `rfc.py new`'s overlap warning against RFC-0060, 0061,
 > 0081, 0036, and 0035 — checked each first. RFC-0035 (`impl Aspect` in *parameter*
-> position, implemented) is unrelated — a different feature entirely. The other four
+> position) is unrelated — a different feature entirely. The other four
 > are genuinely adjacent but none resolve this: RFC-0060 §1 (Orphan Rule) defines
 > locality only in terms of "the outermost type constructor of `Type`," and RFC-0060's
 > *own* §3/§5 worked examples (`extend<T: Foo> T: Bar`) use exactly the case where no
@@ -219,15 +219,15 @@ with no bare-parameter-specific handling needed.
 
 ## References
 
-- RFC-0060 (Aspect Impl Coherence, implemented) — §1's orphan rule, whose wording this
+- RFC-0060 (Aspect Impl Coherence) — §1's orphan rule, whose wording this
   RFC extends to bare-parameter targets; §3/§5's own examples are what exposed the gap.
-- RFC-0036 (Conditional Impl Blocks, implemented) — the syntax this RFC's target form
+- RFC-0036 (Conditional Impl Blocks) — the syntax this RFC's target form
   is an instance of; never shows the bare-parameter case in its own examples.
 - RFC-0080 §1.2 — the `Copy ⟹ Clone` blanket, the concrete motivating example. RFC-0206 (Copy and
   Clone) no longer specifies a blanket, so this RFC's rule is not needed for the settlement.
-- RFC-0061 (Structural Aspect Bounds, implemented) — §1's "structural constructors are
+- RFC-0061 (Structural Aspect Bounds) — §1's "structural constructors are
   owned by `std::core`" fix, the closest existing precedent, contrasted in §2.
-- RFC-0096 (Auto-Impl Aspects, superseded) — opened the same review pass; the auto-impl
+- RFC-0096 (Auto-Impl Aspects) — opened the same review pass; the auto-impl
   recognition gap that prompted checking blanket impls' own orphan-rule treatment.
 
 ---

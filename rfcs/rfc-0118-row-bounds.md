@@ -399,7 +399,7 @@ here before being caught during this RFC's own integration review:
 - §8 tier 2 — "**no `HasField`/`Lacks` bound is ever satisfied by it implicitly**"
 
 §7 claims to be resolved *by* §8 while asserting the opposite of what §8 says. This RFC
-takes §8's side. See the superseded RFC-0090 for the note recording the conflict.
+takes §8's side. See RFC-0090 for the note recording the conflict.
 
 **Consequence for this release, stated plainly:** in v0.12.0 a row bound is useful over
 record literals (RFC-0116) and not over structs, because RFC-0119's conversions are not in
@@ -499,7 +499,7 @@ position admits both readings.
    bounds only, and a bound selects nothing. Re-checked rather than assumed: nothing in
    RFC-0116 or this RFC lets an impl be written against a row. Deferred to RFC-0121, where
    open question 3 above also lands. *(From RFC-0090 OQ6.)*~~ **Resolved 2026-08-25 —
-   RFC-0121 §3** (now `1-under-review`, the release this question was deferred to having
+   RFC-0121 §3** (the release this question was deferred to having
    arrived): the brand-keyed impl wins. Brand-exact dispatch is checked before
    row-conditional resolution is attempted, so a match there short-circuits it rather than
    conflicting with it under RFC-0060 §2. Recorded here for traceability; this RFC's own
@@ -517,7 +517,7 @@ position admits both readings.
 
 - `public/rfcs/rfc-0090-structural-records.md` §1, §2, §7 — the source
 - RFC-0116 (Anonymous Record Types) — the row syntax reused in bound position
-- RFC-0121 (Open Rows, `4-implemented`) — `..R`, the named form of §1's anonymous `..`;
+- RFC-0121 (Open Rows) — `..R`, the named form of §1's anonymous `..`;
   §3 there resolves this RFC's own Open Question 4 (2026-08-25)
 - RFC-0096 (Auto-Impl Aspects) §7 — works out precisely how row-membership differs from
   the `Send`/`Sync`/`Linear` auto-impl algorithm, and flags the same coherence gap

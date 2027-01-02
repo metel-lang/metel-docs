@@ -69,7 +69,7 @@ undecidable from the RFC record alone:
   copying the handle would alias one buffer under two owners, which is exactly what
   ownership exists to prevent.
 
-RFC-0054 (`4-implemented`) already answered this: it assigned growth to `List<T>` and
+RFC-0054 already answered this: it assigned growth to `List<T>` and
 declared `T[]` "the immutable/read-only array type," a view. The implementation never
 followed — `T[]` is mutable, owns its buffer, and is deep-copied on every binding. #578
 cannot write a `Copy` rule for `T[]` that survives until that gap closes.
@@ -177,7 +177,7 @@ every annotated binding that explicitly asks for `T[]` (`let nums: i64[] = [1, 2
 dominant style actually used in the corpus), unless the annotation itself can force the
 literal there too.
 
-Both are already solved, because **RFC-0053 (`4-implemented`) already decided the general
+Both are already solved, because **RFC-0053 already decided the general
 mechanism**: "`[T; N]` coerces implicitly to `T[]`. The reverse is a type error." Verified
 directly — not just re-read — that this fires at **both** shapes the corpus actually uses,
 unrelated to anything this RFC changes:
@@ -285,7 +285,7 @@ type-level argument that `T[]` cannot be a view — it does not itself make the 
 
 ---
 
-## Worked example — intersection with RFC-0071 (Ownership and Move Semantics, `3-integrated`)
+## Worked example — intersection with RFC-0071 (Ownership and Move Semantics)
 
 A `Drop`-implementing struct with a `T[]` field, read twice:
 
@@ -370,7 +370,7 @@ re-read:
 A third issue turned up that neither attack vector named: whether `[T; N]` → `T[]` is coercible
 at a call site, since 92 corpus-wide function declarations take a bare `T[]` parameter and the
 common call shape passes a literal-derived binding. **Already resolved by RFC-0053**
-(`4-implemented`) — see "The migration this implies is already solved, by RFC-0053, at every
+— see "The migration this implies is already solved, by RFC-0053, at every
 expected-type position" above. Verified live at both the `let`-binding and the generic-call-
 argument shape, not just documented.
 
