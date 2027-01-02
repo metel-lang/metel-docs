@@ -154,7 +154,7 @@ the four is integrated, so neither a lend nor `collect` relies on this checker y
 - **C++.** Destructors are `noexcept` by default: one fact about destruction, declared by the type.
 - **Koka.** Reference counting is implicit and not an effect; destruction has no user code to track.
 - **Swift `rethrows`.** A function that throws only what its arguments throw; section 3 does the same for destruction.
-- **The drop check (RFC-0122, integrated).** What a drop uses is decided by type, in the same clauses as section 1.
+- **The drop check (RFC-0122).** What a drop uses is decided by type, in the same clauses as section 1.
 
 ## Interactions
 

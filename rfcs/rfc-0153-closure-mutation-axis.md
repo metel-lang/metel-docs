@@ -205,7 +205,7 @@ lives there for the closure's lifetime. On that base:
       aggregate's **still-owned fields are still dropped** when the moved closure value
       goes out of scope, per "Captured `Drop`" above (drop of a partially-moved aggregate
       drops only the fields that were not moved out).
-- This is a change to RFC-0006 (`4-implemented`), landing with RFC-0157's D5 change to the
+- This is a change to RFC-0006, landing with RFC-0157's D5 change to the
   capture default as **one hard change** at v0.13.0 — **no edition gate**: Metel has no
   public users, so the `var` keyword, the write-back semantics, and the fixture corpus all
   move together (see RFC-0050's "Migration (no edition gate)").
@@ -494,8 +494,7 @@ the same backing" case cannot arise. To *share* mutable state across fibers, cap
 the sharing is explicit.
 
 **Capturing an `Rc` / `Share` handle — forward-looking, not part of v0.13.0's surface.**
-Neither `Rc` (target type, still `0-draft`) nor `Share`/`.share()` (RFC-0158,
-`1-under-review`) exist in the language yet, so nothing below is executable Metel today
+Neither `Rc` (target type, still `0-draft`) nor `Share`/`.share()` (RFC-0158) exist in the language yet, so nothing below is executable Metel today
 and none of it is a v0.13.0 claim — this RFC does not depend on either landing. The point
 worth recording ahead of them: this RFC's write-back rule (§1a) needs no special case for
 a handle-type capture. `[rc]` moves whatever `rc` is *by value*, the same as any other
@@ -681,7 +680,7 @@ all — the auto-impl route above sidesteps this but ties the markers to RFC-009
   2026-08-31: capture list required for non-`Copy`/by-ref captures, bare `[n]` = by-value
   move. §1a's write-back applies to exactly those bare by-value captures. Sequenced with
   this RFC.
-- **RFC-0157 (Closure Capture Default (Move)), `2-accepted`** — its D5 (change to
+- **RFC-0157 (Closure Capture Default (Move))** — its D5 (change to
   RFC-0006's capture default) lands together with §1a's write-back as one hard change; no
   edition gate.
 - **RFC-0096 (Auto-Impl Aspects)** — `Send`/`Sync`/`Linear`; Open Question 3, and

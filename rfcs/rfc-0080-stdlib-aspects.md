@@ -232,7 +232,7 @@ Both conditions are required: `Sync` of `T` because any fiber may read through `
 
 ## 6. Relationship to RFC-0003
 
-RFC-0003 (Concurrency Model, draft) specifies the fiber API and the rules for crossing
+RFC-0003 (Concurrency Model) specifies the fiber API and the rules for crossing
 fiber boundaries. `Send` and `Sync` are the type-system vocabulary those rules are
 written in. This RFC provides the vocabulary; RFC-0003 provides the grammar. This RFC
 does not depend on RFC-0003 and may be accepted independently.
@@ -318,7 +318,7 @@ visible wherever implementations are looked up. The orphan rule does not apply, 
 
 - RFC-0060 (Aspect Impl Coherence) — closed-world coherence required for `Send`/`Sync`
   auto-impl rules.
-- RFC-0097 (Orphan Rule for Bare-Parameter Blanket Impls, implemented) — the `Clone`
+- RFC-0097 (Orphan Rule for Bare-Parameter Blanket Impls) — the `Clone`
   blanket, now RFC-0206 §2, is the motivating example for its orphan-rule formalization.
 - RFC-0081 (Negative Impls) — mechanism for overriding auto-impl when a type must not
   have `Send` or `Sync` despite its fields being `Send`/`Sync`.
@@ -327,9 +327,9 @@ visible wherever implementations are looked up. The orphan rule does not apply, 
 - RFC-0206 (Copy and Clone) — `Clone`, extracted from this RFC.
 - RFC-0074 (Shared Pointers) — `Rc<T>: !Send`, `!Sync`; `Arc<T>: Send + Sync`;
   `Deref` impls for `Rc` and `Arc`; `get_mut` and `try_unwrap` as the mutation API.
-- RFC-0003 (Concurrency Model, draft) — fiber boundary crossing; consumer of `Send`
+- RFC-0003 (Concurrency Model) — fiber boundary crossing; consumer of `Send`
   and `Sync` bounds.
-- RFC-0093 (Derive Registration, superseded) — governs the derive
+- RFC-0093 (Derive Registration) — governs the derive
   syntax/mechanism `Clone`'s derive depends on; that derive moved with `Clone` to RFC-0206,
   so this RFC no longer waits on it. (Superseded RFC-0012, which originally specified this, on
   2026-07-09.)

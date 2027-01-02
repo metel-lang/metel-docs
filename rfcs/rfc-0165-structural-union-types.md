@@ -172,11 +172,11 @@ program has no Metel type until it is parsed, so it gives no reason to fix a lay
 
 ## Interactions
 
-- **RFC-0170** (draft): literal types, and matching a record member by its literal field.
-- **RFC-0210** (under review): variant types. Both RFCs use conversions at fixed places instead of general subtyping. A
+- **RFC-0170**: literal types, and matching a record member by its literal field.
+- **RFC-0210**: variant types. Both RFCs use conversions at fixed places instead of general subtyping. A
   variant can widen behind a shared reference, because it keeps its enum's layout. A union member cannot.
-- **RFC-0160** (implemented): an alias can name a union. Recursive aliases are rejected today; see open question 2.
-- **RFC-0190** (under review): `From` and the reflexive implementation used by `?`.
+- **RFC-0160**: an alias can name a union. Recursive aliases are rejected today; see open question 2.
+- **RFC-0190**: `From` and the reflexive implementation used by `?`.
 - **RFC-0272** (proposed, metel-docs#834): types computed at comptime; see section 3.
 - **`Option` and `Result`** stay enums. `T | None` could not replace `Option<T>`, because it does not nest.
 

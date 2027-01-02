@@ -625,13 +625,13 @@ host bindings. A property only one aspect could hold was itself the exception.
 ## Interactions
 
 - **RFC-0095.** The attribute syntax, `std::attr` and `T0045` for std-only attributes.
-- **RFC-0212** (implemented). Superseded when this RFC is accepted, except `declared` and `derivable` (section 5). Its
+- **RFC-0212**. Superseded when this RFC is accepted, except `declared` and `derivable` (section 5). Its
   provenance rule and `T0045` carry over.
-- **RFC-0206** (implemented). Section 8's rejection of the lang-item form is reopened (see above); section 2 is unchanged.
-- **RFC-0284** (implemented). `Deinit` is the `deinit` lang item.
-- **RFC-0237, RFC-0238** (drafts). Meta-aspects would later replace `declared` and `derivable`.
+- **RFC-0206**. Section 8's rejection of the lang-item form is reopened (see above); section 2 is unchanged.
+- **RFC-0284**. `Deinit` is the `deinit` lang item.
+- **RFC-0237, RFC-0238**. Meta-aspects would later replace `declared` and `derivable`.
 - **RFC-0172, #2515.** Kinds and layout of opaque host types.
-- **RFC-0244** (implemented). The `copy` keyword's lookup goes to the `copy` lang item.
+- **RFC-0244**. The `copy` keyword's lookup goes to the `copy` lang item.
 - **RFC-0294, RFC-0297** (drafts joining this RFC's stage, Lang items and metadata, 2026-12-17). Import cycles allowed,
   evaluation cycles forbidden; std's modules refer to each other (section 1); nothing at module level runs at run time.
 - **Arrays.** No key needs a generic array length: arrays keep the spec's structural `Copy` rule until comptime

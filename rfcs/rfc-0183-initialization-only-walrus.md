@@ -38,7 +38,7 @@ xs[i] = 0;             // was: xs[i] := 0
 
 Compound assignment (`+=`, `-=`, `*=`, `/=`, `%=`) is unchanged.
 
-This **amends RFC-0136** (implemented), which moved plain reassignment onto `:=` along with
+This **amends RFC-0136**, which moved plain reassignment onto `:=` along with
 `let`. Everything else in RFC-0136 stands: field-init, associated-type binding and keyword
 arguments stay on `=`, every `:` site is untouched.
 
@@ -367,7 +367,7 @@ A review against the grammar and the corpus found four things this RFC did not s
 
 ## References
 
-- RFC-0136 — Walrus for Kept Bindings (implemented). Amended by this RFC.
+- RFC-0136 — Walrus for Kept Bindings. Amended by this RFC.
 - RFC-0221 — Dotted Row Labels; §5. Recommended to land first. (RFC-0187, `{| … |}`, is refused.)
 - RFC-0100 — keyword arguments (`method(param1 = 4)`), interacts via §2.
 - RFC-0098 — surface keyword renames (precedent for pre-1.0 lexical migrations).

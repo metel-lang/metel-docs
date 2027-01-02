@@ -27,7 +27,7 @@ impl_status: implemented
 > moves to v0.14.0 to land with RFC-0121, and the records chain (RFC-0117 → RFC-0119 →
 > RFC-0120 → RFC-0121) stays coherent. No design change; the open questions below remain
 > resolved. Narrowing and `Drop` for a `record` already ride RFC-0137's struct code paths
-> (RFC-0117, `4-implemented`; RFC-0137 §5 Drop dispatch is metel-core#949, also v0.14.0).
+> (RFC-0117; RFC-0137 §5 Drop dispatch is metel-core#949, also v0.14.0).
 
 > **Extracted from RFC-0090 §8 (tier 3) and §9 on 2026-07-24** (superseded; see RFC-0116's
 > header for the split rationale). Depends on RFC-0116 (Anonymous Record Types).
@@ -40,12 +40,12 @@ impl_status: implemented
 > identity coercion, nothing to derive separately."* Tier 2 (RFC-0119) and tier 3 (this
 > RFC) are parallel paths for different commitments, not a sequence — see §2's framing.
 > RFC-0119 also carries a real, open-ended blocker of its own (its derive convenience
-> depends on RFC-0093, `0-draft`, no target) that this RFC has no reason to inherit.
+> depends on RFC-0093, no target) that this RFC has no reason to inherit.
 
 > **Status — under review (2026-08-23).** Committed to v0.13.0, tracking issue #791 filed 2026-08-22
 >
 > **Open-question sweep, 2026-08-30** (and tightened the same day after an adversarial
-> review). RFC-0137 (Nominal Types as Branded Rows) is now `3-integrated`, and it resolves
+> review). RFC-0137 (Nominal Types as Branded Rows) resolves
 > or absorbs the three open questions that were still live:
 >
 > - **OQ1** (`Drop` dispatch against a narrowed named record) — the *design* is settled by
@@ -258,8 +258,8 @@ exploration in `reports/substructural-types/nominal-types-as-branded-rows.md` wh
 section was written, deliberately not folded in so this RFC could be accepted on its own
 terms.
 
-**Updated 2026-08-30: that thesis is now RFC-0137 (`4-implemented`).** Every `struct`
-carries `(brand, row)`, and the row narrows on partial move (RFC-0117, implemented).
+**Updated 2026-08-30: that thesis is now RFC-0137.** Every `struct`
+carries `(brand, row)`, and the row narrows on partial move (RFC-0117).
 This does **not** collapse §1's tiers — RFC-0137's row is never visible to structural
 matching (that is exactly its §1 restriction), so a plain `struct` stays impl-ineligible.
 What `record` still adds on top of RFC-0137 is precisely §1's tier-3 cell: the row is
@@ -317,7 +317,7 @@ the default flips with the keyword, the guardrail above explains it at the point
 mistake, and `struct` → `record` is documented as publishing every field (§2).
 
 **Numeric field labels are deferred to RFC-0151.** If `(A, B)` becomes the numeric-label
-row `{ 0: A, 1: B }` (RFC-0151, `0-draft`), whether `record R { 0: i64 }` is a legal
+row `{ 0: A, 1: B }` (RFC-0151), whether `record R { 0: i64 }` is a legal
 declaration is that RFC's call, to be made before it is accepted. Either way it does not
 threaten `record`: a `record` always carries a brand, so even `record R { 0: i64, 1:
 String }` and the brandless tuple `(i64, String)` of the same shape stay distinct types —
@@ -381,7 +381,7 @@ parameterized row.
    brand-keyed; a row-conditional impl is row-keyed. If a value matches both, which wins?
    More-specific-wins is the obvious default and is written down nowhere.
    *(From RFC-0090 OQ6; RFC-0118 OQ4 is the same question seen from bound position.)*~~
-   **Resolved, 2026-08-25 — RFC-0121 §3 (under review).** The brand-keyed impl wins:
+   **Resolved, 2026-08-25 — RFC-0121 §3.** The brand-keyed impl wins:
    brand-exact dispatch is checked before row-conditional resolution is attempted, so a
    match there short-circuits it rather than conflicting with it under RFC-0060 §2. For
    tier 3 specifically: a `record` with its own nominal impl of an aspect dispatches to
@@ -414,7 +414,7 @@ parameterized row.
    declaration brand as "a fourth surface use of `brand-kind-unification.md` §8's single
    identity kind, not a new concept." A `record` brand is a `struct` brand — §2's upgrade
    path keeps "the nominal name and identity … unchanged" — so this is no longer a
-   question this RFC settles or is blocked on: it rides on RFC-0137's integrated model.
+   question this RFC settles or is blocked on: it rides on RFC-0137's model.
    The residual "argued, not proven" concern belongs to `brand-kind-unification.md` /
    RFC-0076, not to accepting `record`.
 5. ~~Does a narrowed named record keep its brand? Presumably yes — that is the point of
@@ -449,17 +449,17 @@ parameterized row.
 - `reports/substructural-types/brand-kind-unification.md` §8 — the single-identity-kind
   proposal §3 reuses
 - `reports/substructural-types/nominal-types-as-branded-rows.md` — the exploration whose
-  strong thesis §4 kept separate at the time; that thesis is now RFC-0137 (`4-implemented`)
+  strong thesis §4 kept separate at the time; that thesis is now RFC-0137
   and §4 is updated to say so. Its §4.1–4.3 `Drop`-dispatch leak analysis is what RFC-0137
   §5's row-bounded dispatch answers (Open Question 1)
-- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — the exploration above,
+- RFC-0137 (Nominal Types as Branded Rows) — the exploration above,
   formalized and merged into `reference/spec/ownership/index.md`: adopts the stronger thesis for
   every struct, and its §2/§3/§5 resolve Open Questions 5, 1, and the premise of 3; §1's
   table above is restated against it. `record` still adds tier-3's row-visibility and
   impl-eligibility on top (§4)
-- RFC-0117 (Row Narrowing, `4-implemented`) — the narrowing rule a `record` residual
+- RFC-0117 (Row Narrowing) — the narrowing rule a `record` residual
   follows; carried the identical `Drop`-dispatch question (its OQ1) closed the same way
-- RFC-0076 (RC Brands, `draft`) — related but **not a dependency**; OQ4's
+- RFC-0076 (RC Brands) — related but **not a dependency**; OQ4's
   "same identity kind" concern is now RFC-0137's, not this RFC's
 
 ---

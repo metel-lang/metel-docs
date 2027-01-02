@@ -581,7 +581,7 @@ longer a prerequisite for compiler, Interop or Godot work.
 
 #### 7.9 Refinement as a later Core extension (exploratory)
 
-RFC-0202 (predicates and refinement types, draft, metel-core#2098) is the surface design. This section records where its
+RFC-0202 (predicates and refinement types, metel-core#2098) is the surface design. This section records where its
 extension points, a flow-sensitive refinement and a decision procedure, would sit on Metel-Core, and what Core has to leave room
 for now. Nothing here is decided and none of it is built.
 
@@ -688,18 +688,18 @@ smallest useful version of Metel-Core and the invariants it should preserve.
 
 This RFC does not change the language and does not decide any of the designs below. It is a vehicle for evaluating them.
 
-- **RFC-0122** (under review, borrow checking), **RFC-0067** (under review, lifetime anchors) and **RFC-0159** (under review,
+- **RFC-0122** (borrow checking), **RFC-0067** (lifetime anchors) and **RFC-0159** (
   abstract regions and a dedicated identity channel): the borrowing, origin and region designs the formal model would check.
   RFC-0159 already separates lifetimes, brands and storage identity as roles over one substrate and holds its own notation; the
   `@a` and `'b` spellings here are illustrative and follow whatever those RFCs settle.
-- **RFC-0242** (draft, library-defined references and generalized place access): the language-design companion of this RFC. It
+- **RFC-0242** (library-defined references and generalized place access): the language-design companion of this RFC. It
   proposes the access-witness model that Stages 3 and 4 and the arena case study formalize, and this RFC is the vehicle for
-  validating it. **RFC-0143** (under review) already proposes a unique arena handle and a disjointness witness that the arena
+  validating it. **RFC-0143** already proposes a unique arena handle and a disjointness witness that the arena
   case study must be reconciled with.
-- **RFC-0076** (under review, brand types) and **RFC-0143** (under review, allocator placement and storage identity): the brand
+- **RFC-0076** (brand types) and **RFC-0143** (allocator placement and storage identity): the brand
   and allocation-identity concepts of Stage 4 and the arena case study.
-- **RFC-0077** (accepted, allocator generics): the allocator surface the arena case study exercises.
-- **RFC-0071** (integrated, ownership and move semantics) and **RFC-0089** (under review, linear types): the ownership semantics Stages 1 and 2 formalize. Linearity is deferred in the language; the core may begin
+- **RFC-0077** (allocator generics): the allocator surface the arena case study exercises.
+- **RFC-0071** (ownership and move semantics) and **RFC-0089** (linear types): the ownership semantics Stages 1 and 2 formalize. Linearity is deferred in the language; the core may begin
   with affine values only.
 - **Roadmap themes touched by section 7** (named by theme, since none has a cut version; placement decided in section 7.8):
   Core representation (L2, this RFC's tracking theme); Ownership-explicit core (L4); Instance preparation (L3); Compiled kernel
@@ -708,19 +708,19 @@ This RFC does not change the language and does not decide any of the designs bel
   generation); Abstract ownership solver (metel-core#1821, whose stored ownership interfaces and "witnesses carried to
   elaboration" are the dictionaries of option A in section 7.7); Effects design settlement (Core reserves `call` as the only
   entry point and decides nothing else).
-- **RFC-0202** (under review, metel-core#2098, predicates and refinement types): the surface design whose solver and
+- **RFC-0202** (metel-core#2098, predicates and refinement types): the surface design whose solver and
   flow-sensitive extension points section 7.9 places on Core. Its goal interface is intended to be hosted by the abstract
   ownership solver (metel-core#1821, #1813). Its open question 1 (mutation of a sealed value) and Stage 2 of this RFC (borrowing)
   meet at facts through `&var`.
-- **RFC-0014 (panic recovery) and RFC-0164** (drafts, trackers metel-core#2122 and #2123 in Effects design settlement): a panic is a
+- **RFC-0014 (panic recovery) and RFC-0164** (trackers metel-core#2122 and #2123 in Effects design settlement): a panic is a
   non-resumable effect, and recovery shares abandonment cleanup with handlers (section 7.10).
 - **RFC-0063, RFC-0143, RFC-0242, RFC-0076, RFC-0159**: Memory model settlement (metel-core#2116) drops the universal storage-identity
   kind `@s`; Core carries origins and brands, not allocator identities.
-- **RFC-0206** (Copy and Clone, implemented): the class of a type decides whether a use copies or moves, so Core's use of a
+- **RFC-0206** (Copy and Clone): the class of a type decides whether a use copies or moves, so Core's use of a
   place has to resolve that, statically for concrete types and through a dictionary for a generic parameter.
 - **ADR-0054** (stable identity) supplies the identities Core requires to be total. **metel-core#1704** and the defects
   tracked from it are the evidence for section 7.2's generic-body point; this RFC does not change how they are fixed in a patch.
-- **RFC-0028** (refused) and **RFC-0052** (superseded) were earlier memory-model and lifetime proposals; nothing here revives them.
+- **RFC-0028** and **RFC-0052** were earlier memory-model and lifetime proposals; nothing here revives them.
 
 ---
 

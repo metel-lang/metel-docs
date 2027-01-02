@@ -56,7 +56,7 @@ have to repeat in Rust.
 
 ## Resolution
 
-Planned: RFC-0174 (`draft`, design settlement metel-core#1340) specifies a
+Planned: RFC-0174 (design settlement metel-core#1340) specifies a
 `comptime for` loop over a row's fields with computed access `self.[field.name]`, checked
 once against a symbolic field. When it is implemented the `std::core` impl is rewritten in
 Metel with that loop and `record_display.rs`, the label interception and the

@@ -386,7 +386,7 @@ still needs a checked mapping from the type to a field name.
 - **RFC-0151 (Tuples as numeric-label rows):** numeric labels are `Label` values (§8).
 - **RFC-0122 section 9:** owns the ownership of draining a field (§4).
 - **RFC-0222 (Builder aspect):** the first consumer. Its `set` takes `comptime l: Label`.
-- **RFC-0121, RFC-0090 (superseded):** both said "no label kind is required". That stays true: this RFC adds a
+- **RFC-0121, RFC-0090:** both said "no label kind is required". That stays true: this RFC adds a
   value type and no kind.
 
 ---

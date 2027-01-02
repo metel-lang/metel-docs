@@ -52,7 +52,7 @@ bucket: core
 > may be implemented," but that content was never re-homed in an active RFC. This RFC
 > is that re-homing, using the current, more developed design from `linear-types.md`
 > rather than reviving RFC-0024's `linear`-keyword-only, `@T` read-reference form.
-> Depends on RFC-0071 (Ownership and Move Semantics, integrated), RFC-0080 (Standard
+> Depends on RFC-0071 (Ownership and Move Semantics), RFC-0080 (Standard
 > Library Aspects, for the auto-impl pattern), RFC-0081 (Negative Impls), and RFC-0072
 > (Negative Bounds). No dependency on comptime derive (RFC-0092/0093).
 >
@@ -276,7 +276,7 @@ as for any `declared` aspect.
 `Linear` are both declared only in a declaration, so nothing elsewhere in the codebase can change what moving a type
 means, and a locking pair of negative impls would add nothing. **`Affine` needs no aspect of its own.** It's
 definitionally "not `Copy` and not `Linear`" — `T: !Copy + !Linear` (RFC-0072's mixed positive/negative bound form)
-says it, and RFC-0039 (`aspect` Alias Syntax, `draft`) is the vehicle to name it:
+says it, and RFC-0039 (`aspect` Alias Syntax) is the vehicle to name it:
 
 ```metel
 aspect Affine = !Copy + !Linear
@@ -765,10 +765,10 @@ with two declarations, and it is the better choice when the two parts have indep
 - RFC-0173 (Generic Bodies Are Checked Against Their Declared Bounds) — private `Discard` inference is
   a limited exception to D2, with definition-time checking preserved (§2.2)
 - RFC-0072 (Negative Bounds) — `T: !Copy + !Linear` compound bound form (§2.1)
-- RFC-0039 (`aspect` Alias Syntax, `draft`) — vehicle for the `Affine` alias (§2.1)
+- RFC-0039 (`aspect` Alias Syntax) — vehicle for the `Affine` alias (§2.1)
 - RFC-0049 (Linear Function Type System, superseded by RFC-0194) — documents the generic-`drop`-discharges-
   linearity hazard this RFC's `drop<T: Discard>` avoids
-- RFC-0063 (Allocator Handles, refused) — §9 item 5's deadline this RFC's §3
+- RFC-0063 (Allocator Handles) — §9 item 5's deadline this RFC's §3
   satisfies, together with RFC-0090
 - RFC-0090 (Structural Records — Rows and Tiers) — the `{ … }` type-former and tier 2
   (`ToRecord`/`FromRecord`) §3 depends on as the canonical partial-consumption
@@ -779,8 +779,8 @@ with two declarations, and it is the better choice when the two parts have indep
 - `brand-kind-unification.md` — the erased/value-channel distinction (§4 there) that
   separates "a brand carries the obligation" (no) from "a brand preserves identity so
   the obligation can still be checked" (yes), the distinction §3.1 turns on
-- RFC-0024 (Linear Types, superseded) — prior exploration; superseded by RFC-0028
-- RFC-0028 (Memory and Reference Model, refused) — its foundation-layer content is what
+- RFC-0024 (Linear Types) — prior exploration; superseded by RFC-0028
+- RFC-0028 (Memory and Reference Model) — its foundation-layer content is what
   this RFC re-homes, using the more developed design from `linear-types.md` rather than
   RFC-0024's original form
 - `reports/substructural-types/linear-types.md` — the living design report this RFC is

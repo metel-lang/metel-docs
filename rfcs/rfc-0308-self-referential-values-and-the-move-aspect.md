@@ -347,13 +347,13 @@ yet, and the rules here are what such a library would need to have checked.
 
 ## Interactions
 
-- **RFC-0067** (integrated). Answers question 7 and question 5 folded into it: relative anchors, loans that travel with
+- **RFC-0067**. Answers question 7 and question 5 folded into it: relative anchors, loans that travel with
   the value, and the stable-target split. Anchors in field types gain `self.f` (section 2).
-- **RFC-0242** (integrated). Question 2 (moving an arena with its boxes inside) is section 3b. Section 5's trusted
+- **RFC-0242**. Question 2 (moving an arena with its boxes inside) is section 3b. Section 5's trusted
   owner bundles become checked for the loan case; the obligation stays for library types over raw storage.
-- **RFC-0172** (under review). `Move` is the second default aspect of section 2b. That section forbids implementations
+- **RFC-0172**. `Move` is the second default aspect of section 2b. That section forbids implementations
   of `Sized`; for `Move` the negative implementation is the opt-out (section 1b).
-- **RFC-0289** (under review). `Box<T>` declares `T: ~Move`; `StableTarget` is a contract separate from section 2a's
+- **RFC-0289**. `Box<T>` declares `T: ~Move`; `StableTarget` is a contract separate from section 2a's
   `OwnsTarget`; section 9's address stability is a dependency (open question 5). The arena-box case of section 10.1,
   a box whose allocator parameter carries the loan of an arena, is the custody case this RFC is to settle with
   relative anchors on the arena field.
@@ -361,14 +361,14 @@ yet, and the rules here are what such a library would need to have checked.
   exits early ends its initialized fields as RFC-0283 section 1 does.
 - **RFC-0067, RFC-0242, RFC-0301** for the `~Move` opt-outs of section 1e, and **RFC-0054** for the `List`
   representation that `StableTarget` relies on.
-- **RFC-0140, RFC-0003** (drafts). The frame-stability requirement of section 7.
-- **RFC-0301** (draft). `&own T` hands over an immovable value without moving it (section 1d).
-- **RFC-0122** (integrated), **RFC-0137** (implemented). Loans held inside a value are re-rooted when it moves; owners
+- **RFC-0140, RFC-0003**. The frame-stability requirement of section 7.
+- **RFC-0301**. `&own T` hands over an immovable value without moving it (section 1d).
+- **RFC-0122**, **RFC-0137**. Loans held inside a value are re-rooted when it moves; owners
   are frozen; a dependent taken out holds an ordinary loan of its owner place; residuals keep owners with dependents.
-- **RFC-0143** (draft). Its section 10 capsule for a parser owning its arena is replaced, for the loan case, by sections
+- **RFC-0143**. Its section 10 capsule for a parser owning its arena is replaced, for the loan case, by sections
   2 to 5. metel-core#2116's custody part is this RFC.
-- **RFC-0027, RFC-0026** (drafts). Foreign immovable types use `!Move`; relative pointers are an unsafe library type.
-- **RFC-0199, RFC-0074, RFC-0139** (drafts). Not covered here: self-referring lazies, parent pointers and graphs.
+- **RFC-0027, RFC-0026**. Foreign immovable types use `!Move`; relative pointers are an unsafe library type.
+- **RFC-0199, RFC-0074, RFC-0139**. Not covered here: self-referring lazies, parent pointers and graphs.
 
 ---
 

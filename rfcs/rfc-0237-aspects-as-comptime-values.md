@@ -38,7 +38,7 @@ extend Serialize: Derivable { .. }                  // the impl's subject is the
 The third is the one RFC-0238 (derivation registration) needs; the first two are what make it usable. Aspects remain compile-time
 entities: there is no runtime value of kind `Aspect`, no `dyn Aspect` of an aspect, and no general higher-kinded type system.
 
-This is a design draft. Nothing here is accepted, and it waits on comptime (RFC-0092, RFC-0132), which is itself under review.
+This is a design draft. Nothing here is accepted, and it waits on comptime (RFC-0092, RFC-0132).
 
 ---
 
@@ -150,13 +150,13 @@ runs. This is the ordering RFC-0132 gives `typeinfo` and impl lookup.
 
 ## Interaction with other work
 
-- **RFC-0092, RFC-0132** (under review): `Aspect` is a second comptime kind beside `type`. This RFC does not change their execution
+- **RFC-0092, RFC-0132**: `Aspect` is a second comptime kind beside `type`. This RFC does not change their execution
   model.
-- **RFC-0238** (draft): the only consumer in this release; its `Derivable` is a meta-aspect.
-- **RFC-0236** (draft): its stage 2 puts a meta-aspect impl in an aspect's own declaration. It needs section 3.
-- **RFC-0228** (under review): aspects with type arguments give `Conv<i64>` its identity, which section 1 uses for equality.
+- **RFC-0238**: the only consumer in this release; its `Derivable` is a meta-aspect.
+- **RFC-0236**: its stage 2 puts a meta-aspect impl in an aspect's own declaration. It needs section 3.
+- **RFC-0228**: aspects with type arguments give `Conv<i64>` its identity, which section 1 uses for equality.
 - **RFC-0060** (coherence): section 3's orphan rule is an application of it.
-- **RFC-0055** (superseded): its `has_aspect` sketch is `implements` above.
+- **RFC-0055**: its `has_aspect` sketch is `implements` above.
 - **RFC-0125, RFC-0121**: variadic generics and row kinds are separate; an `Args` row of unknown width in RFC-0238 uses them.
 
 ---

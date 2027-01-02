@@ -231,7 +231,7 @@ parameter; declare `record R`".
   `each_kw` is removed from the grammar. One parser-based pass like the `row`/`all` rewrite;
   `each` is unreleased so there is no user-facing migration.
 - **Churn in pending RFCs.** RFC-0125 (`all Ts: Copy` becomes `..Ts: Copy`), RFC-0146 (`Self.R`
-  with `row R`), RFC-0174 (`fields(R)` examples) and RFC-0175 (draft) use `row R` or `all`.
+  with `row R`), RFC-0174 (`fields(R)` examples) and RFC-0175 use `row R` or `all`.
 
 ---
 

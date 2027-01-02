@@ -46,7 +46,7 @@ It does not decide how to write operations that recurse over a row's positions (
 
 1. **Direct calls can pass a variable number of extra positionals.** A logging or aggregation
    function can receive a tuple while callers write `log("info", x, y)` or `max(a, b, c)`.
-2. **The ordinary binder can separate fixed positionals from a tuple.** RFC-0246 (draft) proposes a deriver
+2. **The ordinary binder can separate fixed positionals from a tuple.** RFC-0246 proposes a deriver
    signature that needs exactly that rule. Its target-dependent flow type and computed default need their own design, so this
    RFC stands on ordinary calls and does not depend on it.
 
@@ -72,7 +72,7 @@ rest_param   = { ".." ~ ident ~ ":" ~ row_type ~ (":=" ~ expr)? }   // row_type 
    bind by name (RFC-0223), because a positional argument after a variable number of extras has no place to land. A
    keyword-only parameter may declare a default (RFC-0248).
 3. **Type.** The rest parameter's type is exactly one of:
-   - the **open** row `.{ R }`, where `R` is bound by a row binder `<..R>` (RFC-0208, integrated), or
+   - the **open** row `.{ R }`, where `R` is bound by a row binder `<..R>` (RFC-0208), or
    - a **closed** tuple type with consecutive numeric labels starting at `.0`, such as `.{ .0: i64, .1: i64 }`, which groups a
      fixed number of positional arguments into one local.
 
@@ -116,7 +116,7 @@ exists, by a structural bound (section 1 rule 4); an unconstrained `R` can be em
 generic over a row. A by-value rest parameter **owns** the packed extras (RFC-0179), so they are the callee's to move, return or
 drop. There is no borrowed or mutable rest: extras are packed by value.
 
-The body cannot yet loop over `rest`'s elements one by one. Per-element code needs RFC-0174's `comptime for` over a row (draft),
+The body cannot yet loop over `rest`'s elements one by one. Per-element code needs RFC-0174's `comptime for` over a row,
 or a call to a function that is itself generic over the row. This RFC adds neither. A variadic function cannot yet forward its
 rest to another call as separate arguments: that is call-site expansion, owned by RFC-0256 (section "Not decided here").
 
@@ -207,25 +207,25 @@ turn. The language rules above are the same either way.
 
 ## Interaction with other work
 
-- **RFC-0151** (implemented): tuples are numeric-label rows and a call's arguments are such a row. The packed rest is a tuple, so it needs no
+- **RFC-0151**: tuples are numeric-label rows and a call's arguments are such a row. The packed rest is a tuple, so it needs no
   new value form.
-- **RFC-0223** (implemented): the binding rules. This RFC adds one parameter kind to them, keyword-only parameters after it, and
+- **RFC-0223**: the binding rules. This RFC adds one parameter kind to them, keyword-only parameters after it, and
   nothing to keyword arguments except that the rest cannot be named.
-- **RFC-0208** (integrated): the row binder `<..R>`, `.{ R }` and field-wise bounds, delivered by the stage "Row visibility and
+- **RFC-0208**: the row binder `<..R>`, `.{ R }` and field-wise bounds, delivered by the stage "Row visibility and
   named records". The signature uses them as they are.
-- **RFC-0179** (implemented): a by-value open-row parameter owns the whole argument, which is the ownership of the rest parameter.
-- **RFC-0232, RFC-0161** (integrated): function types and `Callable`. Section 4 interacts with both and decides only the concrete case.
-- **RFC-0248** (implemented, except the part below): defaults and the final `..`. Its section 5 (a rest default, section 1 rule 5
+- **RFC-0179**: a by-value open-row parameter owns the whole argument, which is the ownership of the rest parameter.
+- **RFC-0232, RFC-0161**: function types and `Callable`. Section 4 interacts with both and decides only the concrete case.
+- **RFC-0248** (except the part below): defaults and the final `..`. Its section 5 (a rest default, section 1 rule 5
   here) is the part blocked on this RFC.
-- **RFC-0258** (integrated): chains. Section 5 states the rule for a variadic operand that RFC-0258 refers to.
-- **RFC-0262** (integrated): closure capabilities. A rest parameter has no closure form, so nothing changes there.
-- **RFC-0125** (draft): positional recursion over rows. Direct calls and conversion at a known arity
+- **RFC-0258**: chains. Section 5 states the rule for a variadic operand that RFC-0258 refers to.
+- **RFC-0262**: closure capabilities. A rest parameter has no closure form, so nothing changes there.
+- **RFC-0125**: positional recursion over rows. Direct calls and conversion at a known arity
   use concrete argument positions. A callable abstraction over unknown arities is deferred; RFC-0125's "build nothing yet" is
   consistent with this RFC, which builds none of its operations.
-- **RFC-0256** (draft): call-site expansion, the dual of the rest. Section 7 gives it the density fact it asks for.
-- **RFC-0246** (draft): owns any use of the rest mechanism by derivations, including their target-dependent flow type. Ordinary
+- **RFC-0256**: call-site expansion, the dual of the rest. Section 7 gives it the density fact it asks for.
+- **RFC-0246**: owns any use of the rest mechanism by derivations, including their target-dependent flow type. Ordinary
   rest parameters ship independently.
-- **RFC-0174** (draft): iterating the elements of `rest` needs `comptime for` over a row.
+- **RFC-0174**: iterating the elements of `rest` needs `comptime for` over a row.
 
 ---
 
@@ -265,9 +265,9 @@ turn. The language rules above are the same either way.
 These are owned elsewhere or deferred, and acceptance does not wait on them:
 
 - **Homogeneous rest** (`..xs: T`). A future proposal must choose between a homogeneous tuple and a variable-length sequence.
-- **Call-site spread** (`f(..t)`) is owned by RFC-0256 (draft). Mixed calls such as `f(a, ..t)` stay outside it; positional
+- **Call-site spread** (`f(..t)`) is owned by RFC-0256. Mixed calls such as `f(a, ..t)` stay outside it; positional
   concatenation remains with RFC-0125 or a follow-up. Rest parameters do not wait for call-site expansion.
-- **Derivation flows** are owned by RFC-0246 (draft). A derivation-specific `Flow` contract is outside this RFC.
+- **Derivation flows** are owned by RFC-0246. A derivation-specific `Flow` contract is outside this RFC.
 - **Callable values invocable at several arities** are deferred (section 4).
 
 ---

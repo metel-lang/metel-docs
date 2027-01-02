@@ -203,19 +203,19 @@ The only real work is the sweep itself, not any remaining design decision.
 
 ## References
 
-- RFC-0002 (Aspect Bound Syntax, superseded) — Open Question 3, the original
+- RFC-0002 (Aspect Bound Syntax) — Open Question 3, the original
   unresolved tension this RFC finally answers with a real rationale instead of a
   Rust-default pick; also the source of the TypeScript survey ("`extends` reads
   naturally") this RFC's keyword choice draws on directly.
-- RFC-0035 (`impl Aspect` Anonymous Type Parameters, implemented) — amended,
+- RFC-0035 (`impl Aspect` Anonymous Type Parameters) — amended,
   surface spelling only; desugaring, independence, and permitted-positions rules
   unchanged.
-- RFC-0037 (Return-Position `impl Aspect`, implemented) — amended, surface
+- RFC-0037 (Return-Position `impl Aspect`) — amended, surface
   spelling only; opacity and monomorphization rules unchanged.
-- RFC-0098 (Surface Keyword Renames, implemented) — direct precedent and process
+- RFC-0098 (Surface Keyword Renames) — direct precedent and process
   template for this RFC; the source of the `extend` token whose conjugation this
   RFC reuses.
-- RFC-0038 (`impl Aspect` in Struct Fields and Existential Types, superseded) —
+- RFC-0038 (`impl Aspect` in Struct Fields and Existential Types) —
   explicitly unaffected; reserves `dyn Aspect` for a distinct, still-undesigned
   feature this RFC does not touch.
 - metel-core#240 / #622 (T0022, landed this session) — the most recent code using

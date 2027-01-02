@@ -90,7 +90,7 @@ This is a pure rename. It changes no semantics, no AST shape, no type-checking b
   both types is known." That migration has happened (`Perhaps` and `Result` are declared in
   `std::core`), and this RFC does not touch `.yolo()`; if it is to be reconsidered it is a
   separate question.
-- **RFC-0079** (refused) describes `Perhaps` and `Result` as the two primary types; nothing
+- **RFC-0079** describes `Perhaps` and `Result` as the two primary types; nothing
   in it is a design objection to the name.
 
 ---
@@ -150,7 +150,7 @@ a hard cut, or one release in which `Perhaps` remains as a deprecated alias.
   qualified path and message that says `Perhaps` changes. The rewrite is mechanical
   (token `Perhaps` in type or path position, never a variable name), but it is a
   whole-codebase edit.
-- **Churn in implemented RFCs and the spec.** RFC-0020, RFC-0098, RFC-0142 and
+- **Churn in RFCs and the spec.** RFC-0020, RFC-0098, RFC-0142 and
   others use `Perhaps` in normative examples; the spec has dozens of mentions. Anchors stay
   stable; prose changes.
 - **Loss of a distinctive spelling** (RFC-0098's point). Unquantifiable, and the thing most

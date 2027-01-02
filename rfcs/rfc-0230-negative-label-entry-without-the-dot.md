@@ -105,19 +105,19 @@ bound; open question 3.
 The language has no users, so there is no deprecation period: `!.x` and `!.x: T` become a parse error whose message names the
 new spelling (`write \`!x\``), and every use in the repository is rewritten in the same change. Uses today: the spec's
 row-bounds legality-8 and its neighbours (types chapter), about eight integration fixtures, the text of RFC-0189, RFC-0191,
-RFC-0221 and RFC-0225, and the draft RFC-0175. The diagnostic that already prints `!{ host }` needs no change.
+RFC-0221 and RFC-0225, and RFC-0175. The diagnostic that already prints `!{ host }` needs no change.
 
 ---
 
 ## Interaction with other work
 
-- **RFC-0189** (implemented): section 1's entry table and every example are amended; sections 2 onward are unaffected.
-- **RFC-0221** (implemented): its table row for the negative entry and its Interactions text on negative bounds change; the
+- **RFC-0189**: section 1's entry table and every example are amended; sections 2 onward are unaffected.
+- **RFC-0221**: its table row for the negative entry and its Interactions text on negative bounds change; the
   rule in its Summary gains the exception (or, under B, changes).
-- **RFC-0225** (implemented): the `!{` introducer is untouched.
-- **RFC-0188** (draft, label syntax) and **RFC-0175** (draft, label polymorphism): the label variable `.[L]` and numeric labels
+- **RFC-0225**: the `!{` introducer is untouched.
+- **RFC-0188** (label syntax) and **RFC-0175** (label polymorphism): the label variable `.[L]` and numeric labels
   are the entries section 4 cannot spell plainly.
-- **RFC-0229** (draft, single-field projection shorthand, metel-docs#633): both RFCs decide how a label is written after a type
+- **RFC-0229** (single-field projection shorthand, metel-docs#633): both RFCs decide how a label is written after a type
   or a bang. If projections follow row bounds, the two should be settled together.
 
 ---

@@ -12,7 +12,7 @@ review: null
 
 ## Gap
 
-The standard array impls cover `Display`, `Clone` and `Eq` only. `Ord` is proposed in RFC-0062, which is still `0-draft`; `Hash` has not been proposed. Neither aspect exists in `std::core`, for arrays or any other type.
+The standard array impls cover `Display`, `Clone` and `Eq` only. `Ord` is proposed in RFC-0062; `Hash` has not been proposed. Neither aspect exists in `std::core`, for arrays or any other type.
 
 ## Impact
 

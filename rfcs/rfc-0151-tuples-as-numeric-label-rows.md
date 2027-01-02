@@ -289,7 +289,7 @@ found; the two places where the combination has a visible edge are marked.
 
 ## Implementation tracking
 
-Implemented in full, after RFC-0231 (unit as the empty row, implemented). The steps, each tracked by an issue (umbrella
+Implemented in full, after RFC-0231 (unit as the empty row). The steps, each tracked by an issue (umbrella
 metel-core#1956):
 
 1. #2029: numeric labels in the record machinery (field access, row bounds, ordering, the `Tuple` property).
@@ -387,15 +387,15 @@ All resolved as of 2026-11-14.
 
 ## References
 
-- RFC-0116 (Anonymous Record Types, `4-implemented`) — the row former tuples
+- RFC-0116 (Anonymous Record Types) — the row former tuples
   become an instance of
-- RFC-0117 (Row Narrowing, `4-implemented`) — the narrowing rule tuples inherit
+- RFC-0117 (Row Narrowing) — the narrowing rule tuples inherit
 - RFC-0150 (Nested Row Narrowing) — its §3 tuple-residual open question is
   resolved by this RFC
-- RFC-0118 (Row Bounds, `4-implemented`) — bound targets; Open Question 3
-- RFC-0137 (Nominal Types as Branded Rows, `4-implemented`) — tuples stay
+- RFC-0118 (Row Bounds) — bound targets; Open Question 3
+- RFC-0137 (Nominal Types as Branded Rows) — tuples stay
   brandless, like anonymous records
-- RFC-0071 (Ownership and Move Semantics, `3-integrated`) — §9a already tracks
+- RFC-0071 (Ownership and Move Semantics) — §9a already tracks
   tuple elements as struct-like fields; `Copy` derivation
 - RFC-0080 (Standard Aspects) — the `Ord` / `Eq` derivation §3 depends on
 - RFC-0125 (Variadic Generics, v0.14.0) — folds a type pack into the row this

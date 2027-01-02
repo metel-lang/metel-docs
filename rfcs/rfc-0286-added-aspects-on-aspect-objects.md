@@ -189,16 +189,16 @@ RFC admits keeps its meaning: evidence is selected per aspect (section 4) and ma
 
 ## Interactions
 
-- **RFC-0008** (implemented). Section 9's resolution, markers on objects, is specified here, with forgetting through a
+- **RFC-0008**. Section 9's resolution, markers on objects, is specified here, with forgetting through a
   slot excluded. Its "an object is never `Copy`" holds for every object.
-- **RFC-0232** (integrated). Rule 9's `+ Copy` on a callable object is withdrawn, and `copy fun` is a bound of a
+- **RFC-0232**. Rule 9's `+ Copy` on a callable object is withdrawn, and `copy fun` is a bound of a
   parameter's type (RFC-0275, open question 7 for other positions). Rule 6 is the callable case of section 7, with
   upcasting kept.
-- **RFC-0274** (under review). Defines `Dyn<A>`, its forms and its rules; this RFC is its marker part.
-- **RFC-0275** (under review). Written function types as callable objects.
-- **RFC-0237** (draft). The kind of `Dyn`'s argument, a sum of aspects (its section 1), and the meta-aspects `Marker`
+- **RFC-0274**. Defines `Dyn<A>`, its forms and its rules; this RFC is its marker part.
+- **RFC-0275**. Written function types as callable objects.
+- **RFC-0237**. The kind of `Dyn`'s argument, a sum of aspects (its section 1), and the meta-aspects `Marker`
   and `Object` that section 2 defines (its section 3a).
-- **RFC-0266** (superseded). Replaced by this RFC.
+- **RFC-0266**. Replaced by this RFC.
 - **RFC-0080.** `Send` and `Sync` are markers under section 2 when they exist.
 - **RFC-0104.** Composition of aspects with methods stays there.
 - **RFC-0206, RFC-0213, RFC-0224.** Section 6.

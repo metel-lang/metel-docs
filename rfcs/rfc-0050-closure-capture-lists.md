@@ -351,7 +351,7 @@ may well be right, but it is an argument about the **closure-capture default its
 RFC-0006's "deep-clone every free variable," which predates settled move semantics — and
 about the `Copy`/`Clone` model Metel took from Rust without a written trade-off analysis.
 Both are larger than this RFC and are the subject of **RFC-0157 (Copy and Clone Model
-Re-analysis, `1-under-review`)**, alongside the adjacent RFC-0135. Ownership-transfer capture is
+Re-analysis)**, alongside the adjacent RFC-0135. Ownership-transfer capture is
 therefore deferred to RFC-0157; this one is scoped to `&var`/`&`/clone, which stand on
 their own and depend only on RFC-0067a. (RFC-0157's current recommendation would settle
 this as "no specifier — bare capture of a non-`Copy` value *is* the move"; that is a
@@ -388,8 +388,7 @@ case, and a trustworthy field list wherever a capture list exists.
    before this RFC reached implementation, and `reports/memory-model/lifetimes-vs-regions-2026-07-02.md`
    §7 explicitly freed `[]` for capture lists.
 
-   **The contention: RFC-0159 (Abstract Regions and a Dedicated Identity Channel,
-   `1-under-review`)** revisits whether lifetimes, brands, and storage identities want a
+   **The contention: RFC-0159 (Abstract Regions and a Dedicated Identity Channel)** revisits whether lifetimes, brands, and storage identities want a
    dedicated non-`<>` parameter channel, for which `[]` is the historically natural glyph.
    RFC-0159 **does not claim `[]`** — it lists `[]` as unavailable *because of this RFC*
    and names `<T; r>` / a `where identity r` clause / a new delimiter as its candidates.
@@ -474,12 +473,12 @@ aggregate, held owned-and-mutable rather than re-cloned. Full runtime shape, the
 - RFC-0006: Closure Capture Semantics and Cross-Closure Reference Sharing (`4-implemented`) —
   defines the current clone-by-default capture behavior this RFC's bare `ident` specifier
   spells explicitly. That default **is** changed — a non-`Copy` value *moves* — by
-  **RFC-0157**'s D5, now `2-accepted`.
+  **RFC-0157**'s D5.
 - RFC-0157: Closure Capture Default (Move) (`2-accepted`, #918) — the RFC this one defers
   ownership-transfer capture to. Its D5 decision (closure capture by value = move,
   `let y := x`) settles this RFC's out-of-scope note as "no specifier needed"; it lands as
   one hard change (Metel has no public users; no edition gate). The regular-value
-  `Copy`/`Clone` model analysis it originally carried is **RFC-0162** (`1-under-review`).
+  `Copy`/`Clone` model analysis it originally carried is **RFC-0162**.
 - RFC-0046: Linear Closure Capture — **refused** (`6-refused/`); specified a `move` capture in
   `linear fun` / exactly-once terms against the old unified `Region` model. Not the framing to
   inherit. Listed only to note that this RFC's dropped `move` specifier is *not* a revival of it.

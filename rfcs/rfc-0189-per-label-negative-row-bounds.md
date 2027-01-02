@@ -42,7 +42,7 @@ An entry is one of four forms:
 The existing whole-row form `!{ .a, .b: T }` (RFC-0118 §2) is kept and is defined as sugar for
 `{ !.a, !.b: T, .. }`. Entries use the dotted label of RFC-0221 (implemented 2026-11-07); the examples below are written that way. Nothing already written changes meaning; the change is additive.
 
-This amends RFC-0118 (row bounds, implemented). It does not touch RFC-0186's `..R`, RFC-0123's
+This amends RFC-0118 (row bounds). It does not touch RFC-0186's `..R`, RFC-0123's
 field-wise bounds, or the semantics of negative *aspect* bounds (RFC-0072).
 
 ---
@@ -167,7 +167,7 @@ literals or patterns.
   has contradictory entries across them (`x` against `!x`, or `x: T` against `!x: T`). A typed
   negative alone proves nothing against a positive entry of another type (`!x: T` and `x: U`
   overlap). No new coherence rule; the existing rule now reads entries instead of whole bounds.
-- **Delimiters and labels.** Row bounds use `{ … }`; entries use the dotted label of RFC-0221 (implemented), so an entry `!x` is `!.x`.
+- **Delimiters and labels.** Row bounds use `{ … }`; entries use the dotted label of RFC-0221, so an entry `!x` is `!.x`.
   The grammar was prototyped on the real `grammar.pest` in that spelling (see the worked examples).
 - **Field-wise bounds (RFC-0123, RFC-0186).** `..R: A` is a constraint on the members of a
   record parameter and is unaffected.
@@ -229,7 +229,7 @@ Exit check: no contradiction with the integrated spec (row bounds, open rows, co
 
 ## References
 
-- RFC-0118 (Row Bounds, `4-implemented`) §2, §2a: the per-entry complement and label-only
+- RFC-0118 (Row Bounds) §2, §2a: the per-entry complement and label-only
   entries this builds on.
 - RFC-0121 (Open Rows) §3: row-conditional impl resolution, where entry-level disjointness is used.
 - RFC-0186 (Rows as an Operator on Record Parameters): `record R` and `..R`; the tail-extension

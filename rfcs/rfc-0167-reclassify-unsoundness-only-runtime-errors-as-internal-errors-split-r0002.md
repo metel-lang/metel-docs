@@ -249,11 +249,11 @@ different code.
 
 ## Relationship to existing RFCs
 
-- **RFC-0004** (`main() return type`, `0-draft`) asks whether `main` should be
+- **RFC-0004** (`main() return type`) asks whether `main` should be
   allowed to return `Result<(), E>`. Orthogonal to this RFC — that is a question
   about `main`'s *signature*; this RFC is about when and how `main`'s *existence
   and basic shape* gets checked. Neither blocks the other.
-- **RFC-0014** (`Panic Recovery`, `0-draft`) asks whether panics should become
+- **RFC-0014** (`Panic Recovery`) asks whether panics should become
   recoverable. Orthogonal — this RFC does not touch panic semantics (R0007,
   R0012-R0015 are untouched; they remain genuinely dynamic, catchable-or-not per
   whatever RFC-0014 eventually decides, same as today).

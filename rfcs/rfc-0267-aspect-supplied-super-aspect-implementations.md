@@ -106,14 +106,14 @@ of `S` for a type that implements `Sub` contradicts the requirement and is an er
 
 ## Interactions
 
-- **RFC-0060** (implemented). Section 7 gains this one exception.
+- **RFC-0060**. Section 7 gains this one exception.
 - **RFC-0213 and RFC-0235** (super-aspects). `spec.declarations.aspects.super-aspects.legality-3` says the compiler
   does not manufacture a super-aspect implementation from the implementation of a sub-aspect. Here the sub-aspect's
   declaration does.
 - **RFC-0097** (bare-parameter blanket implementations). A blanket implementation of `Sub` carries the supplied `S`
   with it.
-- **RFC-0161** (integrated). The first user.
-- **RFC-0241** (under review). Its open question on compiling generics is narrowed: monomorphization satisfies
+- **RFC-0161**. The first user.
+- **RFC-0241**. Its open question on compiling generics is narrowed: monomorphization satisfies
   section 3 directly; passing method tables must choose the table where the type is concrete.
 
 ---

@@ -38,6 +38,6 @@ payload, so the `Option` row has no conversion step.
 
 ## Resolution
 
-Not scheduled. RFC-0190 (draft) proposes the `Try` aspect; its open design question is metel-core#1637, which has
+Not scheduled. RFC-0190 proposes the `Try` aspect; its open design question is metel-core#1637, which has
 no milestone. If it is accepted, RFC-0182's closed rule becomes the first two impls of the aspect rather than being
 replaced.

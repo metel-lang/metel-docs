@@ -215,7 +215,7 @@ own.
   variable `.[l]` in a row field, and dotted row fields. These are the label model.
 - **RFC-0207 / RFC-0209 / RFC-0212:** `derives Builder` is the grant of row visibility. Whether a user or std aspect
   with a row template is derivable is Open Question 1.
-- **RFC-0180 (implemented):** supplies the closed and open literal rows in `Building<T, R, ..{}>`.
+- **RFC-0180:** supplies the closed and open literal rows in `Building<T, R, ..{}>`.
 - **RFC-0189 (per-label negative bounds):** `Have: !{.[l]}`.
 - **RFC-0123 (field-wise bounds):** unaffected; a builder places no bound on the field types.
 - **RFC-0091 / RFC-0137 (residuals):** a narrowed or partially moved struct is another kind of partial value.

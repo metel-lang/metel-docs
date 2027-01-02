@@ -115,7 +115,7 @@ extend<P1: A, .., Pk: A, Q1, .., Qm> T<P1, .., Pk, Q1, .., Qm>: A        // P1..
 2. *May be larger.* A parameter the fields do not need may be listed; the type then has `A` only when its argument does.
 3. *Type parameters only.* An argument is a type parameter of the declaration, not row- or record-kinded.
 4. *Only a derivation that takes arguments.* Arguments on a derivation that declares no parameters are an error ("`Builder` takes
-   no arguments"). A derivation that is not field-wise, such as `derives Builder` (draft RFC-0222), has no flow to state.
+   no arguments"). A derivation that is not field-wise, such as `derives Builder` (RFC-0222), has no flow to state.
 
 **What stays with the aspect.** `Copy`'s `declared` grant, its exclusion of `Drop` and `Linear` (RFC-0213), the ban on a negative
 grant of `Copy`, and the rule that `Copy` requires a derived `Clone` (RFC-0234) are properties of the aspects' declarations and
@@ -158,16 +158,16 @@ introduced: the repetition is short and a second spelling of the list costs more
 
 ## Relationship to existing RFCs
 
-- **RFC-0224** (integrated). Its `via` clause is replaced by section 1; its rules 1 to 3 and 9 are unchanged and become section
+- **RFC-0224**. Its `via` clause is replaced by section 1; its rules 1 to 3 and 9 are unchanged and become section
   2's legality and section 3 for `A = Copy`. Rules 6 to 8 (row-kinded parameters of a `Copy`, negative grants, `Drop`) stay `Copy`
   rules.
-- **RFC-0207** (implemented). The `derives` clause gains optional arguments on an entry.
-- **RFC-0212** (integrated). `derivable` is a property of the aspect; defining what a derivation is, and who may provide one, is
+- **RFC-0207**. The `derives` clause gains optional arguments on an entry.
+- **RFC-0212**. `derivable` is a property of the aspect; defining what a derivation is, and who may provide one, is
   the registration RFC's.
-- **RFC-0234** (under review). `Copy` requires a derived `Clone`; its flow entailment (section 4 here) applies to arguments.
-- **RFC-0093** (under review). Its request half is the clause; its registration half is not decided here.
-- **RFC-0222** (draft). `derives Builder` is the counterexample that bounds legality 4.
-- **RFC-0228** (under review). Aspect type arguments use `<>`, which is why derivation arguments use `()`.
+- **RFC-0234**. `Copy` requires a derived `Clone`; its flow entailment (section 4 here) applies to arguments.
+- **RFC-0093**. Its request half is the clause; its registration half is not decided here.
+- **RFC-0222**. `derives Builder` is the counterexample that bounds legality 4.
+- **RFC-0228**. Aspect type arguments use `<>`, which is why derivation arguments use `()`.
 
 ---
 

@@ -210,7 +210,7 @@ corpus should hold only one.
   changes. The corpus measure above bounds it.
 - **More `*` in code.** Code that returns a `Copy` value read through a reference now says
   so. That is the point of the change, and it is also a keystroke cost.
-- **Churn in implemented RFCs.** RFC-0067a (§3a), RFC-0110 (its measured-table row), RFC-0108
+- **Churn in RFCs.** RFC-0067a (§3a), RFC-0110 (its measured-table row), RFC-0108
   (the "type-directed copy" cross-reference) cite the mechanism; their prose is amended and
   RFC-0112 is superseded.
 - **Diagnostics work.** Every site that formerly accepted the conversion now needs the

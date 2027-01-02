@@ -251,7 +251,7 @@ for `Array<T, N>`, declared in std as a compiler-owned lang item like `Slice` an
 
 ## What this does not include
 
-RFC-0311 (draft) carries each of these, reviewed on 2026-12-28:
+RFC-0311 carries each of these, reviewed on 2026-12-28:
 
 - **Other parameter types** than `u64`, the `Structural` aspect and derivable `Eq`.
 - **Written compile-time parameters**, `fun pad(comptime n: u64, ..)`, and RFC-0293's supply rule.

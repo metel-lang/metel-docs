@@ -104,12 +104,12 @@ spelling beyond the corpus.
 
 ## Interaction with other work
 
-- **RFC-0168** (draft) and **RFC-0213** (implemented): introduced and specified the entries; the colon and `deriving` in their
+- **RFC-0168** and **RFC-0213**: introduced and specified the entries; the colon and `deriving` in their
   examples become `requires` and `derived`. Nothing else in either changes.
-- **RFC-0234** (under review): the mark is the obligation to derive, now written `derived`.
-- **RFC-0236** (draft): needs the colon free so that an aspect can list instances of meta-aspects.
-- **RFC-0207** (implemented): the colon list of a type and the `extend` form are untouched.
-- **RFC-0238** (draft): `derivable` stops being a property (RFC-0238); `derived` is an entry mark and is unrelated to it.
+- **RFC-0234**: the mark is the obligation to derive, now written `derived`.
+- **RFC-0236**: needs the colon free so that an aspect can list instances of meta-aspects.
+- **RFC-0207**: the colon list of a type and the `extend` form are untouched.
+- **RFC-0238**: `derivable` stops being a property (RFC-0238); `derived` is an entry mark and is unrelated to it.
 
 ---
 

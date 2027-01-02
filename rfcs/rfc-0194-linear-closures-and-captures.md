@@ -53,7 +53,7 @@ fun undeclared(t: Token) {
 
 This closes the gap RFC-0134 §5 left on purpose ("no `linear` vocabulary, no `Drop`-for-closures,
 and deliberately not waiting on the rest of the linear-types tower") and replaces RFC-0049, which
-was written on RFC-0046 (refused). It builds on the shipped closure model (RFC-0050 capture lists,
+was written on RFC-0046. It builds on the shipped closure model (RFC-0050 capture lists,
 RFC-0134 call capability, RFC-0153 mutation axis, RFC-0157 move default) and on RFC-0089.
 
 ---
@@ -305,7 +305,7 @@ Implementation detail goes in an ADR at `3-integrated`. The constraints:
 - RFC-0089 (Linear Types): the lattice, the declared class and its check, the marker aspect.
 - RFC-0134 (Closure Call Capability) §§1, 2, 5 and "Decision: affine `once`, not linear".
 - RFC-0050, RFC-0153, RFC-0157, RFC-0163, RFC-0166, RFC-0096.
-- RFC-0049 (superseded by this RFC), RFC-0046 (refused): the earlier `linear fun` design.
+- RFC-0049 (superseded by this RFC), RFC-0046: the earlier `linear fun` design.
 - metel-core#739, #261, #1662.
 
 ---

@@ -176,7 +176,7 @@ Grammar sites affected, all a straight token substitution (`mut_kw` → `var_kw`
 - RFC-0067A's entire auto-deref/read-copy/write-through machinery (§3, §3a), chain-depth guarantee, `&mut T` → `&T` coercion rule, and its dependency on RFC-0071's `Copy` gate — none of this changes meaning, only how the exclusive-reference type is spelled.
 - RFC-0044's three receiver forms and their dispatch semantics (`self` value receiver, `&self` shared reference, `&mut self` → `&var self` exclusive reference) — the distinction these three forms encode is unchanged, only the third one's spelling.
 
-RFC-0033 (Field-Level Mutability) is still `0-draft` and uses a bare `mut field` sketch in its own examples; since it hasn't been accepted, this RFC doesn't formally amend it, but whoever picks RFC-0033 back up should spell its `mut` as `var` from the start rather than drafting against a token this RFC retires.
+RFC-0033 (Field-Level Mutability) uses a bare `mut field` sketch in its own examples; since it hasn't been accepted, this RFC doesn't formally amend it, but whoever picks RFC-0033 back up should spell its `mut` as `var` from the start rather than drafting against a token this RFC retires.
 
 **Identifier collision audit, resolved at implementation time:** reserving `var` as a keyword collided with the existing stdlib item `std::env::var`. The shipped implementation renamed that function to `std::env::get`; the same audit should still be applied to any future surface-keyword additions (`public`, `extend`, and later RFCs) rather than assumed clean.
 
@@ -203,7 +203,7 @@ None load-bearing. Each of the three sections is independently reversible; none 
 - RFC-0042 (`var` for Mutable Bindings) — amended, §3 (binding-position `mut` → `var`).
 - RFC-0044 (Explicit Receiver Semantics) — amended, §3 (`&var self` → `&var self`).
 - RFC-0067A (Reference Types) — amended, §3 (`&var T` reference type and `&var expr` address-of → `&var`).
-- RFC-0033 (Field-Level Mutability, draft) — not amended (not yet accepted), but should adopt `var` rather than `mut` when resumed.
+- RFC-0033 (Field-Level Mutability) — not amended (not yet accepted), but should adopt `var` rather than `mut` when resumed.
 - RFC-0081 (Negative Impls) — impl-block reordering (§1) folds `!`-prefixed negative impls into the same `: Aspect` clause (`extend Type: !Aspect`), reusing the existing bound-negation token rather than adding a `without` keyword.
 - RFC-0034 (Struct-Enum-Aspect Bounds) — `aspect`'s own naming precedent this RFC continues in spirit.
 - RFC-0101 (Grammar-Enforced Naming Case Conventions) — reviewed alongside this RFC; no conflict — `extend`, `public`, and `var` are all lowercase, consistent with that RFC's non-type casing category.

@@ -251,7 +251,7 @@ RFC-0290 section 6b leaves out, and the anchors RFC-0067 section 4 leaves out.
 
 **Rule 5 (row parameters).** A row can be abstracted over with a **row binder**, `<..E>` (RFC-0208), so a higher-order function
 passes its callback's row through (the `apply` example above). An open row is written with the existing rest convention,
-`effects .{ .FileRead, E }`. This **depends on RFC-0208, which is under review**: today the only binder for a row is `record E`
+`effects .{ .FileRead, E }`. This **depends on RFC-0208**: today the only binder for a row is `record E`
 (RFC-0186), which also lets `E` be used as a type, and an effect row must not be. RFC-0208 is additive (it adds a binder and removes
 nothing), and it is settled and implemented in the same release as this RFC (metel-core#1789 and #2167, in the stage that implements
 this one), so no interim restriction on `record E` is needed.
@@ -554,7 +554,7 @@ this metadata.
   (`spec.functions.closures.legality-38`); and a conversion between quantified and instantiated callables keeps the
   value's row (`spec.functions.callable-types.legality-18`).
 - **RFC-0232 and RFC-0161.** The row rides on the callable type and reuses the marker mechanism's widening (section 3). The row
-  parameter is a row binder, `<..E>` (RFC-0208, **under review**, a dependency: RFC-0186's `record E` also lets `E` be used as a type,
+  parameter is a row binder, `<..E>` (RFC-0208, a dependency: RFC-0186's `record E` also lets `E` be used as a type,
   which an effect row must not be). Whether RFC-0208 comes first is open (Open questions 3).
 - **RFC-0140.** One calculus with two entry kinds (sections 1 and 6). This RFC decides its open questions 4 (the `fun`/`ctl`/`final
   ctl` classification) and 6 (at most one handler per interface, relaxable). RFC-0140's `^ E` notation is replaced by the keywords here.
@@ -578,7 +578,7 @@ this metadata.
   add no runtime representation, so Core only needs a place to carry them for later phases.
 - **RFC-0121, RFC-0221, RFC-0231, RFC-0186, RFC-0208, RFC-0117.** The row notation: row types with named tails (RFC-0121), labels
   written `.name` and never bare (RFC-0221), the empty row `.{}` equal to `()` (RFC-0231), the row binder `<..R>` for a
-  row-only parameter (RFC-0208, under review; RFC-0186's `record R` stands for a record type), and narrowing as the relation behind
+  row-only parameter (RFC-0208; RFC-0186's `record R` stands for a record type), and narrowing as the relation behind
   rule 3 (RFC-0117). The one grammar change is a label-only field in a record type, meaning `.x: ()`.
 - **RFC-0189.** Its negative entries (`!.x`) and label-only entries are row-**bound** forms; a label-only entry there means "present,
   of any type", and a negative entry has no place inside a row type, which is why candidate 2 of section 8 is weaker.

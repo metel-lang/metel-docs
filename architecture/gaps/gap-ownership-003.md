@@ -37,5 +37,5 @@ dropped later must restructure, for example by moving the whole value.
 
 ## Resolution
 
-Planned, tracked as metel-core#949. RFC-0137 §5 (implemented) states the mechanism and transferred
-it to RFC-0147 (under review), which defines the narrowed `deinit` receiver it needs.
+Planned, tracked as metel-core#949. RFC-0137 §5 states the mechanism and transferred
+it to RFC-0147, which defines the narrowed `deinit` receiver it needs.

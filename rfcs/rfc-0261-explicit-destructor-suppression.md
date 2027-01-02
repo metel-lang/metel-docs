@@ -161,7 +161,7 @@ The opening suppresses the type's own `drop`, which for a linear type is also it
 
 ## 3. Integration
 
-When this RFC is integrated, RFC-0211 (implemented) section 1 item 5 replaces "the total destructuring of a marked
+When this RFC is integrated, RFC-0211 section 1 item 5 replaces "the total destructuring of a marked
 dismantling method (RFC-0261 section 1)" with "the total destructuring of `self` in one of the type's own by-value
 methods (RFC-0261 section 1)", and the spec's ownership pages drop the marker as RFC-0089 section 2.5 ("Specification
 changes on integration") lists.

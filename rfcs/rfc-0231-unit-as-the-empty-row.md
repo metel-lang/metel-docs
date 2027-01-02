@@ -147,7 +147,7 @@ fixtures that depend on the distinction are the two above.
 ## Interactions
 
 - **RFC-0151:** the zero-arity case of the tuple sugar, and the `Tuple` property of the empty row (RFC-0151 section 5a).
-- **RFC-0221 (implemented):** its stated reliance becomes true. **RFC-0225 (implemented):** `.{` is the introducer; `.{}` is the
+- **RFC-0221:** its stated reliance becomes true. **RFC-0225:** `.{` is the introducer; `.{}` is the
   empty literal.
 - **RFC-0116:** anonymous record types, of which the empty row is the degenerate case; no custom `Drop`.
 - **RFC-0137, RFC-0117, RFC-0211:** branded rows keep a branded empty residual distinct; an anonymous empty residual is `()`.

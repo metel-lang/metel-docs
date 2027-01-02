@@ -28,4 +28,4 @@ The row of an open-record parameter is always inferred from the arguments; it ca
 
 ## Resolution
 
-Planned, tracked as metel-core#1664 (RFC-0192, `1-under-review`, explicit type arguments for record parameters). The design questions are what a type argument for a row parameter denotes (the remainder record), carrying the declared generic order on the scheme, binding the synthetic variable from the row bound, and whether `_` may stand for an inferred argument. The earlier issue, metel-core#1647, was closed in favour of that RFC.
+Planned, tracked as metel-core#1664 (RFC-0192, explicit type arguments for record parameters). The design questions are what a type argument for a row parameter denotes (the remainder record), carrying the declared generic order on the scheme, binding the synthetic variable from the row bound, and whether `_` may stand for an inferred argument. The earlier issue, metel-core#1647, was closed in favour of that RFC.

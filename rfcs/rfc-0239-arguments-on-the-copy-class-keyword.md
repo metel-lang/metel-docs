@@ -105,12 +105,12 @@ The keyword states one flow for both aspects. A type whose `Clone` and `Copy` fl
 
 ## Interaction with other work
 
-- **RFC-0227** (implemented): section 1's "`copy struct` and `copy enum` take no argument list" becomes "take the list of
+- **RFC-0227**: section 1's "`copy struct` and `copy enum` take no argument list" becomes "take the list of
   this RFC"; its `pub` fix-it for a `copy` declaration names `copy(T)` and no longer the `derives` form.
-- **RFC-0234** (implemented): the keyword stays the one-word form of `derives Clone, Copy`; the entailment of the two
+- **RFC-0234**: the keyword stays the one-word form of `derives Clone, Copy`; the entailment of the two
   flows holds trivially when they are the same list.
-- **RFC-0207** (implemented): the grammar of class keywords gains the optional list; `linear` is untouched.
-- **RFC-0219** (implemented): `copy` before a closure literal and `copy` in a written function type are different
+- **RFC-0207**: the grammar of class keywords gains the optional list; `linear` is untouched.
+- **RFC-0219**: `copy` before a closure literal and `copy` in a written function type are different
   positions and unaffected; the argument list occurs only before a type declaration.
 - **Std**: `Option` and `Result` could be written `copy(T) enum Option<T>` and `copy(T, E) enum Result<T, E>`; this RFC
   does not require it.

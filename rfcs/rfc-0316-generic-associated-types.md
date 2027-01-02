@@ -245,21 +245,21 @@ argument for putting `map` behind an aspect: std's three `map` methods differ in
 
 ## Interactions
 
-- **RFC-0082 (associated types, implemented).** Answers its open question 2. `associated-types.legality-4` ("fixes that projection
+- **RFC-0082 (associated types).** Answers its open question 2. `associated-types.legality-4` ("fixes that projection
   to the implementation's concrete type") becomes "for each argument"; 2d relaxes what a definition may contain.
-- **RFC-0242 (guards, integrated).** Supplies the associated type its `Project` waits for, and finds that the aspect needs an
+- **RFC-0242 (guards).** Supplies the associated type its `Project` waits for, and finds that the aspect needs an
   anchor parameter (section 7). The per-type `map` methods stay.
-- **RFC-0067 (anchors, integrated).** Its alternatives reject an associated guard type, `type First<'s>: Deref<Target = T>`, as the
+- **RFC-0067 (anchors).** Its alternatives reject an associated guard type, `type First<'s>: Deref<Target = T>`, as the
   way for aspect methods to return borrows of cell content. This RFC does not reopen that.
-- **RFC-0303 (anchor-generic callables, integrated).** 4b and 4c extend its quantified bounds.
-- **RFC-0315 (anchor families, draft).** Separate features that meet in two places: 4b uses its section 6b, and a projection with
+- **RFC-0303 (anchor-generic callables).** 4b and 4c extend its quantified bounds.
+- **RFC-0315 (anchor families).** Separate features that meet in two places: 4b uses its section 6b, and a projection with
   one anchor open, `Stashed<T::Item<'_>>`, is a family when it is well formed at every anchor. One with `where Self: 'a` is not.
-- **RFC-0149 (method constraints, draft).** Its section 6 derives an equality through one projection step and asks for
+- **RFC-0149 (method constraints).** Its section 6 derives an equality through one projection step and asks for
   normalization, which 3c defines.
-- **RFC-0269 (determined parameters, draft).** The other way to say "one result per key", limited to std's callable aspects.
-- **RFC-0305 (destruction effects, draft).** Discusses associated **rows**. Rows with parameters would follow the same rules.
-- **RFC-0274 (existentials, integrated).** See section 5.
-- **RFC-0143 (allocators, draft).** No change. Typed owners stay `Box<T, A>`.
+- **RFC-0269 (determined parameters).** The other way to say "one result per key", limited to std's callable aspects.
+- **RFC-0305 (destruction effects).** Discusses associated **rows**. Rows with parameters would follow the same rules.
+- **RFC-0274 (existentials).** See section 5.
+- **RFC-0143 (allocators).** No change. Typed owners stay `Box<T, A>`.
 
 ---
 

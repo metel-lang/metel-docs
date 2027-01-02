@@ -139,7 +139,7 @@ Exhaustiveness checking: a struct with any private fields cannot be exhaustively
 > **Correction (2026-08-22).** `linear struct`/`linear enum` never materialized as a
 > language construct. The `linear` keyword traces to RFC-0024 (Linear Types); metel-core#753
 > flagged real ambiguity over whether that lineage was merely unimplemented or dropped
-> outright, given that RFC-0024's superseding RFC (RFC-0028, refused) carries a note that
+> outright, given that RFC-0024's superseding RFC (RFC-0028) carries a note that
 > its "foundation layer... linear types... stands and may be implemented." Resolved by RFC-0071
 > (Ownership and Move Semantics) itself, whose own References section settles it: *"RFC-0024
 > (Linear Types, superseded) — prior exploration of linear/affine ownership in Metel; this

@@ -95,7 +95,7 @@ into that field," so it stays implicit. `p = v` can mean either "write through" 
 "implicit mechanisms are worse than explicit ones," which an earlier draft of this RFC
 leaned on and which does not survive contact with §4.1.
 
-"for this phase" is load-bearing. Metel has no borrow checker (RFC-0071, accepted, 0%
+"for this phase" is load-bearing. Metel has no borrow checker (RFC-0071, 0%
 implemented), so the repointing this RFC unlocks is unpoliced. Assessed rather than waved
 past: repointing introduces **no new soundness hole** — a `&var T` can already escape its
 referent's scope today without repointing — it only adds more routes to a hole that already
@@ -122,7 +122,7 @@ numbered section instead of an amendment aside.
 covering fat-pointer (field/tuple/array-element) write-through — carries this comment
 verbatim: *"RFC-0067a: `*T`/`*mut T` renamed to `&T`/`&var T`; explicit `*p` deref
 replaced by write-through assignment and type-directed read-copy."* RFC-0045 (Mutable
-Address-Of for Lvalue Paths, implemented) — the RFC that actually designed fat-pointer
+Address-Of for Lvalue Paths) — the RFC that actually designed fat-pointer
 write-through — specifies it entirely in terms of `*p`/`*p = v`:
 
 ```metel
@@ -346,7 +346,7 @@ writes through, since bare `p = v` now means repoint.
 the same way `p` itself already was — writing through it or taking `&(*p)` follow the
 existing addressability rule unchanged, not a new one. `&*p` (address-of a deref) is a
 legal reborrow once both operators exist; Metel has no borrow checker yet (RFC-0071,
-accepted, 0% implemented), so `&*p` and `p` alias identically today. Whether `&*p`
+0% implemented), so `&*p` and `p` alias identically today. Whether `&*p`
 should shorten an effective borrow scope once RFC-0071 lands is real but deferred — see
 Open Questions.
 
@@ -375,7 +375,7 @@ writes. Neither RFC needs the other; sequencing is immaterial between them.
 - **`Deref`/`DerefMut` as user-overloadable aspects.** `*` in this RFC only ever
   applies to the two built-in reference types, `&T`/`&var T`, exactly like RFC-0067a's
   own auto-deref. A user-overloadable version is a separate, larger RFC — RFC-0080 §2
-  (under review) already drafts the aspects.
+  already drafts the aspects.
 
   One forward-compatibility note, since §5's write side is the part that would strain:
   `*p = v` is specified here as an `AssignTarget::Deref` producing a `TypedPlace::Deref`,
@@ -492,14 +492,14 @@ question, since the rewrite is mechanical (`p = v` → `*p = v`) and grep-and-fi
 Worked examples combining this RFC with each sibling it can interact with, per PROCESS's
 `3-integrated` exit criterion. Two of the four turned up something.
 
-**RFC-0108 (Reference-Transparent Match Scrutinees, implemented) — no conflict, confirmed
+**RFC-0108 (Reference-Transparent Match Scrutinees) — no conflict, confirmed
 redundant by design.** `match *c .{ .. }` and `match c .{ .. }` for `c: &Colour` both work
 and produce the same result: RFC-0108 peels the scrutinee, and `*c` peels it explicitly
 first. §7 predicted this; nothing changes. Checked that RFC-0108's peel runs on the
 scrutinee's constructed type, so an explicit `*` simply arrives having already done the
 peel — the two do not compound into a double deref.
 
-**RFC-0107 (Unqualified Enum Variants, implemented) — no interaction.** Bare-variant
+**RFC-0107 (Unqualified Enum Variants) — no interaction.** Bare-variant
 resolution runs on the *pattern* side against the scrutinee's enum; `*` is expression-level
 only (§8). `match *c { Red => .. }` composes both with no ordering question, because the
 peel happens before variant resolution either way.
@@ -510,14 +510,14 @@ spellable with an explicit `*` regardless, so no outcome of RFC-0112 can invalid
 here. The reverse is also true: this RFC adds no new implicit read-copy site. Confirmed the
 two RFCs share no code — §5's parser/`AssignTarget` work does not touch `maybe_read_copy`.
 
-**RFC-0045 (Mutable Address-Of for Lvalue Paths, implemented) — turned up the §4.1
+**RFC-0045 (Mutable Address-Of for Lvalue Paths) — turned up the §4.1
 correction, already folded in.** Field-path write-through works today at arbitrary nesting;
 index-path write-through *through a reference* does not (`fun f(xs: &var i64[]) { xs[0] = 9; }`
 fails with `cannot unify &var i64[] with ?t19[]`). This RFC therefore adds it rather than
 preserving it. Caught here rather than at implementation time, which is what this stage is
 for.
 
-**RFC-0044 (Addressability, implemented) — turned up a live hazard, filed rather than
+**RFC-0044 (Addressability) — turned up a live hazard, filed rather than
 absorbed.** §6 says `*p` is a new addressable place and `&*p` is a legal reborrow. But
 address-of a non-lvalue currently aborts with `[I0001] internal error` rather than a
 diagnostic, and there is no static addressability check anywhere in the typechecker — so
@@ -526,7 +526,7 @@ static-determinable (the evaluator decides purely on typed-AST shape). Not a blo
 this RFC — `*p` for a reference-typed `p` is always addressable — but §5's write side should
 land after #563, not before, so that a malformed `*expr = v` produces a real error.
 
-**Not cross-checked, deliberately:** RFC-0080's `Deref`/`DerefMut` aspects (under review).
+**Not cross-checked, deliberately:** RFC-0080's `Deref`/`DerefMut` aspects.
 §8 scopes user-overloadable deref out entirely, and §8's forward-compatibility note already
 records the one place the two would collide — RFC-0080 §2.2's `deref_mut` returns a *value*
 of reference type where §5 needs a *place*.
@@ -538,19 +538,19 @@ of reference type where §5 needs a *place*.
 - RFC-0043 (Regular Pointers, superseded by RFC-0067a) — the original `*p` design;
   §5's addressability rule and its auto-deref-for-field-access precedent were carried
   forward unchanged by RFC-0067a and are unaffected by this RFC.
-- RFC-0045 (Mutable Address-Of for Lvalue Paths, implemented) — designed fat-pointer
+- RFC-0045 (Mutable Address-Of for Lvalue Paths) — designed fat-pointer
   field/index write-through, kept entirely unchanged by this RFC (§4.1); originally
   specified in terms of explicit `*p = v`, which §5 of this RFC restores as available
   syntax for it, redundantly with the auto-deref this RFC leaves alone.
-- RFC-0067a (Reference Types, implemented) — this RFC **amends** the bare-identifier
+- RFC-0067a (Reference Types) — this RFC **amends** the bare-identifier
   write-through rule its own amendment blockquotes
   named but never gave a numbered section, retiring it in favor of explicit `*p = v`
   (§4.2) — a real behavioral change, not just documentation, unlike §4.1's mechanism.
   §3's auto-deref chain guarantee and RFC-0045's field/index write-through are
   unaffected.
-- RFC-0044 (Explicit Receiver Semantics, implemented) — §9 addressability; `*p` is a
+- RFC-0044 (Explicit Receiver Semantics) — §9 addressability; `*p` is a
   straightforward new addressable place under the existing rule (§6 above).
-- RFC-0067 (Lifetime Anchors, integrated) — historical: its earlier allocator-pointer borrow-deref (`&a expr` for
+- RFC-0067 (Lifetime Anchors) — historical: its earlier allocator-pointer borrow-deref (`&a expr` for
   `@a T`) was dropped (RFC-0067 section 12); owning pointers are now RFC-0289's `Box<T, A>`.
 - RFC-0071 (Ownership and Move Semantics, accepted, 0% implemented) — the eventual
   home for exclusivity *enforcement*; this RFC only extends/restores notation, same

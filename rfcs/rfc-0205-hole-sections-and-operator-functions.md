@@ -123,7 +123,7 @@ let total := List::from([1, 2, 3, 4])
   limits what it may capture.
 - **RFC-0314 (placeholder arguments):** `clamp(_, 0, 3)` fixes the arguments of a call; a section abstracts over an
   operator expression or a receiver. They combine: `filter(_, (_ % 2 == 1))`.
-- **RFC-0011 (operator overloading, under review):** `ops::*` are the operator aspects' methods, so
+- **RFC-0011 (operator overloading):** `ops::*` are the operator aspects' methods, so
   section 2 depends on that RFC (or on a hardcoded set of primitive operators until it lands).
   Section 1 does not.
 - **RFC-0197 (generic closures):** a section is monomorphic; generic use needs that RFC.

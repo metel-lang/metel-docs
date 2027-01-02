@@ -215,18 +215,18 @@ struct literals to calls.
 
 ## Interaction with other work
 
-- **RFC-0223** (implemented): rule 3 ("there are no default values") is amended: a call binds every parameter, through its arguments
+- **RFC-0223**: rule 3 ("there are no default values") is amended: a call binds every parameter, through its arguments
   or through `..`.
-- **RFC-0136** (implemented): its out-of-scope note on declaration-side defaults is answered here.
-- **RFC-0205** (under review): a hole section would shorten the closure that applies defaults (section 4).
-- **RFC-0247** (under review): a rest parameter can select a whole-tuple default as in section 5.
-- **RFC-0265** (under review, not scheduled): defaults promised by a callable value itself.
-- **RFC-0246** (under review): owns derivation argument lowering and public-flow visibility. RFC-0244
+- **RFC-0136**: its out-of-scope note on declaration-side defaults is answered here.
+- **RFC-0205**: a hole section would shorten the closure that applies defaults (section 4).
+- **RFC-0247**: a rest parameter can select a whole-tuple default as in section 5.
+- **RFC-0265** (not scheduled): defaults promised by a callable value itself.
+- **RFC-0246**: owns derivation argument lowering and public-flow visibility. RFC-0244
   continues to govern built-in derivation clauses.
-- **RFC-0240** (under review): a function type has full arity. Defaults belong to the declaration.
-- **RFC-0245** (draft): a default contributes its effects to calls that use it.
+- **RFC-0240**: a function type has full arity. Defaults belong to the declaration.
+- **RFC-0245**: a default contributes its effects to calls that use it.
 - **RFC-0132** (comptime): defaults of comptime functions evaluate at comptime.
-- **RFC-0256** (under review): ordinary call expansion uses a sole section such as `f(..args)`.
+- **RFC-0256**: ordinary call expansion uses a sole section such as `f(..args)`.
   Combining expansion with the bare default marker (`f(..args, ..)`) is outside that proposal.
 
 ---
@@ -298,9 +298,9 @@ extend i32: Scale { fun scale(self, by: i64 := 3) -> i64 { /* .. */ } }   // T00
   pair matches `let` against a struct-literal field, so no site in the audit table changes.
 - **Overloading.** Removed (metel-core#2344), so a call's callee is known from its name and `..` never
   selects between candidates.
-- **Rest parameters (RFC-0247, under review).** A rest default applies only with no explicit extras and a final
+- **Rest parameters (RFC-0247).** A rest default applies only with no explicit extras and a final
   `..` (section 5). RFC-0247's binding rule leaves fixed parameters to `..` in the same way, so the two agree.
-- **Callable defaults (RFC-0265, draft)** and **effects (RFC-0245, draft)** build on this RFC without changing it:
+- **Callable defaults (RFC-0265)** and **effects (RFC-0245)** build on this RFC without changing it:
   a default is a declaration property, and only the defaults a call evaluates contribute effects.
 
 ## Decision

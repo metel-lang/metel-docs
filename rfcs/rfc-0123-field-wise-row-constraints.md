@@ -192,7 +192,7 @@ it solves a more general problem than this project currently has:
   as "for each field in `R`'s (finite — see Open Question 4) structure, check the field's
   type against `A`'s bound, short-circuiting on the first failure" is a direct structural
   recursion, no new kind, no reification, and no dependency beyond RFC-0121's row
-  machinery, already accepted.
+  machinery.
 
 **Not a closed door.** If a real need for user-authored row induction shows up later —
 the same "don't build it until it materializes" bar RFC-0090/RFC-0121 already hold
@@ -220,11 +220,11 @@ typestate coexist rather than forcing one to subsume the other.
    is simpler to specify and harder to generalise; the reified form is more expressive and
    drags in type-level lists.~~
    **Resolved 2026-09-27 — see §4 above.** Primitive: a direct structural recursion over
-   the row's fields, no reification, no new kind, no dependency beyond RFC-0121's already-
-   accepted row machinery. Every actual use on this project's critical path is a fixed
+   the row's fields, no reification, no new kind, no dependency beyond RFC-0121's
+   row machinery. Every actual use on this project's critical path is a fixed
    single-aspect check, not user-programmable induction, so reification's extra generality
    isn't needed yet — and building on it now would create a forward dependency on RFC-0092
-   (Comptime Core), still `1-under-review`. Not a closed door: a reified form remains
+   (Comptime Core). Not a closed door: a reified form remains
    available later if a real need for user-authored row induction shows up.
 3. ~~**Does it need to be per-field rather than uniform?** `all R: Display` applies one
    aspect to every field. `Display` for a record needs exactly that. But a heterogeneous

@@ -199,20 +199,20 @@ summary, for aliases:
 
 ## Relationship to existing RFCs
 
-- **RFC-0039 (aspect Alias Syntax, `draft`)** — complementary and disjoint: RFC-0039
+- **RFC-0039 (aspect Alias Syntax)** — complementary and disjoint: RFC-0039
   names compound *bounds* (`aspect X = A + B`), this names *types* (`type X := T`).
   RFC-0039 Q1 Option C briefly floated `type Alias = A & B & C` as a bound-alias *syntax*;
   that is not this feature. Diagnostics-name-the-alias (RFC-0039 Q5) is adopted here too.
-- **RFC-0082 (Associated Types, `4-implemented`)** — `type Name := T;` in aspect / `extend`
+- **RFC-0082 (Associated Types)** — `type Name := T;` in aspect / `extend`
   scope is associated types, unchanged. Position disambiguates; no keyword clash.
 - **RFC-0134 (Closure Call Capability) / RFC-0153 (Closure Mutation Axis)** — supply the
   `once` / `var` qualifiers an alias captures. Co-land in v0.13.0.
 - **RFC-0152 (Function-Type Multiplicity Widening)** — widening is structural, so it
   applies through an alias unchanged (a `many reading` closure satisfies a `Handler`
   parameter aliased to `once var |…|`).
-- **RFC-0113 (Context Parameters, `draft`, v0.13.1)** — see §"Context
+- **RFC-0113 (Context Parameters, v0.13.1)** — see §"Context
   parameters"; amended in parallel.
-- **RFC-0154 (Pipe Notation, `4-implemented`)** — **co-lands in v0.13.0**. The alias RHS
+- **RFC-0154 (Pipe Notation)** — **co-lands in v0.13.0**. The alias RHS
   uses its `|...|` form; RFC-0154 §5's recommendation to parenthesize a nested function
   type is what makes aliases the practical tool for the returns-a-function case.
 - **RFC-0121 (Open Rows) / RFC-0140 (Algebraic Effects)** — the row shape the

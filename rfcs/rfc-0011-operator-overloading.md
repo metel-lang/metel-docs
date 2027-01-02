@@ -14,7 +14,7 @@ bucket: extended
 
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 
-> **Note (2026-12-28).** RFC-0124 (integrated) section 3a makes `SliceIndex<S>` as the meaning of `[]`: `a[k]` is the place
+> **Note (2026-12-28).** RFC-0124 section 3a makes `SliceIndex<S>` as the meaning of `[]`: `a[k]` is the place
 > `*k.index(&a)`, panicking where `k.get(&a)` returns `None`, for sequences and for text's ranges. This RFC's
 > indexing aspect, if it keeps one, is that one; RFC-0277's proposal of a total `Index` is deferred to metel-core#2605.
 
@@ -37,7 +37,7 @@ Requires: the aspect system (v0.2).
 ## Rows and tuples (inherited from RFC-0151, 2026-11-15)
 
 The language owner moved the remainder of RFC-0151 here: `Eq`, `Ord`/`PartialOrd` and `Hash` for every row. A tuple is
-the row of integer labels (RFC-0151, implemented), so the rows' comparison is the tuples' comparison, and this RFC owns
+the row of integer labels (RFC-0151), so the rows' comparison is the tuples' comparison, and this RFC owns
 it. Measured 2026-11-15 on `develop`:
 
 - `==`, `!=`, `<`, `<=`, `>`, `>=` accept only primitive operands (numbers, booleans, `String`, `char`); they never

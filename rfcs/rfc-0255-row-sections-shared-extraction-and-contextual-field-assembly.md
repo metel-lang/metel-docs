@@ -283,7 +283,7 @@ The row is the constructor's interface, not necessarily its stored representatio
 A constructor accepting `id` and `password` may store `id` and a private hash.
 Sections cannot supply inaccessible representation fields or bypass validation.
 Section expansion does not change a constructor's result type. Variant-preserving
-results remain RFC-0210's proposal, not a guarantee of integrated RFC-0100 or a
+results remain RFC-0210's proposal, not a guarantee of RFC-0100 or a
 prerequisite for ordinary section construction.
 
 `Self { ..fields }` retains RFC-0100's constructor-body privilege and complete

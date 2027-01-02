@@ -153,22 +153,22 @@ become the impls of section 3.
 
 ## Interaction with other work
 
-- **RFC-0227** (under review): defines the clause arguments and the built-in flow; this RFC makes the signature a user's to declare.
-- **RFC-0244** (implemented): a bare entry is unconditional and `(..)` computes the flow; section 2 applies that to a derivation's
+- **RFC-0227**: defines the clause arguments and the built-in flow; this RFC makes the signature a user's to declare.
+- **RFC-0244**: a bare entry is unconditional and `(..)` computes the flow; section 2 applies that to a derivation's
   `Flow` parameters.
-- **RFC-0246** (under review): owns derivation argument lowering, the flow's type, and computed-flow
+- **RFC-0246**: owns derivation argument lowering, the flow's type, and computed-flow
   visibility. It proposes a `derive` parameter list using RFC-0247 and RFC-0248. Reconcile that proposal
   with this RFC's `Args` contract before accepting the combined design.
-- **RFC-0237** (draft): aspects as comptime values, and `Self` of kind `Aspect`. A prerequisite.
-- **RFC-0234** (under review): the `derived` mark (RFC-0235) is an obligation to derive another aspect and is independent of registration. Opening
+- **RFC-0237**: aspects as comptime values, and `Self` of kind `Aspect`. A prerequisite.
+- **RFC-0234**: the `derived` mark (RFC-0235) is an obligation to derive another aspect and is independent of registration. Opening
   it to user aspects (RFC-0213 question 9) is no longer a generation question; whether to open it is question 1 below.
 - **RFC-0093** (superseded by this RFC and RFC-0207): its questions 1 to 5 are answered by sections 4 and 6 (orphan, coherence, who
   may register, the signature, the arguments), question 7 by section 7, question 8 by the `Flow` type. Question 9 is question 2
   below. The standard library's planned derivations, field by field, are `Eq` (RFC-0168), `Ord` in lexicographic order (RFC-0062),
   `Hash` (RFC-0176) and a structural `Display`. `Clone` and `Copy` are implemented.
-- **RFC-0212** (implemented): the `derivable` property is replaced (section 7).
-- **RFC-0092, RFC-0132** (under review): the comptime execution model, `typeinfo` and `emit` this relies on.
-- **RFC-0236** (draft): section 5 of that RFC lets the impl be written in the aspect's declaration.
+- **RFC-0212**: the `derivable` property is replaced (section 7).
+- **RFC-0092, RFC-0132**: the comptime execution model, `typeinfo` and `emit` this relies on.
+- **RFC-0236**: section 5 of that RFC lets the impl be written in the aspect's declaration.
 - **RFC-0095** (attributes as comptime-visible metadata): per-field configuration (`#skip`, `#rename`) is read by the deriver through
   `typeinfo`, and type-level configuration travels as arguments. Both are kept.
 

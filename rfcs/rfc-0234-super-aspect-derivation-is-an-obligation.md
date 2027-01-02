@@ -134,19 +134,19 @@ and `copy enum` are unaffected, since they expand to both entries.
 
 ## Interaction with other work
 
-- **RFC-0227** (under review): replaces `via` with derivation arguments (`derives Clone(T), Copy(T)`) and widens the `pub` statement. It does not depend on this
+- **RFC-0227**: replaces `via` with derivation arguments (`derives Clone(T), Copy(T)`) and widens the `pub` statement. It does not depend on this
   RFC, and this RFC does not depend on it: with today's `via` on `Copy` only, section 2 holds with the computed `Clone` flow. If
   RFC-0227 is adopted, a stated `Clone` flow is subject to section 2's entailment.
-- **RFC-0213** (integrated): section 4 rules 2 and 3 are replaced by section 1; the mark's name and its std-only restriction are
+- **RFC-0213**: section 4 rules 2 and 3 are replaced by section 1; the mark's name and its std-only restriction are
   unchanged. Opening the mark to user aspects (RFC-0213 open question 9) is no longer a generation question, since nothing is
   generated.
-- **RFC-0206** (integrated): the provided, unwritable `Clone` of a `Copy` type becomes the derived `Clone` of section 4, with the
+- **RFC-0206**: the provided, unwritable `Clone` of a `Copy` type becomes the derived `Clone` of section 4, with the
   written case rejected by section 1 rule 2.
-- **RFC-0207** (implemented): `copy struct` is `derives Clone, Copy` (section 3).
-- **RFC-0211** (integrated) and **RFC-0217** (under review): a `Copy` residual's `Clone` is the entailment of section 5; their
+- **RFC-0207**: `copy struct` is `derives Clone, Copy` (section 3).
+- **RFC-0211** and **RFC-0217**: a `Copy` residual's `Clone` is the entailment of section 5; their
   "brings" wording is replaced at integration.
-- **RFC-0224** (integrated): section 3's sentence on the brought `Clone` is replaced by section 2.
-- **RFC-0168** (draft): `Eq: deriving PartialEq` (`Eq requires derived PartialEq`) becomes `derives PartialEq, Eq`, the same obligation.
+- **RFC-0224**: section 3's sentence on the brought `Clone` is replaced by section 2.
+- **RFC-0168**: `Eq: deriving PartialEq` (`Eq requires derived PartialEq`) becomes `derives PartialEq, Eq`, the same obligation.
 
 ---
 

@@ -33,4 +33,4 @@ Replacing a named function by a `let`-bound closure changes where it may be used
 
 ## Resolution
 
-Planned: RFC-0131 (hoist `let`/`var` bindings to the top of their block) is under review, tracked as metel-core#933. RFC-0193 does not change it.
+Planned: RFC-0131 (hoist `let`/`var` bindings to the top of their block), tracked as metel-core#933. RFC-0193 does not change it.

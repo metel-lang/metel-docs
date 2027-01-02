@@ -36,7 +36,7 @@ coverage:
 > | was | now | why |
 > |---|---|---|
 > | "the `Copy` trait" | "the `Copy` aspect" | Metel has aspects; "trait" is not the language's word |
-> | `extend Point: Copy {}` | `extend Point: Copy;` | RFC-0098 (`4-implemented`), plus v0.10.0's bodyless form |
+> | `extend Point: Copy {}` | `extend Point: Copy;` | RFC-0098, plus v0.10.0's bodyless form |
 > | `@[r] T` | `@a T` | RFC-0063's allocator syntax |
 > | "the region system", RFC-0063 "(Region Handles)" | the allocator system | the region cluster is **`6-refused`** (RFC-0025/0028/0056/0069/0087); RFC-0063/0066/0068 were renamed 2026-07-10 |
 >
@@ -226,7 +226,7 @@ waits on comptime.
 > that runs no user code); it is granted only in the declaration, with the exact per-instantiation condition
 > (every field `Copy`, not `Drop`, not `Linear`), and it brings a provided `Clone` that cannot be written for a
 > `Copy` type: RFC-0206 (accepted 2026-11-05, integrated 2026-11-10), RFC-0207, RFC-0212 and RFC-0213
-> (implemented), RFC-0211 (implemented). The classes are the lattice of RFC-0089. The spec's `Copy` section
+> (implemented), RFC-0211. The classes are the lattice of RFC-0089. The spec's `Copy` section
 > (`ownership.md`) is the normative text.
 >
 > Differences from the text this section replaced: anonymous records and tuples are `Copy` when their parts are;
@@ -670,7 +670,7 @@ with RFC-0206; this question does not amend the integrated Copy/Clone rules.
    That is the same failure §9a question 1 used to decide `&T` must be `Copy`: *"shared
    borrows would be single-use, which is unusable."* The argument transfers to `&var`, and
    the mechanism that answers it is reborrowing — which is **RFC-0122's scope**, and
-   RFC-0122 is `0-draft` and deliberately out of v0.12.0.
+   RFC-0122 deliberately out of v0.12.0.
 
    **The rule, confined to argument position:**
 
@@ -710,7 +710,7 @@ destroyed, at the call or at scope exit, is not settled (GAP-FUNCTIONS-010).
 
 ## References
 
-- RFC-0024 (Linear Types, superseded) — prior exploration of linear/affine ownership in
+- RFC-0024 (Linear Types) — prior exploration of linear/affine ownership in
   Metel; this RFC is the settled formulation of the same core idea.
 - RFC-0049 (Linear Function Type System, superseded by RFC-0194) — function-level linearity constraints;
   orthogonal to but compatible with the value-level move semantics specified here.

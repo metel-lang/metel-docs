@@ -371,18 +371,18 @@ with the rest of the design; recorded so it is not rediscovered as a surprise.
 Worked examples combining this RFC with each sibling that could interact, per PROCESS's
 `3-integrated` exit criterion. One turned up a case the design had not considered.
 
-**RFC-0106 (Optional Braces for Empty Constructors, implemented) — no conflict.**
+**RFC-0106 (Optional Braces for Empty Constructors) — no conflict.**
 `C::Red {}` and `C::Red` are already equivalent, so the bare forms `Red` and `Red {}` are
 too. §1.1 says so; confirmed against the implementation that the qualified empty-brace form
 works today, so the bare form inherits it rather than introducing a second rule.
 
-**RFC-0107 (Unqualified Variant Patterns, implemented) — the asymmetry is deliberate and
+**RFC-0107 (Unqualified Variant Patterns) — the asymmetry is deliberate and
 holds.** Pattern position: variant beats a fresh binding. Expression position: an in-scope
 binding beats the variant. Confirmed by example that a parameter named `Red` shadowing an
 enum variant `Red` compiles today and returns the parameter — so §1.2's rule preserves
 existing behaviour rather than changing it.
 
-**RFC-0101 (Grammar-Enforced Naming, draft) — unaffected either way.** §1.2 must be correct
+**RFC-0101 (Grammar-Enforced Naming) — unaffected either way.** §1.2 must be correct
 for code that violates the PascalCase convention, and the shadowing example above does
 violate it and still behaves correctly. This RFC does not depend on RFC-0101 landing.
 

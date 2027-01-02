@@ -123,7 +123,7 @@ extend DocTitle: Clone {
 **Row-generic impl.** The impl is generic over the whole row of the brand through a row binder
 (RFC-0208), with a field-wise bound (RFC-0123) and a body that walks the row (RFC-0174). It applies to
 the whole type and to every residual whose present fields all satisfy the bound. It is the written
-counterpart of a derivation: the compiler's row template, if a successor to RFC-0209 (superseded) exists, would be
+counterpart of a derivation: the compiler's row template, if a successor to RFC-0209 exists, would be
 this impl, generated (section 5).
 
 ```metel
@@ -176,7 +176,7 @@ residual construction (RFC-0216). Methods that only read
    it, two row-bounded impls whose required sets are both contained) overlap and are `T0015`. There is
    no most-specific rule.
 4. **Templates.** If the type's header grants the aspect through whatever mechanism eventually succeeds
-   RFC-0209 (superseded), the derivation (section 5) would cover every residual, and a residual impl of
+   RFC-0209, the derivation (section 5) would cover every residual, and a residual impl of
    the same aspect, including a row-generic one (which covers the whole type too, so a separate
    whole-type impl overlaps it), would overlap it (`T0015`), as a
    written impl overlaps a derived one (RFC-0207 rule 4). A type that wants a written residual impl does
@@ -233,7 +233,7 @@ extend Row: PartialEq {
 ## 5. Derived impls on residuals
 
 *Merged from RFC-0217 on 2026-12-04.* The sections above are about impls that an author writes. This one is about impls
-that a declaration requests with `derives`, and about `Copy`. RFC-0211 (implemented) says what a residual satisfies today:
+that a declaration requests with `derives`, and about `Copy`. RFC-0211 says what a residual satisfies today:
 `Copy` by a rule in the compiler, and no other derived aspect (`T0012`). The goal is that a derivation, which works field
 by field, reaches every residual:
 
@@ -299,7 +299,7 @@ impls and full-width normalization affect any restriction? See the worked counte
 and candidates above. This question blocks settling the proposed static-type rule.
 
 1. **How is a residual value built?** An exact-shape or row-generic `clone` returns `Self`, a residual,
-   and a residual is produced today only by projection or partial move. RFC-0216 (draft) proposes a
+   and a residual is produced today only by projection or partial move. RFC-0216 proposes a
    construction form restricted to the defining module; its spelling and the constructor-invariant risk
    of RFC-0137 section 6 are open there.
 2. **Methods with different receiver rows in one impl.** The union is the required set; whether a

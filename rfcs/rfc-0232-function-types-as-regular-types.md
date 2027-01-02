@@ -199,10 +199,10 @@ Not required at once; each is a consequence, in the order they become possible:
 
 ## Interactions
 
-- **RFC-0161** (integrated). Defines the callable aspects, their closure and function impls, calls and bounds. Its
+- **RFC-0161**. Defines the callable aspects, their closure and function impls, calls and bounds. Its
   Phase A is the prerequisite.
-- **RFC-0008** (implemented). Section 4 adds four rules for the callable aspects.
-- **RFC-0134, RFC-0152, RFC-0153, RFC-0166, RFC-0219** (integrated or implemented). The qualifiers and their rules are
+- **RFC-0008**. Section 4 adds four rules for the callable aspects.
+- **RFC-0134, RFC-0152, RFC-0153, RFC-0166, RFC-0219**. The qualifiers and their rules are
   kept; they are re-expressed as aspects (section 1) and the first-level restriction of RFC-0152 and RFC-0166 is relaxed
   by variance (section 3, decision 3).
 - **RFC-0155** (superseded by this RFC, 2026-12-04). Section 3 and design resolution 3 settle the higher-order variance it
@@ -212,7 +212,7 @@ Not required at once; each is a consequence, in the order they become possible:
 - **RFC-0228** (aspects with type arguments). The callable aspects take arguments, and each of their impls establishes
   both the argument row and the result type.
 - **RFC-0151.** `Args` is a row.
-- **RFC-0275** (draft). Closure types of their own (GAP-FUNCTIONS-012).
+- **RFC-0275**. Closure types of their own (GAP-FUNCTIONS-012).
 - **RFC-0154 and RFC-0240.** RFC-0154 defines the pipe form for closures. RFC-0240 defines the `fun(T): U` surface and its nesting rules.
 - **metel-core#702.** The function half of its proposal; its tuple half is done (RFC-0151).
 

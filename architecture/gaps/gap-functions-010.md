@@ -23,4 +23,4 @@ No program can observe the difference until destructors run; afterwards the orde
 
 ## Resolution
 
-No design is proposed. RFC-0071 (integrated), which owns ownership and drop order, holds the question, so settling it is an amendment to RFC-0071. It becomes observable when destructors run.
+No design is proposed. RFC-0071, which owns ownership and drop order, holds the question, so settling it is an amendment to RFC-0071. It becomes observable when destructors run.

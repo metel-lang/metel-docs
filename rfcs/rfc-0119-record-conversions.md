@@ -172,7 +172,7 @@ expected. `.to_record()` has to appear in the source. Allowing implicit structur
 here would quietly grant every deriving struct the capability RFC-0120 exists to gate,
 without its author asking.
 
-This is the rule RFC-0109 (self-view narrowing, `draft`) exists to work *around* for the
+This is the rule RFC-0109 (self-view narrowing) exists to work *around* for the
 specific case of method receivers — deliberately, and by a mechanism that does not weaken it
 generally.
 
@@ -266,8 +266,7 @@ row instead.
 ## Open Questions
 
 1. ~~**Is `#derive` available?** Whether these conversions are auto-*derivable* (versus
-   always hand-written) depends on RFC-0093's comptime derive mechanism, which is
-   `0-draft`. This RFC requires only that `ToRecord`/`FromRecord` exist as ordinary,
+   always hand-written) depends on RFC-0093's comptime derive mechanism. This RFC requires only that `ToRecord`/`FromRecord` exist as ordinary,
    hand-writable aspects with these signatures; the `#derive(…)` convenience is
    additive.~~
    **Resolved — formalized 2026-09-27, no new decision.** The RFC's own answer, already
@@ -344,7 +343,7 @@ by-reference mode (§2).*
 > entanglement is with something that is not settled:
 >
 > - **[Today's item 6]** needs RFC-0100's positional-construction form settled before
->   `Handle(r)` can be given a meaning, and RFC-0100 is `1-under-review` and has been
+>   `Handle(r)` can be given a meaning, and RFC-0100 has been
 >   reopened once. Its overridability sub-question also has to be answered *before* the
 >   syntax, not after, since an overridable `FromRecord` reopens the invariant hole
 >   RFC-0114 §1.1 closes.
@@ -488,7 +487,7 @@ by-reference mode (§2).*
 - RFC-0076 (Brand Types) — **not a dependency of this RFC**; see §5
 - `public/rfcs/rfc-0089-linear-types.md` §2.1, §3.1 — fiat-linearity and the
   brand exception, deferred until records are implemented
-- `rfcs/rfc-0109-self-view-narrowing-and-reference-destructuring-patterns.md` (RFC-0109, `1-under-review`)
+- `rfcs/rfc-0109-self-view-narrowing-and-reference-destructuring-patterns.md` (RFC-0109)
   — deferred; works around §3's no-implicit-coercion rule for method receivers specifically
 - RFC-0137 (Nominal Types as Branded Rows, `2-accepted` 2026-08-27 — re-accepted
   after a same-day 2026-08-25 revert) — the source of "current row" as a concept

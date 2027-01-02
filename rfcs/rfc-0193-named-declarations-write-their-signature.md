@@ -359,7 +359,7 @@ Implementation detail goes in an ADR at `3-integrated`. The constraints:
 
 ## Integration cross-check (2026-10-30)
 
-Worked against the integrated spec, the implemented RFCs it touches, and the sibling RFCs still under review
+Worked against the integrated spec, the implemented RFCs it touches, and the sibling RFCs
 (RFC-0195, RFC-0196, RFC-0197, RFC-0198):
 
 - **`fun triple(x: i64) { x * 3 }`**: `T0001` at the body with the `-> i64` help and, because all five conditions

@@ -107,7 +107,7 @@ into the parameter list rather than declaring.
 **The forcing case was a genuine ambiguity, not a preference.** Inside projection braces a
 bare identifier could be either a field label or a row variable — `Handle.{ .fd }` projects a
 field, `Handle.{ R }` a row — separated only by case convention, which would have made the
-design depend on RFC-0101 (`0-draft`) to disambiguate.
+design depend on RFC-0101 to disambiguate.
 
 `..` with no name is the anonymous form and is what makes a bound open (RFC-0118 §1); `..R`
 is the same mechanism with the rest named.
@@ -438,9 +438,8 @@ grammar citations need updating.
   alternative in §3 and OQ4
 - `reports/substructural-types/access-and-presence-rows.md` §4 — Koka effect rows, and why
   effect rows and field rows are the same open-row shape
-- `public/rfcs/rfc-0090-structural-records.md` OQ6/§9, RFC-0118 (Row Bounds,
-  `4-implemented`) OQ4, RFC-0120 (Named Records) OQ2, RFC-0137 (Nominal Types as Branded
-  Rows, `3-integrated`) OQ4 — the corpus-wide open item resolved in §3 above; each updated
+- `public/rfcs/rfc-0090-structural-records.md` OQ6/§9, RFC-0118 (Row Bounds) OQ4, RFC-0120 (Named Records) OQ2, RFC-0137 (Nominal Types as Branded
+  Rows) OQ4 — the corpus-wide open item resolved in §3 above; each updated
   2026-08-25 to point back here
 
 ---

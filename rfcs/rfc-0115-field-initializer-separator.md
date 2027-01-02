@@ -18,7 +18,7 @@ coverage:
 > first is small, has no dependencies, and is ready; the second is a real feature that is
 > still under review and has been reopened once. Bundling them meant a grammar-wide
 > invariant was hostage to an unrelated open question. This RFC takes the separator half
-> **only**. RFC-0100 keeps the rest, intact and still `1-under-review`, and is neither
+> **only**. RFC-0100 keeps the rest, intact, and is neither
 > blocked by nor blocking this one.
 >
 > `rfc.py new`'s overlap check flagged RFC-0100 (0.161), RFC-0033, RFC-0045, RFC-0091,
@@ -57,7 +57,7 @@ coverage:
 >   desugaring is transparent rather than a re-spelling.
 > - **RFC-0071 (Ownership and Move Semantics)** — separator-neutral. Whether the
 >   initializer expression moves or copies is unaffected by the token before it.
-> - **RFC-0100 (Constructor-Call Construction, implemented)** — the one live conflict,
+> - **RFC-0100 (Constructor-Call Construction)** — the one live conflict,
 >   already recorded as an accepted risk: now that it has landed, `field_init` ceases to
 >   exist and these sites migrate twice.
 >

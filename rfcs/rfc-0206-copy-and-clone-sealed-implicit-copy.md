@@ -621,7 +621,7 @@ cluster was (PROCESS.md, ratification sweeps). RFC-0206 is not accepted before t
 all are decided in the same sweep, in this order: RFC-0089 sections 1 to 2.1 (the lattice, the keywords and the
 section 2.2 demonstration), this RFC's ownership model (sections 1 to 5), then RFC-0207, RFC-0213 and RFC-0212.
 RFC-0211 was accepted with a staged marker and split on 2026-11-06: RFC-0211 keeps the v0.16.0 rules (structural `Copy`
-with its provided `Clone`, the `Drop` dispatch, `T0012` otherwise) and the template half is RFC-0217, under review, with
+with its provided `Clone`, the `Drop` dispatch, `T0012` otherwise) and the template half is RFC-0217 with
 RFC-0209 and RFC-0210, which follow with the row machinery. The targeted adversarial review of the changes made after the fourth review (review 5, 2026-11-05) judged the cluster
 not ready; its repairs are applied, and a short second pass on the changed text precedes the sweep.
 
@@ -654,7 +654,7 @@ What this RFC leaves for later, and where each part is tracked:
 6. **The `copy_value` native.** A native method inside an aspect impl is already accepted (the record `Clone` in
    `core.mtl` is one). What is missing is the key: `@std.core.copy_value` is not in the closed `NativeKey` set and
    needs a key and a host function whose contract distinguishes a string and an owning array.
-7. **Written `Clone` for a residual of a non-`Copy` type.** RFC-0214 (draft) would let the author write one; it is
+7. **Written `Clone` for a residual of a non-`Copy` type.** RFC-0214 would let the author write one; it is
    not a dependency of this RFC.
 
 ---

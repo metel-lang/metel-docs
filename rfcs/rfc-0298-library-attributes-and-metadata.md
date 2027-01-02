@@ -363,7 +363,7 @@ compile-time blocks, with item-level generation. Together they would retire the 
   this RFC's first form.
 - **RFC-0132.** Comptime functions and evaluation; this RFC makes `@` their invocation form, and adds the `attribute`
   sugar for them. It cannot be integrated before RFC-0132.
-- **RFC-0296** (draft). Generated declarations, Zig's model, in place of attributes that generate items.
+- **RFC-0296**. Generated declarations, Zig's model, in place of attributes that generate items.
 - **RFC-0275.** A named function used as a value has a type of its own (section 3); section 4's lookup depends on it.
 - **RFC-0293.** A function with static parameters is a value of its own type and does not pack into a written function
   type (section 8), which is what lets `display::rename` be passed to `get`. Every parameter of a comptime function is

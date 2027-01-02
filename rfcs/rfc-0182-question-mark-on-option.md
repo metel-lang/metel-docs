@@ -85,7 +85,7 @@ should be stated in the error (see §6).
   that rejection.
 - **RFC-0015** (unwrap syntax) chose method form for `.yolo()` and treats `?` as a compiler
   special form. Nothing here changes that.
-- **RFC-0004** (`main` return type, draft) assumes `?` is Result-only ("because `?` is only
+- **RFC-0004** (`main` return type) assumes `?` is Result-only ("because `?` is only
   valid inside functions returning `Result<T, E>`"). §7 notes the interaction.
 
 ---

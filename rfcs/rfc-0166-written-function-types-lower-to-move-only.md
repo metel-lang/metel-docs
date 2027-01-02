@@ -264,17 +264,17 @@ RFC-0153 corpus sweeps.
 
 ## Relationship to existing RFCs
 
-- **RFC-0163 (Function-Type Use-Multiplicity Surface, `2-accepted`, rescheduled
+- **RFC-0163 (Function-Type Use-Multiplicity Surface, rescheduled
   v0.17.0, #936)** — this RFC is its conservative v0.13.0 slice. RFC-0163 keeps
   its full design (the `Erased` state, `copy` qualifier, per-node `written`
   provenance, coercion table); this RFC lowers every written function-type node
   to `Move`, which RFC-0163 refines to `Erased` rather than restates.
-- **RFC-0134 (Closure Call Capability, `4-implemented`)** — owns
+- **RFC-0134 (Closure Call Capability)** — owns
   `use_multiplicity` on `Type::Fun`. This RFC only fixes what a *written* function
   type lowers to; capture-derived capability for closure *values*, and what a
   function value satisfies as an aspect (`Copy` iff `use_multiplicity == Copy`,
   never `Clone`), are unchanged.
-- **RFC-0152 (Function-Type Multiplicity Widening, `4-implemented`)** — untouched.
+- **RFC-0152 (Function-Type Multiplicity Widening)** — untouched.
   This RFC's first-order `Copy → Move` acceptance *is* RFC-0152's existing rule,
   now stated; the use axis is matched exactly below the first nesting, exactly as
   RFC-0152 already requires for `once` / `var` (the deleted `nested_fun_axes_match`
@@ -282,11 +282,11 @@ RFC-0153 corpus sweeps.
 - **RFC-0155 (Higher-Order Function-Type Multiplicity Variance, unscheduled)** —
   untouched and unweakened; there is no erasure or `copy`↔bare relation for it
   to have to accommodate.
-- **RFC-0162 (Copy and Clone Model — Regular-Value Design Space, `1-under-review`,
+- **RFC-0162 (Copy and Clone Model — Regular-Value Design Space,
   v0.17.0)** — the coupled decision. This RFC is chosen to be sound under every
   RFC-0162 Axis-A position (P0 / P1 / P4) and harmless under P2. RFC-0163's full
   surface waits for that decision.
-- **RFC-0161 (Callable Object Contract, `3-integrated`)** — a generic `<F>`
+- **RFC-0161 (Callable Object Contract)** — a generic `<F>`
   parameter (a Migration workaround here) cannot be *called* without RFC-0161's
   callable bound.
 

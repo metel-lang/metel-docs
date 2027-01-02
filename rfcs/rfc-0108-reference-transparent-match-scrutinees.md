@@ -165,7 +165,7 @@ this RFC's motivating example. For a fieldful variant matched through a referenc
 (`match r { Option::Some { value } => .. }` where `r: &Option<i64>`), `value` binds
 to a *copy* of the field — the same "type-directed copy" semantics RFC-0066 §3a /
 RFC-0067a already established for reading a field through a reference generally, not a
-new rule invented here. Metel has no move/borrow-checking yet (RFC-0071 is accepted,
+new rule invented here. Metel has no move/borrow-checking yet (RFC-0071,
 0% implemented per the current roadmap), so there is no Rust-style question of whether
 a binding should become a `ref`/`ref mut` binding to avoid an illegal move — every
 binding in Metel is already a value-semantics copy today (deep-clone-on-bind), and this
@@ -238,9 +238,9 @@ specific position "the expression being matched" gains the same transparency `se
 - `src/evaluator/mod.rs` — `TypedExpr::Match` handling, `deref_value` (already exists,
   already used in `eval_method_call_expr`).
 - `src/evaluator/pattern.rs` — `match_pattern`, unchanged by this RFC.
-- RFC-0067a (Reference Types, implemented) — establishes the auto-deref-chain
+- RFC-0067a (Reference Types) — establishes the auto-deref-chain
   principle for field access and method dispatch this RFC extends to match scrutinees.
-- RFC-0066 §3a (Allocated Value Extraction, accepted) — "type-directed copy," the
+- RFC-0066 §3a (Allocated Value Extraction) — "type-directed copy," the
   existing convention §1.4 relies on rather than reinvents.
 - RFC-0107 (Unqualified Enum Variants in Match Patterns) — see §2 for the
   sequencing interaction.

@@ -212,20 +212,20 @@ would have had if its result had been written by hand.
 
 ## Interactions
 
-- **RFC-0132** (under review). Owns comptime-known expressions, comptime functions and their limits. Section 1 widens
+- **RFC-0132**. Owns comptime-known expressions, comptime functions and their limits. Section 1 widens
   its §3.4 and §3.6b, section 5 extends its §5, and this RFC answers its question 4. Its §3.2 excludes comptime function
   calls as arguments until its questions 1 and 2 are settled, and section 1 here waits on the same answer. Array sizes
   that use only arithmetic do not.
-- **RFC-0092** (under review). Owns `type` as a value and `==` on types. Sections 1, 2 and 7 say what such a value means
+- **RFC-0092**. Owns `type` as a value and `==` on types. Sections 1, 2 and 7 say what such a value means
   in a type position.
-- **RFC-0174** (under review). Section 5 answers its question 11: `comptime if (field.type == i64)` gives the arm a
+- **RFC-0174**. Section 5 answers its question 11: `comptime if (field.type == i64)` gives the arm a
   field of type `i64`.
-- **RFC-0125** (under review). Sections 1 and 6 provide prerequisite (i) of its option A. A generic caller sees
+- **RFC-0125**. Sections 1 and 6 provide prerequisite (i) of its option A. A generic caller sees
   `cons(A, R)` as an unknown call, so what it may do with the result has to be stated in a `where` clause.
-- **RFC-0202** (under review). A condition such as `N > 0` in a signature belongs to its predicates, not here. Until
+- **RFC-0202**. A condition such as `N > 0` in a signature belongs to its predicates, not here. Until
   then a signature that mentions `[T; N - 1]` accepts any `N` at its definition, and a call with `N = 0` is an error.
 - **RFC-0060, RFC-0228** (aspect coherence and impl identity). Section 8 keeps overlap and selection as they are.
-- **RFC-0053** (implemented). `[T; 4]` is unchanged.
+- **RFC-0053**. `[T; 4]` is unchanged.
 
 ---
 

@@ -97,7 +97,7 @@ extend Session: Deinit {
 - **Opening `self`.** Inside its own `deinit`, a type may take `self` apart with a total destructuring pattern: its
   `deinit` is already running, so there is nothing to suppress, and the fields it binds move to the body. As for any
   destructuring, every field must be visible at the impl. This is a second way to take apart a type with a destructor,
-  beside the dismantling rule of its own methods (today the marked dismantling method; RFC-0261 under review).
+  beside the dismantling rule of its own methods (today the marked dismantling method; RFC-0261).
 - **`deinit` is not callable by name** (as Rust's E0040 forbids calling `Drop::drop`). `x.deinit()`, the
   aspect-qualified call `Deinit::deinit(x)` (RFC-0259) and `Deinit::deinit` used as a function value are errors. The
   runtime calls it at the value's implicit ending; `discard(x)` is the explicit early ending of a `Discard` value. A
@@ -201,7 +201,7 @@ extend Session: Deinit {
   methods, qualified calls and function values, object safety stated next to its rule, and opening `self` inside
   `deinit`.
 - **Alternatives.** Section 6: keeping `&var self` and keeping the name `Drop`.
-- **Integrated RFCs checked:** RFC-0071 (drop order, explicit drop: their rules hold with `discard` as a function, a
+- **RFCs checked:** RFC-0071 (drop order, explicit drop: their rules hold with `discard` as a function, a
   consuming call), RFC-0137 (narrowed dispatch: receiver mode only), RFC-0206 and the `Copy` exclusion (unchanged),
   RFC-0243 (opening needs the representation row), RFC-0259 (qualified calls: one exclusion), the spec's dyn-aspect
   rules (stated exception scope).

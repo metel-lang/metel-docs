@@ -89,7 +89,7 @@ different things — one introduces a value that is thrown away as soon as it is
 the other names a place that persists. **The core difference is whether the name is
 kept** — referenceable again after the statement — **or not kept** — consumed once, at
 the site. That distinction is real, it is not currently visible in the syntax, and it
-generalizes cleanly across values, types, and (per RFC-0100's still-`1-under-review`
+generalizes cleanly across values, types, and (per RFC-0100's
 keyword-argument proposal) call arguments too — it is not a records-only or an
 assignment-only question.
 

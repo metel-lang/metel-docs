@@ -49,7 +49,7 @@ facade file next to it.
 
 ## Resolution
 
-Accepted as designed: RFC-0030 (module system redesign, implemented) chose
+Accepted as designed: RFC-0030 (module system redesign) chose
 "`::` maps to `/`, no special directory module file", and the spec records that
 as Legality Rule `file-to-module-mapping.legality-1`, covered by a fixture.
 Reopen if directory-local module roots are wanted; that would be a new RFC.
