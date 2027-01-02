@@ -1,0 +1,213 @@
+name: Checks
+
+# One workflow and one job for every check of this repository (metel-core CI cost, 2027-01-02): four
+# workflows of one to two minutes each paid a checkout, a setup and a billed minute each. Every step
+# runs even when an earlier one fails (`!cancelled()`), so a failure hides no other check. The doc
+# examples come last: they may wait for a metel-core binary (up to the job's timeout), and the other
+# checks should not wait behind them.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    name: rfc, architecture, MDX and doc-example checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # fetch-depth: 0: rfc.py check resolves recorded review commits against this history.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: RFC tool regression tests
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest rfcs/tools/test_rfc.py rfcs/tools/test_spec_lint.py tools/test_spec_split.py tools/test_check_keywords.py
+
+      - name: rfc.py check
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RFC_BASELINE_BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 rfcs/tools/rfc.py check
+
+
+      # Generated backlinks and registry must match what the tool would write.
+      # Without the metel-core fixture corpus this checks the origins slots and
+      # the registry only; the fixture slots are checked where the corpus is.
+
+      - name: rfc.py index --check-drift
+        if: ${{ !cancelled() }}
+        run: python3 rfcs/tools/rfc.py index --check-drift
+
+
+      # lexical.md's keyword list must name the words the parser reserves. grammar.pest lives in
+      # metel-core, so it is fetched from `develop` (a public read; the built-in token covers it).
+
+      - name: keyword list matches the parser
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/metel-lang/metel-core/contents/metel-frontend/src/grammar.pest?ref=develop" --jq '.content' | base64 -d > "$RUNNER_TEMP/grammar.pest"
+          python3 tools/check_keywords.py --grammar "$RUNNER_TEMP/grammar.pest" --require
+
+      - name: Architecture checker regression tests
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest architecture/tools/test_check_architecture.py
+
+      - name: Architecture evidence generator regression tests
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest architecture/tools/test_generate_architecture_evidence.py
+
+      - name: Record tool regression tests
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest architecture/tools/test_record.py
+
+
+      # ADR-0064 (metel-core#1509): the Architecture Spec's evidence cells are placeholders here and
+      # are rendered when documentation is published, so there is nothing in this repository that
+      # depends on metel-core's code. This job therefore does not check out metel-core: a core pull
+      # request in flight cannot make a docs pull request fail. That the cited code and claims
+      # still agree is checked from metel-core's own CI (`Architecture evidence`), against the
+      # exact docs commit that core pins.
+      # The `> **Pending** metel-core#N` markers (metel-core#1418) are checked against the issue's
+      # state; a public read, so the built-in token is enough.
+
+      - name: check_architecture.py --check
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 architecture/tools/check_architecture.py --check
+
+
+      # PROC-DOCS-014: every pair of active gap and limitation records that overlap or contradict
+      # is acknowledged in a `relates:` field. A warning here; `/cut-release` runs it with --strict.
+
+      - name: record.py check
+        if: ${{ !cancelled() }}
+        run: python3 architecture/tools/record.py check
+
+
+      # The Operations Specification (metel-core#1507): structure, cross-references, and the assets
+      # of this repository against operations/inventory.md. Only this repository is checked out, so
+      # the assets of the others are skipped here; core's CI and /cut-release check those.
+
+      - name: Operations Specification
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -m unittest architecture/tools/test_check_operations.py
+          python3 architecture/tools/check_operations.py --check
+
+
+      # See tools/mdx-check-site/README.md for why getting-started/reference/
+      # release-notes go under versioned_docs/ specifically, not docs/ directly.
+
+      - name: Copy this PR's content into the check site
+        if: ${{ !cancelled() }}
+        working-directory: tools/mdx-check-site
+        run: |
+          set -e
+          mkdir -p versioned_docs/version-0.0.0-check docs/blog
+          cp -r ../../getting-started ../../reference ../../release-notes \
+              ../../architecture ../../operations ../../rfcs ../../status \
+              versioned_docs/version-0.0.0-check/
+          cp -r ../../blog/. docs/blog/
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: tools/mdx-check-site/package.json
+
+      - name: Install dependencies
+        if: ${{ !cancelled() }}
+        working-directory: tools/mdx-check-site
+        run: npm install
+
+      - name: Build
+        if: ${{ !cancelled() }}
+        working-directory: tools/mdx-check-site
+        run: npm run build
+
+      - name: wait-for-core-binary self-test
+        if: ${{ !cancelled() }}
+        run: .github/scripts/test_wait_for_core_binary.sh
+
+
+      # metel-core#1512: the binary below is rebuilt after every push to core's `develop`. Wait
+      # until it includes what this change needs (core `develop` as it is now, or each
+      # `Depends-on: metel-lang/metel-core#N` line in the PR description), and fail naming
+      # what is missing, so a docs PR for a feature already merged in core passes without a
+      # manual re-run and one for a feature that is not merged yet says so.
+
+      - name: Wait for a metel-core binary that includes what this change needs
+        if: ${{ !cancelled() }}
+        id: core
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: .github/scripts/wait-for-core-binary.sh
+
+
+      # Both the develop-latest pre-release asset and tools/check_doc_examples.py
+      # are public reads on metel-core -- the built-in GITHUB_TOKEN covers
+      # both, no new secret to provision. Explicit `develop-latest` tag,
+      # not the bare form -- `gh release download` with no tag argument
+      # resolves to the latest *stable, non-prerelease* release and would
+      # silently skip this one.
+
+      - name: Download metel-core's develop-latest binary
+        if: ${{ !cancelled() && steps.core.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download develop-latest --repo metel-lang/metel-core --pattern 'metel-linux-x86_64' --output metel
+          chmod +x metel
+          echo "Examples checked against the metel-core binary built from \`${{ steps.core.outputs.core_sha }}\`." >> "$GITHUB_STEP_SUMMARY"
+
+
+      # Fetched fresh every run rather than vendored, so this job always
+      # checks against metel-core's current script with nothing to keep in
+      # sync by hand. From develop specifically, not the default branch
+      # (main) -- main only moves at release time, so a script fix merged
+      # today wouldn't reach this job for up to a full release cycle
+      # otherwise, defeating "current" entirely. Found the hard way: every
+      # check_doc_examples.py fix landed this session was invisible to this
+      # exact job until now.
+
+      - name: Fetch the checker script from metel-core
+        if: ${{ !cancelled() && steps.core.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/metel-lang/metel-core/contents/tools/check_doc_examples.py?ref=develop" --jq '.content' | base64 -d > check_doc_examples.py
+
+      - name: check doc examples
+        id: examples
+        if: ${{ !cancelled() && steps.core.outcome == 'success' }}
+        env:
+          # Read-only lookups of the issues pending skips name (open, milestoned).
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 check_doc_examples.py --binary ./metel \
+            getting-started \
+            blog \
+            reference
+
+      - name: How to fix a failure
+        if: ${{ failure() && (steps.core.outcome == 'failure' || steps.examples.outcome == 'failure') }}
+        run: |
+          {
+            echo "### The examples did not pass against metel-core \`${{ steps.core.outputs.core_sha || 'unknown' }}\`"
+            echo ""
+            echo "- If they document a feature that is **not merged in metel-core yet**, merge that pull request first,"
+            echo "  or add \`Depends-on: metel-lang/metel-core#N\` to this pull request's description; the job then waits for a binary that includes it."
+            echo "- If the feature **is** merged, the binary may be older than the merge: re-run once core's \`publish rolling develop binary\` job has finished."
+          } >> "$GITHUB_STEP_SUMMARY"

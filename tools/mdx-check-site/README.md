@@ -97,5 +97,5 @@ npm install
 npm run build
 ```
 
-The CI workflow (`.github/workflows/check-mdx.yml`) does this same copy + build on
+The CI workflow (`.github/workflows/checks.yml`) does this same copy + build on
 every PR.

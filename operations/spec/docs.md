@@ -115,7 +115,7 @@ No implementation starts below the integrated stage. Moving to integrated needs 
 | `trigger` | `rfc.py new`, `rfc.py transition`, `rfc.py supersede` |
 | `produces` | an RFC file in the directory that names its stage, with frontmatter that agrees |
 | `implemented by` | `metel-docs/rfcs/tools/rfc.py`, `metel-docs/rfcs/PROCESS.md` |
-| `verified by` | `rfc.py check` in `rfc-check.yml` and in core CI; `rfcs/tools/test_rfc.py` |
+| `verified by` | `rfc.py check` in `checks.yml` and in core CI; `rfcs/tools/test_rfc.py` |
 | `related` | PROC-CI-005 |
 
 ### PROC-DOCS-009 — Gaps and limitations are records with a lifecycle {#proc-docs-009}
@@ -163,7 +163,7 @@ A minimal Docusaurus build of the content the site publishes (`getting-started`,
 | `owner` | documentation |
 | `trigger` | pull request or push to `metel-docs` `main`; for the drift guard, a pull request or push to `main` of `metel-website` |
 | `produces` | a pass or fail from a minimal Docusaurus build; a pass or fail of the configuration comparison |
-| `implemented by` | `metel-docs/.github/workflows/check-mdx.yml`, `metel-docs/tools/mdx-check-site`, `metel-website/scripts/check-mdx-site-drift.mjs` |
+| `implemented by` | `metel-docs/.github/workflows/checks.yml`, `metel-docs/tools/mdx-check-site`, `metel-website/scripts/check-mdx-site-drift.mjs` |
 | `verified by` | the workflow; a page that links a draft and a page that links an unpublished RFC stage each fail the build (reproduced when the check was changed); `check-mdx-site-drift.test.mjs` |
 | `related` | PROC-CI-003, PROC-DEPLOY-007 |
 

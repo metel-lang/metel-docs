@@ -44,7 +44,7 @@ The check compares what is cited, not how a link renders. A pull request that ci
 | `owner` | continuous integration |
 | `trigger` | pull request or push to `main` of `metel-docs` |
 | `produces` | one job per workflow |
-| `implemented by` | `metel-docs/.github/workflows/architecture-check.yml`, `metel-docs/.github/workflows/check-examples.yml`, `metel-docs/.github/workflows/check-mdx.yml`, `metel-docs/.github/workflows/rfc-check.yml` |
+| `implemented by` | `metel-docs/.github/workflows/checks.yml` |
 | `verified by` | the workflows |
 | `related` | PROC-DOCS-001, PROC-CI-004 |
 
