@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**313 RFCs total.** 85 draft, 24 under review, 0 accepted, 25 integrated (134 live), 112 implemented, 38 superseded, 29 refused (179 settled).
+**314 RFCs total.** 86 draft, 24 under review, 0 accepted, 25 integrated (135 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
-Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
+Open RFCs by bucket: 35 core, 35 extended, 22 addition, 18 undecided.
 
-## Draft (85)
+## Draft (86)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-22)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -104,6 +104,7 @@ Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
 - **RFC-0315** — Anchor Families (`0-draft` ; rfcs/0-draft/rfc-0315-anchor-families.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
 - **RFC-0316** — Generic Associated Types (`0-draft` ; rfcs/0-draft/rfc-0316-generic-associated-types.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
 - **RFC-0317** — Associated rows (`0-draft` ; rfcs/0-draft/rfc-0317-associated-rows.md ; bucket core ; date 2026-12-30)
+- **RFC-0318** — Function values with a typed environment: Closure<F, Env> (`0-draft` ; rfcs/0-draft/rfc-0318-function-values-with-a-typed-environment.md ; bucket extended ; date 2026-12-31)
 
 ## Under Review (24)
 

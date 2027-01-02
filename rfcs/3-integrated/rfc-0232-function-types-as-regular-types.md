@@ -27,6 +27,11 @@ coverage:
 > **Status — accepted (2026-12-03).** Accepted by the language owner (2026-12-03)
 
 > **Status — integrated (2026-12-03).** Integrated into reference/spec/functions/callable-types.md; every rule carries a Planned marker until Phase A lands
+>
+> **Revised 2026-12-31 (language owner, after integration): the `Fun<Args, Ret>` alias is withdrawn.** Section 1
+> named a std alias `Fun<Args, Ret>` for the erased callable of `fun(P..): R`. The spec never defined it, and beside
+> `fun(P..): R` and `Dyn<Call<Args, Ret>>` it would be a third spelling of one type, which RFC-0274 removed `dyn` to
+> avoid. RFC-0318 uses the name `Closure<F, Env>` for a different type, a typed environment and a code pointer.
 
 ## Summary
 
@@ -78,11 +83,10 @@ Measured on `develop`, 2026-11-16.
 
 ## 1. The meaning of a written function type
 
-RFC-0240 owns the surface spelling `fun(P...): R`. This RFC owns the generic
-spelling `Fun<Args, Ret>`, an ordinary standard library alias for the erased
-callable of the bare written function type.
-`Args` is the argument row, so `Fun<.{ .0: i64 }, String>` describes the same
-callable as `fun(i64): String`.
+RFC-0240 owns the surface spelling `fun(P...): R`. *(Revised 2026-12-31: this RFC also named a std alias
+`Fun<Args, Ret>` for the same erased callable; it is withdrawn as a second spelling, and the generic form is written
+`Dyn<Call<Args, Ret>>`. `Args` is the argument row, so `Dyn<Call<.{ .0: i64 }, String>>` is the callable of
+`fun(i64): String`.)*
 
 **Rule 1.** `fun(P₀, …, Pₙ): R` with qualifiers `Q` is `dyn A<.{ .0: P₀, …, .n: Pₙ }, R>`, with the aspect `A` and
 `Copy` given by the table:
