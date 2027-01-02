@@ -7,8 +7,10 @@ bucket: extended
 tracking: 'https://github.com/metel-lang/metel-core/issues/2640'
 ---
 
-> **Status — draft (2026-12-31).** Started for metel-core#2640, in the v0.18.0 stage Existential types, whose exit
-> is this RFC accepted and integrated. Its choices are proposals, not accepted resolutions.
+> **Status — draft (2026-12-31).** Started for metel-core#2640, in the v0.18.0 stage Existential types. Since
+> 2027-01-02 it is settled in the theme Function representation review, planned for v0.19.0 (metel-core#2642), after
+> Comptime and the effects themes, whose exit is this RFC accepted and integrated with the review. Its choices are
+> proposals, not accepted resolutions.
 >
 > **Revised 2026-12-31 (language owner).** The first draft proposed a std type `FnPtr<fun(A): R>` for functions with
 > no captures. A revision replaced it with one general form, a value made of a typed environment and a code pointer,
