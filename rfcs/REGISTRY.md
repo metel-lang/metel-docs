@@ -2,7 +2,7 @@
 id: rfc-registry
 title: "RFC Registry"
 type: registry
-generated_on: '2026-12-31'
+generated_on: '2027-01-02'
 ---
 
 # RFC Registry
@@ -152,7 +152,7 @@ Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
 - **RFC-0258** — Function Composition (`3-integrated` ; rfcs/3-integrated/rfc-0258-function-composition.md ; date 2026-11-27 ; updated 2026-12-14 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2409)
 - **RFC-0259** — Aspect-qualified calls (`3-integrated` ; rfcs/3-integrated/rfc-0259-aspect-qualified-calls.md ; date 2026-11-27 ; updated 2026-12-03 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2278)
 - **RFC-0262** — Inferred Closure Capabilities (`3-integrated` ; rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md ; date 2026-12-01 ; updated 2026-12-07 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2389)
-- **RFC-0274** — Existential Types (`3-integrated` ; rfcs/3-integrated/rfc-0274-existential-types.md ; date 2026-12-04 ; updated 2026-12-30 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2554)
+- **RFC-0274** — Existential Types (`3-integrated` ; rfcs/3-integrated/rfc-0274-existential-types.md ; date 2026-12-04 ; updated 2027-01-02 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2554)
 - **RFC-0275** — Closure Environments (`3-integrated` ; rfcs/3-integrated/rfc-0275-closure-environments.md ; date 2026-12-04 ; updated 2026-12-31 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2638)
 - **RFC-0277** — Strings and String Literals (`3-integrated` ; rfcs/3-integrated/rfc-0277-strings-and-string-literals.md ; date 2026-12-04 ; updated 2026-12-27 ; impl not-started ; tracking https://github.com/metel-lang/metel-core/issues/2598)
 - **RFC-0282** — Calls through Self and type parameters (`3-integrated` ; rfcs/3-integrated/rfc-0282-calls-through-self-and-type-parameters.md ; date 2026-12-06 ; updated 2026-12-11 ; impl in-progress ; tracking https://github.com/metel-lang/metel-core/issues/2498)

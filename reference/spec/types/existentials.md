@@ -16,8 +16,8 @@ arenas, state machines.
 ```metel
 aspect Step { fun step(&var self) -> boolean; }
 
-fun machine() -> exists<T: Step> .{ .state: T, .steps: i64 } {
-    pack<Counter> .{ .state = Counter(n = 0), .steps = 0 } as exists<T: Step> .{ .state: T, .steps: i64 }
+fun machine() -> exists<T: Step> .{ .state: Box<T>, .steps: i64 } {
+    .{ .state = Box::new(Counter(n = 0)), .steps = 0 }   // packed at the return: the witness is Counter
 }
 
 fun main() {
@@ -90,10 +90,11 @@ A pack hides a brand only by [the hiding rule](anchors.md#spec.types.anchors.ope
 
 [Packing chooses the hidden type, checks every bound for it and stores the
 evidence](#spec.types.existentials.packing.legality-1), the implementations selected at the pack; an opening uses
-them and selects nothing again. [Packing is implicit where a value unsizes to an
-existential](#spec.types.existentials.packing.legality-2), as `let s: &Dyn<Shape> := &circle;` does, and written
-elsewhere, `pack<C> value as E`. [Every pack passes one escape
-judgment](#spec.types.existentials.packing.legality-3): what the hidden type borrows stays visible.
+them and selects nothing again. [Packing is a conversion](#spec.types.existentials.packing.legality-2): a value
+converts to an existential where one is expected, when its type gives the witness, as the result of `machine` above
+does and as `let s: &Dyn<Shape> := &circle;` does by unsizing. [A pack is written, `pack<C> e`, only when the value
+does not give the witness](#spec.types.existentials.packing.legality-4), as for `exists<T: Tag> i64`. [Every pack
+passes one escape judgment](#spec.types.existentials.packing.legality-3): what the hidden type borrows stays visible.
 
 <details>
 <summary>Formal rules</summary>
@@ -118,11 +119,14 @@ evidence. The witness may itself be an existential or a type parameter of the fu
 
 ##### Legality Rule {#spec.types.existentials.packing.legality-2}
 
-`pack<C> e as E` packs `e` with the witness `C` as the existential type `E`. The witness is written when it is not
-determined by the packed value's type, as for a body that mentions `T` only through a projection or not at all
-(`exists<T: A> i64`). A pack is implicit, with no `pack` written, where the value [unsizes to the
-existential](sized.md#spec.types.sized.unsizing.legality-3), at the positions of the
-[unsizing conversion](sized.md#spec.types.sized.unsizing.legality-1); an implicit pack never guesses a witness.
+A value of type `S` converts to a sized existential `exists<T: B> Body` where the existential is expected, at the
+positions of the [unsizing conversion](sized.md#spec.types.sized.unsizing.legality-1), when matching `S` against
+`Body` gives one witness for each hidden parameter. A value converts to an unsized existential behind a pointer by
+[unsizing](sized.md#spec.types.sized.unsizing.legality-3), under the same condition. Either conversion is a pack, and
+never guesses a witness: a hidden parameter that `Body` mentions only through a projection, or not at all, is not
+given by `S`, and the conversion is then an error that asks for the [written
+form](#spec.types.existentials.packing.legality-4). Where two values with different witnesses meet, as the branches
+of an `if`, each converts to the expected type on its own.
 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Packing is not yet implemented." -->
 
@@ -152,6 +156,18 @@ Packing never makes a loan longer, and no conversion removes an outlives bound.
 
 </details>
 
+
+##### Legality Rule {#spec.types.existentials.packing.legality-4}
+
+`pack<C1, .., Cn> e` packs `e` with the witnesses `C1` to `Cn`, one for each hidden parameter in order, as the
+existential type expected at its position, which an ascription gives where nothing else does:
+`pack<Red> 7 : exists<T: Tag> i64`. It is written only where [the conversion](#spec.types.existentials.packing.legality-2)
+cannot give every witness; a `pack` all of whose witnesses the value's type already gives is an error that
+suggests removing it, so that a written `pack` always marks a witness the reader cannot see in the value. A `pack` with no expected
+existential type is an error.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Packing is not yet implemented." -->
+
 ## Opening
 
 [A **type-binder pattern** `<T> p` opens an existential](#spec.types.existentials.opening.legality-1): it binds the
@@ -178,6 +194,10 @@ fun reset(pkg: &var exists<T: Step> .{ .state: T, .steps: i64 }) {
 
 <details>
 <summary>Formal rules</summary>
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: Packing is not yet implemented._</span>
+<!-- rfc.py:exemption:rendered:end -->
 
 ##### Legality Rule {#spec.types.existentials.opening.legality-1}
 
