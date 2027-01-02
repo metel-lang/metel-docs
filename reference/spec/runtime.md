@@ -276,7 +276,7 @@ rather than panicking.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=b87c8bf3e6b0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -389,7 +389,7 @@ is present.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d9d0aad95273 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -438,7 +438,7 @@ free functions in separate collection or iteration modules.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a878c8692594 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -457,7 +457,7 @@ does not mutate that source.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=47e328690b7e -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0054](../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0054](../../rfcs/rfc-0054-list-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -488,7 +488,7 @@ is available from `std::core` and implements `Display`.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=f8814ad3cd43 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -528,7 +528,7 @@ an explicitly imported host-backed module, not part of the automatic prelude.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=37c180e3e50a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -570,7 +570,7 @@ have the signatures listed above and report fallible outcomes as `Result<_, OsEr
 <!-- rfc.py:last_reviewed e7d2c1d4 text=e591abf4d429 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0057](../../rfcs/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

@@ -200,7 +200,7 @@ rendered to text and the result is a `String`.
 <!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=e2bf8dbc5284 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/4-implemented/rfc-0010-string-interpolation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/rfc-0010-string-interpolation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -215,7 +215,7 @@ Placeholder expressions are evaluated once each, in source order.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=e7dab40fb686 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/4-implemented/rfc-0010-string-interpolation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/rfc-0010-string-interpolation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -231,7 +231,7 @@ string-concatenation semantics.
 <!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=ebe543bab4a9 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/4-implemented/rfc-0010-string-interpolation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/rfc-0010-string-interpolation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -246,7 +246,7 @@ Within a string literal, `\${` produces the literal characters `${`.
 <!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=4671f96dd3bc -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/4-implemented/rfc-0010-string-interpolation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0010](../../rfcs/rfc-0010-string-interpolation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

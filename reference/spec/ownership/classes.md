@@ -144,7 +144,7 @@ such a value whose target is moved out drops without `Discard`
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Box is not yet implemented, and linear types are reserved." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/3-integrated/rfc-0289-owning-pointer-box.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/rfc-0289-owning-pointer-box.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

@@ -40,7 +40,7 @@ instantiates the callee's parameters afresh.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=6e0ccd007104 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0195](../../../../rfcs/4-implemented/rfc-0195-local-functions-do-not-capture.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0195](../../../../rfcs/rfc-0195-local-functions-do-not-capture.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

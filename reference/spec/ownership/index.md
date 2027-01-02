@@ -44,7 +44,7 @@ of the source binding is rejected.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ffc9b794071f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/rfc-0071-ownership-and-move-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

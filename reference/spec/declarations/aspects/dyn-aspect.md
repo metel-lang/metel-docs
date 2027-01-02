@@ -54,7 +54,7 @@ that identity.
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=b20e4060eabe -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md), [rfc-0274](../../../../rfcs/3-integrated/rfc-0274-existential-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/rfc-0008-aspect-objects.md), [rfc-0228](../../../../rfcs/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md), [rfc-0274](../../../../rfcs/rfc-0274-existential-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -132,7 +132,7 @@ object-safe.
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=e48e195b4c8b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -163,7 +163,7 @@ methods.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=027b755a1266 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/rfc-0008-aspect-objects.md), [rfc-0285](../../../../rfcs/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -189,7 +189,7 @@ is not object-safe.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=4a191c3bc256 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md), [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/rfc-0008-aspect-objects.md), [rfc-0082](../../../../rfcs/rfc-0082-associated-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -270,7 +270,7 @@ field, with no annotated binding in between, isn't covered — bind it to a
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=7bbbc1cadc15 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/rfc-0008-aspect-objects.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -411,7 +411,7 @@ updates the payload while preserving the erased interface.
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=ff21830b05e1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/4-implemented/rfc-0008-aspect-objects.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0008](../../../../rfcs/rfc-0008-aspect-objects.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -468,7 +468,7 @@ parameters of its own is not callable through an object.
 <!-- rfc.py:last_reviewed e780c6f8dd87322a782dca65d76f959ca162874c text=35211b63992b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0285](../../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0285](../../../../rfcs/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

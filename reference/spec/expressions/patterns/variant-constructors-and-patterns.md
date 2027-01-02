@@ -73,7 +73,7 @@ expected type determines its enum and no binding or declaration of that name is 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9538d4686868 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0111](../../../../rfcs/4-implemented/rfc-0111-unqualified-enum-variants-in-expression-position.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0111](../../../../rfcs/rfc-0111-unqualified-enum-variants-in-expression-position.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -94,7 +94,7 @@ expression position.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f1f3b425de6f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0111](../../../../rfcs/4-implemented/rfc-0111-unqualified-enum-variants-in-expression-position.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0111](../../../../rfcs/rfc-0111-unqualified-enum-variants-in-expression-position.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -110,7 +110,7 @@ struct-literal field may direct bare-variant resolution.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a604379c93bd -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0111](../../../../rfcs/4-implemented/rfc-0111-unqualified-enum-variants-in-expression-position.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0111](../../../../rfcs/rfc-0111-unqualified-enum-variants-in-expression-position.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -129,7 +129,7 @@ the program must qualify or ascribe it.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=220e6bc26782 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0111](../../../../rfcs/4-implemented/rfc-0111-unqualified-enum-variants-in-expression-position.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0111](../../../../rfcs/rfc-0111-unqualified-enum-variants-in-expression-position.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -192,7 +192,7 @@ the scrutinee's known enum type.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a79cec4a4a80 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0107](../../../../rfcs/4-implemented/rfc-0107-unqualified-enum-variants-in-match-patterns.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0107](../../../../rfcs/rfc-0107-unqualified-enum-variants-in-match-patterns.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -210,7 +210,7 @@ A fieldful enum variant may likewise omit its enum prefix in a match pattern.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=fb7c25d63cd6 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0107](../../../../rfcs/4-implemented/rfc-0107-unqualified-enum-variants-in-match-patterns.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0107](../../../../rfcs/rfc-0107-unqualified-enum-variants-in-match-patterns.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -226,7 +226,7 @@ when that type is not a known enum, the identifier remains an ordinary binding.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=18bceb48258e -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0107](../../../../rfcs/4-implemented/rfc-0107-unqualified-enum-variants-in-match-patterns.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0107](../../../../rfcs/rfc-0107-unqualified-enum-variants-in-match-patterns.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -242,7 +242,7 @@ exhaustiveness for the enum's other variants.
 <!-- rfc.py:last_reviewed a7b8151cc37f56e7485b2fc48062ed4ba2925b14 text=c1a5ab16b9ae -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0107](../../../../rfcs/4-implemented/rfc-0107-unqualified-enum-variants-in-match-patterns.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0107](../../../../rfcs/rfc-0107-unqualified-enum-variants-in-match-patterns.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -258,7 +258,7 @@ variant rather than a fresh binding; `_` or another name is required for a catch
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ebe34d242e9e -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0107](../../../../rfcs/4-implemented/rfc-0107-unqualified-enum-variants-in-match-patterns.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0107](../../../../rfcs/rfc-0107-unqualified-enum-variants-in-match-patterns.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -286,7 +286,7 @@ valid.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=b29f73074998 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0107](../../../../rfcs/4-implemented/rfc-0107-unqualified-enum-variants-in-match-patterns.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0107](../../../../rfcs/rfc-0107-unqualified-enum-variants-in-match-patterns.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

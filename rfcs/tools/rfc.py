@@ -36,7 +36,7 @@ Subcommands:
                                        and the spec actually references the RFC.
                                        Also flags any stale "Not yet implemented"
                                        callout left behind for an RFC that's already
-                                       4-implemented, any inline "RFC-NNNN (...,
+                                       implemented, any inline "RFC-NNNN (...,
                                        status)" citation anywhere in the repo whose
                                        cited status no longer matches that RFC's
                                        actual current stage, and any reference to a
@@ -165,7 +165,10 @@ STAGES = {
     "superseded": "5-superseded",
     "refused": "6-refused",
 }
-STAGE_FOR_DIR = {v: k for k, v in STAGES.items()}
+# The keys are the statuses, in lifecycle order; an RFC's status is its frontmatter `status:` field
+# and every RFC file sits directly in rfcs/ (flat layout, 2027-01-02). The values are the folder
+# names of the retired layout (one folder per status), kept only as a record of it: a path through
+# one is reported as dangling by the path-reference check (PATH_REF_RE).
 
 STAGE_LABELS = {
     "draft": "Status — draft",
@@ -186,11 +189,17 @@ from textsim import STOPWORDS, tokenize, build_tfidf, cosine_sim  # noqa: E402,F
 # --------------------------------------------------------------------------
 
 def find_rfc_files():
-    for stage_dir in STAGES.values():
-        d = RFCS_DIR / stage_dir
-        if d.is_dir():
-            for f in sorted(d.glob("rfc-*.md")):
-                yield f
+    yield from sorted(RFCS_DIR.glob("rfc-*.md"))
+
+
+def rfc_status(path):
+    """An RFC's status: its frontmatter `status:` field (the flat layout has no status folders)."""
+    return parse_file(path)[0].get("status")
+
+
+def is_closed_rfc(path):
+    """A superseded or refused RFC: a historical record whose citations are not kept current."""
+    return path.parent == RFCS_DIR and path.name.startswith("rfc-") and rfc_status(path) in ("superseded", "refused")
 
 
 def rfc_id_from_filename(path):
@@ -366,7 +375,7 @@ def cmd_new(args):
     next_num = (max(existing_nums) + 1) if existing_nums else 1
     new_id = f"rfc-{next_num:04d}"
     slug = re.sub(r"[^a-z0-9]+", "-", args.title.lower()).strip("-")
-    path = RFCS_DIR / "0-draft" / f"{new_id}-{slug}.md"
+    path = RFCS_DIR / f"{new_id}-{slug}.md"
     if path.exists():
         error(f"{path} already exists")
 
@@ -410,39 +419,30 @@ def do_transition(rid, to_stage, reason, extra_fm=None):
     path = find_path_for_id(rid)
     if path is None:
         error(f"RFC {rid} not found")
-    new_dir = RFCS_DIR / STAGES[to_stage]
-    new_path = new_dir / path.name
-    if path.resolve() == new_path.resolve():
+    old_stage = rfc_status(path)
+    if old_stage == to_stage:
         error(f"{rid} is already in stage '{to_stage}'")
-    old_rel = path.relative_to(REPO_ROOT)
-    new_rel = new_path.relative_to(REPO_ROOT)
 
-    run_git(["mv", str(old_rel), str(new_rel)])
-
-    text = new_path.read_text()
+    # The file stays where it is: the status is the frontmatter field, so no link changes.
+    text = path.read_text()
     updates = {"status": to_stage, "updated": today()}
     if extra_fm:
         updates.update(extra_fm)
     text = update_frontmatter_fields(text, updates)
     text = insert_status_note(text, to_stage, reason, today())
-    new_path.write_text(text)
+    path.write_text(text)
 
-    changed = fix_referrers(old_rel, new_rel)
     index_updated = update_index_status(
         rid, to_stage, today(),
         (extra_fm or {}).get("impl_tracking") or (extra_fm or {}).get("tracking", ""),
     )
 
-    print(f"{rid.upper()}: {old_rel} -> {new_rel}")
-    if changed:
-        print("Fixed path references in:")
-        for c in changed:
-            print(f"  {c}")
+    print(f"{rid.upper()}: {old_stage} -> {to_stage} ({path.relative_to(REPO_ROOT)})")
     if index_updated:
         print(f"Updated {rid.upper()}'s status in rfcs/INDEX.md; reread its description there.")
     else:
         print("Reminder: rfcs/INDEX.md has no `- **RFC-NNNN** *(...)*` entry for this RFC to update.")
-    return new_path
+    return path
 
 
 INDEX_ENTRY_RE_TEMPLATE = r"^(?P<lead>- \*\*{rid}\*\* \*\()"
@@ -480,35 +480,6 @@ def update_index_status(rid, to_stage, date, tracking="", index_path=None):
         text = text[: m.end()] + f" *({clause})*" + text[m.end():]
     index_path.write_text(text)
     return True
-
-
-def fix_referrers(old_rel, new_rel):
-    old_str = str(old_rel)
-    new_str = str(new_rel)
-    changed = []
-    for f in repo_markdown_files():
-        # Same historical-record exemption as status_citation_problems, and for the
-        # same reason (found 2026-08-23 rewriting reports/strategy/cycles/2026-08-01/
-        # cycle.md's own citation of RFC-0127's path *at that date* to match today's
-        # location): a dated snapshot's citation of a path is correct for when it was
-        # written, and rewriting it to match the present corrupts the record rather
-        # than fixing it.
-        if (
-            ".git" in f.parts
-            or "archive" in f.parts
-            or "5-superseded" in f.parts
-            or "6-refused" in f.parts
-            or "cycles" in f.parts
-        ):
-            continue
-        try:
-            text = f.read_text()
-        except (UnicodeDecodeError, OSError):
-            continue
-        if old_str in text:
-            f.write_text(text.replace(old_str, new_str))
-            changed.append(f.relative_to(REPO_ROOT))
-    return changed
 
 
 def cmd_transition(args):
@@ -573,11 +544,8 @@ def cmd_transition(args):
         extra_fm["impl_tracking"] = args.tracking
     if args.to == "implemented":
         extra_fm["impl_status"] = "implemented"
-        # Checked before do_transition (and its fix_referrers path rewrite) runs:
-        # once the RFC file moves to 4-implemented, a leftover "Not yet implemented"
-        # callout's path reference would get silently rewritten to point at
-        # 4-implemented too, turning it into self-contradictory nonsense instead of
-        # failing loudly.
+        # Checked before do_transition runs: a leftover "Not yet implemented" callout
+        # citing this RFC would contradict its new status.
         hits = spec_not_implemented_refs(rid)
         if hits:
             lines = "\n".join(f"  {p}:{lineno}: {text}" for p, lineno, text in hits)
@@ -624,7 +592,7 @@ def cmd_impl_status(args):
     if path is None:
         error(f"RFC {rid} not found")
     fm, _ = parse_file(path)
-    stage = STAGE_FOR_DIR.get(path.parent.name)
+    stage = fm.get("status")
     if stage not in ("integrated", "implemented"):
         error(
             f"{rid} is at stage '{stage}', not 'integrated' or 'implemented' — "
@@ -656,8 +624,9 @@ def cmd_supersede(args):
 # check
 # --------------------------------------------------------------------------
 
-# [a-z-]+ not [a-z]+: stage dir names like "1-under-review" have more than one hyphen.
-PATH_REF_RE = re.compile(r"rfcs/[0-6]-[a-z-]+/rfc-[\w.-]+\.md")
+# A path to an RFC file: `rfcs/rfc-NNNN-slug.md`, or through a folder of the retired per-status
+# layout (`rfcs/rfc-...`), which no longer exists and so is reported as dangling.
+PATH_REF_RE = re.compile(r"rfcs/(?:[0-6]-[a-z-]+/)?rfc-\d[\w.-]*\.md")
 
 
 SPEC_DIR = REPO_ROOT / "reference" / "spec"
@@ -1050,7 +1019,7 @@ def spec_exemption_problems():
             elif rfc_stage[ref_id] == "implemented":
                 problems.append(
                     f"{epath}:{elineno}: exemption for `{sid}` is blocked on `{ref}`, which is now "
-                    f"4-implemented -- verify the blocker actually closed, and cite a real fixture if so"
+                    f"implemented -- verify the blocker actually closed, and cite a real fixture if so"
                 )
             continue
         m = SPEC_EXEMPTION_ISSUE_REF_RE.match(ref)
@@ -1703,12 +1672,11 @@ def collect_rfc_records():
     for path in find_rfc_files():
         rid = rfc_id_from_filename(path)
         fm, _ = parse_file(path)
-        stage = STAGE_FOR_DIR[path.parent.name]
+        stage = fm.get("status")
         records.append({
             "id": rid,
             "title": fm.get("title", path.stem),
             "stage": stage,
-            "stage_dir": path.parent.name,
             "path": path.relative_to(REPO_ROOT),
             "date": fm.get("date", ""),
             "updated": fm.get("updated", ""),
@@ -1783,7 +1751,7 @@ def build_registry_text(records=None):
             lines.append("")
             continue
         for rec in entries:
-            meta = [f"`{rec['stage_dir']}`", str(rec["path"])]
+            meta = [str(rec["path"])]
             if rec["bucket"] and stage in ("draft", "under-review"):
                 meta.append(f"bucket {rec['bucket']}")
             if rec["date"]:
@@ -2066,9 +2034,9 @@ def scheduled_draft_problems(id_to_stage, trackers):
         if id_to_stage.get(rid) != "draft":
             continue
         problems.append(
-            f"{rid.upper()} is still in 0-draft but open issue #{tracker['number']} "
+            f"{rid.upper()} is still a draft but open issue #{tracker['number']} "
             f"is committed to milestone '{tracker['milestone']}' ({tracker['url']}) — "
-            f"PROCESS.md requires the RFC to transition to 1-under-review and link "
+            f"PROCESS.md requires the RFC to transition to under-review and link "
             f"the tracker in the same change"
         )
     return problems
@@ -2154,18 +2122,17 @@ def status_citation_problems(id_to_stage):
     for f in repo_markdown_files():
         # "archive" dirs (reports/**/archive/) hold dated, superseded snapshots —
         # citing an RFC's then-current status there is historically correct, not
-        # stale, and must not be "fixed" to match the present. RFCs sitting in
-        # 5-superseded/ or 6-refused/ themselves are the same case one level up:
+        # stale, and must not be "fixed" to match the present. Superseded and
+        # refused RFCs themselves are the same case one level up:
         # found 2026-08-23 when moving RFC-0092 to under-review broke two citations
         # inside superseded RFC-0083, written when RFC-0092 really was draft and
         # never meant to track its subject's later movement. reports/strategy/cycles/
         # dated snapshots are the same case again — proactively exempted alongside
-        # fix_referrers' identical exemption, added the same day for the same reason.
+        # the same exemption as the link check, for the same reason.
         if (
             ".git" in f.parts
             or "archive" in f.parts
-            or "5-superseded" in f.parts
-            or "6-refused" in f.parts
+            or is_closed_rfc(f)
             or "cycles" in f.parts
             or f == REGISTRY_PATH
         ):
@@ -2801,7 +2768,7 @@ def scan_rfc_metadata():
         rid = rfc_id_from_filename(f)
         if rid is None:
             continue
-        rfc_stage[rid] = STAGE_FOR_DIR.get(f.parent.name)
+        rfc_stage[rid] = rfc_status(f)
         text = f.read_text()
         _, body = parse_file(f)
         rfc_sections[rid] = set(rfc_normative_sections(body))
@@ -3171,7 +3138,7 @@ def coverage_check_problems(warnings=None):
                     elif rfc_stage[ref_id] == "implemented":
                         problems.append(
                             f"{rid} §{section}: blocked on `{ref}`, which is now "
-                            f"4-implemented -- verify the blocker actually closed, and "
+                            f"implemented -- verify the blocker actually closed, and "
                             f"drop this exemption if so"
                         )
                     elif rfc_stage[ref_id] == "integrated" and rfc_stage.get(rid) in (
@@ -3437,7 +3404,7 @@ def coverage_check_problems(warnings=None):
 SPEC_ANCHOR_LINK_RE = re.compile(r"\]\((?P<path>[^)\s#]*)#(?P<id>spec\.[a-z0-9.-]+)\)")
 SPEC_ANCHOR_RE = re.compile(r"\{#(?P<id>spec\.[a-z0-9.-]+)\}")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
-LINK_CHECK_SKIP_PARTS = (".git", "archive", "5-superseded", "6-refused", "cycles")
+LINK_CHECK_SKIP_PARTS = (".git", "archive", "cycles")
 
 
 def _markdown_lines_outside_fences(text):
@@ -3483,7 +3450,7 @@ def spec_anchor_link_problems(files=None):
     declared = set().union(*anchors.values()) if anchors else set()
     problems = []
     for f in files:
-        if any(part in f.parts for part in LINK_CHECK_SKIP_PARTS):
+        if any(part in f.parts for part in LINK_CHECK_SKIP_PARTS) or is_closed_rfc(f):
             continue
         try:
             text = f.read_text()
@@ -3532,14 +3499,12 @@ def cmd_check(args=None):
             seen_ids[rid] = rel
 
         fm, _ = parse_file(f)
-        stage_dir = f.parent.name
-        expected_status = STAGE_FOR_DIR.get(stage_dir)
-        id_to_stage[rid] = expected_status
         fm_status = fm.get("status")
-        if fm_status and expected_status and fm_status != expected_status:
+        id_to_stage[rid] = fm_status
+        if fm_status not in STAGES:
             problems.append(
-                f"{rel}: frontmatter status '{fm_status}' doesn't match directory "
-                f"'{stage_dir}' (expected '{expected_status}')"
+                f"{rel}: frontmatter status '{fm_status or ''}' is not a status "
+                f"({', '.join(STAGES)}); the status field is an RFC's only record of its stage"
             )
         if "target" in fm:
             problems.append(
@@ -3549,18 +3514,18 @@ def cmd_check(args=None):
 
         impl_status = fm.get("impl_status")
         impl_tracking = fm.get("impl_tracking")
-        if expected_status == "draft" and impl_tracking:
+        if fm_status == "draft" and impl_tracking:
             problems.append(
                 f"{rel}: draft has impl_tracking metadata — implementation is tracked "
                 f"from 3-integrated onward (PROCESS.md)"
             )
         bucket = fm.get("bucket")
-        if expected_status in ("draft", "under-review") and bucket not in BUCKETS:
+        if fm_status in ("draft", "under-review") and bucket not in BUCKETS:
             problems.append(
                 f"{rel}: bucket is '{bucket or ''}', expected one of {', '.join(BUCKETS)} "
                 f"(PROCESS.md, \"Buckets\")"
             )
-        if expected_status == "under-review" and not fm.get("tracking"):
+        if fm_status == "under-review" and not fm.get("tracking"):
             # Hard-enforced, retroactively: an RFC entering under-review needs a
             # linked tracking issue in the same change (PROCESS.md, 2026-08-23).
             # Unlike impl_status's grandfather clause below, this one has no
@@ -3568,7 +3533,7 @@ def cmd_check(args=None):
             # backfilled 2026-08-23 for all pre-existing cases found.
             problems.append(f"{rel}: missing tracking (required from under-review onward)")
 
-        if expected_status == "integrated":
+        if fm_status == "integrated":
             # Hard-enforced: nothing enters 3-integrated without these (PROCESS.md).
             if not impl_tracking:
                 problems.append(f"{rel}: missing impl_tracking (required from integrated onward)")
@@ -3586,19 +3551,19 @@ def cmd_check(args=None):
                     f"{rel}: no reference to {rid.upper()} found under reference/spec/ — "
                     "was it actually integrated into the spec text?"
                 )
-        elif expected_status == "implemented" and impl_status is not None:
+        elif fm_status == "implemented" and impl_status is not None:
             # Not retroactively required (25 RFCs predate this convention, adopted
             # 2026-07-10) — only checked for consistency when the field is present.
             if impl_status != "implemented":
                 problems.append(
-                    f"{rel}: RFC is in 4-implemented but impl_status is '{impl_status}', not 'implemented'"
+                    f"{rel}: RFC's status is implemented but impl_status is '{impl_status}', not 'implemented'"
                 )
 
-        if expected_status == "implemented":
+        if fm_status == "implemented":
             for spec_path, lineno, text in spec_not_implemented_refs(rid):
                 problems.append(
                     f"{spec_path}:{lineno}: stale 'Not yet implemented' callout for "
-                    f"{rid.upper()}, which is already 4-implemented — delete this line: {text}"
+                    f"{rid.upper()}, which is already implemented — delete this line: {text}"
                 )
 
     trackers, tracker_error = fetch_open_milestoned_rfc_trackers()
@@ -3623,14 +3588,13 @@ def cmd_check(args=None):
     problems.extend(spec_anchor_link_problems())
 
     for f in repo_markdown_files():
-        # Same historical-record exemption as status_citation_problems/fix_referrers,
+        # Same historical-record exemption as status_citation_problems,
         # same day, same root cause: a dated snapshot citing an RFC's path as it was
         # when written is correct, not dangling, even after that RFC moves stage.
         if (
             ".git" in f.parts
             or "archive" in f.parts
-            or "5-superseded" in f.parts
-            or "6-refused" in f.parts
+            or is_closed_rfc(f)
             or "cycles" in f.parts
         ):
             continue
@@ -3662,7 +3626,7 @@ def cmd_check(args=None):
     problems.extend(spec_exemption_problems())
     problems.extend(baseline_base_problems())
     problems.extend(deferred_coverage_problems(
-        {rfc_id_from_filename(f): STAGE_FOR_DIR.get(f.parent.name)
+        {rfc_id_from_filename(f): rfc_status(f)
          for f in find_rfc_files() if rfc_id_from_filename(f)},
         warnings,
     ))

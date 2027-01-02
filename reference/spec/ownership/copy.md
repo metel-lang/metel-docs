@@ -52,7 +52,7 @@ A declared `Copy` implementation is legal only when every struct field or enum p
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7eb0e2f19c74 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/rfc-0071-ownership-and-move-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -100,7 +100,7 @@ A named type is `Copy` only through its declaration: `copy struct P .{ .. }` or 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a8f73e4d651a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0206](../../../rfcs/4-implemented/rfc-0206-copy-and-clone-sealed-implicit-copy.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0206](../../../rfcs/rfc-0206-copy-and-clone-sealed-implicit-copy.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -121,7 +121,7 @@ The `Clone` of a `Copy` type is derived and cannot be written: a written `extend
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=82740454e3b0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0234](../../../rfcs/4-implemented/rfc-0234-super-aspect-derivation-is-an-obligation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0234](../../../rfcs/rfc-0234-super-aspect-derivation-is-an-obligation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

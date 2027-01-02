@@ -20,7 +20,7 @@ label written `.name` or `.0` (a decimal integer). A bare identifier in that pos
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=185a3e374f7c -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0221](../../../../rfcs/4-implemented/rfc-0221-dotted-row-labels.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0221](../../../../rfcs/rfc-0221-dotted-row-labels.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -54,7 +54,7 @@ a block or as a nominal constructor, whatever the expected type. A trailing comm
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=0a99b3ea687e -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0221](../../../../rfcs/4-implemented/rfc-0221-dotted-row-labels.md), [rfc-0225](../../../../rfcs/4-implemented/rfc-0225-dot-prefixed-anonymous-records.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0221](../../../../rfcs/rfc-0221-dotted-row-labels.md), [rfc-0225](../../../../rfcs/rfc-0225-dot-prefixed-anonymous-records.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -94,7 +94,7 @@ record is `.{}`, and a block that returns it is `{ .{} }`. A function or closure
 <!-- rfc.py:last_reviewed e6c1939a30bbbc10df0fcb9f1c2ca4524163a573 text=e1e84975b009 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0225](../../../../rfcs/4-implemented/rfc-0225-dot-prefixed-anonymous-records.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0225](../../../../rfcs/rfc-0225-dot-prefixed-anonymous-records.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -115,7 +115,7 @@ trailing `..`, as before.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=18a54930d2a7 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0225](../../../../rfcs/4-implemented/rfc-0225-dot-prefixed-anonymous-records.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0225](../../../../rfcs/rfc-0225-dot-prefixed-anonymous-records.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -157,7 +157,7 @@ block rules, not by a record-specific message.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=2fe7035f7b43 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0225](../../../../rfcs/4-implemented/rfc-0225-dot-prefixed-anonymous-records.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0225](../../../../rfcs/rfc-0225-dot-prefixed-anonymous-records.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

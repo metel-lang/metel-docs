@@ -45,7 +45,7 @@ A colon-list entry names a visible aspect that is `declared` and has no methods,
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=cbb0f14156a7 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0207](../../../../rfcs/4-implemented/rfc-0207-declaration-clauses-derives-and-the-colon-list.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0207](../../../../rfcs/rfc-0207-declaration-clauses-derives-and-the-colon-list.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -91,7 +91,7 @@ A declaration clause has no negative entries. An opt-out is the negative impl `e
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=4ca04bfab0a4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0207](../../../../rfcs/4-implemented/rfc-0207-declaration-clauses-derives-and-the-colon-list.md), [rfc-0212](../../../../rfcs/4-implemented/rfc-0212-aspect-declaration-properties.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0207](../../../../rfcs/rfc-0207-declaration-clauses-derives-and-the-colon-list.md), [rfc-0212](../../../../rfcs/rfc-0212-aspect-declaration-properties.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -127,7 +127,7 @@ The derived impl holds exactly when every field type has the aspect. A field typ
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=a7d9ec3ece4e -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0244](../../../../rfcs/4-implemented/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0244](../../../../rfcs/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -165,7 +165,7 @@ For an aspect `E` with a super-aspect entry marked `derived B`, `derives E` requ
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=9d053ea3c250 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0234](../../../../rfcs/4-implemented/rfc-0234-super-aspect-derivation-is-an-obligation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0234](../../../../rfcs/rfc-0234-super-aspect-derivation-is-an-obligation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -192,7 +192,7 @@ For an aspect `E` with a super-aspect entry marked `derived B`, `derives E` requ
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=8c83f92dfba3 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0206](../../../../rfcs/4-implemented/rfc-0206-copy-and-clone-sealed-implicit-copy.md), [rfc-0207](../../../../rfcs/4-implemented/rfc-0207-declaration-clauses-derives-and-the-colon-list.md), [rfc-0234](../../../../rfcs/4-implemented/rfc-0234-super-aspect-derivation-is-an-obligation.md), [rfc-0239](../../../../rfcs/4-implemented/rfc-0239-arguments-on-the-copy-class-keyword.md), [rfc-0244](../../../../rfcs/4-implemented/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0206](../../../../rfcs/rfc-0206-copy-and-clone-sealed-implicit-copy.md), [rfc-0207](../../../../rfcs/rfc-0207-declaration-clauses-derives-and-the-colon-list.md), [rfc-0234](../../../../rfcs/rfc-0234-super-aspect-derivation-is-an-obligation.md), [rfc-0239](../../../../rfcs/rfc-0239-arguments-on-the-copy-class-keyword.md), [rfc-0244](../../../../rfcs/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -245,7 +245,7 @@ A `derives` entry for `Clone` or `Copy` in a declaration that has the `copy` cla
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=1c0467902d6e -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0239](../../../../rfcs/4-implemented/rfc-0239-arguments-on-the-copy-class-keyword.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0239](../../../../rfcs/rfc-0239-arguments-on-the-copy-class-keyword.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -305,7 +305,7 @@ A derived `Clone` calls the field clones in a defined order: declaration order f
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=4426de81ada0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0224](../../../../rfcs/4-implemented/rfc-0224-ownership-class-flow-for-generic-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0224](../../../../rfcs/rfc-0224-ownership-class-flow-for-generic-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -331,7 +331,7 @@ A type that derives `Copy` is `Clone` wherever it is `Copy`: the `Clone` flow mu
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=438cbf19b446 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0227](../../../../rfcs/4-implemented/rfc-0227-derivation-arguments.md), [rfc-0234](../../../../rfcs/4-implemented/rfc-0234-super-aspect-derivation-is-an-obligation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0227](../../../../rfcs/rfc-0227-derivation-arguments.md), [rfc-0234](../../../../rfcs/rfc-0234-super-aspect-derivation-is-an-obligation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -366,7 +366,7 @@ struct Old<T> derives Copy via T { value: T }   // error: `via` is replaced by t
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=5bee6996ce59 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0224](../../../../rfcs/4-implemented/rfc-0224-ownership-class-flow-for-generic-types.md), [rfc-0227](../../../../rfcs/4-implemented/rfc-0227-derivation-arguments.md), [rfc-0239](../../../../rfcs/4-implemented/rfc-0239-arguments-on-the-copy-class-keyword.md), [rfc-0244](../../../../rfcs/4-implemented/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0224](../../../../rfcs/rfc-0224-ownership-class-flow-for-generic-types.md), [rfc-0227](../../../../rfcs/rfc-0227-derivation-arguments.md), [rfc-0239](../../../../rfcs/rfc-0239-arguments-on-the-copy-class-keyword.md), [rfc-0244](../../../../rfcs/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -415,7 +415,7 @@ struct Handle<T> derives Clone(T), Copy(T) { id: i64 }   // accepted: Copy only 
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=6d68c3dde49e -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0224](../../../../rfcs/4-implemented/rfc-0224-ownership-class-flow-for-generic-types.md), [rfc-0227](../../../../rfcs/4-implemented/rfc-0227-derivation-arguments.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0224](../../../../rfcs/rfc-0224-ownership-class-flow-for-generic-types.md), [rfc-0227](../../../../rfcs/rfc-0227-derivation-arguments.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -451,7 +451,7 @@ pub struct V<T> derives Clone(..), Copy(..) { r: &T }      // accepted: the comp
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5297a0b71bcf -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0227](../../../../rfcs/4-implemented/rfc-0227-derivation-arguments.md), [rfc-0244](../../../../rfcs/4-implemented/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0227](../../../../rfcs/rfc-0227-derivation-arguments.md), [rfc-0244](../../../../rfcs/rfc-0244-unconditional-derivation-and-the-conditional-marker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

@@ -161,7 +161,7 @@ those defaults (`T0049`). A row type and a written function type carry no defaul
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=7c74e5a5d2c9 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/4-implemented/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -214,7 +214,7 @@ parameter is bound does nothing. In a pipeline stage the piped value is inserted
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=dcca806cbb28 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/4-implemented/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -248,7 +248,7 @@ type, and a call through a value of that type binds every parameter positionally
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=fb393fbd4fc0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/4-implemented/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -288,7 +288,7 @@ incur its effects.
 <!-- rfc.py:last_reviewed 7f1a3113f8ea1ba59a695dda5f24df601327948d text=266f4d1f3539 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/4-implemented/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0248](../../../rfcs/rfc-0248-default-parameter-values-and-the-rest-marker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -347,7 +347,7 @@ bounds (e.g. `T: Display`).
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=c11ce1573120 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0023](../../../rfcs/4-implemented/rfc-0023-ascription-vs-turbofish.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0023](../../../rfcs/rfc-0023-ascription-vs-turbofish.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -378,7 +378,7 @@ inferred one.
 <!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=396e707e995c -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0023](../../../rfcs/4-implemented/rfc-0023-ascription-vs-turbofish.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0023](../../../rfcs/rfc-0023-ascription-vs-turbofish.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

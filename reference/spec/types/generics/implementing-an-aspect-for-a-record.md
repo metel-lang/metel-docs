@@ -107,7 +107,7 @@ nominal implementation whose condition is on its row argument.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f5b2ed7026dc -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/4-implemented/rfc-0121-open-rows.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/rfc-0121-open-rows.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

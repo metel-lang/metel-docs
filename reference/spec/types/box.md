@@ -44,7 +44,7 @@ consumes the box, moves its value out and frees the allocation. A box is never n
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Box is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/3-integrated/rfc-0289-owning-pointer-box.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/rfc-0289-owning-pointer-box.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -70,7 +70,7 @@ When the allocation in `Box::new` fails, the call [panics](../runtime.md#spec.ru
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Box is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/3-integrated/rfc-0289-owning-pointer-box.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/rfc-0289-owning-pointer-box.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -115,7 +115,7 @@ its ownership or loan of the storage requires.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="OwnsTarget is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/3-integrated/rfc-0289-owning-pointer-box.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/rfc-0289-owning-pointer-box.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -137,7 +137,7 @@ needs a `var` path to the value or an `&var` reference to it.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="OwnsTarget is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/3-integrated/rfc-0289-owning-pointer-box.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/rfc-0289-owning-pointer-box.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -217,7 +217,7 @@ order before the free.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Box is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/3-integrated/rfc-0289-owning-pointer-box.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/rfc-0289-owning-pointer-box.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -244,7 +244,7 @@ rule. `Eq`, `Ord`, `Hash` and `Display` are implemented for `Box<T>` where `T` h
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Box is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/3-integrated/rfc-0289-owning-pointer-box.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/rfc-0289-owning-pointer-box.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -294,7 +294,7 @@ value written before the old one drops.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Box is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/3-integrated/rfc-0289-owning-pointer-box.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/rfc-0289-owning-pointer-box.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -336,7 +336,7 @@ created and dropped. Two such boxes may have the same address.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Box is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/3-integrated/rfc-0289-owning-pointer-box.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../rfcs/rfc-0289-owning-pointer-box.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

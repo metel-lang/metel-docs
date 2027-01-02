@@ -75,7 +75,7 @@ result is `()` before this mapping applies, so `fun(i64)` is `Dyn<Call<.{ .0: i6
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=69e81dc3cfe2 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/rfc-0232-function-types-as-regular-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -170,7 +170,7 @@ names and hides the rest.
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=502c8b8625af -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md), [rfc-0275](../../../rfcs/3-integrated/rfc-0275-closure-environments.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/rfc-0232-function-types-as-regular-types.md), [rfc-0275](../../../rfcs/rfc-0275-closure-environments.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -191,7 +191,7 @@ pointer. A generic parameter `F: CallMut<Args, Ret>` keeps the argument's type.
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=b7bf59325bbc -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -218,7 +218,7 @@ function parameter, the argument does not widen.
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=4a6fb965f293 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/rfc-0232-function-types-as-regular-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -301,7 +301,7 @@ The by-value receiver of `call_once` does not prevent object safety, by
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=736f4498aa65 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/3-integrated/rfc-0232-function-types-as-regular-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0232](../../../rfcs/rfc-0232-function-types-as-regular-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -348,7 +348,7 @@ argument's own type.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2638" reason="The parameter rule is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0275](../../../rfcs/3-integrated/rfc-0275-closure-environments.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0275](../../../rfcs/rfc-0275-closure-environments.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -399,7 +399,7 @@ aspect Call<..Args, Ret> requires CallMut<Args, Ret> { fun call(&self, args: .{ 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=934d31055c59 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -419,7 +419,7 @@ compiler writes none of them for a user type. A type may implement an aspect at 
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=be223a1240ab -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -449,7 +449,7 @@ have more than one signature, the call is ambiguous (`T0013`).
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=50b53d37d9e0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -494,7 +494,7 @@ by the aspect's method.
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=5edd1ca5d0f7 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/3-integrated/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0161](../../../rfcs/rfc-0161-callable-object-contract-dyn-callable.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -562,7 +562,7 @@ quantified over the aspect. Only anchors are quantified: a type parameter in `fo
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/rfc-0303-anchor-generic-callable-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -585,7 +585,7 @@ type identity. For overlap, a quantified bound entails each of its instances.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/rfc-0303-anchor-generic-callable-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -628,7 +628,7 @@ last use or its drop.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/rfc-0303-anchor-generic-callable-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

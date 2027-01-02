@@ -68,7 +68,7 @@ class ScheduledDraftTests(unittest.TestCase):
         problems = rfc.scheduled_draft_problems({"rfc-0139": "draft"}, trackers)
 
         self.assertEqual(len(problems), 1)
-        self.assertIn("still in 0-draft", problems[0])
+        self.assertIn("still a draft", problems[0])
         self.assertIn("v0.20.0", problems[0])
 
     def test_only_a_release_or_its_stage_requires_review(self):
@@ -646,13 +646,13 @@ class SkippedFixtureTests(unittest.TestCase):
 
 
 class BucketTests(unittest.TestCase):
-    def problems(self, stage_dir, frontmatter):
+    def problems(self, frontmatter):
         import contextlib
         import io
         from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "rfcs" / stage_dir / "rfc-0001-x.md"
+            path = Path(tmp) / "rfcs" / "rfc-0001-x.md"
             path.parent.mkdir(parents=True)
             path.write_text(f"---\nid: rfc-0001\n{frontmatter}---\n\n## Summary\n")
             with mock.patch.multiple(
@@ -671,16 +671,42 @@ class BucketTests(unittest.TestCase):
                 return rfc.cmd_check(argparse.Namespace(strict=False))
 
     def test_open_rfcs_need_a_known_bucket(self):
-        self.assertIn("bucket is ''", self.problems("0-draft", "status: draft\n")[0])
-        self.assertIn("bucket is 'big'", self.problems("0-draft", "status: draft\nbucket: big\n")[0])
-        self.assertEqual([], self.problems("0-draft", "status: draft\nbucket: core\n"))
-        self.assertIn("bucket", self.problems("1-under-review", "status: under-review\ntracking: x\n")[0])
-        self.assertEqual([], self.problems("6-refused", "status: refused\n"))
+        self.assertIn("bucket is ''", self.problems("status: draft\n")[0])
+        self.assertIn("bucket is 'big'", self.problems("status: draft\nbucket: big\n")[0])
+        self.assertEqual([], self.problems("status: draft\nbucket: core\n"))
+        self.assertIn("bucket", self.problems("status: under-review\ntracking: x\n")[0])
+        self.assertEqual([], self.problems("status: refused\n"))
 
     def test_a_draft_may_have_a_tracker_but_no_implementation_tracker(self):
         base = "status: draft\nbucket: core\n"
-        self.assertEqual([], self.problems("0-draft", base + "tracking: x\n"))
-        self.assertIn("impl_tracking", self.problems("0-draft", base + "impl_tracking: x\n")[0])
+        self.assertEqual([], self.problems(base + "tracking: x\n"))
+        self.assertIn("impl_tracking", self.problems(base + "impl_tracking: x\n")[0])
+
+
+class FlatLayoutTests(unittest.TestCase):
+    """2027-01-02: every RFC sits in rfcs/ and its status is its frontmatter `status:` field."""
+
+    def test_the_status_is_required_and_must_be_a_status(self):
+        self.assertIn("is not a status", BucketTests().problems("bucket: core\n")[0])
+        self.assertIn("is not a status", BucketTests().problems("status: postponed\nbucket: core\n")[0])
+
+    def test_a_transition_edits_the_frontmatter_and_does_not_move_the_file(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            rfcs = Path(tmp) / "rfcs"
+            rfcs.mkdir()
+            path = rfcs / "rfc-0001-x.md"
+            path.write_text("---\nid: rfc-0001\ntitle: \"X\"\nstatus: draft\n---\n\n## Summary\n")
+            with mock.patch.multiple(rfc, REPO_ROOT=Path(tmp), RFCS_DIR=rfcs, INDEX_PATH=Path(tmp) / "no-index.md"):
+                rfc.do_transition("rfc-0001", "under-review", "Reviewed.", {"tracking": "x"})
+            self.assertEqual(["rfc-0001-x.md"], sorted(p.name for p in rfcs.iterdir()))
+            self.assertEqual("under-review", rfc.parse_file(path)[0]["status"])
+
+    def test_a_path_through_a_retired_status_folder_is_a_path_reference(self):
+        self.assertTrue(rfc.PATH_REF_RE.search("rfcs/4-implemented/rfc-0071-ownership.md"))
+        self.assertTrue(rfc.PATH_REF_RE.search("rfcs/rfc-0071-ownership.md"))
+        self.assertIsNone(rfc.PATH_REF_RE.search("rfcs/rfc-NNNN-slug.md"))
 
 
 class CheckWiringTests(unittest.TestCase):

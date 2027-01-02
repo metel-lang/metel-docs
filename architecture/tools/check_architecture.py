@@ -105,8 +105,8 @@ GAP_AREAS = ("TYPES", "EXPRESSIONS", "FUNCTIONS", "DECLARATIONS", "MODULES", "OW
 GAP_ID_RE = re.compile(r"^GAP-(" + "|".join(GAP_AREAS) + r")-\d{3}$")
 SPEC_RULE_ID_RE = re.compile(r"^spec\.[a-z0-9][a-z0-9.\-]*$")
 RFC_REF_RE = re.compile(r"^(?:RFC|rfc)-(\d{4})$")
-RFC_LANDED_STAGES = {"3-integrated", "4-implemented"}
-RFC_CLOSED_STAGES = {"5-superseded", "6-refused"}
+RFC_LANDED_STAGES = {"integrated", "implemented"}
+RFC_CLOSED_STAGES = {"superseded", "refused"}
 # The `## Known limitations` / `## Known gaps` sections are rendered by the website
 # from the records themselves; the page holds only the heading and this marker
 # (metel-core#1182). The list is never written into the markdown.
@@ -531,16 +531,17 @@ def language_spec_ids(language_spec_dir: Path) -> set:
 
 
 def rfc_stage(rfcs_dir: Path, number: str):
-    """The lifecycle stage directory (`3-integrated`, ...) of RFC `number`, or
-    None if no such RFC file exists."""
-    for path in rfcs_dir.glob(f"*/rfc-{number}-*.md"):
-        return path.parent.name
+    """The status (`integrated`, ...) of RFC `number`, its frontmatter `status:` field (RFCs sit
+    directly in rfcs/, 2027-01-02), or None if no such RFC file exists."""
+    for path in rfcs_dir.glob(f"rfc-{number}-*.md"):
+        m = re.search(r"^status:\s*['\"]?([\w-]+)", path.read_text().split("\n---", 1)[0], re.M)
+        return m.group(1) if m else ""
     return None
 
 
 def gap_landed_rfc_warnings(gap_files: list, rfcs_dir: Path, repo_root: Path) -> list:
     """A `known` or `planned` gap whose `rfc:` field names only RFCs that are now
-    3-integrated or 4-implemented: the spec text those RFCs were to supply has
+    integrated or implemented: the spec text those RFCs were to supply has
     landed, so the record is stale. Resolve it, or name in `rfc:` the RFC that
     still has to land for what remains. An `accepted` gap is deliberate and not
     flagged. Warnings, not findings: deciding what is left is a judgment."""
@@ -661,7 +662,7 @@ def check_gap_records(
                 stages[target] = stage
         if disposition == "resolved" and not any(st in RFC_LANDED_STAGES for st in stages.values()):
             findings.append(
-                Finding(str(rel), "disposition `resolved` requires an `affects` RFC at stage 3-integrated or 4-implemented (a closed issue is not enough, ADR-0055 §4)")
+                Finding(str(rel), "disposition `resolved` requires an `affects` RFC at status integrated or implemented (a closed issue is not enough, ADR-0055 §4)")
             )
         if disposition == "planned" and not stages and not re.search(r"#\d+", resolution_text):
             findings.append(Finding(str(rel), "disposition `planned` requires an RFC in `affects` or an issue reference in `## Resolution`"))

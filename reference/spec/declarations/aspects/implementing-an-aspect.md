@@ -60,7 +60,7 @@ written `extend Type: Aspect .{ ... }`, and both forms may coexist for the same 
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=9116ddfd1cec -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0098](../../../../rfcs/4-implemented/rfc-0098-surface-keyword-renames.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0098](../../../../rfcs/rfc-0098-surface-keyword-renames.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -196,7 +196,7 @@ type must be equal; method generic-parameter names compare alpha-equivalently.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=2c4532cebb3b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0129](../../../../rfcs/4-implemented/rfc-0129-aspect-method-generic-constraint-conformance.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0129](../../../../rfcs/rfc-0129-aspect-method-generic-constraint-conformance.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -230,7 +230,7 @@ specialization). Neither weakening nor strengthening a constraint conforms.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9cbf00fb1995 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0129](../../../../rfcs/4-implemented/rfc-0129-aspect-method-generic-constraint-conformance.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0129](../../../../rfcs/rfc-0129-aspect-method-generic-constraint-conformance.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -256,7 +256,7 @@ contribute to aspect-method dispatch.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=f337dab3191a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0129](../../../../rfcs/4-implemented/rfc-0129-aspect-method-generic-constraint-conformance.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0129](../../../../rfcs/rfc-0129-aspect-method-generic-constraint-conformance.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -328,7 +328,7 @@ in a `where` clause; the two spellings are equivalent.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=124d732bb2b1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/rfc-0036-conditional-impl-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -355,7 +355,7 @@ satisfy every bound stated by that implementation.
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=b4f46f6b5e86 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/rfc-0036-conditional-impl-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -383,7 +383,7 @@ type the call is expected to have, and the equality and the bound are checked th
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=cffbeb7abadf -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/rfc-0036-conditional-impl-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -428,7 +428,7 @@ independent; satisfying one does not satisfy the other.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=6e9f4f92b592 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/rfc-0036-conditional-impl-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -450,7 +450,7 @@ its own type parameters; those bounds are not inferred from the function body.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=0ebaa440e32b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/rfc-0036-conditional-impl-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -466,7 +466,7 @@ and identifies the unsatisfied condition.
 <!-- rfc.py:last_reviewed 38aa9818ba8d636efd216407765ef3f31e263743 text=2314349ffb7a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/rfc-0036-conditional-impl-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -517,7 +517,7 @@ Conditional implementations participate in the ordinary coherence and orphan-rul
 <!-- rfc.py:last_reviewed e7d2c1d4 text=f99e5d172989 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/rfc-0036-conditional-impl-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -537,7 +537,7 @@ otherwise an overlapping pair is rejected with `T0015`.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=0ec725a43632 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/rfc-0036-conditional-impl-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -557,7 +557,7 @@ conflict, because the unconditional implementation covers every conditional inst
 <!-- rfc.py:last_reviewed e7d2c1d4 text=696f00c332e9 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/rfc-0036-conditional-impl-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -573,7 +573,7 @@ target's outermost constructor must be local to the implementing module.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=5bdf379c141d -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/4-implemented/rfc-0036-conditional-impl-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0036](../../../../rfcs/rfc-0036-conditional-impl-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

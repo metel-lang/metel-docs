@@ -113,7 +113,7 @@ be defined by each implementation of that aspect.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=bc730d975101 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/rfc-0082-associated-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -138,7 +138,7 @@ implementation must satisfy that bound.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=833c2b38a917 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/rfc-0082-associated-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -154,7 +154,7 @@ corresponding `Self::Name` projection and may be used in method signatures.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=38f4d37a1109 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/rfc-0082-associated-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -175,7 +175,7 @@ definition fixes that projection to the implementation's concrete type.
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=d714588ef846 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/rfc-0082-associated-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -203,7 +203,7 @@ type wherever the signature writes the projection.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=73262357ea5a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/rfc-0082-associated-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -231,7 +231,7 @@ ambiguous and is rejected.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=55f02700799a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/rfc-0082-associated-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -251,7 +251,7 @@ implementation parameter is
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=7df2ef2f1dca -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/4-implemented/rfc-0082-associated-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0082](../../../../rfcs/rfc-0082-associated-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

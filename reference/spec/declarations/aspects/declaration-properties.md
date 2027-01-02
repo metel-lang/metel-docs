@@ -43,7 +43,7 @@ A `declared` aspect is satisfied by a named type only if the type's declaration 
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=7c1741dc00e2 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0212](../../../../rfcs/4-implemented/rfc-0212-aspect-declaration-properties.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0212](../../../../rfcs/rfc-0212-aspect-declaration-properties.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -90,7 +90,7 @@ A property written twice on one aspect declaration is rejected with `T0045`.
 The aspect declaration properties are `declared` and `derivable`; `derivable` is accepted only on an aspect declared in the standard library.
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../../rfcs/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

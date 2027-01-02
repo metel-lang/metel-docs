@@ -81,7 +81,7 @@ Structural type constructors are owned by `std::core` for orphan-rule purposes; 
 <!-- rfc.py:last_reviewed e7d2c1d4 text=435c1ea32e63 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/rfc-0061-structural-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -100,7 +100,7 @@ generic structural target is registered and dispatched subject to its stated bou
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=fdb9cd39e946 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md), [rfc-0177](../../../../rfcs/4-implemented/rfc-0177-coercion-aware-structural-aspect-lookup.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/rfc-0061-structural-aspect-bounds.md), [rfc-0177](../../../../rfcs/rfc-0177-coercion-aware-structural-aspect-lookup.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -130,7 +130,7 @@ bound is required is rejected with `T0012`.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=c05d28cce0e5 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/rfc-0061-structural-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -146,7 +146,7 @@ these implementations cannot be overridden by user code.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=211d4830ccae -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/rfc-0061-structural-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -161,7 +161,7 @@ Array marker-aspect propagation is not part of structural implementation lookup.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=2c39abc4b9ad -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/rfc-0061-structural-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -180,7 +180,7 @@ and through a local aspect implementation for its tuple type; a bound it does no
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=01d93cd6750c -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/rfc-0061-structural-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -196,7 +196,7 @@ function-pointer type.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=78618f19c977 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/rfc-0061-structural-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -213,7 +213,7 @@ function-pointer type.
 <!-- rfc.py:last_reviewed 269e0a30 text=11e0d9e333fc -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/rfc-0061-structural-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -234,7 +234,7 @@ closure ([Callable Types](../../functions/callable-types.md#spec.functions.calla
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=02bb77e74c68 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/rfc-0061-structural-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -249,7 +249,7 @@ Function types do not implement `Display`, `Eq`, `Ord`, `Hash`, `Send`, `Sync`, 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=c0cd2445923a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/rfc-0061-structural-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -265,7 +265,7 @@ values at runtime rather than introducing a distinct closure type.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=f6dc235991d1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../../rfcs/rfc-0061-structural-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

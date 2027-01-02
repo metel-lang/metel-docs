@@ -165,7 +165,7 @@ for a parameter used as a row, or `<T>` with a bound where the argument's own ty
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9c49f18aa292 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md), [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/rfc-0118-row-bounds.md), [rfc-0254](../../../../rfcs/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -194,7 +194,7 @@ trailing `..` and a negative bound in a `where` clause is enforced like an inlin
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=2b8e9a158bf5 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/rfc-0118-row-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -217,7 +217,7 @@ field type.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ecea3dde5c6a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/rfc-0118-row-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -239,7 +239,7 @@ An enum's row is empty.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=69292e9ca0bd -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md), [rfc-0243](../../../../rfcs/4-implemented/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/rfc-0118-row-bounds.md), [rfc-0243](../../../../rfcs/rfc-0243-row-visibility-follows-field-visibility-retiring-the-named-record-kind.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -264,7 +264,7 @@ same syntax in a generic parameter or `where` constraint denotes a row bound.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=32bf0fa2de3e -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/4-implemented/rfc-0118-row-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0118](../../../../rfcs/rfc-0118-row-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -322,7 +322,7 @@ A row bound is a list of entries, optionally followed by `..`. An entry is `.x` 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ada09568d7e1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0189](../../../../rfcs/4-implemented/rfc-0189-per-label-negative-row-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0189](../../../../rfcs/rfc-0189-per-label-negative-row-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -349,7 +349,7 @@ negatively; entries that cannot all hold, such as `.{ .x, !.x, .. }` and `.{ .x:
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ab73abe2afb5 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0189](../../../../rfcs/4-implemented/rfc-0189-per-label-negative-row-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0189](../../../../rfcs/rfc-0189-per-label-negative-row-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -401,7 +401,7 @@ anonymous record through a row binder ([Row binders](row-binders.md)). `Self` in
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d39fe092f696 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

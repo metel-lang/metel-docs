@@ -23,7 +23,7 @@ expression introducer.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a8619aa02433 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/rfc-0041-lambda-syntax.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -44,7 +44,7 @@ closure's parameter and return types are not subject to this rule.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=ad526dc0dd09 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0193](../../../rfcs/4-implemented/rfc-0193-named-declarations-write-their-signature.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0193](../../../rfcs/rfc-0193-named-declarations-write-their-signature.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -79,7 +79,7 @@ nothing. A native function has no body, so `@native fun host() := ();` is an err
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2586" reason="Block expressions and expression bodies are not yet implemented in the parser." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0306](../../../rfcs/3-integrated/rfc-0306-block-expressions-and-expression-bodies.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0306](../../../rfcs/rfc-0306-block-expressions-and-expression-bodies.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -158,7 +158,7 @@ like any other ([scoping-and-shadowing.legality-3](../declarations/variables/sco
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=93d044199cc1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0195](../../../rfcs/4-implemented/rfc-0195-local-functions-do-not-capture.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0195](../../../rfcs/rfc-0195-local-functions-do-not-capture.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

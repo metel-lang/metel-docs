@@ -49,7 +49,7 @@ position and its written function type, `closure at main.mt:12 (fun(i64): i64)`,
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2638" reason="Closure environment types are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0275](../../../../rfcs/3-integrated/rfc-0275-closure-environments.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0275](../../../../rfcs/rfc-0275-closure-environments.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -69,7 +69,7 @@ to one closure keeps that closure's own type.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2638" reason="Closure environment types are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0275](../../../../rfcs/3-integrated/rfc-0275-closure-environments.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0275](../../../../rfcs/rfc-0275-closure-environments.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

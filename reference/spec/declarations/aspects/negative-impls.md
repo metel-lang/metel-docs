@@ -82,7 +82,7 @@ requiring a binding.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=1c66863d2cfc -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0102](../../../../rfcs/4-implemented/rfc-0102-bodyless-extend-blocks-for-marker-aspects-and-negative-impls.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0102](../../../../rfcs/rfc-0102-bodyless-extend-blocks-for-marker-aspects-and-negative-impls.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -106,7 +106,7 @@ empty braced implementation; it introduces no bodyless-specific validation categ
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=fe95e4e79d29 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0102](../../../../rfcs/4-implemented/rfc-0102-bodyless-extend-blocks-for-marker-aspects-and-negative-impls.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0102](../../../../rfcs/rfc-0102-bodyless-extend-blocks-for-marker-aspects-and-negative-impls.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -125,7 +125,7 @@ implementation for that same target are rejected with `T0015`.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=7553dd165baa -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/4-implemented/rfc-0060-aspect-impl-coherence.md), [rfc-0081](../../../../rfcs/4-implemented/rfc-0081-negative-impls.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/rfc-0060-aspect-impl-coherence.md), [rfc-0081](../../../../rfcs/rfc-0081-negative-impls.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -149,7 +149,7 @@ braced spelling is rejected.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=036bf3f4134f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0102](../../../../rfcs/4-implemented/rfc-0102-bodyless-extend-blocks-for-marker-aspects-and-negative-impls.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0102](../../../../rfcs/rfc-0102-bodyless-extend-blocks-for-marker-aspects-and-negative-impls.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -168,7 +168,7 @@ single-aspect declarations for `A`, `B`, and `!C`.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=03331e754d78 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0102](../../../../rfcs/4-implemented/rfc-0102-bodyless-extend-blocks-for-marker-aspects-and-negative-impls.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0102](../../../../rfcs/rfc-0102-bodyless-extend-blocks-for-marker-aspects-and-negative-impls.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -184,7 +184,7 @@ required or default aspect methods, and may name a generic or concrete target.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=43037d2f0e9a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0081](../../../../rfcs/4-implemented/rfc-0081-negative-impls.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0081](../../../../rfcs/rfc-0081-negative-impls.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -224,7 +224,7 @@ not to another nominal type.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=b6ab7e6a11f0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0081](../../../../rfcs/4-implemented/rfc-0081-negative-impls.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0081](../../../../rfcs/rfc-0081-negative-impls.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -247,7 +247,7 @@ constructor must be local to the module containing the `extend` declaration.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=7368a92dd992 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0081](../../../../rfcs/4-implemented/rfc-0081-negative-impls.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0081](../../../../rfcs/rfc-0081-negative-impls.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

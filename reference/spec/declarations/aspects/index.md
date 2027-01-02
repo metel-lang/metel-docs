@@ -31,7 +31,7 @@ the methods and associated types that implementing types must provide.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=bb21358c3c6b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0020](../../../../rfcs/4-implemented/rfc-0020-language-rebranding.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0020](../../../../rfcs/rfc-0020-language-rebranding.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -76,7 +76,7 @@ conditional exemption to check against a body that could otherwise be non-empty.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=769157da2fbf -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0103](../../../../rfcs/4-implemented/rfc-0103-bodyless-aspect-declarations.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0103](../../../../rfcs/rfc-0103-bodyless-aspect-declarations.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

@@ -75,7 +75,7 @@ fun main() {
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=1dcea67ba01b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/4-implemented/rfc-0121-open-rows.md), [rfc-0180](../../../../rfcs/4-implemented/rfc-0180-literal-rows-in-row-arguments.md), [rfc-0186](../../../../rfcs/4-implemented/rfc-0186-rows-as-an-operator-on-record-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/rfc-0121-open-rows.md), [rfc-0180](../../../../rfcs/rfc-0180-literal-rows-in-row-arguments.md), [rfc-0186](../../../../rfcs/rfc-0186-rows-as-an-operator-on-record-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -224,7 +224,7 @@ a remainder `Rest`, and simultaneously bounds `R` to carry at least that field (
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7237c1884a08 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/4-implemented/rfc-0121-open-rows.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/rfc-0121-open-rows.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -261,7 +261,7 @@ determined by its row/type.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=914105400fa2 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0178](../../../../rfcs/4-implemented/rfc-0178-row-remainder-construction.md), [rfc-0191](../../../../rfcs/4-implemented/rfc-0191-one-field-record-update.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0178](../../../../rfcs/rfc-0178-row-remainder-construction.md), [rfc-0191](../../../../rfcs/rfc-0191-one-field-record-update.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -413,7 +413,7 @@ converts one with an owned spread ([legality-7](#spec.types.generics.open-rows.l
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e50b68ae28c5 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/4-implemented/rfc-0121-open-rows.md), [rfc-0179](../../../../rfcs/4-implemented/rfc-0179-by-value-open-row-parameters-take-the-whole-record.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0121](../../../../rfcs/rfc-0121-open-rows.md), [rfc-0179](../../../../rfcs/rfc-0179-by-value-open-row-parameters-take-the-whole-record.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -522,7 +522,7 @@ fun main() {
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=599ad22c71c5 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0181](../../../../rfcs/4-implemented/rfc-0181-open-rows-in-every-type-position.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0181](../../../../rfcs/rfc-0181-open-rows-in-every-type-position.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -564,7 +564,7 @@ first. An abstract type parameter is never spread by value
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=c860c73042e6 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

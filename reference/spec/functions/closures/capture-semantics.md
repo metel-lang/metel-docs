@@ -62,7 +62,7 @@ that nothing determines is [T0002](../../../error-codes.md#t0002--annotation-req
 <!-- rfc.py:last_reviewed bf77d73d6c06ca4c90693d8c4b7229b340353485 text=4e28503bbe25 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/rfc-0041-lambda-syntax.md), [rfc-0154](../../../../rfcs/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -107,7 +107,7 @@ bare block `{ … }` with no preceding `|…|` is a block expression, not a clos
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=756b432c89be -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/rfc-0041-lambda-syntax.md), [rfc-0154](../../../../rfcs/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -145,7 +145,7 @@ The former anonymous `fun(parameters) -> return_type { body }` spelling is rejec
 <!-- rfc.py:last_reviewed cfff5473333ed9035b5f8fc9ecf285c8fc394a1d text=c12ffe14be2a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../../rfcs/rfc-0041-lambda-syntax.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -177,7 +177,7 @@ closure *literals* only.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=08dd71c95067 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md), [rfc-0154](../../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/rfc-0153-closure-mutation-axis.md), [rfc-0154](../../../../rfcs/rfc-0154-pipe-notation-for-closures-and-function-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -206,7 +206,7 @@ order rules are [legality-24](#spec.functions.closures.legality-24).
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=c3801d3122cd -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/rfc-0050-closure-capture-lists.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -235,7 +235,7 @@ bindings used by value, or which has no free variables, may omit the list.
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=b6fa1258a4a1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/rfc-0050-closure-capture-lists.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -268,7 +268,7 @@ capture it as a value. A name that resolves to nothing is `T0003`.
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=232cd9d035fd -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0275](../../../../rfcs/3-integrated/rfc-0275-closure-environments.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0275](../../../../rfcs/rfc-0275-closure-environments.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -304,7 +304,7 @@ binding — the name is not in scope inside its own initializer.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=09a60845a8e0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/rfc-0050-closure-capture-lists.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -370,7 +370,7 @@ least `var` ([legality-25](#spec.functions.closures.legality-25)).
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=27cb15f8d647 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/rfc-0050-closure-capture-lists.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -444,7 +444,7 @@ initializer, `[x = x.clone()]`, where it is an ordinary method call.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=635cec65dfd6 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/4-implemented/rfc-0273-named-capture-initializers.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/rfc-0273-named-capture-initializers.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -487,7 +487,7 @@ only by an initializer is not a capture of the closure being built.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=fe20d6c3fda5 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/4-implemented/rfc-0273-named-capture-initializers.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0273](../../../../rfcs/rfc-0273-named-capture-initializers.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -600,7 +600,7 @@ A written `once` is a floor: the literal's capability is at least `once`, and `o
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=3ecbc37a4e53 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/rfc-0134-closure-call-capability.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -662,7 +662,7 @@ error at every capability. A `var` callable captured `[&x]` cannot be called.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=99221513f530 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/rfc-0153-closure-mutation-axis.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -719,7 +719,7 @@ closure fills a `var` or a `once` slot, a `var` closure fills a `once` slot, and
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=7ae9b9864bb8 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0262](../../../../rfcs/3-integrated/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0262](../../../../rfcs/rfc-0262-inferred-closure-capabilities-and-named-capture-initializers.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -845,7 +845,7 @@ more permissive slot — is rejected.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=b0e1de249411 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md), [rfc-0152](../../../../rfcs/4-implemented/rfc-0152-function-type-multiplicity-widening.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/rfc-0134-closure-call-capability.md), [rfc-0152](../../../../rfcs/rfc-0152-function-type-multiplicity-widening.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -901,7 +901,7 @@ arm is the ordinary type mismatch.
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=51740b5a35e7 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0152](../../../../rfcs/4-implemented/rfc-0152-function-type-multiplicity-widening.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0152](../../../../rfcs/rfc-0152-function-type-multiplicity-widening.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -971,7 +971,7 @@ failing stage is reported; later stages are suppressed.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ab7ffc93e123 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/4-implemented/rfc-0050-closure-capture-lists.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0050](../../../../rfcs/rfc-0050-closure-capture-lists.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -997,7 +997,7 @@ Inside a generic function the same holds: the uses of a `let`-bound closure fix 
 <!-- rfc.py:last_reviewed 203b78831b751987789f7620cd188e542b160573 text=b3b688a70afc -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0196](../../../../rfcs/4-implemented/rfc-0196-remove-inferred-let-polymorphism.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0196](../../../../rfcs/rfc-0196-remove-inferred-let-polymorphism.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -1107,7 +1107,7 @@ declared `linear`, is never `Copy`.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=a6fd11929a76 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/rfc-0134-closure-call-capability.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -1133,7 +1133,7 @@ have independent environment state: a `mutating` call on one does not affect the
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=330519843e6b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/rfc-0153-closure-mutation-axis.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -1175,7 +1175,7 @@ expression ([dynamics-15](#spec.functions.closures.dynamics-15)), `[&x]` / `[&va
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=be96afc2f1c4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/4-implemented/rfc-0006-closure-capture-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/rfc-0006-closure-capture-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -1200,7 +1200,7 @@ was captured by value — the closure operates on its own environment copy.
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=a44acf34d28b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/4-implemented/rfc-0006-closure-capture-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/rfc-0006-closure-capture-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -1219,7 +1219,7 @@ closure is visible through the others.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=bbe16744f7d7 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/4-implemented/rfc-0006-closure-capture-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/rfc-0006-closure-capture-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -1241,7 +1241,7 @@ lands; unenforced before then).
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ac049b2ad4b0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/4-implemented/rfc-0006-closure-capture-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0006](../../../../rfcs/rfc-0006-closure-capture-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -1259,7 +1259,7 @@ creation, and is not re-cloned per call.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=74d58b013411 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0157](../../../../rfcs/4-implemented/rfc-0157-copy-and-clone-model-re-analysis.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0157](../../../../rfcs/rfc-0157-copy-and-clone-model-re-analysis.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -1307,7 +1307,7 @@ holds private mutable state.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=bd4104ef8dba -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/rfc-0153-closure-mutation-axis.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -1349,7 +1349,7 @@ compile error.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=f204e1fa0c39 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/4-implemented/rfc-0153-closure-mutation-axis.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0153](../../../../rfcs/rfc-0153-closure-mutation-axis.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -1401,7 +1401,7 @@ exited early.
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=faa2bbf4980a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/4-implemented/rfc-0134-closure-call-capability.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0134](../../../../rfcs/rfc-0134-closure-call-capability.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -1446,7 +1446,7 @@ its still-owned fields are dropped when the value goes out of scope.
 <!-- rfc.py:last_reviewed c2ade817c8bc3f617bbec842a0e63beab2a83094 text=13fe83a1cd6c -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0182](../../../../rfcs/4-implemented/rfc-0182-question-mark-on-option.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0182](../../../../rfcs/rfc-0182-question-mark-on-option.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

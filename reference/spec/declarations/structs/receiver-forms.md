@@ -73,7 +73,7 @@ receiver or an `&var T` reference at the call site.
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=e2353cd2d5b9 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md), [rfc-0067a](../../../../rfcs/4-implemented/rfc-0067a-reference-types.md), [rfc-0098](../../../../rfcs/4-implemented/rfc-0098-surface-keyword-renames.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/rfc-0044-explicit-receiver-semantics.md), [rfc-0067a](../../../../rfcs/rfc-0067a-reference-types.md), [rfc-0098](../../../../rfcs/rfc-0098-surface-keyword-renames.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -94,7 +94,7 @@ Methods may use `self`, `&self`, or `&var self` as their receiver.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=374264d08325 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/rfc-0044-explicit-receiver-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -113,7 +113,7 @@ value leaves the caller's original binding unchanged.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=87399eb0a34f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/rfc-0044-explicit-receiver-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -128,7 +128,7 @@ An `&self` receiver reads the original receiver storage without consuming it.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=4221de4fe4b2 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/rfc-0044-explicit-receiver-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -159,7 +159,7 @@ do not supply a distinct receiver-mode syntax.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9dadeb925457 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/rfc-0044-explicit-receiver-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -178,7 +178,7 @@ calls can advance the same iterator value.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d03a68145a38 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/rfc-0044-explicit-receiver-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -193,7 +193,7 @@ An `&var self` method may be called through an `&var T` reference.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=8e8e5f9ccc2b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/rfc-0044-explicit-receiver-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -208,7 +208,7 @@ An aspect method may declare an `&var self` receiver, including `Iterable<T>::ne
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=59bede0bcd2a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/4-implemented/rfc-0044-explicit-receiver-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0044](../../../../rfcs/rfc-0044-explicit-receiver-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

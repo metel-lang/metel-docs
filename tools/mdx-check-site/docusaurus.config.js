@@ -11,6 +11,26 @@
 // re-introducing that gap. Keep this in sync if metel-website's own
 // markdown/docs/blog config ever changes.
 const { GlobExcludeDefault } = require("@docusaurus/utils");
+const fs = require("fs");
+const path = require("path");
+
+// RFCs sit directly in rfcs/ and carry their status in frontmatter (flat layout, 2027-01-02), so what
+// is published is decided by status, as metel-website decides it: draft, under-review, accepted and
+// refused RFCs are not. Read from this repo's own rfcs/, which CI copies into the versioned docs.
+const UNPUBLISHED_RFC_STATUSES = new Set(["draft", "under-review", "accepted", "refused"]);
+function unpublishedRfcGlobs(rfcsDir) {
+  return fs
+    .readdirSync(rfcsDir)
+    .filter((name) => /^rfc-.*\.md$/.test(name))
+    .filter((name) => {
+      const text = fs.readFileSync(path.join(rfcsDir, name), "utf8");
+      const fm = /^---\n([\s\S]*?)\n---/.exec(text);
+      const status = fm && /^status:\s*['"]?([\w-]+)/m.exec(fm[1]);
+      return !status || UNPUBLISHED_RFC_STATUSES.has(status[1]);
+    })
+    .map((name) => `rfcs/${name}`);
+}
+const UNPUBLISHED_RFCS = unpublishedRfcGlobs(path.resolve(__dirname, "../../rfcs"));
 
 /** @type {import('@docusaurus/types').Config} */
 module.exports = {
@@ -43,10 +63,7 @@ module.exports = {
           sidebarPath: false,
           exclude: [
             ...GlobExcludeDefault,
-            "rfcs/0-draft/**",
-            "rfcs/1-under-review/**",
-            "rfcs/2-accepted/**",
-            "rfcs/6-refused/**",
+            ...UNPUBLISHED_RFCS,
             "rfcs/index.md",
             "rfcs/REGISTRY.md",
             "rfcs/PROCESS.md",

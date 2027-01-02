@@ -37,7 +37,7 @@ empty; that status participates in ownership restrictions.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=c5b74f162de2 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0284](../../../rfcs/4-implemented/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/rfc-0071-ownership-and-move-semantics.md), [rfc-0284](../../../rfcs/rfc-0284-deinit-renaming-drop-and-a-by-value-destructor.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -89,7 +89,7 @@ point at which a destructor should run.
 <summary>Formal rules</summary>
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0285](../../../rfcs/4-implemented/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0285](../../../rfcs/rfc-0285-deinit-without-an-object-safety-exception.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -110,7 +110,7 @@ implementations are rejected only when an instantiation would receive both aspec
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=8779c362aa42 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/rfc-0071-ownership-and-move-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

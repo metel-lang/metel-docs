@@ -80,7 +80,7 @@ An `if` branch may be a single braceless expression.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=e48e8201cf4f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/rfc-0022-braceless-if-body-syntax.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -96,7 +96,7 @@ expression is accepted.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=00c10b1dab4c -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/rfc-0022-braceless-if-body-syntax.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -111,7 +111,7 @@ A braceless `if`-`else` is an expression when its two branches have the same typ
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=e27572e91630 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/rfc-0022-braceless-if-body-syntax.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -134,7 +134,7 @@ tokens, so how an `else` would attach plays no part.
 <!-- rfc.py:last_reviewed bf77d73d6c06ca4c90693d8c4b7229b340353485 text=f7b1f00dd255 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/4-implemented/rfc-0022-braceless-if-body-syntax.md), [rfc-0306](../../../../rfcs/3-integrated/rfc-0306-block-expressions-and-expression-bodies.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0022](../../../../rfcs/rfc-0022-braceless-if-body-syntax.md), [rfc-0306](../../../../rfcs/rfc-0306-block-expressions-and-expression-bodies.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

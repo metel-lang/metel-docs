@@ -45,7 +45,7 @@ without one is rejected with `T0002`.
 <!-- rfc.py:last_reviewed 203b78831b751987789f7620cd188e542b160573 text=11dc97b1889f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0297](../../../../rfcs/3-integrated/rfc-0297-module-level-declarations.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0297](../../../../rfcs/rfc-0297-module-level-declarations.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

@@ -45,7 +45,7 @@ An aspect lists its direct super-aspects after `requires`, each a visible aspect
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=6ef09f354a02 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/4-implemented/rfc-0213-super-aspects.md), [rfc-0235](../../../../rfcs/4-implemented/rfc-0235-super-aspects-written-with-requires.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/rfc-0213-super-aspects.md), [rfc-0235](../../../../rfcs/rfc-0235-super-aspects-written-with-requires.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -91,7 +91,7 @@ An explicit `extend T: A` requires a coherent impl of every direct and transitiv
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=c964cb644aac -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/4-implemented/rfc-0213-super-aspects.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/rfc-0213-super-aspects.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -127,7 +127,7 @@ If an aspect lists a negative entry `!C`, no type may be granted both that aspec
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=017d81065c2a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/4-implemented/rfc-0213-super-aspects.md), [rfc-0235](../../../../rfcs/4-implemented/rfc-0235-super-aspects-written-with-requires.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/rfc-0213-super-aspects.md), [rfc-0235](../../../../rfcs/rfc-0235-super-aspects-written-with-requires.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -146,7 +146,7 @@ The `derived` mark on a super-aspect entry is accepted only on an aspect declare
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=8312aa40aaed -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/4-implemented/rfc-0213-super-aspects.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0213](../../../../rfcs/rfc-0213-super-aspects.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -161,7 +161,7 @@ The `derived` mark on a super-aspect entry is accepted only on an aspect declare
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=573aa4b230c3 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0235](../../../../rfcs/4-implemented/rfc-0235-super-aspects-written-with-requires.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0235](../../../../rfcs/rfc-0235-super-aspects-written-with-requires.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

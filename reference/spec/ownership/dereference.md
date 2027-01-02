@@ -57,7 +57,7 @@ is exclusive. Through `&T` and `&var T` the dereference is a place projection.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2571" reason="Deref and DerefVar are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0242](../../../rfcs/3-integrated/rfc-0242-library-defined-references-and-generalized-place-access.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0242](../../../rfcs/rfc-0242-library-defined-references-and-generalized-place-access.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -73,7 +73,7 @@ a `deref_var` taken for an exclusive use, and stops at the first type the key in
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="Indexing through Deref is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -117,7 +117,7 @@ reference is never borrowed by this conversion.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="The conversion through Deref is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/3-integrated/rfc-0277-strings-and-string-literals.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/rfc-0277-strings-and-string-literals.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -182,7 +182,7 @@ reborrows it field by field instead of moving it; a `CoerceShared<S>` value is u
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2571" reason="Reborrow and CoerceShared are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0242](../../../rfcs/3-integrated/rfc-0242-library-defined-references-and-generalized-place-access.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0242](../../../rfcs/rfc-0242-library-defined-references-and-generalized-place-access.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

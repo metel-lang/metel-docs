@@ -73,7 +73,7 @@ struct type itself). `public` is a reserved legacy spelling and is a parse error
 <!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 text=e2d884cc1c48 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md), [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md), [rfc-0032](../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md), [rfc-0098](../../../rfcs/4-implemented/rfc-0098-surface-keyword-renames.md), [rfc-0218](../../../rfcs/4-implemented/rfc-0218-spell-visibility-pub.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/rfc-0030-module-system-redesign.md), [rfc-0031](../../../rfcs/rfc-0031-topological-typechecker.md), [rfc-0032](../../../rfcs/rfc-0032-field-level-visibility.md), [rfc-0098](../../../rfcs/rfc-0098-surface-keyword-renames.md), [rfc-0218](../../../rfcs/rfc-0218-spell-visibility-pub.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -99,7 +99,7 @@ and return types included.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=8b6a2e08b256 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/rfc-0031-topological-typechecker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -133,7 +133,7 @@ private fields elided (`Box<T>.{ .label, … }`).
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d53c5deb44f2 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/rfc-0032-field-level-visibility.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -161,7 +161,7 @@ construct the value.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=60de06f8cf6a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/rfc-0032-field-level-visibility.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -183,7 +183,7 @@ which row bounds see in every module, the struct's own included
 <!-- rfc.py:last_reviewed 112ecaf7fa783181cde4b42030ff0cb9fe0e89e5 text=7ee8dda769b7 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/rfc-0032-field-level-visibility.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -204,7 +204,7 @@ module with a call that names a private field is rejected with `T0009`, the same
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=4def45064160 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/rfc-0032-field-level-visibility.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -221,7 +221,7 @@ be written inside the declaring module, where private fields remain nameable.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f5d7218bb142 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0032](../../../rfcs/rfc-0032-field-level-visibility.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

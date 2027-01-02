@@ -45,7 +45,7 @@ parameter are combined.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=773c343ed749 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/rfc-0034-struct-enum-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -69,7 +69,7 @@ satisfy every declared aspect bound is rejected with `T0012` at that type argume
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=6f3333d5d1d5 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/rfc-0034-struct-enum-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -85,7 +85,7 @@ methods may use those aspect operations on `T` without restating the bounds.
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=ebf62ecac62a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/rfc-0034-struct-enum-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -106,7 +106,7 @@ declared aspect bounds without a duplicate declaration.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=226814f85498 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/rfc-0034-struct-enum-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -126,7 +126,7 @@ no re-declaration needed.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f527db7d1f3a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/4-implemented/rfc-0034-struct-enum-aspect-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0034](../../../../rfcs/rfc-0034-struct-enum-aspect-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

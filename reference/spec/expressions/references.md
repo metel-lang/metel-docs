@@ -65,7 +65,7 @@ the reference updates the corresponding field in `value`.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=20a63319bcbf -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/4-implemented/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -81,7 +81,7 @@ through the reference updates that element and leaves the other tuple elements u
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7a4e5afd8276 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/4-implemented/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -97,7 +97,7 @@ element. A write through the reference is observable through subsequent indexing
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f03bbd8b6188 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/4-implemented/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -113,7 +113,7 @@ to the chain's leaf storage. A write through the reference updates that original
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=c7cdb275fdac -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/4-implemented/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0045](../../../rfcs/rfc-0045-mut-address-of-lvalue-paths.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -261,7 +261,7 @@ same storage.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=8cd45b1fd63b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/4-implemented/rfc-0067a-reference-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/rfc-0067a-reference-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -280,7 +280,7 @@ auto-dereference through every reference layer necessary to reach their receiver
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=727376ead505 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/4-implemented/rfc-0067a-reference-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/rfc-0067a-reference-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -301,7 +301,7 @@ Applying it to any other operand is a `T0002` type error.
 <!-- rfc.py:last_reviewed 3b5f8e02ba5c01e56fe960064a697f6247f0ced7 text=42af92d083d0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/rfc-0110-explicit-dereference-operator.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -318,7 +318,7 @@ never grants write access.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d3563c5ffe89 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/rfc-0110-explicit-dereference-operator.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -391,7 +391,7 @@ expression position, while selector operations retain their ordinary auto-derefe
 <!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=9a837a978b24 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/rfc-0110-explicit-dereference-operator.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -410,7 +410,7 @@ to a reference-typed binding instead rebinds that binding when it is mutable.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=0b188a85e10a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/rfc-0110-explicit-dereference-operator.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -429,7 +429,7 @@ reference binding is rebound, a later dereference writes the new referent.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a8739e095e0d -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/rfc-0110-explicit-dereference-operator.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -461,7 +461,7 @@ same write effect.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=eef257eb30c7 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/rfc-0110-explicit-dereference-operator.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -480,7 +480,7 @@ an exclusive reborrow may write that same storage.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5fee120b0c69 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../rfcs/rfc-0110-explicit-dereference-operator.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

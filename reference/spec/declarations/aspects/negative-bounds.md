@@ -74,7 +74,7 @@ may appear; it binds tightly to the aspect name.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=68eefaae5b6e -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/rfc-0072-negative-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -99,7 +99,7 @@ applies to `T`.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=3b6fd81c670b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/rfc-0072-negative-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -124,7 +124,7 @@ implementations of the negated aspect.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=56f15253f3d1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/rfc-0072-negative-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -140,7 +140,7 @@ and its eventual instantiation satisfies it.
 <!-- rfc.py:last_reviewed e0c143ea1a24c86cd470a1fc5ef08b82ea0adc9f text=96d93f9a8483 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/rfc-0072-negative-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -156,7 +156,7 @@ Every type satisfying `Copy` also satisfies `!Deinit`; no type may satisfy both 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=0d0fadbeb8a4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/rfc-0072-negative-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -172,7 +172,7 @@ implement `Deinit`.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=07ea3ccadf58 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/rfc-0072-negative-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -188,7 +188,7 @@ negative bounds.
 <!-- rfc.py:last_reviewed e0c143ea1a24c86cd470a1fc5ef08b82ea0adc9f text=350b5adcdbe3 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/rfc-0072-negative-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -204,7 +204,7 @@ same terms as a positive conditional bound.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3bec115df5d0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/rfc-0072-negative-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -220,7 +220,7 @@ an aspect implementation.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f4b55070c43f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/rfc-0072-negative-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -236,7 +236,7 @@ which implementations negative-bound checking finds.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7c13413092bb -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/4-implemented/rfc-0072-negative-bounds.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0072](../../../../rfcs/rfc-0072-negative-bounds.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

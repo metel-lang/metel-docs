@@ -57,7 +57,7 @@ ends in `..` may name any subset, including none.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=b3ebed59122d -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0032](../../../../rfcs/4-implemented/rfc-0032-field-level-visibility.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0032](../../../../rfcs/rfc-0032-field-level-visibility.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -106,7 +106,7 @@ determine the remainder type after removing those labels; otherwise it is reject
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=dbd0b10695bd -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0178](../../../../rfcs/4-implemented/rfc-0178-row-remainder-construction.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0178](../../../../rfcs/rfc-0178-row-remainder-construction.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
