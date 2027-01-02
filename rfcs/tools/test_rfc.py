@@ -660,7 +660,7 @@ class BucketTests(unittest.TestCase):
                 REPO_ROOT=Path(tmp),
                 INDEX_PATH=Path(tmp) / "no-index.md",
                 find_rfc_files=lambda: [path],
-                fetch_open_milestoned_rfc_trackers=lambda: ([], None),
+                fetch_open_milestoned_rfc_trackers=lambda **kw: ([], None),
                 status_citation_problems=lambda stages: [],
                 retired_host_references=lambda: [],
                 registry_drift_problem=lambda: None,
@@ -709,6 +709,57 @@ class FlatLayoutTests(unittest.TestCase):
         self.assertIsNone(rfc.PATH_REF_RE.search("rfcs/rfc-NNNN-slug.md"))
 
 
+class StatusMentionTests(unittest.TestCase):
+    """2027-01-02: a document does not state another RFC's status."""
+
+    def found(self, text, own=None):
+        return [snippet for _, snippet in rfc.status_mention_findings(text, own)]
+
+    def test_status_statements_are_found(self):
+        for text in (
+            "See RFC-0074 (Shared Ownership, draft).",
+            "Resolved by RFC-0151 (`4-implemented`): tuples.",
+            "`Ord` is proposed in RFC-0062, which is still `0-draft`; `Hash` has none.",
+            "It waits until RFC-0109 is accepted.",
+            "RFC-0055 is now superseded.",
+            "This follows the integrated RFC-0071.",
+        ):
+            self.assertTrue(self.found(text), text)
+
+    def test_dated_events_relations_self_and_code_are_allowed(self):
+        for text in (
+            "RFC-0274 was accepted 2026-12-30.",
+            "RFC-0148 (superseded by RFC-0146) is history.",
+            "RFC-0159 is superseded by RFC-0067.",
+            "RFC-0074 (Shared Ownership) adds `Rc`.",
+            "```\nRFC-0074 (draft)\n```",
+            "---\nstatus: draft\n---\nText.",
+            "> **Status — accepted.** RFC-0001 is accepted.",
+            "Not `RFC-0074 (Shared Ownership, draft)`, as an example.",
+        ):
+            self.assertEqual([], self.found(text), text)
+        self.assertEqual([], self.found("RFC-0001 (this RFC, draft) says so.", own="rfc-0001"))
+
+
+class RfcLineTests(unittest.TestCase):
+    """2027-01-02: every RFC design issue carries `RFC: <url of the RFC file on main>`."""
+
+    def problems(self, body):
+        tracker = {"rfc_id": "rfc-0283", "number": 2415, "url": "https://x/2415", "body": body}
+        paths = {"rfc-0283": Path("rfcs/rfc-0283-panic-unwinding.md")}
+        return rfc.rfc_line_problems([tracker], paths)
+
+    def test_the_line_names_the_rfc_file_on_main(self):
+        url = "https://github.com/metel-lang/metel-docs/blob/main/rfcs/rfc-0283-panic-unwinding.md"
+        self.assertEqual([], self.problems(f"RFC: {url}\n\nDesign review."))
+        self.assertIn("has no `RFC:` line", self.problems("Design review of RFC-0283.")[0])
+        self.assertIn("it has `RFC: https://x`", self.problems("RFC: https://x\n")[0])
+
+    def test_an_issue_for_an_unknown_rfc_is_not_reported(self):
+        tracker = {"rfc_id": "rfc-9999", "number": 1, "url": "u", "body": ""}
+        self.assertEqual([], rfc.rfc_line_problems([tracker], {}))
+
+
 class CheckWiringTests(unittest.TestCase):
     """metel-core#1510: how `cmd_check` treats a freshness signal, with everything slow or
     corpus-dependent stubbed out."""
@@ -724,7 +775,7 @@ class CheckWiringTests(unittest.TestCase):
             REPO_ROOT=Path(tmp),
             INDEX_PATH=Path(tmp) / "no-index.md",
             find_rfc_files=lambda: [],
-            fetch_open_milestoned_rfc_trackers=lambda: ([{"rfc_id": "rfc-9999"}], None),
+            fetch_open_milestoned_rfc_trackers=lambda **kw: ([{"rfc_id": "rfc-9999"}], None),
             scheduled_draft_problems=lambda stages, trackers: ["tracker is stale"],
             status_citation_problems=lambda stages: [],
             retired_host_references=lambda: list(hard),

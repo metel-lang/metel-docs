@@ -407,6 +407,7 @@ bucket: {args.bucket}
     rebuild_registry()
     print(f"Created {path.relative_to(REPO_ROOT)}")
     print("Reminder: rfcs/INDEX.md needs a new entry for this RFC.")
+    print(f"Its design issue, when one is opened, starts with the line: RFC: {rfc_text_url(path)}")
 
 
 # --------------------------------------------------------------------------
@@ -1867,7 +1868,7 @@ def fetch_issue_state(owner, repo, number):
     return state, None
 
 
-def fetch_open_milestoned_rfc_trackers(owner="metel-lang", repo="metel-core"):
+def fetch_open_milestoned_rfc_trackers(owner="metel-lang", repo="metel-core", milestoned=True):
     """Return explicit RFC trackers among the repository's scheduled open issues.
 
     This is the reverse check frontmatter alone cannot provide: an issue can be
@@ -1890,7 +1891,7 @@ def fetch_open_milestoned_rfc_trackers(owner="metel-lang", repo="metel-core"):
     while True:
         url = (
             f"https://api.github.com/repos/{owner}/{repo}/issues"
-            f"?state=open&milestone=*&per_page=100&page={page}"
+            f"?state=open{'&milestone=*' if milestoned else ''}&per_page=100&page={page}"
         )
         req = urllib.request.Request(url, headers=headers)
         try:
@@ -1902,7 +1903,7 @@ def fetch_open_milestoned_rfc_trackers(owner="metel-lang", repo="metel-core"):
             return None, "GitHub API response was not an issue list"
 
         for issue in issues:
-            if issue.get("pull_request") or not issue.get("milestone"):
+            if issue.get("pull_request") or (milestoned and not issue.get("milestone")):
                 continue
             match = RFC_TRACKER_TITLE_RE.match(issue.get("title", ""))
             if not match:
@@ -1911,7 +1912,8 @@ def fetch_open_milestoned_rfc_trackers(owner="metel-lang", repo="metel-core"):
                 "rfc_id": normalize_id(match.group("num") + match.group("suffix")),
                 "number": issue.get("number"),
                 "title": issue.get("title", ""),
-                "milestone": issue["milestone"].get("title", ""),
+                "milestone": (issue.get("milestone") or {}).get("title", ""),
+                "body": issue.get("body") or "",
                 "url": issue.get("html_url", ""),
                 "labels": [label.get("name", "") for label in issue.get("labels", [])],
             })
@@ -2021,6 +2023,37 @@ def cmd_milestones(_args):
     print(build_milestone_report(milestones, trackers), end="")
 
 
+# Every RFC design issue (an open issue whose title begins with the RFC's id) carries a link to the RFC's
+# text as a line of its own, `RFC: <url>`, near the top of its body (language owner, 2027-01-02). The URL
+# is the file on metel-docs `main`; it never changes, because an RFC file never moves (flat layout).
+RFC_TEXT_URL_BASE = "https://github.com/metel-lang/metel-docs/blob/main/rfcs/"
+RFC_LINE_RE = re.compile(r"^RFC:\s*(?P<url>\S+)\s*$", re.M)
+
+
+def rfc_text_url(path):
+    return RFC_TEXT_URL_BASE + path.name
+
+
+def rfc_line_problems(trackers, id_to_path):
+    """An RFC design issue whose `RFC:` line is missing or does not name its RFC's file."""
+    problems = []
+    for tracker in trackers:
+        rid = tracker["rfc_id"]
+        path = id_to_path.get(rid)
+        if path is None:
+            continue  # an id with no RFC file (renumbered, or a typo in the title): not this check's job
+        expected = rfc_text_url(path)
+        lines = [m.group("url") for m in RFC_LINE_RE.finditer(tracker.get("body", ""))]
+        if expected in lines:
+            continue
+        found = f"it has `RFC: {lines[0]}`" if lines else "it has no `RFC:` line"
+        problems.append(
+            f"issue #{tracker['number']} ({tracker['url']}) is {rid.upper()}'s design issue but {found}; "
+            f"add the line `RFC: {expected}` at the top of its body (PROCESS.md, \"Design issues\")"
+        )
+    return problems
+
+
 def scheduled_draft_problems(id_to_stage, trackers):
     """Flag RFC trackers in a release, or in a stage of one, whose RFC has not entered review.
 
@@ -2095,69 +2128,89 @@ def spec_not_implemented_refs(rid):
 
 
 # --------------------------------------------------------------------------
-# Inline status citations — "RFC-0044 (Explicit Receiver Semantics,
-# implemented)" — checked against the cited RFC's actual current stage. This
-# is prose, not frontmatter, so it can go stale silently the moment the cited
-# RFC transitions; a human has to notice by reading, which is exactly the
-# class of drift REGISTRY.md/INDEX.md's own automated checks exist to avoid
-# for every *other* kind of cross-reference.
+# Statements of another RFC's status in prose ("RFC-0044 (Explicit Receiver Semantics, implemented)").
+# Until 2027-01-02 they were checked against the cited RFC's stage; they are now not allowed at all.
 # --------------------------------------------------------------------------
 
-# Word boundaries matter here: "unimplemented" must not match "implemented" —
-# and it doesn't, because \b requires a transition to/from a non-word char, and
-# there is none between "un" and "implemented" in one contiguous word.
-STATUS_WORD_RE = re.compile(
-    r"\b(draft|under-review|under review|accepted|integrated|implemented|superseded|refused)\b",
-    re.IGNORECASE,
+
+# A document does not state another RFC's status (language owner, 2027-01-02): the status is the RFC's
+# own `status:` field, and a copy of it in prose goes stale when the RFC advances. Dependencies are stated
+# as `depends:` or an issue link, not as "until RFC-NNNN is accepted". Allowed: a status word with a date
+# in the same sentence (a dated event never goes stale), a relation ("superseded by RFC-0146"), an RFC
+# speaking of itself, fenced code, and dated records (release notes, reports, ADRs, the blog, archives,
+# superseded and refused RFCs), which record what was true when they were written.
+_STATUS = r"`?(?:[0-6]-)?(?:draft|under[- ]review|accepted|integrated|implemented|unimplemented|superseded|refused)`?"
+_RID = r"RFC-(?P<rid>\d{3,4}[a-z]?)"
+STATUS_MENTION_RES = (
+    # RFC-0074 (Shared Ownership, draft)
+    re.compile(_RID + r"\s*\((?P<inner>[^()]{0,200})\)"),
+    # RFC-0062, which is still `0-draft` / until RFC-0109 is accepted / RFC-0055 is now superseded
+    re.compile(_RID + r"[^.;()]{0,40}?\b(?:is|was|are|were|remains|stays|becomes|reached|reaches|moves to|moved to)\s+"
+               r"(?:(?:still|now|already|not yet|only|a|an|the)\s+)*\*{0,2}" + _STATUS + r"(?![\w-])(?!\s+by\b)", re.I),
+    # the integrated RFC-0071 / a draft RFC-0062
+    re.compile(r"(?<![\w-])\*{0,2}" + _STATUS + r"\*{0,2}\s+" + _RID, re.I),
 )
-# An RFC id immediately followed by a parenthetical — "RFC-0044 (...)" — is
-# this repo's established convention for annotating a cross-referenced RFC's
-# current status inline. Capped at 200 chars so a multi-sentence parenthetical
-# aside elsewhere in a line can't accidentally sprawl the match.
-STATUS_CITATION_RE = re.compile(r"RFC-(\d+[a-z]?)\s*\(([^)]{0,200})\)")
+STATUS_WORD_IN_RE = re.compile(r"(?<![\w/-])" + _STATUS + r"(?![\w-])", re.I)
+DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+STATUS_MENTION_EXEMPT_PARTS = ("archive", "cycles", "release-notes", "blog", "decisions", "reports", "tools", "examples")
+
+
+def status_mention_findings(text, own_id=None):
+    """(line number, matched text) for each statement of another RFC's status in `text`."""
+    found = []
+    fence = None
+    in_frontmatter = text.startswith("---\n")
+    for lineno, line in enumerate(text.split("\n"), start=1):
+        if in_frontmatter:
+            if lineno > 1 and line.strip() == "---":
+                in_frontmatter = False
+            continue
+        m = FENCE_RE.match(line)
+        if m:
+            fence = None if fence == m.group(1) else (fence or m.group(1))
+            continue
+        if fence or re.match(r"\s*>\s*\*\*(Status|Superseded|Refused)\b", line):
+            continue
+        # A quoted example (an inline code span holding the RFC id) is not a statement.
+        line = re.sub(r"`[^`]*`", lambda c: " " * len(c.group(0)) if re.search(r"RFC-\d", c.group(0)) else c.group(0), line)
+        for sentence in re.split(r"(?<=[.;!?])\s+", line):
+            if DATE_RE.search(sentence):
+                continue
+            for i, pattern in enumerate(STATUS_MENTION_RES):
+                for mm in pattern.finditer(sentence):
+                    if own_id and normalize_id(mm.group("rid")) == own_id:
+                        continue
+                    if i == 0:
+                        inner = re.sub(r"(?i)supersed(?:ed|es) by[^,;]*", "", mm.group("inner"))
+                        if not STATUS_WORD_IN_RE.search(inner):
+                            continue
+                    found.append((lineno, mm.group(0)))
+    return found
 
 
 def status_citation_problems(id_to_stage):
+    """Statements of another RFC's status in a live document (see STATUS_MENTION_RES)."""
     problems = []
     for f in repo_markdown_files():
-        # "archive" dirs (reports/**/archive/) hold dated, superseded snapshots —
-        # citing an RFC's then-current status there is historically correct, not
-        # stale, and must not be "fixed" to match the present. Superseded and
-        # refused RFCs themselves are the same case one level up:
-        # found 2026-08-23 when moving RFC-0092 to under-review broke two citations
-        # inside superseded RFC-0083, written when RFC-0092 really was draft and
-        # never meant to track its subject's later movement. reports/strategy/cycles/
-        # dated snapshots are the same case again — proactively exempted alongside
-        # the same exemption as the link check, for the same reason.
+        rel = f.relative_to(REPO_ROOT)
         if (
             ".git" in f.parts
-            or "archive" in f.parts
+            or any(part in rel.parts for part in STATUS_MENTION_EXEMPT_PARTS)
             or is_closed_rfc(f)
-            or "cycles" in f.parts
             or f == REGISTRY_PATH
         ):
             continue
         try:
-            lines = f.read_text().splitlines()
+            text = f.read_text()
         except (UnicodeDecodeError, OSError):
             continue
-        rel = f.relative_to(REPO_ROOT)
-        for lineno, line in enumerate(lines, start=1):
-            for m in STATUS_CITATION_RE.finditer(line):
-                rid = normalize_id(m.group(1))
-                actual = id_to_stage.get(rid)
-                if actual is None:
-                    continue  # unknown/renumbered/non-Metel id — not this check's job
-                words = {w.lower().replace(" ", "-") for w in STATUS_WORD_RE.findall(m.group(2))}
-                words &= set(STAGES)
-                if len(words) != 1:
-                    continue  # no status word, or more than one — don't guess which is "the" claim
-                cited = next(iter(words))
-                if cited != actual:
-                    problems.append(
-                        f"{rel}:{lineno}: cites {rid.upper()} as '{cited}' but it is "
-                        f"currently '{actual}' ({STAGES[actual]})"
-                    )
+        own = rfc_id_from_filename(f) if f.parent == RFCS_DIR else None
+        for lineno, snippet in status_mention_findings(text, own):
+            problems.append(
+                f"{rel}:{lineno}: states another RFC's status ({snippet!r}); the status is that RFC's "
+                f"`status:` field (PROCESS.md, \"Status in references\") -- drop it, date it, or state a "
+                f"dependency as `depends:` or an issue link"
+            )
     return problems
 
 
@@ -3582,6 +3635,16 @@ def cmd_check(args=None):
         # The tracker state is time-dependent (an issue can be scheduled after the RFC last
         # changed), so it is a freshness signal, not a property of the change under review.
         warnings.extend(scheduled_draft_problems(id_to_stage, trackers))
+
+    design_issues, design_error = fetch_open_milestoned_rfc_trackers(milestoned=False)
+    if design_error:
+        tracker_info += "; RFC design-issue link check skipped: " + design_error
+    else:
+        id_to_path = {rfc_id_from_filename(f): f for f in find_rfc_files() if rfc_id_from_filename(f)}
+        tracker_info += f"; {len(design_issues)} open RFC design issue(s) checked for an `RFC:` line"
+        # Issues change outside the change under review, so this is a freshness signal; a release's
+        # `check --strict` treats it as a problem.
+        warnings.extend(rfc_line_problems(design_issues, id_to_path))
 
     problems.extend(status_citation_problems(id_to_stage))
     problems.extend(retired_host_references())
