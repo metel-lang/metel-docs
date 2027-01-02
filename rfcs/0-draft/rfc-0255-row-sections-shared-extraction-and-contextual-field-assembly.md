@@ -339,7 +339,7 @@ RFC-0248. These uses share row vocabulary without being fictitious value operato
 | RFC-0210 | Known-variant payload rows; variant inventories are separate |
 | RFC-0150 / RFC-0071 | Variant residuals, nested projections and ownership/Drop extensions |
 | RFC-0253 | Generic residual aliases keep their brand; extraction explicitly forgets it |
-| RFC-0252 | Opaque contracts and origins; no representation or footprint proof inferred |
+| RFC-0252, RFC-0319 | Opaque contracts and origins; no representation or footprint proof inferred |
 | RFC-0174 / RFC-0216 | Symbolic field iteration and computed-label assembly remain separate |
 | RFC-0250 / derivation proposals | Field bundles grant no nominal aspect or derivation privilege |
 

@@ -13,11 +13,11 @@ the curated thematic map.
 
 **Every `implemented`/`integrated` RFC listed below is checked by CI, on every push, for regressed fixture coverage** — `rfc.py check` (metel-core's `rfc-check` job; degrades to an informational skip when run from a bare docs-internal checkout) fails if any RFC's uncovered normative sections grow past what `rfcs/COVERAGE-BASELINE.json` already grandfathers in. This is the retroactive half of the coverage mandate; the forward-looking half is `rfc.py transition --to implemented` itself refusing to run over an uncovered section.
 
-**313 RFCs total.** 85 draft, 24 under review, 0 accepted, 25 integrated (134 live), 112 implemented, 38 superseded, 29 refused (179 settled).
+**314 RFCs total.** 86 draft, 24 under review, 0 accepted, 25 integrated (135 live), 112 implemented, 38 superseded, 29 refused (179 settled).
 
-Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
+Open RFCs by bucket: 35 core, 35 extended, 22 addition, 18 undecided.
 
-## Draft (85)
+## Draft (86)
 
 - **RFC-0003** — Concurrency Model (`0-draft` ; rfcs/0-draft/rfc-0003-concurrency-model.md ; bucket extended ; date 2026-05-20 ; updated 2026-12-22)
 - **RFC-0004** — main() return type — should main return Result instead of ()? (`0-draft` ; rfcs/0-draft/rfc-0004-main-return-type.md ; bucket undecided ; date 2026-05-21)
@@ -74,7 +74,7 @@ Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
 - **RFC-0238** — Derivation Registration (`0-draft` ; rfcs/0-draft/rfc-0238-derivation-registration.md ; bucket extended ; date 2026-11-16 ; updated 2026-12-04)
 - **RFC-0245** — Effect Rows and Marker Effects (`0-draft` ; rfcs/0-draft/rfc-0245-effect-rows-and-marker-effects.md ; bucket core ; date 2026-11-22)
 - **RFC-0246** — Derivation arguments: the flow parameter, mixed arguments and the computed rest (`0-draft` ; rfcs/0-draft/rfc-0246-derivation-arguments-the-flow-parameter-mixed-arguments-and-the-computed-rest.md ; bucket addition ; date 2026-11-23 ; updated 2026-12-04)
-- **RFC-0252** — Opaque Types and Borrowable Projections (`0-draft` ; rfcs/0-draft/rfc-0252-opaque-types-and-borrowable-projections.md ; bucket extended ; date 2026-11-25)
+- **RFC-0252** — Opaque Types (`0-draft` ; rfcs/0-draft/rfc-0252-opaque-types.md ; bucket extended ; date 2026-11-25 ; updated 2027-01-02)
 - **RFC-0255** — Row Sections: Shared Extraction and Contextual Field Assembly (`0-draft` ; rfcs/0-draft/rfc-0255-row-sections-shared-extraction-and-contextual-field-assembly.md ; bucket addition ; date 2026-11-27 ; updated 2026-12-04)
 - **RFC-0256** — Whole-Row Argument Expansion at Ordinary Calls (`0-draft` ; rfcs/0-draft/rfc-0256-whole-row-argument-expansion-at-ordinary-calls.md ; bucket addition ; date 2026-11-27 ; updated 2026-12-04)
 - **RFC-0265** — First-Class Callable Defaults (`0-draft` ; rfcs/0-draft/rfc-0265-first-class-callable-defaults.md ; bucket undecided ; date 2026-12-02 ; updated 2026-12-04)
@@ -104,6 +104,7 @@ Open RFCs by bucket: 35 core, 34 extended, 22 addition, 18 undecided.
 - **RFC-0315** — Anchor Families (`0-draft` ; rfcs/0-draft/rfc-0315-anchor-families.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
 - **RFC-0316** — Generic Associated Types (`0-draft` ; rfcs/0-draft/rfc-0316-generic-associated-types.md ; bucket core ; date 2026-12-27 ; updated 2026-12-27)
 - **RFC-0317** — Associated rows (`0-draft` ; rfcs/0-draft/rfc-0317-associated-rows.md ; bucket core ; date 2026-12-30)
+- **RFC-0319** — Borrowable projections and disjointness contracts (`0-draft` ; rfcs/0-draft/rfc-0319-borrowable-projections-and-disjointness-contracts.md ; bucket extended ; date 2027-01-02)
 
 ## Under Review (24)
 
