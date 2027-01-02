@@ -42,7 +42,7 @@ already drives (object erasure, `&[T; N]` to `&[T]`, singleton types).
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=c07e776be7ef -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/4-implemented/rfc-0021-type-ascription.md), [rfc-0023](../../../rfcs/4-implemented/rfc-0023-ascription-vs-turbofish.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/rfc-0021-type-ascription.md), [rfc-0023](../../../rfcs/rfc-0023-ascription-vs-turbofish.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -62,7 +62,7 @@ otherwise it is a type error.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=43ecd5811db9 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/4-implemented/rfc-0021-type-ascription.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/rfc-0021-type-ascription.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -78,7 +78,7 @@ position is a parse error.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=2d764193fb8d -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/4-implemented/rfc-0021-type-ascription.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/rfc-0021-type-ascription.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -176,7 +176,7 @@ any type with an applicable `From<S>` implementation is a valid cast target.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=62349f4a0161 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/4-implemented/rfc-0021-type-ascription.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0021](../../../rfcs/rfc-0021-type-ascription.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

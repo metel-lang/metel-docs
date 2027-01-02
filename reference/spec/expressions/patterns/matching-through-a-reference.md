@@ -42,7 +42,7 @@ fun name(c: &Colour) -> String {
 <summary>Formal rules</summary>
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0178](../../../../rfcs/4-implemented/rfc-0178-row-remainder-construction.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0178](../../../../rfcs/rfc-0178-row-remainder-construction.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -84,7 +84,7 @@ patterns of its referent type `T`.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=947ed22ebfae -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -100,7 +100,7 @@ patterns.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=74ab961a8053 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -115,7 +115,7 @@ Exhaustiveness checking a match uses the reference-peeled scrutinee type.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5366f7012423 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -131,7 +131,7 @@ scrutinee value.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=bf84c00cf6f4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -147,7 +147,7 @@ referent.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7b27bd46d463 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -163,7 +163,7 @@ against the same referent value.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=08a1b921a98d -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../../rfcs/4-implemented/rfc-0110-explicit-dereference-operator.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0110](../../../../rfcs/rfc-0110-explicit-dereference-operator.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -179,7 +179,7 @@ resolved against the referent's enum type.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=ac919dbbb9ad -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -195,7 +195,7 @@ the types required in call arguments or other non-match contexts.
 <!-- rfc.py:last_reviewed cfff5473333ed9035b5f8fc9ecf285c8fc394a1d text=2efe37f71af6 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/4-implemented/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0108](../../../../rfcs/rfc-0108-reference-transparent-match-scrutinees.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

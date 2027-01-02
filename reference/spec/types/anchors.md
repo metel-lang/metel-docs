@@ -41,7 +41,7 @@ is covariant in its anchor and invariant in its target.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/3-integrated/rfc-0067-lifetime-anchors.md), [rfc-0242](../../../rfcs/3-integrated/rfc-0242-library-defined-references-and-generalized-place-access.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/rfc-0067-lifetime-anchors.md), [rfc-0242](../../../rfcs/rfc-0242-library-defined-references-and-generalized-place-access.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -98,7 +98,7 @@ anchor. In a signature a binding must be a parameter, and names the anchors of i
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/3-integrated/rfc-0067-lifetime-anchors.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/rfc-0067-lifetime-anchors.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -174,7 +174,7 @@ list; its anchor arguments are all written or all left out.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/3-integrated/rfc-0067-lifetime-anchors.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/rfc-0067-lifetime-anchors.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -274,7 +274,7 @@ decides instead, except for that function value's own anchor.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/3-integrated/rfc-0067-lifetime-anchors.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/rfc-0067-lifetime-anchors.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -309,7 +309,7 @@ it. Inside a written aspect application left-out anchors follow the enclosing po
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/rfc-0303-anchor-generic-callable-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -348,7 +348,7 @@ shared reference to its owner is a shared opening.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Opened anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/3-integrated/rfc-0067-lifetime-anchors.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/rfc-0067-lifetime-anchors.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -366,7 +366,7 @@ while it lives.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Opened anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0242](../../../rfcs/3-integrated/rfc-0242-library-defined-references-and-generalized-place-access.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0242](../../../rfcs/rfc-0242-library-defined-references-and-generalized-place-access.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -440,7 +440,7 @@ loans, and conflict with nothing.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/3-integrated/rfc-0067-lifetime-anchors.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0067](../../../rfcs/rfc-0067-lifetime-anchors.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

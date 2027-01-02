@@ -61,7 +61,7 @@ import. Loading another module alone does not make that module's names available
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=21342d4d3776 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/rfc-0031-topological-typechecker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -80,7 +80,7 @@ imported declaration's kind permits, including as a value, type, or constructor.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=2dcb1081d47d -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/rfc-0031-topological-typechecker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -107,7 +107,7 @@ name-resolution error and is not retried as an arbitrary bare name.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=5b6d761cfb92 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/rfc-0031-topological-typechecker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -123,7 +123,7 @@ handle into the importing module's scope.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=e95570ac4927 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/rfc-0030-module-system-redesign.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -192,7 +192,7 @@ a private source declaration is a `T0009` visibility error.
 <!-- rfc.py:last_reviewed cfff5473333ed9035b5f8fc9ecf285c8fc394a1d text=8da79f1b30b5 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/rfc-0031-topological-typechecker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -208,7 +208,7 @@ public API, including under an alias; importers may use it as a declaration of t
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=9599e3ba6be0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/rfc-0030-module-system-redesign.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -327,7 +327,7 @@ glob-provided name.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=2630e6926fbf -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md), [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/rfc-0030-module-system-redesign.md), [rfc-0031](../../../rfcs/rfc-0031-topological-typechecker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -400,7 +400,7 @@ scoped per module, not program-wide.
 <!-- rfc.py:last_reviewed 8c1ea1466ae0621184adba0d01ce4dfde1ae1604 text=36452f323ec3 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0100](../../../rfcs/4-implemented/rfc-0100-constructor-call-construction.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0100](../../../rfcs/rfc-0100-constructor-call-construction.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

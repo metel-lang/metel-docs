@@ -94,7 +94,7 @@ class OwnFindingTests(unittest.TestCase):
 
     def test_a_closed_issue_a_refused_rfc_and_an_implemented_rfc_are_flagged(self):
         r = make("LIMIT-A-001", tracked_by="metel-core#9", rfc="RFC-0001, RFC-0002, RFC-0003")
-        stages = {"RFC-0001": "6-refused", "RFC-0002": "4-implemented", "RFC-0003": "2-accepted"}
+        stages = {"RFC-0001": "refused", "RFC-0002": "implemented", "RFC-0003": "accepted"}
         found = rec.own_findings(r, resolver=lambda n: {"state": "closed"}, rfc_stage=stages.get)
         text = " ".join(f.reason for f in found)
         self.assertIn("metel-core#9, which is closed", text)

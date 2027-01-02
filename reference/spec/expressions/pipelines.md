@@ -56,7 +56,7 @@ as Boolean disjunction and as the opening bars of a nullary closure.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=ae9b43cda104 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/4-implemented/rfc-0204-pipelines-and-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/rfc-0204-pipelines-and-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -92,7 +92,7 @@ function or closure's return type under the ordinary propagation rules.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=eb27243c7140 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/4-implemented/rfc-0204-pipelines-and-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/rfc-0204-pipelines-and-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -167,7 +167,7 @@ stage evaluates.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=bc8647049eb3 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/4-implemented/rfc-0204-pipelines-and-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/rfc-0204-pipelines-and-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -191,7 +191,7 @@ and no part of any later stage evaluates.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=8abcd2b2e889 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/4-implemented/rfc-0204-pipelines-and-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0204](../../../rfcs/rfc-0204-pipelines-and-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

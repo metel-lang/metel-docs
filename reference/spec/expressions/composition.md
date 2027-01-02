@@ -95,7 +95,7 @@ the operand has a trailing `?`. The names cannot be written by a program.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=60aefaf72618 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/rfc-0258-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -123,7 +123,7 @@ compose_expr)?` and `compose_expr = add_expr (">->" add_expr)*`.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=02e0d66a4f16 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/rfc-0258-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -180,7 +180,7 @@ It is the last `?` written on the operand.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=fb5fb2c43b19 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/rfc-0258-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -204,7 +204,7 @@ an open rest parameter is an error.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=4c2f1d2188b6 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/3-integrated/rfc-0258-function-composition.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0258](../../../rfcs/rfc-0258-function-composition.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

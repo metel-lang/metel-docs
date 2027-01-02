@@ -80,7 +80,7 @@ pipe spelling and `fun(P0, ..., Pn) -> R` are syntax errors in type position.
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=d8bb74970525 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/4-implemented/rfc-0041-lambda-syntax.md), [rfc-0154](../../../rfcs/4-implemented/rfc-0154-pipe-notation-for-closures-and-function-types.md), [rfc-0240](../../../rfcs/4-implemented/rfc-0240-spelling-of-written-function-types.md), [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md), [rfc-0307](../../../rfcs/3-integrated/rfc-0307-unit-result-in-written-function-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0041](../../../rfcs/rfc-0041-lambda-syntax.md), [rfc-0154](../../../rfcs/rfc-0154-pipe-notation-for-closures-and-function-types.md), [rfc-0240](../../../rfcs/rfc-0240-spelling-of-written-function-types.md), [rfc-0303](../../../rfcs/rfc-0303-anchor-generic-callable-types.md), [rfc-0307](../../../rfcs/rfc-0307-unit-result-in-written-function-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -123,7 +123,7 @@ that is itself still generic in the callee — is `T0003`.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=059608824622 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0138](../../../rfcs/4-implemented/rfc-0138-generic-functions-as-first-class-values.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0138](../../../rfcs/rfc-0138-generic-functions-as-first-class-values.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -159,7 +159,7 @@ bare generic parameter is not a written function type.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=6f6bae3b59a0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0166](../../../rfcs/4-implemented/rfc-0166-written-function-types-lower-to-move-only.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0166](../../../rfcs/rfc-0166-written-function-types-lower-to-move-only.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -207,7 +207,7 @@ written type and is not recoverable downstream.
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=4d962c9b42c8 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0219](../../../rfcs/4-implemented/rfc-0219-the-copy-function-type-qualifier.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0219](../../../rfcs/rfc-0219-the-copy-function-type-qualifier.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

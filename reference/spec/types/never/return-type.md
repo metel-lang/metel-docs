@@ -28,7 +28,7 @@ fun abort(msg: String) -> ! {
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=52b15134e9c8 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -44,7 +44,7 @@ expected type.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=3532f2011c33 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -60,7 +60,7 @@ type context.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=87c12aca87c7 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -77,7 +77,7 @@ subexpression diverges.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=c4b812937020 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -104,7 +104,7 @@ Match exhaustiveness excludes impossible scrutinee values and uninhabited varian
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=82c61938f9c6 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -122,7 +122,7 @@ A match whose scrutinee has type `!` is exhaustive with no arms.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=01d5c1c0bb66 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -138,7 +138,7 @@ if written, is unreachable but not rejected.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=136cd50ccad8 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -158,7 +158,7 @@ field's type; zero-field or multi-field inhabited variants do not receive this c
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=98bfacf980d1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -173,7 +173,7 @@ When every arm of a match diverges, the match expression has type `!`.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=436ee4809368 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -198,7 +198,7 @@ constructed.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=140ebb11f8dc -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -214,7 +214,7 @@ is exhaustive.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=05b44b749a1a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -233,7 +233,7 @@ field type.
 <!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=4eb413ede23a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -258,7 +258,7 @@ a reachable ordinary return is a type error.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=b36a0e247eaa -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/4-implemented/rfc-0078-bottom-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0078](../../../../rfcs/rfc-0078-bottom-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

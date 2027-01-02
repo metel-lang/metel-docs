@@ -68,7 +68,7 @@ error. An aspect may be implemented for `str`, with its sized-only methods omitt
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="str is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/3-integrated/rfc-0277-strings-and-string-literals.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/rfc-0277-strings-and-string-literals.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -157,7 +157,7 @@ library.
 
 ## Platform text
 
-> **Pending** metel-core#2598 `text_os` is a temporary spelling: under [refinement types](https://github.com/metel-lang/metel-docs/blob/main/rfcs/0-draft/rfc-0202-refinement-types.md) (RFC-0202) platform text becomes the refinement `text.os` of a base `text`, with `str` an alias of `text.utf8`.
+> **Pending** metel-core#2598 `text_os` is a temporary spelling: under [refinement types](https://github.com/metel-lang/metel-docs/blob/main/rfcs/rfc-0202-refinement-types.md) (RFC-0202) platform text becomes the refinement `text.os` of a base `text`, with `str` an alias of `text.utf8`.
 
 The operating system does not promise UTF-8: on Unix, file names, environment variables and arguments are any bytes
 except zero, and on Windows they are 16-bit units that may hold unpaired surrogates. [`text_os` is what the system can
@@ -192,7 +192,7 @@ is checked: `to_str()` gives an `Option<&str>`, and `to_string_lossy()` replaces
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="text_os is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/3-integrated/rfc-0277-strings-and-string-literals.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/rfc-0277-strings-and-string-literals.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -283,7 +283,7 @@ so it is `false` for `i > n`. `find` returns the byte position of the first occu
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="str is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/3-integrated/rfc-0277-strings-and-string-literals.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/rfc-0277-strings-and-string-literals.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -301,7 +301,7 @@ index of an integer type it is an error. A `str` range is unsized, so it cannot 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="str is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md), [rfc-0277](../../../rfcs/3-integrated/rfc-0277-strings-and-string-literals.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md), [rfc-0277](../../../rfcs/rfc-0277-strings-and-string-literals.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -365,7 +365,7 @@ own parameter anchor, so the result cannot keep it.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="FromStringLiteral is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/3-integrated/rfc-0277-strings-and-string-literals.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/rfc-0277-strings-and-string-literals.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -422,7 +422,7 @@ anchor borrows from nothing.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="FromStringLiteral is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/3-integrated/rfc-0277-strings-and-string-literals.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/rfc-0277-strings-and-string-literals.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -525,7 +525,7 @@ the right operand of `+` is.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2598" reason="str is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/3-integrated/rfc-0277-strings-and-string-literals.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0277](../../../rfcs/rfc-0277-strings-and-string-literals.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

@@ -106,7 +106,7 @@ tracking.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=6dfb82e96f8f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0117](../../../../rfcs/4-implemented/rfc-0117-row-narrowing.md), [rfc-0137](../../../../rfcs/4-implemented/rfc-0137-nominal-types-as-branded-rows.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0117](../../../../rfcs/rfc-0117-row-narrowing.md), [rfc-0137](../../../../rfcs/rfc-0137-nominal-types-as-branded-rows.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -143,7 +143,7 @@ A private field never contributes, however narrow or wide the current row is.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7f36bb627199 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0117](../../../../rfcs/4-implemented/rfc-0117-row-narrowing.md), [rfc-0137](../../../../rfcs/4-implemented/rfc-0137-nominal-types-as-branded-rows.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0117](../../../../rfcs/rfc-0117-row-narrowing.md), [rfc-0137](../../../../rfcs/rfc-0137-nominal-types-as-branded-rows.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -253,7 +253,7 @@ consuming its last field does not itself mark that binding wholly moved.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3474c17ac0bf -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0231](../../../../rfcs/4-implemented/rfc-0231-unit-as-the-empty-row.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0231](../../../../rfcs/rfc-0231-unit-as-the-empty-row.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -407,7 +407,7 @@ with the declaration's kind and bound checks.
 <!-- rfc.py:last_reviewed 04ccbc1478807dfdcb09382e8db26cb410658b47 text=f071cc5fbf39 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0253](../../../../rfcs/4-implemented/rfc-0253-generic-targets-in-residual-type-projections.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0253](../../../../rfcs/rfc-0253-generic-targets-in-residual-type-projections.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -500,7 +500,7 @@ nothing.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2596" reason="Nested narrowing is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../../rfcs/3-integrated/rfc-0289-owning-pointer-box.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0289](../../../../rfcs/rfc-0289-owning-pointer-box.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

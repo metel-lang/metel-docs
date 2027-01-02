@@ -29,7 +29,7 @@ binding may be reassigned by the loop body or step expression.
 <!-- rfc.py:last_reviewed 3b5f8e02ba5c01e56fe960064a697f6247f0ced7 text=5a3dd027c212 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0042](../../../../rfcs/4-implemented/rfc-0042-let-mut-bindings.md), [rfc-0098](../../../../rfcs/4-implemented/rfc-0098-surface-keyword-renames.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0042](../../../../rfcs/rfc-0042-let-mut-bindings.md), [rfc-0098](../../../../rfcs/rfc-0098-surface-keyword-renames.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -89,7 +89,7 @@ mutable.
 <!-- rfc.py:last_reviewed 3b5f8e02ba5c01e56fe960064a697f6247f0ced7 text=8a7f745f4258 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0042](../../../../rfcs/4-implemented/rfc-0042-let-mut-bindings.md), [rfc-0098](../../../../rfcs/4-implemented/rfc-0098-surface-keyword-renames.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0042](../../../../rfcs/rfc-0042-let-mut-bindings.md), [rfc-0098](../../../../rfcs/rfc-0098-surface-keyword-renames.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -105,7 +105,7 @@ does not write the replacement value back into the iterated source.
 <!-- rfc.py:last_reviewed 3b5f8e02ba5c01e56fe960064a697f6247f0ced7 text=f57880db0fd0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0042](../../../../rfcs/4-implemented/rfc-0042-let-mut-bindings.md), [rfc-0098](../../../../rfcs/4-implemented/rfc-0098-surface-keyword-renames.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0042](../../../../rfcs/rfc-0042-let-mut-bindings.md), [rfc-0098](../../../../rfcs/rfc-0098-surface-keyword-renames.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

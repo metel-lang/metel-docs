@@ -38,7 +38,7 @@ the same type regardless of declaration-free spelling order.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=47275f86ae1c -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0116](../../../../rfcs/4-implemented/rfc-0116-anonymous-record-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0116](../../../../rfcs/rfc-0116-anonymous-record-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -59,7 +59,7 @@ rejected with `T0012`.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=6a49a7e96bde -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0116](../../../../rfcs/4-implemented/rfc-0116-anonymous-record-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0116](../../../../rfcs/rfc-0116-anonymous-record-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -98,7 +98,7 @@ would give a value two renderings.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a93beb8ad9f2 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0116](../../../../rfcs/4-implemented/rfc-0116-anonymous-record-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0116](../../../../rfcs/rfc-0116-anonymous-record-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -118,7 +118,7 @@ non-local aspect implementation, and as the target of a custom `Deinit` implemen
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=492a34ee77ac -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0116](../../../../rfcs/4-implemented/rfc-0116-anonymous-record-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0116](../../../../rfcs/rfc-0116-anonymous-record-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

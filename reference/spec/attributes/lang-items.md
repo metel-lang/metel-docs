@@ -43,7 +43,7 @@ Each lang key is a `pub` attribute declared in `std::lang`, without a body, mark
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Lang keys are not yet implemented in the current interpreter." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -77,7 +77,7 @@ An item carrying a lang key matches the key's reference declaration in every com
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Lang keys are not yet implemented in the current interpreter." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -101,7 +101,7 @@ Every rule of this specification that depends on an item of the standard library
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Testable with a standard library that renames the variant keyed some and its field and then exercises ? and for; lang keys are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

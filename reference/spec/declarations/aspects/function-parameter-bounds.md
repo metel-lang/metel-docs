@@ -38,7 +38,7 @@ arguments (`T: Conv<boolean>` does not satisfy `T: Conv<i64>`), else `T0012`.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=19037833a92f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/rfc-0040-function-aspect-bound-enforcement.md), [rfc-0228](../../../../rfcs/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -76,7 +76,7 @@ A type argument that does not satisfy a function type parameter's aspect bound i
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=35515f9df37e -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/rfc-0040-function-aspect-bound-enforcement.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -104,7 +104,7 @@ each of its bound aspects available; methods outside those bounds are rejected.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=b686361b2693 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/rfc-0040-function-aspect-bound-enforcement.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -128,7 +128,7 @@ enclosing type remain available in the method body.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=4529fa7dee47 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/rfc-0040-function-aspect-bound-enforcement.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -166,7 +166,7 @@ semantics after their bounds are merged for each type parameter.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=2d51c622c633 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/rfc-0040-function-aspect-bound-enforcement.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -183,7 +183,7 @@ Every bound in a multiple-bound list is independently required at a call site.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d9e95c340196 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/rfc-0040-function-aspect-bound-enforcement.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -219,7 +219,7 @@ must satisfy `Aspect`.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=b6267bc7e25c -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/4-implemented/rfc-0035-impl-aspect-anonymous-params.md), [rfc-0130](../../../../rfcs/4-implemented/rfc-0130-extends-aspect-renaming-impl-aspect-for-consistency-with-extend.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/rfc-0035-impl-aspect-anonymous-params.md), [rfc-0130](../../../../rfcs/rfc-0130-extends-aspect-renaming-impl-aspect-for-consistency-with-extend.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -244,7 +244,7 @@ parameter. Reusing one concrete type across parameters requires a named type par
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=05aeb16bec06 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/4-implemented/rfc-0035-impl-aspect-anonymous-params.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/rfc-0035-impl-aspect-anonymous-params.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -263,7 +263,7 @@ constrains the other unless the signature states a relation between them.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=2c876b9d5867 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/4-implemented/rfc-0035-impl-aspect-anonymous-params.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/rfc-0035-impl-aspect-anonymous-params.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -279,7 +279,7 @@ an argument that does not is a `T0012` type error.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=0072ce4379e1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/4-implemented/rfc-0035-impl-aspect-anonymous-params.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/rfc-0035-impl-aspect-anonymous-params.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -294,7 +294,7 @@ an argument that does not is a `T0012` type error.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=61d82f23cee2 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/4-implemented/rfc-0035-impl-aspect-anonymous-params.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/rfc-0035-impl-aspect-anonymous-params.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -309,7 +309,7 @@ an argument that does not is a `T0012` type error.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=899ff800193b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/4-implemented/rfc-0035-impl-aspect-anonymous-params.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0035](../../../../rfcs/rfc-0035-impl-aspect-anonymous-params.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -325,7 +325,7 @@ equivalent named type parameter.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=88f189e44fff -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/4-implemented/rfc-0040-function-aspect-bound-enforcement.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0040](../../../../rfcs/rfc-0040-function-aspect-bound-enforcement.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -413,7 +413,7 @@ body; branches that produce different concrete types are rejected.
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=a59ff60d34c2 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/4-implemented/rfc-0037-return-position-impl-aspect.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/rfc-0037-return-position-impl-aspect.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -435,7 +435,7 @@ returns that parameter directly.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=408d2e7e36d6 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/4-implemented/rfc-0037-return-position-impl-aspect.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/rfc-0037-return-position-impl-aspect.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -454,7 +454,7 @@ the caller may not name or cast its hidden concrete type.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=635140e35710 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/4-implemented/rfc-0037-return-position-impl-aspect.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/rfc-0037-return-position-impl-aspect.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -470,7 +470,7 @@ type, and aspect methods declared for that return bound dispatch on those values
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=db610f56480a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/4-implemented/rfc-0037-return-position-impl-aspect.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/rfc-0037-return-position-impl-aspect.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -492,7 +492,7 @@ concrete type; opacity changes what callers can name, not the value's ownership.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=d846416c4e59 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/4-implemented/rfc-0037-return-position-impl-aspect.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0037](../../../../rfcs/rfc-0037-return-position-impl-aspect.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -520,7 +520,7 @@ two such impls at different arguments both provide is ambiguous (`T0013`).
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3e2f06817644 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0228](../../../../rfcs/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

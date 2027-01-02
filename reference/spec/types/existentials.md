@@ -89,7 +89,7 @@ bounds does not matter, a bound named twice adds nothing, and the arguments of e
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Existential types are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/3-integrated/rfc-0274-existential-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/rfc-0274-existential-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -149,7 +149,7 @@ evidence. The witness may itself be an existential or a type parameter of the fu
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Packing is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/3-integrated/rfc-0274-existential-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/rfc-0274-existential-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -258,7 +258,7 @@ for the binding `n`.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="The type-binder pattern is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/3-integrated/rfc-0274-existential-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/rfc-0274-existential-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -347,7 +347,7 @@ and its obligations; a borrowing pack moves none, and the lender keeps them.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Existential types are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/3-integrated/rfc-0274-existential-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/rfc-0274-existential-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -392,7 +392,7 @@ borrow it holds, as outlives bounds on the hidden parameter.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Existential types are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/3-integrated/rfc-0274-existential-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/rfc-0274-existential-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -412,7 +412,7 @@ change of a callable's parameter or result types never converts implicitly.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Existential conversions are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/3-integrated/rfc-0274-existential-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/rfc-0274-existential-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -433,7 +433,7 @@ dropped fact.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Variance is not yet computed." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/3-integrated/rfc-0274-existential-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/rfc-0274-existential-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -468,7 +468,7 @@ unsized one is used behind a pointer, which carries it.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="Existential types are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/3-integrated/rfc-0274-existential-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0274](../../../rfcs/rfc-0274-existential-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

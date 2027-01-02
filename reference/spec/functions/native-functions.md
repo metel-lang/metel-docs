@@ -37,7 +37,7 @@ A declaration carrying `@native` is a function, a method in an `extend` block, o
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="@native is not yet implemented; the current interpreter parses native(@key)." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -239,7 +239,7 @@ A `type` declaration with no definition that carries `@native` declares an opaqu
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2553" reason="Opaque host types are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/3-integrated/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0249](../../../rfcs/rfc-0249-lang-items-replace-aspect-declaration-properties.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

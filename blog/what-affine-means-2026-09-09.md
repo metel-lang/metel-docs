@@ -210,7 +210,7 @@ counterintuitive: one apparently small trait implementation changes whether a
 value may be assigned, passed, returned, or captured and then used again across
 the whole program.
 
-[RFC-0135](/docs/rfcs/1-under-review/rfc-0135-multiplicity-for-ordinary-types)
+[RFC-0135](/docs/rfcs/rfc-0135-multiplicity-for-ordinary-types)
 is exploring a different surface: a declaration-site multiplicity qualifier.
 An ordinary declaration remains affine by default, while a reusable type would
 say so where it is declared:

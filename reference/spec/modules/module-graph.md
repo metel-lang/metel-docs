@@ -25,7 +25,7 @@ directly or through others. The module graph may contain cycles.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The current interpreter still rejects import cycles; the fixture is skipped as pending." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -68,7 +68,7 @@ error rather than an import that contributes an empty scope.
 <!-- rfc.py:last_reviewed 722a13049df7dd2ba817e781ebbc6bb3689f9d6e text=56ea875ecb0d -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/4-implemented/rfc-0031-topological-typechecker.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0031](../../../rfcs/rfc-0031-topological-typechecker.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -85,7 +85,7 @@ bare re-export loads its target module. A cycle in the graph is not an error
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=a5e65d3f72fa -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/rfc-0030-module-system-redesign.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -177,7 +177,7 @@ value computed by running that body is a cycle whatever branch the run would tak
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2568" reason="Module-level constants are not yet computed at compile time." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -243,7 +243,7 @@ A statement, a `var` declaration or a `comptime let` declaration at module level
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2568" reason="The current interpreter accepts module-level statements and var." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md), [rfc-0297](../../../rfcs/3-integrated/rfc-0297-module-level-declarations.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/rfc-0294-cyclic-imports-acyclic-evaluation.md), [rfc-0297](../../../rfcs/rfc-0297-module-level-declarations.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -259,7 +259,7 @@ Running a program calls the root module's `main` function; no other code runs be
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2568" reason="The current interpreter runs root-module statements first." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0297](../../../rfcs/3-integrated/rfc-0297-module-level-declarations.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0297](../../../rfcs/rfc-0297-module-level-declarations.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

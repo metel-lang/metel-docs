@@ -80,7 +80,7 @@ a row argument included: for `struct Point { pub x: i64, pub y: i64 }`, `Packet<
 <!-- rfc.py:last_reviewed b91b71ecd3516cf90478740021bd5fbab6c6382f text=c9f16a3ed4ce -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -134,7 +134,7 @@ type of a function, is an error that suggests a row binder, `<..R>`.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=736df474632b -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/4-implemented/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0254](../../../../rfcs/rfc-0254-universal-row-extraction-and-retiring-record-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

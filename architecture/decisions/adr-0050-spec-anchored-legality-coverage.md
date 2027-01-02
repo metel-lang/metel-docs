@@ -361,7 +361,7 @@ attribute**, so regeneration can rewrite exactly its own content and nothing els
 A struct-literal field initializer is `ident`, optionally followed by `= expr`. ...
 
 <!-- rfc.py:origins:start -->
-_Referenced by: [rfc-0115](../../rfcs/4-implemented/rfc-0115-field-initializer-separator.md)_
+_Referenced by: [rfc-0115](../../rfcs/rfc-0115-field-initializer-separator.md)_
 <!-- rfc.py:origins:end -->
 ```
 

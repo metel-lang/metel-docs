@@ -44,7 +44,7 @@ be named through their explicit `std::core::` paths.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e42bbf0fa57a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/4-implemented/rfc-0030-module-system-redesign.md), [rfc-0057](../../../rfcs/4-implemented/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0030](../../../rfcs/rfc-0030-module-system-redesign.md), [rfc-0057](../../../rfcs/rfc-0057-stdlib-layering-and-host-modules.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -97,7 +97,7 @@ loaded, resolved and checked by the rules of this chapter, import cycles include
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2567" reason="The standard library is still seeded by the runtime; std::prelude and std::attr do not exist in the current interpreter." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -171,7 +171,7 @@ the tiers change no namespace-category or conflict rule.
 <!-- rfc.py:last_reviewed a7c7754f5265ca1b73f207c23003387052084cb7 text=dc6bef064061 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/3-integrated/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0294](../../../rfcs/rfc-0294-cyclic-imports-acyclic-evaluation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

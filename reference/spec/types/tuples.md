@@ -70,7 +70,7 @@ and both literals denote the one value. A branded empty residual `Name.{}` is no
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=54969e565301 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0151](../../../rfcs/4-implemented/rfc-0151-tuples-as-numeric-label-rows.md), [rfc-0231](../../../rfcs/4-implemented/rfc-0231-unit-as-the-empty-row.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0151](../../../rfcs/rfc-0151-tuples-as-numeric-label-rows.md), [rfc-0231](../../../rfcs/rfc-0231-unit-as-the-empty-row.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -113,7 +113,7 @@ A tuple type `(A₀, …, Aₙ)` is the closed anonymous record type `.{ .0: A�
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=83cf83a6da3a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0151](../../../rfcs/4-implemented/rfc-0151-tuples-as-numeric-label-rows.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0151](../../../rfcs/rfc-0151-tuples-as-numeric-label-rows.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -162,7 +162,7 @@ A row's labels are integers or identifiers, written `.0`, `.name`. The canonical
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=6fc2a62f7a72 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0151](../../../rfcs/4-implemented/rfc-0151-tuples-as-numeric-label-rows.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0151](../../../rfcs/rfc-0151-tuples-as-numeric-label-rows.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -186,7 +186,7 @@ A closed row is a **`Tuple`** when its labels are exactly the integers `.0 .. .N
 Equality, ordering and hashing of a tuple are those of every row: the fields compared in canonical label order, positional for integer labels. They arrive with operator dispatch through aspects; until then `==` and `<` apply only to primitive operands, which excludes a tuple as it does any other non-primitive type.
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0151](../../../rfcs/4-implemented/rfc-0151-tuples-as-numeric-label-rows.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0151](../../../rfcs/rfc-0151-tuples-as-numeric-label-rows.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

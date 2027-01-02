@@ -60,7 +60,7 @@ the elements of `source`.
 <!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=554937cb7f99 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/rfc-0054-list-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -76,7 +76,7 @@ empty list.
 <!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=220b4316b485 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/rfc-0054-list-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -92,7 +92,7 @@ and `pop`.
 <!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=7c8783e4b5e3 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/rfc-0054-list-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -107,7 +107,7 @@ and `pop`.
 <!-- rfc.py:last_reviewed 052e8604c616372659749277ef96efec80d79fe6 text=ffef4694bc4f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/rfc-0054-list-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -123,7 +123,7 @@ implementation or by `.as_slice()`, which returns a `&[T]` borrowing the list.
 <!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=6c601858c69e -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/4-implemented/rfc-0054-list-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0054](../../../rfcs/rfc-0054-list-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -173,7 +173,7 @@ allocation. A reference borrowed from a list's elements holds a loan of the list
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The list storage contract is not yet checked." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -193,7 +193,7 @@ list whose capacity is its length; both keep the element count and the elements.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The list storage contract is not yet checked." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

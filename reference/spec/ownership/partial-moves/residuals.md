@@ -42,7 +42,7 @@ match that row exactly, with no implicit narrowing at the call site.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=aa8c8964c995 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0137](../../../../rfcs/4-implemented/rfc-0137-nominal-types-as-branded-rows.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0137](../../../../rfcs/rfc-0137-nominal-types-as-branded-rows.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -97,7 +97,7 @@ holds when no field is present, and a copy of it copies no field.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=788dbc93a870 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0211](../../../../rfcs/4-implemented/rfc-0211-aspects-on-residuals.md), [rfc-0234](../../../../rfcs/4-implemented/rfc-0234-super-aspect-derivation-is-an-obligation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0211](../../../../rfcs/rfc-0211-aspects-on-residuals.md), [rfc-0234](../../../../rfcs/rfc-0234-super-aspect-derivation-is-an-obligation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

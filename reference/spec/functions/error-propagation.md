@@ -83,7 +83,7 @@ operand's constructor fixes it.
 <!-- spec-lint: allow limit-in-prose reason="type inference order: the return type is not yet known at that point of checking, not a limit" -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0182](../../../rfcs/4-implemented/rfc-0182-question-mark-on-option.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0182](../../../rfcs/rfc-0182-question-mark-on-option.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

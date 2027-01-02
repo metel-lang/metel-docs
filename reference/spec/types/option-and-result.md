@@ -89,7 +89,7 @@ determines `T`; `Option::None` is valid wherever the qualified variant is named.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=bc3bbc0307a9 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0020](../../../rfcs/4-implemented/rfc-0020-language-rebranding.md), [rfc-0111](../../../rfcs/4-implemented/rfc-0111-unqualified-enum-variants-in-expression-position.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0020](../../../rfcs/rfc-0020-language-rebranding.md), [rfc-0111](../../../rfcs/rfc-0111-unqualified-enum-variants-in-expression-position.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -115,7 +115,7 @@ or pattern name, and in an import. A module that declares its own `Perhaps` is u
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=734c26cf1794 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0184](../../../rfcs/4-implemented/rfc-0184-rename-perhaps-to-option.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0184](../../../rfcs/rfc-0184-rename-perhaps-to-option.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

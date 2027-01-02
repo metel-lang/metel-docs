@@ -49,7 +49,7 @@ method's declared return type, which supplies its expected type.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=44934288149f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0019](../../../rfcs/4-implemented/rfc-0019-return-context-type-propagation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0019](../../../rfcs/rfc-0019-return-context-type-propagation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -65,7 +65,7 @@ type, independently of the enclosing function's return type.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=c14d6dfb595a -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0019](../../../rfcs/4-implemented/rfc-0019-return-context-type-propagation.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0019](../../../rfcs/rfc-0019-return-context-type-propagation.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -112,7 +112,7 @@ one type.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2641" reason="An expected type does not yet reach each branch; the branches are unified first." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0275](../../../rfcs/3-integrated/rfc-0275-closure-environments.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0275](../../../rfcs/rfc-0275-closure-environments.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

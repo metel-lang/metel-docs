@@ -62,7 +62,7 @@ module that declares `MyType` but not `Conv`.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=b4660f477bcc -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/4-implemented/rfc-0060-aspect-impl-coherence.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/rfc-0060-aspect-impl-coherence.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -89,7 +89,7 @@ while `extend<T> L: Conv<T>` conflicts with `extend L: Conv<i64>`.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=f3e341854029 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/4-implemented/rfc-0060-aspect-impl-coherence.md), [rfc-0228](../../../../rfcs/3-integrated/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/rfc-0060-aspect-impl-coherence.md), [rfc-0228](../../../../rfcs/rfc-0228-aspects-with-type-arguments-impl-identity-bound-satisfaction-and-method-selection.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -123,7 +123,7 @@ implementation of that aspect applies to the argument type.
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=5875c6e55510 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/4-implemented/rfc-0060-aspect-impl-coherence.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0060](../../../../rfcs/rfc-0060-aspect-impl-coherence.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -165,7 +165,7 @@ generic parameters with no wrapping type constructor, such as `extend<T: Bound> 
 <!-- rfc.py:last_reviewed 89a03613716e8e4570ef99fe570681561682ba0b text=6d870cbc2805 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0097](../../../../rfcs/4-implemented/rfc-0097-orphan-rule-for-bare-parameter-blanket-impls.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0097](../../../../rfcs/rfc-0097-orphan-rule-for-bare-parameter-blanket-impls.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -191,7 +191,7 @@ the orphan rule for this form.
 <!-- rfc.py:last_reviewed bd77d694e4a7722d5f15c19b09e7103df76e5d43 text=dcb5c9aaae84 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0097](../../../../rfcs/4-implemented/rfc-0097-orphan-rule-for-bare-parameter-blanket-impls.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0097](../../../../rfcs/rfc-0097-orphan-rule-for-bare-parameter-blanket-impls.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -214,7 +214,7 @@ bare-parameter-specific overlap rule applies.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=ee171a44eee1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0097](../../../../rfcs/4-implemented/rfc-0097-orphan-rule-for-bare-parameter-blanket-impls.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0097](../../../../rfcs/rfc-0097-orphan-rule-for-bare-parameter-blanket-impls.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -230,7 +230,7 @@ and structural targets remain subject to their ordinary orphan-rule locality rul
 <!-- rfc.py:last_reviewed e7d2c1d4 text=a1d31e7603ed -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0097](../../../../rfcs/4-implemented/rfc-0097-orphan-rule-for-bare-parameter-blanket-impls.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0097](../../../../rfcs/rfc-0097-orphan-rule-for-bare-parameter-blanket-impls.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

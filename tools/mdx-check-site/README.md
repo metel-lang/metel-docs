@@ -52,7 +52,7 @@ drafts are excluded as in a production build. Two things fail the job:
   staging deploy failed twice on exactly this: a published page linking a `draft: true` page, and
   links into RFC stages the site does not publish. Neither was visible here while links were
   ignored. Both are now reproduced: a page linking a draft, and a page linking
-  `rfcs/0-draft/...`, each fail the build with the source page named.
+  an unpublished RFC (a draft, under review, accepted or refused, by its `status:`), each fail the build with the source page named.
 
 The stub `src/pages/index.md` exists only so the layout's home link (`/`) resolves, as it does on
 the real site, which has a landing page.

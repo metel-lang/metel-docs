@@ -52,7 +52,7 @@ An attribute application is `@` followed by a path, an optional turbofish and an
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/rfc-0095-attributes-and-metadata.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -126,7 +126,7 @@ A kind of item from `std::meta`, or one of its aspects, may be written only as t
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/rfc-0095-attributes-and-metadata.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -179,7 +179,7 @@ The kind of an attribute's item is given by its position: an item declaration by
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/rfc-0095-attributes-and-metadata.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -258,7 +258,7 @@ An attribute declaration is a candidate only for the path after `@`; an expressi
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/rfc-0095-attributes-and-metadata.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -304,7 +304,7 @@ Each argument of an attribute application, other than one for a `meta::TypeParam
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/rfc-0095-attributes-and-metadata.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -367,7 +367,7 @@ declaration anywhere but `std::lang` is rejected](#spec.attributes.attribute-dec
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2566" reason="Attributes are not yet implemented in the current interpreter." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/3-integrated/rfc-0095-attributes-and-metadata.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0095](../../../rfcs/rfc-0095-attributes-and-metadata.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

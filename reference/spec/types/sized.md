@@ -48,7 +48,7 @@ sized ([rule](#spec.types.sized.the-sized-aspect.legality-3)).
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="Unsized [T] is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0172](../../../rfcs/3-integrated/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0172](../../../rfcs/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -146,7 +146,7 @@ binder, which has no default aspects, including the field-wise form `where ..T: 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The ~ bound is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0172](../../../rfcs/3-integrated/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0172](../../../rfcs/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -242,7 +242,7 @@ is [`T0045`](../../error-codes.md#t0045--misused-std-only-attribute-or-aspect-pr
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="CoerceUnsized is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0172](../../../rfcs/3-integrated/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0172](../../../rfcs/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -301,7 +301,7 @@ read. Drop checking a `[T]` uses what dropping a `T` uses.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="Unsized [T] is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0172](../../../rfcs/3-integrated/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0172](../../../rfcs/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -340,7 +340,7 @@ converted `&var [T]` holds the exclusive loan of the original place while it is 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2594" reason="The unsizing conversion is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0172](../../../rfcs/3-integrated/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0172](../../../rfcs/rfc-0172-sized-and-unsized-kinds-and-a-generalized-unsizing-coercion.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

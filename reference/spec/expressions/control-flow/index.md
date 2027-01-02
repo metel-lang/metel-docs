@@ -65,7 +65,7 @@ value's type. Its bindings end at its closing brace, in the drop order of any bl
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2586" reason="Block expressions and expression bodies are not yet implemented in the parser." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0306](../../../../rfcs/3-integrated/rfc-0306-block-expressions-and-expression-bodies.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0306](../../../../rfcs/rfc-0306-block-expressions-and-expression-bodies.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -128,7 +128,7 @@ expression, and leaves a following `;` to its context. A closure with a return a
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2586" reason="Block expressions and expression bodies are not yet implemented in the parser." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0306](../../../../rfcs/3-integrated/rfc-0306-block-expressions-and-expression-bodies.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0306](../../../../rfcs/rfc-0306-block-expressions-and-expression-bodies.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

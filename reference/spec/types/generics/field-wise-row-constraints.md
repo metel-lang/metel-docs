@@ -63,7 +63,7 @@ and it does not constrain `T` itself.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=17531fdc5e76 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0123](../../../../rfcs/4-implemented/rfc-0123-field-wise-row-constraints.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0123](../../../../rfcs/rfc-0123-field-wise-row-constraints.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

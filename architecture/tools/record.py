@@ -217,9 +217,9 @@ def own_findings(rec: Record, *, resolver=None, rfc_stage=None, run_repro=None) 
     if rfc_stage is not None:
         for r in sorted(rec.rfcs):
             stage = rfc_stage(r)
-            if stage in ("5-superseded", "6-refused"):
-                out.append(Finding("contradiction", False, None, f"cites {r}, which is {stage.split('-', 1)[1]}: it cannot carry the plan"))
-            elif stage == "4-implemented" and rec.active:
+            if stage in ("superseded", "refused"):
+                out.append(Finding("contradiction", False, None, f"cites {r}, which is {stage}: it cannot carry the plan"))
+            elif stage == "implemented" and rec.active:
                 out.append(Finding("contradiction", False, None, f"cites {r}, which is implemented: is the limitation still true?"))
     if run_repro is not None:
         for expect, source in rec.repros:

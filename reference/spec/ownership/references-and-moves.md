@@ -45,7 +45,7 @@ reborrow to an `&var` parameter and the reborrow of an
 <!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=2cda23e9331c -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../rfcs/rfc-0071-ownership-and-move-semantics.md), [rfc-0122](../../../rfcs/rfc-0122-borrow-checking.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

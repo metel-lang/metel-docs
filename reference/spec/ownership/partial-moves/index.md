@@ -49,7 +49,7 @@ its narrowed residual type, including an empty residual, is legal.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=058a00588997 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../../rfcs/rfc-0071-ownership-and-move-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -136,7 +136,7 @@ array elements may not be moved out; and a non-`Copy` closure capture moves its 
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e54e1f76d831 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0071](../../../../rfcs/rfc-0071-ownership-and-move-semantics.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -178,7 +178,7 @@ A tuple's elements move independently, as a record's fields do, and moving one *
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=3cf119a21b15 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0151](../../../../rfcs/4-implemented/rfc-0151-tuples-as-numeric-label-rows.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0151](../../../../rfcs/rfc-0151-tuples-as-numeric-label-rows.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

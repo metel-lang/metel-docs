@@ -59,7 +59,7 @@ erased.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5d218094c841 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0208](../../../../rfcs/4-implemented/rfc-0208-row-only-generic-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0208](../../../../rfcs/rfc-0208-row-only-generic-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

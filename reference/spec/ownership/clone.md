@@ -36,7 +36,7 @@ a consequence of its fields.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e15f35552b37 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0206](../../../rfcs/4-implemented/rfc-0206-copy-and-clone-sealed-implicit-copy.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0206](../../../rfcs/rfc-0206-copy-and-clone-sealed-implicit-copy.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -79,7 +79,7 @@ The compiler provides `Clone` for the built-in kinds of the table above: scalars
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=a1097aee39ac -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0206](../../../rfcs/4-implemented/rfc-0206-copy-and-clone-sealed-implicit-copy.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0206](../../../rfcs/rfc-0206-copy-and-clone-sealed-implicit-copy.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -96,7 +96,7 @@ The compiler provides `Clone` for the built-in kinds of the table above: scalars
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=8acd9727db0d -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0206](../../../rfcs/4-implemented/rfc-0206-copy-and-clone-sealed-implicit-copy.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0206](../../../rfcs/rfc-0206-copy-and-clone-sealed-implicit-copy.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

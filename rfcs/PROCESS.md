@@ -12,16 +12,16 @@ an implicit convention (directory names only) for 94 RFCs with nothing written d
 explaining it. Written down now alongside `INDEX.md`, prompted by two things surfacing
 in the same sitting: RFC-0055 sat undiscovered in draft for five weeks while RFC-0092
 independently reinvented a large part of it, and RFC-0063 — this project's own concrete
-precedent for the failure `3-integrated` exists to catch.
+precedent for the failure `integrated` exists to catch.
 
 **Correction, 2026-07-10: "nothing written down" above was wrong.** `metel-docs-internal/internal/versioning.md`
 (2026-05-21) already had a written RFC-lifecycle section — 6 stages, a `spec_status:
 pending/done` field tracking spec-sync — that nobody checked against when this document
 was created, so it went un-reconciled for a full day while this document and
-`3-integrated` were built independently of it. This is the same failure mode as the
+`integrated` were built independently of it. This is the same failure mode as the
 RFC-0055 duplication above, one level up: it happened to *this document's own creation*,
 not to an ordinary RFC. `versioning.md`'s RFC-lifecycle section is now retired in favor
-of this document; its `spec_status` field is retired in favor of `3-integrated` +
+of this document; its `spec_status` field is retired in favor of `integrated` +
 `impl_status`/`impl_tracking`, which do the same job as a real lifecycle stage rather
 than a side field. Worth remembering: "check what's already written down" applies to
 process documents too, not only to RFC content.
@@ -41,24 +41,33 @@ anything and hit a wall; someone working through RFC-0066's consequences noticed
 contradicted RFC-0063's own stated invariant. That is exactly a worked-example-style
 catch (construct the case where RFC-0066's move-out happens, ask what RFC-0063's
 region-name-as-lifetime-tag then means, watch it stop making sense), done informally,
-after acceptance, instead of formally, before it. `3-integrated` exists to do this
+after acceptance, instead of formally, before it. `integrated` exists to do this
 catch on purpose and earlier, so it costs one RFC's amendment instead of eight RFCs'
 joint demotion.
 
 ## The lifecycle
 
 ```
-0-draft → 1-under-review → 2-accepted → 3-integrated → 4-implemented
-                                                ↘
-                                          5-superseded / 6-refused (from any stage)
+draft → under-review → accepted → integrated → implemented
+                                       ↘
+                                 superseded / refused (from any stage)
 ```
 
-**0-draft.** A design sketch. May be thorough or a one-paragraph stub (RFC-0005 was
+**Where an RFC lives (2027-01-02, language owner).** Every RFC is one file directly in `rfcs/`,
+`rfcs/rfc-NNNN-slug.md`. Its stage is its frontmatter `status:` field and nothing else: there is no
+folder per stage, and a transition edits the field and never moves the file, so a link to an RFC does
+not change when it advances. The slug is set when the RFC is created (`rfc.py new`) and kept when its
+title changes, for the same reason. What the website publishes is decided by the status: draft,
+under-review, accepted and refused RFCs are not published. Until this date each stage was a folder
+(`draft/` to `refused/`) and the folder was the source of truth; old links through those folders
+are reported as dangling by `rfc.py check`.
+
+**draft.** A design sketch. May be thorough or a one-paragraph stub (RFC-0005 was
 currently the latter — that's fine, drafts are allowed to be incomplete). No obligation
 to check for conflicts yet, but see "Before opening a new RFC" below. An RFC also waits here when nobody is settling it
 now, however complete it is. It may keep a tracking issue in a theme or in the backlog (2026-12-04, language owner).
 
-**1-under-review.** It is being settled now. It has a substantiated primary proposal, not just an option list, and real
+**under-review.** It is being settled now. It has a substantiated primary proposal, not just an option list, and real
 open questions that block acceptance.
 
 **Which RFCs are under review *(2026-12-04, language owner)*.** Only these:
@@ -66,7 +75,7 @@ open questions that block acceptance.
 - an RFC that a numbered release needs, or a stage of one (`v0.17.0`, `[v0.17.0] Linear types`), and
 - an RFC of the kernel or of the foundation that is being built.
 
-When an RFC stops being one of them, it goes back to `0-draft` with `rfc.py transition <id> --to draft` and keeps its
+When an RFC stops being one of them, it goes back to `draft` with `rfc.py transition <id> --to draft` and keeps its
 `tracking:` field. Nothing is lost by that. It says that the RFC waits, so that the RFCs under review are the list of
 what is being decided. `rfc.py check` warns about a draft whose tracking issue is in a release or a stage.
 
@@ -81,7 +90,7 @@ feature is from the kernel (RFC-0241), and so when it can be decided:
 | `undecided` | Nobody has decided whether the language should have it |
 
 `rfc.py new --bucket` sets it, and `undecided` is the default. `REGISTRY.md` shows it. The bucket may change when the design
-does. From `2-accepted` on, the field is not used.
+does. From `accepted` on, the field is not used.
 
 **Additional trigger, added 2026-08-23 — starting to interact with development *is*
 earning it.** The rule at that time ("RFCs move here when they've earned it, not on a schedule") was written against a different failure (promoting a draft
@@ -89,7 +98,7 @@ just because time passed, with no real work behind it) and reads, taken alone, l
 could also block the case this adds: an RFC gets a real, planned point of contact with
 engineering — most concretely, its design settlement or implementation becomes committed
 to a specific release milestone — before anyone has written a word of review prose.
-Found live, 2026-08-22: four records-cluster RFCs (0117/0119/0120/0121) had sat `0-draft`
+Found live, 2026-08-22: four records-cluster RFCs (0117/0119/0120/0121) had sat `draft`
 for 29 days with zero tracking of any kind, then were committed straight to `v0.13.0`/
 `v0.14.0` and given real tracking issues without a status change to match — the issue
 existed, the milestone existed, the RFC's own lifecycle stage still said "nobody's
@@ -100,10 +109,10 @@ isn't drafting the RFC's own prose. Concretely:
 
 - **The moment an RFC's design settlement or implementation is committed to a specific
   release** (a milestone assignment, not a vague future intention) **, two things happen
-  in the same change:** the RFC transitions to `1-under-review`, and a tracking issue is
+  in the same change:** the RFC transitions to `under-review`, and a tracking issue is
   created and linked to that milestone, if one doesn't already exist.
-- **This does not lower the bar `2-accepted` still requires.** Landing in
-  `1-under-review` this way says "this is now real, scheduled work," not "the design
+- **This does not lower the bar `accepted` still requires.** Landing in
+  `under-review` this way says "this is now real, scheduled work," not "the design
   questions are answered" — those still block acceptance exactly as before.
 - Applied retroactively the same day to close the gap it was written against: RFC-0117,
   RFC-0119, RFC-0120, RFC-0121, RFC-0123, RFC-0125 (all committed to `v0.13.0`/`v0.14.0`
@@ -118,16 +127,16 @@ the RFCs didn't point at them. Fixed the same day it was noticed, not left for a
 correction to catch, matching this document's own discipline of not letting a gap sit
 once seen. Mechanism:
 
-- **`1-under-review` gets its own `tracking:` frontmatter field**, deliberately not
+- **`under-review` gets its own `tracking:` frontmatter field**, deliberately not
   reusing `impl_tracking` — a design-settlement issue and an implementation issue are
   usually not the same issue (RFC-0132's `#726` is explicitly design-only; real
   implementation issues get filed separately, once accepted), and conflating them under
   one field name would make a reader guess which kind of issue they're looking at.
-  `impl_status`/`impl_tracking` stay exactly as before, added at `3-integrated` onward.
+  `impl_status`/`impl_tracking` stay exactly as before, added at `integrated` onward.
 - **`rfc.py transition <id> --to under-review` now requires `--tracking <task/URL>`**,
   mechanically enforced the same way `--to integrated` already required it — not left to
   memory a second time, having just found it *was* left to memory the first time.
-- ~~**Not retroactively required of RFCs already `1-under-review` before this
+- ~~**Not retroactively required of RFCs already `under-review` before this
   addition** — matching the same non-retroactive scoping this document already uses for
   `impl_status`/`impl_tracking`. RFC-0067 and RFC-0122 predate this and have no natural
   single tracking issue to point at (both are still pure design work, no implementation
@@ -135,36 +144,36 @@ once seen. Mechanism:
   **Reversed 2026-08-23, same day.** Wrong on its own claim: RFC-0067 and RFC-0122 both
   *did* have a natural single tracking issue the whole time — `metel-core#274`, cited in
   each RFC's own prose ("Tracked as metel-core#274") but never wired into frontmatter,
-  exactly the gap this addition exists to close. Auditing all 20 `1-under-review` RFCs
+  exactly the gap this addition exists to close. Auditing all 20 `under-review` RFCs
   turned up seven predating the field (RFC-0050, RFC-0067, RFC-0080, RFC-0099, RFC-0100,
   RFC-0113, RFC-0122, RFC-0134 — RFC-0050 already backfilled earlier the same day with
   `#803`), not just the two named above. Two (RFC-0067, RFC-0122) pointed at an existing
   issue (`#274`); RFC-0134 pointed at `#269` (the issue its own text says it exists to
   satisfy); the remaining four (RFC-0080, RFC-0099, RFC-0100, RFC-0113) had none and got
   fresh design-settlement issues (`#805`-`#808`). `rfc.py check` now hard-requires
-  `tracking` from every `1-under-review` RFC with **no grandfather exemption** — unlike
+  `tracking` from every `under-review` RFC with **no grandfather exemption** — unlike
   `impl_status`/`impl_tracking`'s genuinely-optional-for-old-RFCs scoping, a missing
   tracking issue is exactly the kind of gap that sits silently until someone asks, which
   is what happened here. Applies retroactively, not just going forward.
 
-**2-accepted.** The design is settled: no more open questions block it, alternatives have
+**accepted.** The design is settled: no more open questions block it, alternatives have
 been weighed and one chosen. This is where RFC lifecycle has stopped, historically, for
 anything not yet implemented — 14 RFCs sat here with no further gate before
 "implemented" when this stage was introduced (2026-07-09; 13 as of 2026-07-10, after the
 allocator/lifetime cluster's ratification sweep, RFC-0067a/0072/0078/0081/0082/0083
-moving on to `3-integrated`, and RFC-0079/0084 leaving by refusal instead) — which is
+moving on to `integrated`, and RFC-0079/0084 leaving by refusal instead) — which is
 exactly the gap
 that let RFC-0063's history happen: a design can
 be accepted on paper and still be wrong in ways nobody notices until it's checked against
 everything else that's also accepted, or in flight alongside it.
 
-**3-integrated *(new)*.** The RFC's content is incorporated into `reference/spec/`
+**integrated *(new)*.** The RFC's content is incorporated into `reference/spec/`
 — not just cross-referenced from RFC text, actually merged into the language reference —
 and detailed worked examples are written combining this RFC's feature with other
 already-integrated features, specifically hunting for soundness gaps at the
 intersection, not just re-checking the RFC in isolation. **Critically, per the RFC-0063
 precedent above: this cross-checking must also cover sibling RFCs still moving through
-the same cluster, not only work that has already reached `3-integrated` itself.**
+the same cluster, not only work that has already reached `integrated` itself.**
 RFC-0063 and RFC-0066 were developing concurrently, in the same tightly-coupled cluster,
 neither settled independently of the other — "checked against everything already
 integrated" alone would not have caught their conflict, because by a strict reading
@@ -222,7 +231,7 @@ value/type, with the kept name on `:=`'s left. Any RFC that adds such a site —
 declaration form, a `comptime`/`const`-style binding, pattern-position renaming, a
 standalone `type` alias — inherits that choice; it does not re-decide it. The
 acceptance review of such an RFC must state which token it uses and why, checked against
-RFC-0136's invariant. Landing a separator site on the wrong token is a `2-accepted`
+RFC-0136's invariant. Landing a separator site on the wrong token is a `accepted`
 blocker (it would reopen RFC-0136's audit after that RFC's migration closed it).
 
 **Additional exit criteria, added 2026-07-10 — implementation-tracking, not just spec
@@ -235,12 +244,12 @@ tracking (a single-engine language doesn't need a per-engine comparison table, j
 honest single status). Concretely:
 
 - **A linked implementation-tracking task must exist before an RFC enters
-  `3-integrated`.** `rfc.py transition <id> --to integrated` refuses to run without
+  `integrated`.** `rfc.py transition <id> --to integrated` refuses to run without
   `--tracking <tracking task/URL>` — the same discipline as Rust's rule that no feature
   ships behind `#![feature(x)]` without an open tracking issue, enforced mechanically
   rather than left to memory.
 - **Every existing `rfc =`/prose fixture citation must migrate to a `spec =` id before
-  entering `3-integrated` (ADR-0050 §8, added 2026-08-23).** `rfc.py transition <id>
+  entering `integrated` (ADR-0050 §8, added 2026-08-23).** `rfc.py transition <id>
   --to integrated` refuses to run if any of the RFC's sections are still cited the old
   way — restructure the relevant spec content into Legality Rule/Dynamic Semantics
   blocks, add `coverage.spec` frontmatter links, and update each citing fixture's
@@ -275,24 +284,24 @@ honest single status). Concretely:
   snapshots carry when something shipped. A section an integrated RFC changes carries one line,
   `> **Planned for vX.Y.Z (RFC-NNNN).** …`, so a reader of the spec directly, not the RFC, sees that the text
   is ahead of the release. The marker is exactly one line, so removing it, in the same change that moves the RFC
-  to `4-implemented`, is an unambiguous single-line deletion. The lifecycle tool may verify that an integrated
+  to `implemented`, is an unambiguous single-line deletion. The lifecycle tool may verify that an integrated
   RFC's content has been merged into the spec. The RFC id is allowed in a `Planned for` marker and in the other
   tracking markers (`Gap`, `Limitation`, `Pending`) and nowhere else in the spec; issue numbers and tracking
   links stay out of the prose entirely.
 
-**Not retroactive.** The 25 RFCs already `4-implemented` before 2026-07-10 predate this
+**Not retroactive.** The 25 RFCs already `implemented` before 2026-07-10 predate this
 convention and are not required to carry `impl_status`/`impl_tracking` after the fact —
-`rfc.py check` only enforces this from `3-integrated` onward, matching this document's
+`rfc.py check` only enforces this from `integrated` onward, matching this document's
 existing policy of not re-litigating the pre-existing accepted backlog (below) all at
 once. It started applying in full the same day, once RFC-0067a/0072/0078/0081/0082/0083
-became the first RFCs to actually reach `3-integrated` under this definition.
+became the first RFCs to actually reach `integrated` under this definition.
 
 **Additional exit criterion, added 2026-09-28, corrected 2026-11-27 — a bare "Planned
 for" callout undersells what a formal, rule-bearing integration needs, but a `LIMIT-*`
 record is not the default fix for that either.** The "Inline markers... required, not
 optional" guidance above, written 2026-07-10, describes only the lightest of three real
 cases. The 2026-09-28 addition reached for ADR-0057's `LIMIT-*` record as the answer for
-*every* RFC entering `3-integrated` with a real Legality Rule or Dynamic Semantics
+*every* RFC entering `integrated` with a real Legality Rule or Dynamic Semantics
 block — overreaching, caught 2026-11-27 while integrating RFC-0100: it misread
 ADR-0050 §6's own bare `rfc.py:exemption` mechanism (2026-08-19, a month *before*
 ADR-0057) as needing a `LIMIT-*` record to back it, when ADR-0050 §6 is explicitly
@@ -307,10 +316,10 @@ self-contained — no separate record of any kind — and its own worked example
   `rfc.py index --write-spec-origins` or `check_architecture.py` to validate against, so
   a heavier record has nothing to attach to.
 - **An RFC's own Legality Rule or Dynamic Semantics block states its accepted design,
-  reaching `3-integrated` with nothing implemented yet** (the ordinary case: a design
+  reaching `integrated` with nothing implemented yet** (the ordinary case: a design
   just agreed, a compiler not yet caught up — not a discovery, since "new design,
-  nothing built yet" is true by construction of every RFC between `3-integrated` and
-  `4-implemented`). **State the design as current fact in the rule text itself — never
+  nothing built yet" is true by construction of every RFC between `integrated` and
+  `implemented`). **State the design as current fact in the rule text itself — never
   hedge it to match what the interpreter does today** (`STYLEGUIDE.md`'s "state the
   design, not the bug"). Pair it with exactly one marker, ADR-0050 §6's self-contained
   `rfc.py:exemption`:
@@ -345,15 +354,15 @@ self-contained — no separate record of any kind — and its own worked example
 
   The worked model already in the corpus: RFC-0071's drop order
   (`spec.ownership.drop-order.dynamics-1`/`-2`, `LIMIT-EVALUATION-005`,
-  `metel-core#261`) — not a case of RFC-0071 *itself* reaching `3-integrated` (it had
+  `metel-core#261`) — not a case of RFC-0071 *itself* reaching `integrated` (it had
   already integrated earlier, with no such record), but a gap the later, independent
   per-stage audit found in code already presumed to implement it. **Do not copy this
-  shape for an RFC's own 3-integrated transition** — that was the exact mistake this
+  shape for an RFC's own integrated transition** — that was the exact mistake this
   correction fixes.
 
 **A syntax-changing RFC integrates its rule text, not its examples — those stay on the
 old spelling.** The 2026-07-31 criterion above governs sweeping prose examples to a new
-spelling "in the same change as the code migration" — at `3-integrated`, no code migration
+spelling "in the same change as the code migration" — at `integrated`, no code migration
 has happened yet, so existing ` ```metel ` examples must keep compiling against today's
 actual parser and therefore keep the pre-RFC spelling, even while the Legality Rule two
 paragraphs above now states the post-RFC spelling as the accepted design. This looks like
@@ -367,35 +376,35 @@ never let an uncompilable example run through `check_doc_examples.py` unmarked, 
 invent pseudo-code that looks like a fenced example but isn't one.
 
 **Implementation gate *(stated explicitly 2026-11-10, language owner)*.** Implementation of an RFC merges only
-after it reaches `3-integrated`: no code, fixture or migration is merged for an RFC at `0-draft`,
-`1-under-review` or `2-accepted`. `2-accepted` means the design is agreed; `3-integrated` means it has been
+after it reaches `integrated`: no code, fixture or migration is merged for an RFC at `draft`,
+`under-review` or `accepted`. `accepted` means the design is agreed; `integrated` means it has been
 written into the spec and checked against the rest of it, and that is the text implementation is built from.
 Spec text is never hand-edited ahead of the transition; it lands with `rfc.py transition <id> --to integrated`.
-An implementation issue for an RFC below `3-integrated` is not started, except as a prototype (below): take the RFC
+An implementation issue for an RFC below `integrated` is not started, except as a prototype (below): take the RFC
 through the missing stages first, or ask the owner to fast-track it in writing. A change that turns out to need a decision the integrated
 spec does not make goes back to the RFC for amendment (this stage's exit criterion), not forward into code.
 `/start-issue` and `metel-core/AGENTS.md` check this at the start of every issue.
 
 **Prototypes *(2026-12-04, language owner)*.** A prototype in the interpreter may start while its RFC is at
-`1-under-review` or `2-accepted`, when running the feature helps to answer an open question. It stays on a branch
+`under-review` or `accepted`, when running the feature helps to answer an open question. It stays on a branch
 or in a draft pull request that names the RFC, and its findings go into the RFC. It merges to `develop` only after the
-RFC reaches `3-integrated` and the code matches the integrated text. An RFC at `0-draft` moves to `1-under-review` first.
+RFC reaches `integrated` and the code matches the integrated text. An RFC at `draft` moves to `under-review` first.
 
 **Partial implementations *(2026-12-04, language owner)*.** An integrated RFC may be implemented in parts, and a release
 may ship with some parts missing. The parts that exist work together with the other features. A case that is not handled
 yet is rejected with an error that says so. The missing parts keep their `Pending` marker or record, and the RFC stays
-at `3-integrated` with `impl_status: in-progress` until the last part lands.
+at `integrated` with `impl_status: in-progress` until the last part lands.
 
 **Dependent parts *(2026-12-14, language owner)*.** An integrated RFC's exit is its own work. A part that cannot be
 built until another RFC or milestone lands is transferred to that dependency, so that the RFC does not wait at
-`3-integrated` on work it does not own:
+`integrated` on work it does not own:
 
 - The spec rule stays where it is. Its `Pending` marker, or its fixture exemption, cites the dependency's
   implementation issue.
 - That issue lists the rule in its checklist, and the dependency RFC names the rule in its text as one it takes over.
 - The RFC's `coverage` entry for the section becomes `kind: elsewhere`, with `ref` naming the dependency RFC, as
   RFC-0151 section 3 did for RFC-0011.
-- The RFC's status note records the transfer. It then moves to `4-implemented` when its own parts land.
+- The RFC's status note records the transfer. It then moves to `implemented` when its own parts land.
 
 Every integrated RFC has a stated exit: the open issues of its own work, each in a milestone with a planned release.
 An issue that is unscheduled (`Backlog`, or a milestone with no planned release) is either scheduled or transferred.
@@ -437,11 +446,11 @@ RFC-0242) showed where the rules above were followed by hand and could be missed
   start of the RFC's `INDEX.md` entry. `--no-check` skips the check run that follows, when several RFCs move
   together; run `rfc.py check` once after the last one.
 
-**4-implemented.** Built against the integrated spec, not against the accepted RFC text
+**implemented.** Built against the integrated spec, not against the accepted RFC text
 directly — by the time something reaches this stage, "the spec" and "the RFC" should
-agree, because §3-integrated is what makes them agree.
+agree, because §integrated is what makes them agree.
 
-**When to transition to `4-implemented`, added 2026-07-12.** This stage's own definition
+**When to transition to `implemented`, added 2026-07-12.** This stage's own definition
 says what it means but never said when to flip it — three rules, settled alongside
 `metel-core`'s branching/release rework:
 
@@ -466,13 +475,13 @@ says what it means but never said when to flip it — three rules, settled along
   don't yet. **2026-08-23:** this scenario shouldn't recur under the "exactly one"
   tracking rule above — with a single umbrella issue from the start, there is no "last
   one" to identify after the fact, since `impl_tracking` never pointed anywhere else.
-- **A bug found later in already-`4-implemented` behavior does not roll the stage back.**
-  File it as an ordinary bug issue and fix forward. `4-implemented` is a statement about
+- **A bug found later in already-`implemented` behavior does not roll the stage back.**
+  File it as an ordinary bug issue and fix forward. `implemented` is a statement about
   a point in time — spec and interpreter agreed when this was declared — not a live
   guarantee that gets revoked the moment a bug surfaces, the same way a shipped feature
   with a later-found bug doesn't get "unshipped."
 
-**5-superseded / 6-refused.** Terminal states, reachable from any stage. Superseded RFCs
+**superseded / refused.** Terminal states, reachable from any stage. Superseded RFCs
 keep a pointer to what replaced them; refused RFCs are kept as historical record with
 the refusal reason. Living reports (`metel-docs-internal/reports/substructural-types/*.md` and similar) are
 not superseded when an RFC is extracted from them — they remain the exploratory source
@@ -482,7 +491,7 @@ material, cross-referenced from the RFC, per the existing convention.
 
 The 14 currently-accepted RFCs that existed when this stage was introduced (RFC-0008,
 0036, 0037, 0060, 0061, 0067a, 0071, 0072, 0078, 0079, 0081, 0082, 0083, 0084 — see
-`INDEX.md`) had not been through `3-integrated` under this definition; they were
+`INDEX.md`) had not been through `integrated` under this definition; they were
 accepted before this stage existed. This is not retroactively re-litigated all at
 once — it's a real backlog, sized honestly, to be worked through over time rather than
 blocking anything immediately.
@@ -518,7 +527,7 @@ rather than silently left to collide. 5 RFCs remain in the backlog: RFC-0008, 00
 0061, 0071.
 
 **Updated again, same day:** RFC-0072 (Negative Bounds), RFC-0081 (Negative Impls), and
-RFC-0082 (Associated Types) followed RFC-0067a/0078/0083 into `3-integrated` — merged
+RFC-0082 (Associated Types) followed RFC-0067a/0078/0083 into `integrated` — merged
 into `reference/spec/declarations/index.md`. All three needed real fixes first, not
 just formalities: RFC-0072's own examples still used pre-split bracket-channel allocator
 syntax (`@[r] T`); RFC-0081 pointed to `#[derive(Send)]` and RFC-0012, both retired
@@ -554,20 +563,20 @@ itself sufficient reason for one).
 
 **Triggering a new strategic overview stays event-based, not calendar-based** —
 matching the actual history (07-01 → 07-05 → 07-06 → 07-08, each written at a real
-inflection point). Natural triggers: a cluster's `3-integrated` backlog has real
+inflection point). Natural triggers: a cluster's `integrated` backlog has real
 candidates ready, `rfc.py check`/`index --check-drift` reports meaningful drift, or
 enough has changed that `OBJECTIVES.md` no longer reflects reality. Do not tie this to
-a specific lifecycle transition (e.g. `3-integrated` promotions) — that conflates a
-planning document with a technical soundness-checking gate, which is `3-integrated`'s
+a specific lifecycle transition (e.g. `integrated` promotions) — that conflates a
+planning document with a technical soundness-checking gate, which is `integrated`'s
 own concern (above), performed whenever a promotion is actually attempted, not deferred
 to wait for the next planning cycle.
 
 **Before accepting an RFC, re-read its own Summary and Scope against its resolutions,
 and ask what is promised there but specified nowhere.** *(Adopted 2026-08-01, after
-RFC-0122 became the corpus's third `2-accepted` → `1-under-review` reversion and fired
+RFC-0122 became the corpus's third `accepted` → `under-review` reversion and fired
 `metel-docs-internal/reports/strategy/OBJECTIVES.md` Trigger 14.)* All three reversions share one mechanism:
 the accepting review checked the questions **the RFC itself had listed** and treated that
-list as complete. `2-accepted`'s bar is *"no open question blocks it"* — a claim about the
+list as complete. `accepted`'s bar is *"no open question blocks it"* — a claim about the
 RFC — not *"every question the RFC asked is answered"*, which is a claim about its own
 checklist and is much weaker. RFC-0122 makes the difference legible: its §2 was an
 explicit five-item list, every item genuinely resolved, and the RFC was still missing
@@ -605,16 +614,16 @@ schedulable identity; and RFC-0124 → RFC-0133, same day, where a mutable-slice
 blocked on RFC-0067 (a known, dated dependency) sat beside "can `List<T>` ever be written
 in Metel source," which needs two prerequisites that have no owning RFC at all — the
 document could not be accepted (the second question is a stated acceptance precondition)
-or scheduled (it has nothing schedulable), so it sat `0-draft` and untargeted for 19 days
+or scheduled (it has nothing schedulable), so it sat `draft` and untargeted for 19 days
 as one unit. **The check, applied when an RFC's open-questions list stops shrinking**: for
 each question, name what actually closes it — a decision, a named RFC, or nothing that
 exists yet. If the answers span more than one kind, that is the split, not another prune
 pass. Split RFCs record the connection explicitly (a status blockquote citing what moved
-where and why), the same way `3-integrated`'s exit criteria already require for spec
+where and why), the same way `integrated`'s exit criteria already require for spec
 sweeps — a split is not a reason to lose the trail between the two documents.
 
 **Brief design review adversarially (adopted 2026-07-26).** Whoever reviews an RFC — for
-`1-under-review`, for acceptance, or for `3-integrated`'s worked-example soundness hunt —
+`under-review`, for acceptance, or for `integrated`'s worked-example soundness hunt —
 is asked to **break the design, and told which decisions to attack**, not asked whether it
 looks reasonable. Three things belong in that request. **Name the specific choices the
 reviewer should attempt to falsify, and state that they are not settled merely because the
@@ -624,7 +633,7 @@ decision; RFC-0063 was internally consistent throughout. **Supply what has alrea
 wrong in this cluster**, because the useful prior is where this design has been wrong
 before, not where a fresh reader would look. **Ask for a counterexample rather than an
 opinion** — a worked example that produces a contradiction, in the same form
-`3-integrated` already requires. Say explicitly that an honest all-clear is an acceptable
+`integrated` already requires. Say explicitly that an honest all-clear is an acceptable
 outcome, so that a reviewer with nothing to report does not manufacture something; an
 invented objection costs a real amendment cycle to disprove. This is the design-stage
 instance of the same practice `metel-core`'s `AGENTS.md` specifies for branch review, and
@@ -659,7 +668,7 @@ rounds.
 
 **An RFC body is a living design document of the *current* design, not its history
 (adopted 2026-09-01).** Do not accumulate dated amendment notes, "adversarial-review
-fixes, pass N" blocks, "still `1-under-review` / needs to reach accepted" status-tracking,
+fixes, pass N" blocks, "still `under-review` / needs to reach accepted" status-tracking,
 or superseded-bullet trails inside RFC text. When a review or a decision changes the
 design, **edit the body to say the new thing** and delete the old — git history and the
 Decision section carry how it got there; a reader on pass 7 should see one coherent
@@ -690,8 +699,8 @@ These rules govern what belongs in `reference/spec.md` and
 language is. RFCs explain how a design was reached, what alternatives were rejected,
 and what is still under review. Once integrated, the spec should stand on its own.
 
-**Only integrated content belongs in the spec.** `2-accepted` is not enough. Until an
-RFC reaches `3-integrated`, the public spec does not grow text for it beyond a
+**Only integrated content belongs in the spec.** `accepted` is not enough. Until an
+RFC reaches `integrated`, the public spec does not grow text for it beyond a
 version-based future-availability marker where genuinely needed.
 
 **The spec describes behavior, not motivation.** Public spec text should define syntax,
@@ -813,39 +822,38 @@ of this process that don't need judgment:
   RFC-0055/RFC-0092 case in testing (0.47 similarity) — this is the automated version
   of "check the curated map plus the exact registry before opening a new RFC," not a
   replacement for actually reading what it flags.
-- `rfc.py transition <id> --to <stage> -r "reason" [--tracking LINK]` — `git mv`s to the
-  right directory, updates frontmatter (`status`, `updated`), inserts a dated status
-  blockquote, and fixes any other file's literal path references to the old location.
-  Rebuilds `REGISTRY.md` and runs `check` afterward automatically (`--no-check` skips
+- `rfc.py transition <id> --to <stage> -r "reason" [--tracking LINK]` — updates the
+  frontmatter (`status`, `updated`) and inserts a dated status blockquote; the file does not
+  move, so no reference changes (flat layout, 2027-01-02). Rebuilds `REGISTRY.md` and runs `check` afterward automatically (`--no-check` skips
   it). `--to integrated` refuses to run without `--tracking`, and sets
   `impl_status: not-started` alongside it; `--to implemented` sets
   `impl_status: implemented`. *Since 2026-12-22* it also writes the stage, the date and
   the tracking issue at the start of the RFC's `INDEX.md` entry.
 - `rfc.py impl-status <id> --set not-started|in-progress|implemented [--tracking LINK]`
   — updates `impl_status` (and optionally `impl_tracking`) on an RFC already at
-  integrated or implemented, without moving it, and rebuilds `REGISTRY.md`. The
+  integrated or implemented, and rebuilds `REGISTRY.md`. The
   day-to-day command for recording implementation progress between transitions.
 - `rfc.py supersede <id> --by <ids> -r "reason"` — the same, plus `superseded_by`. Does
   not write the reconciliation content (what carried forward, what didn't) — that still
   needs a human, or an agent, to actually think about it. Rebuilds `REGISTRY.md`.
-- `rfc.py check` — validates frontmatter status matches directory, no duplicate RFC
-  ids, no dangling `rfcs/N-stage/rfc-....md` path references anywhere in the
-  repo, that a draft has no tracking metadata, and (via GitHub when reachable) that no
+- `rfc.py check` — validates that every RFC's frontmatter `status:` is one of the stages above,
+  no duplicate RFC ids, no dangling `rfcs/rfc-....md` path references anywhere in the
+  repo (a path through a retired stage folder, `rfcs/N-stage/rfc-....md`, is one), that a draft has no tracking metadata, and (via GitHub when reachable) that no
   open, milestoned issue whose title begins `RFC-NNNN` points at an RFC still in
-  `0-draft` (authenticated CI fails closed if that lookup cannot run); that generated
+  `draft` (authenticated CI fails closed if that lookup cannot run); that generated
   `REGISTRY.md` matches the current RFC corpus exactly; that the
   curated `INDEX.md` mentions every current RFC at least once, and (since 2026-07-10,
   not retroactive — see above) that any RFC at
-  `3-integrated` has `impl_tracking` set, `impl_status` set to a valid value and not
+  `integrated` has `impl_tracking` set, `impl_status` set to a valid value and not
   already `implemented`, and that `reference/spec/` references the RFC at all;
-  an RFC at `4-implemented` with `impl_status` present is checked for consistency
+  an RFC at `implemented` with `impl_status` present is checked for consistency
   (`implemented`) but not required to have the field at all. Read-only. Running it
   against this repo for the first time found, and a follow-up fixed, 21 pre-existing
   problems predating this document: 19 older RFCs using ad hoc status vocabulary
   ("incorporated", "active", "deferred") never standardized against the lifecycle names
   above, normalized to match; and dangling path references, which turned out to be far
   more widespread than the first pass found — the initial path-reference regex silently
-  failed to match multi-hyphen directory names like `1-under-review`, so references into
+  failed to match multi-hyphen directory names like `1-under-review` (the folder layout of the time), so references into
   that whole directory were never actually checked until the regex itself was fixed.
   Once corrected, 20 dangling references surfaced (not 2) across the
   RFC-0025/0028/0046/0047/0048/0050/0051 cluster plus RFC-0006/0049/0052 — all now
@@ -881,7 +889,7 @@ of this process that don't need judgment:
   required) versus still covered only by a direct `rfc =`/prose citation, plus a
   corpus-wide `spec-anchoring migration: N/M citable normative sections
   spec-anchored (X%)` line. Tracks the migration sequence (pre-integration
-  citations stay `rfc =`; a `3-integrated` RFC's existing citations move to `spec =` as a
+  citations stay `rfc =`; a `integrated` RFC's existing citations move to `spec =` as a
   condition of that transition) without needing a separate report — same coverage-summary
   output `check` already prints, extended rather than duplicated.
 
@@ -925,14 +933,14 @@ of this process that don't need judgment:
   every `last_reviewed` marker that lacks one. It never changes a recorded hash: only a
   review does that.
 
-None of this replaces the `3-integrated` phase's actual judgment work (is the design
+None of this replaces the `integrated` phase's actual judgment work (is the design
 sound, do the worked examples really stress-test the interaction) — it only makes the
 procedural half (move the file correctly, don't lose a cross-reference, don't forget to
 check for an existing RFC first) hard to get wrong by accident.
 
 ## Spec text ahead of the code (metel-core#1418)
 
-An RFC reaches `3-integrated` when its spec text is merged, which is usually before the code that
+An RFC reaches `integrated` when its spec text is merged, which is usually before the code that
 implements it. Mark each part of that text that the implementation does not deliver yet with a
 `> **Pending** metel-core#N` marker citing the implementation issue (`impl_tracking` is the
 natural one); do not file a `GAP-*` or `LIMIT-*` record for a gap that the same milestone closes.
@@ -944,14 +952,14 @@ marker to a record then. See `reference/spec/STYLEGUIDE.md`.
 `rfc.py check` separates two kinds of finding.
 
 - **Problems** are properties of the change under review, and they fail the check: a
-  directory that disagrees with the frontmatter, a missing `tracking` or `impl_tracking`, a
+  missing or unknown `status:`, a missing `tracking` or `impl_tracking`, a
   duplicate id, a dangling reference or citation, a missing rule id, an exemption that is
   malformed, expired or blocked on a closed issue, a rigor block with a citing fixture but no
   `last_reviewed` marker, a coverage regression, registry or index drift.
 - **Warnings** are freshness signals, which depend on time or on code outside the change: a
   spec block's citing fixture changed after its recorded `last_reviewed`, its recorded commit
   is no longer reachable (core merges by rebase), or an open milestoned tracker exists for an
-  RFC that is still a `0-draft`. They print as `warning:` lines and the exit status stays 0, so a
+  RFC that is still a `draft`. They print as `warning:` lines and the exit status stays 0, so a
   pull request that only moves a cited fixture is not failed by it.
 
 `rfc.py check --strict` treats warnings as problems. `/cut-release` runs it, so every review

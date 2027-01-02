@@ -59,7 +59,7 @@ the elements out.
 <!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=6c1eab27cca7 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../rfcs/4-implemented/rfc-0061-structural-aspect-bounds.md), [rfc-0071](../../../rfcs/3-integrated/rfc-0071-ownership-and-move-semantics.md), [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md), [rfc-0171](../../../rfcs/4-implemented/rfc-0171-prefix-array-type-syntax-t-and-t-n.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0061](../../../rfcs/rfc-0061-structural-aspect-bounds.md), [rfc-0071](../../../rfcs/rfc-0071-ownership-and-move-semantics.md), [rfc-0124](../../../rfcs/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md), [rfc-0126](../../../rfcs/rfc-0126-t-as-a-copy-borrowed-view.md), [rfc-0171](../../../rfcs/rfc-0171-prefix-array-type-syntax-t-and-t-n.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -84,7 +84,7 @@ An array index expression must have type `u64`.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=0dc8669d5115 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0007](../../../rfcs/4-implemented/rfc-0007-uint-type.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0007](../../../rfcs/rfc-0007-uint-type.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -153,7 +153,7 @@ module may implement `SliceIndex` for a key type of its own.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="SliceIndex is not yet declared." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -244,7 +244,7 @@ of `split_at` and `split_at_var` borrow the receiver; the two parts of `split_at
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2606" reason="The sequence operations are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/3-integrated/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0124](../../../rfcs/rfc-0124-sequence-types-fixed-arrays-slices-and-the-growable-list.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -317,7 +317,7 @@ element count.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=093cc0e47b41 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0126](../../../rfcs/rfc-0126-t-as-a-copy-borrowed-view.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -354,7 +354,7 @@ has no values, and the reverse conversion is not permitted.
 <!-- rfc.py:last_reviewed e8e14c6ae5f2bf573be68a5b7f8bf59013cbef8f text=869512f5ee5d -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md), [rfc-0126](../../../rfcs/4-implemented/rfc-0126-t-as-a-copy-borrowed-view.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/rfc-0053-fixed-size-arrays.md), [rfc-0126](../../../rfcs/rfc-0126-t-as-a-copy-borrowed-view.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -383,7 +383,7 @@ The element type and the length's value both participate in type identity, inclu
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=ac66a2441401 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/rfc-0053-fixed-size-arrays.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -421,7 +421,7 @@ with `N` of zero the result is dropped.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=3d3b50d18a57 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/rfc-0053-fixed-size-arrays.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -447,7 +447,7 @@ Where `[T; N]` is expected, an array literal is accepted only when it contains e
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e294a1f600df -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/rfc-0053-fixed-size-arrays.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -468,7 +468,7 @@ A fixed-size array type `[T; N]` is valid as a struct field type.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=e770533673b4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/rfc-0053-fixed-size-arrays.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -484,7 +484,7 @@ A fixed-size array may have another fixed-size array as its element type, such a
 <!-- rfc.py:last_reviewed e7d2c1d4 text=37d99b223e51 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/rfc-0053-fixed-size-arrays.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -500,7 +500,7 @@ different exact count is rejected.
 <!-- rfc.py:last_reviewed 8156f9b70d40f62450255e0a8c9ce9c1af2d21b4 text=bcc731d96e07 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/rfc-0053-fixed-size-arrays.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -520,7 +520,7 @@ run-time expression.
 <!-- rfc.py:last_reviewed e7d2c1d4 text=5b3ef2cdc3e6 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/rfc-0053-fixed-size-arrays.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -535,7 +535,7 @@ Every literal index into `[T; 0]` is statically rejected because it is out of bo
 <!-- rfc.py:last_reviewed e7d2c1d4 text=5ca5fd9938d4 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/4-implemented/rfc-0053-fixed-size-arrays.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0053](../../../rfcs/rfc-0053-fixed-size-arrays.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -616,7 +616,7 @@ namespace, and a length parameter and a type parameter of one list do not share 
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/rfc-0312-compile-time-length-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -638,7 +638,7 @@ require a constant expression as a length or count, a length parameter is admitt
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/rfc-0312-compile-time-length-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -661,7 +661,7 @@ length parameter that neither the arguments, the expected type nor a turbofish d
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/rfc-0312-compile-time-length-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -694,7 +694,7 @@ testing `N == 0`, `get` or a loop over a borrow of the array.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/rfc-0312-compile-time-length-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -711,7 +711,7 @@ methods.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/rfc-0312-compile-time-length-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -737,7 +737,7 @@ the for-in chapter.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Array<T, N> is not yet a lang item." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/rfc-0312-compile-time-length-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -770,7 +770,7 @@ constant.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#2608" reason="Length parameters are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/3-integrated/rfc-0312-compile-time-length-parameters.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0312](../../../rfcs/rfc-0312-compile-time-length-parameters.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

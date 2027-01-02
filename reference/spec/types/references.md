@@ -66,7 +66,7 @@ used where `&var T` is expected.
 <!-- rfc.py:last_reviewed 356734ed88bb2af4847fbe11199b889b1f38f586 text=ee405161aa3f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/4-implemented/rfc-0067a-reference-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/rfc-0067a-reference-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -140,7 +140,7 @@ the referent out, one `*` per reference layer, and only a `Copy` referent can be
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=cef46313b214 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/4-implemented/rfc-0067a-reference-types.md), [rfc-0185](../../../rfcs/4-implemented/rfc-0185-remove-type-directed-dereference.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0067a](../../../rfcs/rfc-0067a-reference-types.md), [rfc-0185](../../../rfcs/rfc-0185-remove-type-directed-dereference.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

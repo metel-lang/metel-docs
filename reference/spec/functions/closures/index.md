@@ -83,7 +83,7 @@ depends on such a parameter is inferred with it: `|p| { pass_ref(p) }` is not qu
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../../rfcs/rfc-0303-anchor-generic-callable-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->

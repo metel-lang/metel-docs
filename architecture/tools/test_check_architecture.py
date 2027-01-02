@@ -402,9 +402,9 @@ class GapRecordTests(ArchitectureCorpusCase):
         return "\n## Known gaps\n\n" + ca.GAPS_MARKER + "\n"
 
     def write_rfc(self, stage, number="0122"):
-        d = self.tmp / "rfcs" / stage
+        d = self.tmp / "rfcs"
         d.mkdir(parents=True, exist_ok=True)
-        (d / f"rfc-{number}-x.md").write_text("# rfc\n")
+        (d / f"rfc-{number}-x.md").write_text(f"---\nid: rfc-{number}\nstatus: {stage}\n---\n# rfc\n")
 
     def findings(self):
         return [str(f) for f in self.run_checks()]
@@ -421,16 +421,16 @@ class GapRecordTests(ArchitectureCorpusCase):
         return [str(w) for w in ca.gap_landed_rfc_warnings(gaps, self.tmp / "rfcs", self.tmp)]
 
     def test_a_known_gap_whose_rfcs_all_landed_is_warned_about(self):
-        warnings = self.landed_warnings("known", "3-integrated")
+        warnings = self.landed_warnings("known", "integrated")
         self.assertEqual(1, len(warnings))
         self.assertIn("no RFC in `rfc:` still has to land", warnings[0])
 
     def test_a_gap_whose_rfc_has_not_landed_or_that_is_accepted_is_not(self):
-        self.assertEqual([], self.landed_warnings("known", "2-accepted"))
-        self.assertEqual([], self.landed_warnings("accepted", "4-implemented"))
+        self.assertEqual([], self.landed_warnings("known", "accepted"))
+        self.assertEqual([], self.landed_warnings("accepted", "implemented"))
 
     def test_a_refused_rfc_is_no_remaining_work(self):
-        self.assertEqual(1, len(self.landed_warnings("known", "6-refused")))
+        self.assertEqual(1, len(self.landed_warnings("known", "refused")))
 
     def test_unknown_area_is_a_finding(self):
         text = VALID_GAP.replace("GAP-TYPES-001", "GAP-WIDGETS-001")
@@ -471,15 +471,15 @@ class GapRecordTests(ArchitectureCorpusCase):
         text = VALID_GAP.replace("disposition: known", "disposition: resolved").replace(
             "- `spec.types.generics.legality-1`", "- `spec.types.generics.legality-1`\n- `RFC-0122`"
         ).replace("None yet.", "Landed via the RFC.")
-        self.write_rfc("1-under-review")
+        self.write_rfc("under-review")
         self.write_gap_corpus(gap_text=text)
-        self.assertTrue(any("requires an `affects` RFC at stage 3-integrated or 4-implemented" in f for f in self.findings()))
+        self.assertTrue(any("requires an `affects` RFC at status integrated or implemented" in f for f in self.findings()))
 
     def test_resolved_with_landed_rfc_passes(self):
         text = VALID_GAP.replace("disposition: known", "disposition: resolved").replace(
             "- `spec.types.generics.legality-1`", "- `spec.types.generics.legality-1`\n- `RFC-0122`"
         ).replace("None yet.", "Landed via the RFC.")
-        self.write_rfc("3-integrated")
+        self.write_rfc("integrated")
         self.write_gap_corpus(gap_text=text)
         self.assertEqual([], self.findings())
 
@@ -625,7 +625,7 @@ class SpecLimitMarkerTests(GapRecordTests):
         self.assertTrue(any("must name its tracking issue" in f for f in self.marker_findings()))
 
     def test_valid_schedule_fields_pass(self):
-        self.write_rfc("2-accepted", "0122")
+        self.write_rfc("accepted", "0122")
         text = VALID_GAP.replace("review: null", "tracked_by: metel-core#1293, metel-core#12\nrfc: RFC-0122\nreview: null")
         self.write_gap_corpus(gap_text=text)
         self.assertEqual([], self.marker_findings())
@@ -732,7 +732,7 @@ class ResolutionCitationTests(GapRecordTests):
         self.assertEqual([], [w for w in warnings if "cites only closed" in w])
 
     def test_a_tracked_by_or_an_rfc_means_the_plan_is_not_prose_only(self):
-        self.write_rfc("2-accepted", "0122")
+        self.write_rfc("accepted", "0122")
         for extra in ("tracked_by: metel-core#78", "rfc: RFC-0122"):
             warnings, _ = self.warnings({77: {"state": "closed", "milestone": "x"}, 78: {"state": "open", "milestone": "y"}}, extra=extra)
             self.assertEqual([], [w for w in warnings if "cites only closed" in w], extra)
@@ -740,7 +740,7 @@ class ResolutionCitationTests(GapRecordTests):
     def test_a_resolved_record_is_not_checked(self):
         self.corpus()
         text = VALID_GAP.replace("disposition: known", "disposition: resolved").replace("None yet.", "Fixed by metel-core#77, RFC-0122.")
-        self.write_rfc("4-implemented", "0122")
+        self.write_rfc("implemented", "0122")
         self.write_gap_corpus(gap_text=text.replace("## Affects\n\n- `spec.types.generics.legality-1`", "## Affects\n\n- `spec.types.generics.legality-1`\n- `RFC-0122`"))
         warnings, unresolved = [], []
         self.run_checks(pending_resolver=lambda n: {"state": "closed", "milestone": None}, pending_unresolved=unresolved, tracked_warnings=warnings)

@@ -84,7 +84,7 @@ the same `match` expression.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7c11426f44ec -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0018](../../../../rfcs/4-implemented/rfc-0018-match-arm-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0018](../../../../rfcs/rfc-0018-match-arm-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -104,7 +104,7 @@ arm's result, while a block with no tail produces `()`.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=31e12d767400 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0018](../../../../rfcs/4-implemented/rfc-0018-match-arm-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0018](../../../../rfcs/rfc-0018-match-arm-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -123,7 +123,7 @@ Bindings introduced by an arm's pattern are in scope throughout that arm's block
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=7ea9f244ff06 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0018](../../../../rfcs/4-implemented/rfc-0018-match-arm-blocks.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0018](../../../../rfcs/rfc-0018-match-arm-blocks.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -140,7 +140,7 @@ satisfy this (`match (a, b) { … }`), as does the unit literal (`match () { …
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=8a45c4d8f93f -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0156](../../../../rfcs/4-implemented/rfc-0156-parenthesize-match-scrutinee.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0156](../../../../rfcs/rfc-0156-parenthesize-match-scrutinee.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

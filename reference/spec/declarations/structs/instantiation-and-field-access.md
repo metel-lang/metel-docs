@@ -80,7 +80,7 @@ init). Shorthand and explicit fields may be freely mixed within one struct liter
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=9074134dfa55 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0115](../../../../rfcs/4-implemented/rfc-0115-field-initializer-separator.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0115](../../../../rfcs/rfc-0115-field-initializer-separator.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -102,7 +102,7 @@ scope at the literal.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=01947227eac1 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0115](../../../../rfcs/4-implemented/rfc-0115-field-initializer-separator.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0115](../../../../rfcs/rfc-0115-field-initializer-separator.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -122,7 +122,7 @@ expected, it is an error (`T0003`).
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=5063aad3b3c0 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0106](../../../../rfcs/4-implemented/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0106](../../../../rfcs/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -143,7 +143,7 @@ struct value.
 <!-- rfc.py:last_reviewed 835a4303a97094cc5995363f542d90fd5ffe9fa8 text=b51211001b31 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0106](../../../../rfcs/4-implemented/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0106](../../../../rfcs/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -159,7 +159,7 @@ zero-field struct's, is not a value.
 <!-- rfc.py:last_reviewed 835a4303a97094cc5995363f542d90fd5ffe9fa8 text=990904c002ee -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0106](../../../../rfcs/4-implemented/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0106](../../../../rfcs/rfc-0106-optional-braces-for-empty-constructors.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -205,7 +205,7 @@ and a function call.
 <!-- rfc.py:last_reviewed 3d9013f1b03e7f71531bb48fbc486ac02e52b015 text=6d7ded87648c -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0100](../../../../rfcs/4-implemented/rfc-0100-constructor-call-construction.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0100](../../../../rfcs/rfc-0100-constructor-call-construction.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->
@@ -278,7 +278,7 @@ restricted the same way.
 <!-- rfc.py:last_reviewed 9bb187e16530b2ba42c35db4377c71025e38b9bf text=d0920daa5f01 -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0100](../../../../rfcs/4-implemented/rfc-0100-constructor-call-construction.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0100](../../../../rfcs/rfc-0100-constructor-call-construction.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:fixtures:start -->

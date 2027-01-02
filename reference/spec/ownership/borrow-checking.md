@@ -61,7 +61,7 @@ Borrowing a place issues a loan of it. `&p`, a `&self` receiver and a `[&p]` cap
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/rfc-0122-borrow-checking.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -157,7 +157,7 @@ and after a reinitialization, the whole value again.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/rfc-0122-borrow-checking.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -202,7 +202,7 @@ Copying a value that holds a loan gives the copy the same loan; the loan is live
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/rfc-0122-borrow-checking.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -322,7 +322,7 @@ place. A conflict is rejected with `T0020`.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/rfc-0122-borrow-checking.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -413,7 +413,7 @@ through `p`: the result's origin holds the new loan and every loan in `p`'s orig
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/rfc-0122-borrow-checking.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -487,7 +487,7 @@ they are instantiated with.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/rfc-0122-borrow-checking.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -524,7 +524,7 @@ result type that names the chosen anchor may return it.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#848" reason="Anchors are not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/3-integrated/rfc-0303-anchor-generic-callable-types.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0303](../../../rfcs/rfc-0303-anchor-generic-callable-types.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -561,7 +561,7 @@ of a `&var self` method. It may be read and borrowed with `&`.
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="The current interpreter accepts an exclusive access through a shared outer layer." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/rfc-0122-borrow-checking.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -595,7 +595,7 @@ environment's field. A `[&var x]` capture that the body never writes through dra
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/rfc-0122-borrow-checking.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
@@ -643,7 +643,7 @@ with its location, that keeps the loan live; for an escape, the borrowed storage
 <!-- rfc.py:exemption kind="blocked" ref="metel-core#847" reason="Borrow checking is not yet implemented." -->
 
 <!-- rfc.py:origins:start -->
-<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/3-integrated/rfc-0122-borrow-checking.md)_</span>
+<span class="rigor-backlink">_Referenced by: [rfc-0122](../../../rfcs/rfc-0122-borrow-checking.md)_</span>
 <!-- rfc.py:origins:end -->
 
 <!-- rfc.py:exemption:rendered:start -->
