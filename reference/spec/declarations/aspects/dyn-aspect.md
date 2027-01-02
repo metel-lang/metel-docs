@@ -15,7 +15,7 @@ so an object is used behind a pointer: `&Dyn<A>` and `&var Dyn<A>` borrow one, a
 [existential type](../../types/existentials.md) `exists<T: A> T`, which a program using objects does not need to know.
 
 The examples on this page are written in the earlier spelling, which the current interpreter accepts, until the
-implementation lands: `Dyn<A>` there is `Dyn<A>`, and an owned `Dyn<A>` held by value is `Box<Dyn<A>>`, made with
+implementation lands: `dyn A` there is `Dyn<A>`, and an owned `dyn A` held by value is `Box<Dyn<A>>`, made with
 `Box::new(..)`.
 
 ```metel
