@@ -706,6 +706,7 @@ class FlatLayoutTests(unittest.TestCase):
     def test_a_path_through_a_retired_status_folder_is_a_path_reference(self):
         self.assertTrue(rfc.PATH_REF_RE.search("rfcs/4-implemented/rfc-0071-ownership.md"))
         self.assertTrue(rfc.PATH_REF_RE.search("rfcs/rfc-0071-ownership.md"))
+        self.assertIsNone(rfc.PATH_REF_RE.search("rfcs/rfc-NNNN-slug.md"))
 
 
 class CheckWiringTests(unittest.TestCase):

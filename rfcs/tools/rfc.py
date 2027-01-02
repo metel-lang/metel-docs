@@ -626,7 +626,7 @@ def cmd_supersede(args):
 
 # A path to an RFC file: `rfcs/rfc-NNNN-slug.md`, or through a folder of the retired per-status
 # layout (`rfcs/rfc-...`), which no longer exists and so is reported as dangling.
-PATH_REF_RE = re.compile(r"rfcs/(?:[0-6]-[a-z-]+/)?rfc-[\w.-]+\.md")
+PATH_REF_RE = re.compile(r"rfcs/(?:[0-6]-[a-z-]+/)?rfc-\d[\w.-]*\.md")
 
 
 SPEC_DIR = REPO_ROOT / "reference" / "spec"
