@@ -30,15 +30,19 @@ By convention:
 ## Keywords
 
 ```
-and       as        aspect    break     continue  derived   dyn
-else      enum      export    extend    extends   false     for
-fun       if        impl      import    let       loop      match
-mut       once      or        pub       public    record    requires
-return    root      self      std       struct    super     true
-var       where     while
+and       as        aspect    break     continue  derived   else
+enum      export    extend    extends   false     for       fun
+if        impl      import    let       loop      match     mut
+once      or        pub       public    record    requires  return
+root      self      std       struct    super     true      var
+where     while
 ```
 
 > **Pending** metel-core#2554 `dyn` is still a keyword in the interpreter; with [aspect objects](declarations/aspects/dyn-aspect.md) spelled `Dyn<A>`, a library type, it is not one.
+
+`exists` and `pack` are [contextual keywords](types/existentials.md#spec.types.existentials.syntax.legality-1): each is a
+keyword only where it starts its construct and is followed by `<`, `exists` in a type and `pack` in an expression.
+Elsewhere they are identifiers, so a function named `exists`, such as `std::fs::exists`, keeps its name.
 
 `pub` is the visibility keyword. `public` is its legacy spelling and stays reserved, so [using it is a parse error](modules/visibility.md#spec.modules.visibility.legality-1), as with `impl` and `mut`.
 

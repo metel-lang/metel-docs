@@ -10,8 +10,10 @@ form ([Attributes](attributes/index.md)), `pub let` and constant expressions as 
 repeat counts ([Constants](declarations/variables/constants.md)), and `@native` in place of
 `NativeBinding` ([Native Declarations](functions/native-functions.md)), block expressions and braceless bodies
 ([Control Flow](expressions/control-flow/index.md#bodies)), `:=` function bodies
-([Function Declarations](functions/declarations.md)), and a written function type without a result
-([First-Class Functions](functions/first-class-functions.md)).
+([Function Declarations](functions/declarations.md)), a written function type without a result
+([First-Class Functions](functions/first-class-functions.md)), and existential types, `pack` and the
+type-binder pattern ([Existential Types](types/existentials.md#syntax)), with `exists` and `pack` as
+contextual keywords.
 
 > **Pending** metel-core#2566 the parser does not yet accept attributes (`@name(args)`).
 
@@ -24,6 +26,8 @@ repeat counts ([Constants](declarations/variables/constants.md)), and `@native` 
 > **Pending** metel-core#2588 the parser still requires the result of a written function type.
 
 > **Pending** metel-core#2594 the parser does not yet accept the bound `~Sized` (`Bound → "~" TypePath`).
+
+> **Pending** metel-core#2554 the parser does not yet accept `exists<..> Body`, `pack<..> e` or the type-binder pattern `<T> p`, and still accepts `dyn A` (`DynType`) in place of `Dyn<A>`.
 
 ```
 Program → ( ImportDecl | ExportDecl )* Declaration* "EOF"

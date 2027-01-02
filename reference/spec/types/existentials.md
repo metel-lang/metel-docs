@@ -27,6 +27,45 @@ fun main() {
 }
 ```
 
+## Syntax
+
+[Three forms are written](#spec.types.existentials.syntax.legality-1): the type `exists<..> Body`, the written pack
+`pack<..> e`, and the type-binder pattern `<T> p` that opens an existential.
+
+```text
+ExistsType        → "exists" "<" HiddenParam ( "," HiddenParam )* ","? ">" Type
+HiddenParam       → IDENTIFIER ( ":" BoundList )?
+                  | "'" IDENTIFIER
+PackExpression    → "pack" "<" Type ( "," Type )* ","? ">" UnaryExpression
+TypeBinderPattern → "<" BinderName ( "," BinderName )* ","? ">" Pattern
+BinderName        → IDENTIFIER | "'" IDENTIFIER
+```
+
+`ExistsType` is an alternative of `Type`, and its body reaches as far as a type does: `exists<T: A> &T` hides `T` behind
+the reference, and `&exists<T: A> T` is a reference to an existential. `PackExpression` is an alternative of
+`UnaryExpression`, so `pack<Red> 7 : exists<T: Tag> i64` ascribes the pack. `TypeBinderPattern` is an alternative of
+`Pattern`, written wherever a pattern is, including the binding of a `for`. A type parameter's bounds are a
+`BoundList` as for a generic parameter, outlives bounds and `~Sized` included; a brand, `'b`, takes no bounds here.
+
+<details>
+<summary>Formal rules</summary>
+
+##### Legality Rule {#spec.types.existentials.syntax.legality-1}
+
+The productions above extend [the grammar](../grammar.md). `exists` and `pack` are contextual keywords: `exists` is a
+keyword only at the start of a type and followed by `<`, and `pack` only at the start of a unary expression and
+followed by `<`. Elsewhere each is an identifier. A type binder names each hidden parameter of the existential it
+opens, in order, with an anchor name for a brand and a type name for a type; a binder with the wrong number or kind of
+names is an error.
+
+<!-- rfc.py:exemption kind="blocked" ref="metel-core#2554" reason="The parser does not yet accept existential types, packs or type-binder patterns." -->
+
+<!-- rfc.py:exemption:rendered:start -->
+<span class="rigor-backlink">_Exempt from fixture coverage — blocked on metel-core#2554: The parser does not yet accept existential types, packs or type-binder patterns._</span>
+<!-- rfc.py:exemption:rendered:end -->
+
+</details>
+
 ## The type
 
 [`exists<T: B> Body` binds a hidden parameter `T` in `Body`](#spec.types.existentials.the-type.legality-1), with
