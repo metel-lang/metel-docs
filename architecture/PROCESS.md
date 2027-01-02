@@ -439,7 +439,7 @@ The code and its markers live in metel-core; the generated evidence text lives i
 metel-docs. Two repositories, two CI jobs, checking *different* things, not mirrors of
 each other:
 
-- **metel-docs' `architecture-check.yml`** (ADR-0064) does **not** check out metel-core. It
+- **metel-docs' `checks.yml`** (ADR-0064) does **not** check out metel-core. It
   runs the two tools' regression tests and `check_architecture.py --check` (structure,
   cross-references, required fields). Nothing in this repository depends on metel-core's
   code any more, so a core pull request in flight cannot make a docs pull request fail.

@@ -24,7 +24,7 @@ flowchart TD
     start["/start-issue: branch from develop<br/>PROC-WORK-001, PROC-CI-007"]
     local["pre-commit and pre-push hooks<br/>PROC-CI-006"]
     docsPr["metel-docs pull request<br/>only if the change cites a new claim, spec rule or tool<br/>PROC-CI-002, PROC-WORK-003"]
-    docsCi["architecture-check.yml, check-examples.yml,<br/>check-mdx.yml, rfc-check.yml<br/>PROC-CI-003, PROC-CI-004, PROC-DOCS-010, PROC-DOCS-011"]
+    docsCi["checks.yml<br/>PROC-CI-003, PROC-CI-004, PROC-DOCS-010, PROC-DOCS-011"]
     docsMain["metel-docs main<br/>PROC-DOCS-001"]
     bump["bump-docs.sh moves the docs gitlink<br/>PROC-DOCS-003"]
     ship["/ship-issue: core pull request<br/>PROC-CI-007"]

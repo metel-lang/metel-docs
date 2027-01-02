@@ -33,9 +33,7 @@ or warns when one is missing from this table or a row names something that no lo
 | `metel-core` | `AGENTS.md` | process document: PROC-WORK-001, PROC-WORK-002, PROC-WORK-003, PROC-WORK-008, PROC-CI-007 |
 | `metel-core` | `ROADMAP.md` | process document: PROC-WORK-004, PROC-WORK-005, PROC-WORK-006 |
 | `metel-core` | `RELEASING.md`, `PROCESSES.md` | process documents; they link here (PROC-RELEASE-001). `PROCESSES.md` is a pointer to this specification |
-| `metel-docs` | `.github/workflows/architecture-check.yml`, `rfc-check.yml` | PROC-CI-003, PROC-DOCS-008, PROC-DOCS-009 |
-| `metel-docs` | `.github/workflows/check-examples.yml`, `.github/scripts/wait-for-core-binary.sh`, `test_wait_for_core_binary.sh` | PROC-CI-004, PROC-DOCS-010 |
-| `metel-docs` | `.github/workflows/check-mdx.yml`, `tools/mdx-check-site` | PROC-DOCS-011 |
+| `metel-docs` | `.github/workflows/checks.yml`, `.github/scripts/wait-for-core-binary.sh`, `test_wait_for_core_binary.sh`, `tools/mdx-check-site` | PROC-CI-003, PROC-CI-004, PROC-DOCS-008, PROC-DOCS-009, PROC-DOCS-010, PROC-DOCS-011 |
 | `metel-docs` | `architecture/tools/generate_architecture_evidence.py` | PROC-DOCS-004, PROC-DOCS-006, PROC-CI-002, PROC-CI-005 |
 | `metel-docs` | `architecture/tools/check_architecture.py` | PROC-DOCS-007, PROC-DOCS-009 |
 | `metel-docs` | `architecture/tools/check_operations.py`, `check_flows.py` (+ tests) | PROC-CI-008 |
