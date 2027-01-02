@@ -74,7 +74,7 @@ There are no releases before B1 (language owner, 2026-12-27), so no migration to
 - **The cutover, in three steps** *(provisional, as RFC-0309's)*. Core CI checks core against its docs pin and docs
   CI checks the spec's examples against core's rolling `develop` binary, so a single paired change fails one side:
   (1) core accepts both `>->` and `>=>`; (2) the spec moves, its examples checked by that binary, and the pin is
-  bumped; (3) core rewrites its programs and `>->` becomes the error. If RFC-0309 is accepted at the same time, the
+  bumped; (3) core rewrites its programs and `>->` becomes the error. If RFC-0309 lands at the same time, the
   two cutovers may share their steps.
 - **Other consumers.** The website's syntax highlighting (`metel-website`) and `metel-lsp` (RFC-0225) are told of
   the change, with section 2's guard case as a test.

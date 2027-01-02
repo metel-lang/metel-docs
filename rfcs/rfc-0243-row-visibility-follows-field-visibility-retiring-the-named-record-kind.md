@@ -27,7 +27,7 @@ structural matching, and because publishing the row publishes its fields, every 
 whether that bit deserves a separate declaration kind, now that three things have changed since RFC-0120 and RFC-0137 argued for
 it: named views name, narrow and destructure a struct's row (RFC-0109, RFC-0144, RFC-0146 to RFC-0148); the opt-in for
 row-conditional impls moves from the declaration kind to an explicit, per-grant check (RFC-0202 section 6, RFC-0250
-section 0 — RFC-0209's own header-entry proposal for this is superseded); and RFC-0202 needs tuple structs to satisfy
+section 0 — RFC-0209's own header-entry proposal for this is not pursued); and RFC-0202 needs tuple structs to satisfy
 row predicates.
 
 It lists every option discussed, with worked examples of what each gains and costs, and states a non-binding lean for what is

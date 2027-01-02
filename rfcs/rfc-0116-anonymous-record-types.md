@@ -26,7 +26,7 @@ coverage:
 >
 > **This is the piece of the cluster with no dependencies at all**, and the reason the
 > split is six-way rather than three-way: it can be accepted and implemented today,
-> without RFC-0071 (Ownership and Move Semantics, `2-accepted`, 0% implemented), without
+> without RFC-0071 (Ownership and Move Semantics) implemented, without
 > RFC-0076 (Brand Types), and without any row-kind or row-unification
 > machinery. Everything else in the cluster sits behind one of those.
 

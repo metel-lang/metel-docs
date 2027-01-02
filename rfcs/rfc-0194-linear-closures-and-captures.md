@@ -258,7 +258,7 @@ fun passes(t: Token)       { let f := [t] linear || { close(t); }; run_maybe(f);
 1. **Status quo (affine `once` only).** Leaves the laundering hole: a linear value moved into a
    closure can be silently lost. Rejected.
 2. **A `linear fun` type and `[move x]` captures (RFC-0046/0049).** A separate closure type and
-   capture keyword. RFC-0046 was refused; the shipped capture lists and the single `Type::Fun`
+   capture keyword. RFC-0046 did not; the shipped capture lists and the single `Type::Fun`
    already carry what it wanted, with linearity written in the closure prefix and checked against the captures.
 3. **Auto-generated `Drop` for linear closures (RFC-0049 option B).** Lets the obligation be
    discharged by discarding. Rejected above; reopenable with the cleanup design.

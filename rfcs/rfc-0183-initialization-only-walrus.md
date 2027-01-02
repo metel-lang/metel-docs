@@ -216,7 +216,7 @@ The proposal does not leave that to the type checker. See Open Question 1.
   weeks ago and users who migrated once migrate again. Pre-1.0 and no edition gating
   (RFC-0020's precedent), but it should not be minimised.
 - **Reintroduces `=`-in-expression hazards** (§2) that RFC-0136 happened to remove.
-- **Churn in implemented RFCs.** RFC-0136 is `4-implemented`; this amends its normative
+- **Churn in implemented RFCs.** RFC-0136 has shipped; this amends its normative
   invariant and one audit row, and the spec rule
   `spec.declarations.variables.mutable-bindings.legality-1` (which says "both the initializer
   and a subsequent plain reassignment use the `:=` separator") changes.
@@ -368,7 +368,7 @@ A review against the grammar and the corpus found four things this RFC did not s
 ## References
 
 - RFC-0136 — Walrus for Kept Bindings. Amended by this RFC.
-- RFC-0221 — Dotted Row Labels; §5. Recommended to land first. (RFC-0187, `{| … |}`, is refused.)
+- RFC-0221 — Dotted Row Labels; §5. Recommended to land first. (RFC-0187's `{| … |}` is not pursued.)
 - RFC-0100 — keyword arguments (`method(param1 = 4)`), interacts via §2.
 - RFC-0098 — surface keyword renames (precedent for pre-1.0 lexical migrations).
 - RFC-0020 — rebranding (no-edition-gating breaking-change precedent).

@@ -149,7 +149,7 @@ passes sits after the `ctx.lookup(name)` early return.
 
 (RFC-0101's PascalCase-for-types convention makes the collision above unidiomatic anyway,
 but this RFC does not depend on that convention holding — it must be correct for code that
-violates it, since RFC-0101 is still a draft.)
+violates it: RFC-0101 is not part of the spec.)
 
 ### 1.3 Which positions have an expected type
 

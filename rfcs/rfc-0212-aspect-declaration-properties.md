@@ -220,7 +220,7 @@ extend Token: !Send;                                      // opt-out of an auto 
 - **RFC-0202** — proposes `satisfying` as an explicit refinement of `declared`: both keywords written on
   the aspect's own declaration, neither implying the other; a `satisfying` aspect without `declared` has no named-type
   colon-list entry at all. Reuses this RFC's section 1 rule (`extend T: A` is an error for a `declared` aspect) rather than
-  restating it. Not decided until RFC-0202 is accepted.
+  restating it. Not decided before RFC-0202's design is.
 
 ## Open questions
 

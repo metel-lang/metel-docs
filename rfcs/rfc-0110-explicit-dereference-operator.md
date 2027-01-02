@@ -552,7 +552,7 @@ of reference type where §5 needs a *place*.
   straightforward new addressable place under the existing rule (§6 above).
 - RFC-0067 (Lifetime Anchors) — historical: its earlier allocator-pointer borrow-deref (`&a expr` for
   `@a T`) was dropped (RFC-0067 section 12); owning pointers are now RFC-0289's `Box<T, A>`.
-- RFC-0071 (Ownership and Move Semantics, accepted, 0% implemented) — the eventual
+- RFC-0071 (Ownership and Move Semantics) — the eventual
   home for exclusivity *enforcement*; this RFC only extends/restores notation, same
   posture RFC-0067a itself took.
 - RFC-0112 (Auto-Deref Scope and Expected-Type Provenance, superseded by RFC-0185) — split out of this

@@ -335,7 +335,7 @@ other — which is evidence for the decomposition thesis rather than an extra ru
      intermediate frame carries its requirement in its type, so it need not be re-declared
      — the value-side answer to the same question.
 5. **Does this subsume RFC-0065 §1b, or coexist with it?** §4 asserts it should subsume it.
-   The migration is not specified here, and RFC-0065 is `2-accepted`, so this is a real
+   The migration is not specified here, and RFC-0065 stands, so this is a real
    cross-RFC amendment to sequence, not a footnote.
 
 ---

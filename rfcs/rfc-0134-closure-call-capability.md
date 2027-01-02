@@ -647,9 +647,9 @@ genuinely out of scope here.
   opened once this idea was worth writing down rather than only naming. **Note the
   relationship has since tightened for §1 specifically:** §4's `use_multiplicity` field
   *is* RFC-0135's "`Copy` is `many` for the by-value-use operation," applied to closures.
-  §1 needs somewhere to put its answer regardless of whether RFC-0135 is accepted, so
+  §1 needs somewhere to put its answer whatever RFC-0135 decides, so
   this is not a hard dependency — but the two documents now describe the same
-  representation, and if RFC-0135 is refused, §1's second field stays and simply keeps
+  representation, and without RFC-0135, §1's second field stays and simply keeps
   the name `Copy` rather than gaining the unified vocabulary.
 
   **Update (2026-08-31):** **RFC-0157 (Closure Capture Default (Move); regular-value analysis split to RFC-0162)**
@@ -880,7 +880,7 @@ re-examining, because the trade-off it was made against will have changed.
   and a non-empty one is rejected outright, so `Drop` is purely type-level today. The
   affine-`once` decision's cost is measured against this, and the decision is worth
   re-examining once #261 lands.
-- `metel-core#739` — "Function types satisfy no aspects, so RFC-0061 §7 is unimplemented
+- `metel-core#739` — "Function types satisfy no aspects, so RFC-0061 §7 does not apply to them
   and move checking compensates with a hardcoded `Copy` special case," filed from this
   RFC's Open Questions investigation. Owns the two-notions-of-`Copy` split this RFC
   records but deliberately does not close.

@@ -9,7 +9,7 @@ bucket: addition
 > **Status — under review.** Moved back from accepted: the struct definitions use
 > `brand 'b` as a type parameter kind (`struct Rc<T, brand 'b>`, `PhantomBrand<'b>`),
 > which is syntax from RFC-0076 (Brand Types). RFC-0076 Q1 (brand introduction
-> mechanism) remains unresolved. Until RFC-0076 is accepted, the type signatures in
+> mechanism) remains unresolved, and until it is settled the type signatures in
 > this RFC are formally incomplete. Blocking: RFC-0076. Also depends on RFC-0071
 > (Ownership and Move Semantics) and RFC-0072 (Negative Bounds).
 
@@ -539,7 +539,7 @@ remains an open question (§Unresolved questions).
 
 3. **Token-gated static exclusive access.** Contingent on RFC-0076 (brand types). The
    `RcToken<'b>` direction is the target; formal specification deferred to a follow-on
-   RFC once RFC-0076 is accepted.
+   RFC once RFC-0076's brand introduction is settled.
 
 4. **Static exclusive access for `Arc`.** Contingent on the Rc case being resolved and
    RFC-0064 (structured fork-join parallelism) being accepted. Deferred.

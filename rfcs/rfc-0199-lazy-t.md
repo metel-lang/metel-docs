@@ -142,7 +142,7 @@ enum Stream<T> { Nil, Cons { head: T, tail: Lazy<Stream<T>> } }
    behind `&T` needs a `OnceCell`-style type with interior mutability (RFC-0281). Is
    that a prerequisite or a follow-up?
 2. **Thread safety.** Is `Lazy<T>` `Send`? Does a synchronised variant need a separate type?
-3. **Poisoning vs. abort.** If panics abort the program (RFC-0014 remains draft), `Poisoned` is
+3. **Poisoning vs. abort.** If panics abort the program (no recovery, RFC-0014), `Poisoned` is
    dead code and can be removed.
 4. **Allocation.** Recursive uses (`Stream`) need the thunk on the heap; how this is spelled
    depends on RFC-0063/0143 (allocator placement).

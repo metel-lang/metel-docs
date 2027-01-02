@@ -389,4 +389,4 @@ RFC-0132.
 
 ## Decision
 
-**Outcome:** *(pending; under review until RFC-0132 is accepted, for v0.19.0's stage Comptime)*
+**Outcome:** *(pending; reviewed with RFC-0132, for v0.19.0's stage Comptime)*

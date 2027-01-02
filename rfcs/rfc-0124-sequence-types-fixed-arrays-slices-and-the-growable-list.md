@@ -63,7 +63,7 @@ text's ranges, and `list[i]` indexes a list. Lengths and indices are `u64`.
 ## Motivation
 
 The spec says of the split that it "reflects the current design" and "is not considered final" (GAP-TYPES-002), and
-nothing tracks the gap. Since RFC-0172 and RFC-0289 were integrated, every part of the split has a rule; what is left
+nothing tracks the gap. With RFC-0172 and RFC-0289 in the spec, every part of the split has a rule; what is left
 is to state the contract as one, close the gap, and fix three inconsistencies the integrated text carries:
 
 - An index is a `u64`, but `len()` returns `i64`, and `List::get` and `List::set` take an `i64`, so `a[a.len() - 1]`

@@ -24,4 +24,4 @@ No aspect bound can require ordering or hashing, and no type has such an impleme
 
 ## Resolution
 
-Not scheduled: RFC-0062 is `0-draft` and `Hash` has no RFC. Moves to `planned` once an RFC is accepted and milestoned.
+Not scheduled: `Ord` is proposed in RFC-0062, and `Hash` has no RFC. Moves to `planned` once an RFC is accepted and milestoned.

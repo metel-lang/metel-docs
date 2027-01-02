@@ -270,7 +270,7 @@ row instead.
    hand-writable aspects with these signatures; the `#derive(…)` convenience is
    additive.~~
    **Resolved — formalized 2026-09-27, no new decision.** The RFC's own answer, already
-   stated: `#derive` is additive, never required. (RFC-0093 is `1-under-review` now, not
+   stated: `#derive` is additive, never required. (RFC-0093 is not
    `0-draft` — stale since this entry was written; corrected here in passing.)
 2. ~~**Does `from_record` need a guard against bypassing constructor invariants?** §1 states
    the risk and the convention (don't derive it on such a type). RFC-0114 proposes a real

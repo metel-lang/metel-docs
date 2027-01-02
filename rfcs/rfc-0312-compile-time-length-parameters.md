@@ -20,7 +20,7 @@ impl_status: not-started
 
 > **Status — draft (2026-12-29).** Requested by the language owner for the Storage contract stage (metel-core#726):
 > the minimum that makes `[T; N]` work over every length. It takes RFC-0132 sections 3.1 to 3.5, restated against the
-> current spec. RFC-0311 (Compile-Time Values and Parameters, draft) carries the general design reviewed on
+> current spec. RFC-0311 (Compile-Time Values and Parameters) carries the general design reviewed on
 > 2026-12-28 and widens this RFC later. The owner's decisions recorded there that apply here are kept: the spelling
 > `comptime N: u64`, parenthesized computed arguments in `< >`, and `[T; N]` as the lang item `Array<T, N>`.
 

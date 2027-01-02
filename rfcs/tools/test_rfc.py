@@ -731,11 +731,15 @@ class StatusMentionTests(unittest.TestCase):
             "RFC-0274 was accepted 2026-12-30.",
             "RFC-0148 (superseded by RFC-0146) is history.",
             "RFC-0159 is superseded by RFC-0067.",
+            "RFC-0034 superseded RFC-0002 Q2, which superseded RFC-0155.",
+            "RFC-0144 (Patterns, `superseded` by RFC-0302) is history.",
+            "RFC-0049's framing at the time this RFC was integrated.",
             "RFC-0074 (Shared Ownership) adds `Rc`.",
             "```\nRFC-0074 (draft)\n```",
             "---\nstatus: draft\n---\nText.",
             "> **Status — accepted.** RFC-0001 is accepted.",
             "Not `RFC-0074 (Shared Ownership, draft)`, as an example.",
+            'It asked "what happens if RFC-0100 is refused?" and answered.',
         ):
             self.assertEqual([], self.found(text), text)
         self.assertEqual([], self.found("RFC-0001 (this RFC, draft) says so.", own="rfc-0001"))

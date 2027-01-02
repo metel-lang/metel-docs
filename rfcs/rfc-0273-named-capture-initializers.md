@@ -190,7 +190,7 @@ differs from this one in two accepted cases, which this RFC corrects, as RFC-025
 operand in, so the second use is `T0019`; and a module-level `var step` read at call time is read when the chain is built.
 
 It does not give the parameter count of a first operand whose declaration does not show it, which the lowering
-needs before a type is known; that stays with RFC-0258 and is implemented there (metel-core#2401): the program is
+needs before a type is known; that stays with RFC-0258 (metel-core#2401): the program is
 checked once to read the count from the operand's inferred function type.
 
 ## 5. Compatibility

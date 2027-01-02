@@ -331,5 +331,5 @@ visible wherever implementations are looked up. The orphan rule does not apply, 
   and `Sync` bounds.
 - RFC-0093 (Derive Registration) — governs the derive
   syntax/mechanism `Clone`'s derive depends on; that derive moved with `Clone` to RFC-0206,
-  so this RFC no longer waits on it. (Superseded RFC-0012, which originally specified this, on
+  so this RFC no longer waits on it. (RFC-0012, which originally specified this, on
   2026-07-09.)

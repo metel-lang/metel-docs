@@ -103,7 +103,7 @@ References here to `record T` describe the language before that stage.
 
 ## Enum interaction
 
-RFC-0210 is under review alongside this RFC. `<..R>` here binds one ordinary field-row
+RFC-0210 is reviewed alongside this RFC. `<..R>` here binds one ordinary field-row
 kind; it does not automatically bind an enum's variant inventory. RFC-0254's current
 direction gives an enclosing enum an empty ordinary extracted row. How variant types,
 variant inventories and their binders or extraction are expressed remains open in
@@ -113,7 +113,7 @@ and reconcile this syntax; no such generalization is adopted here.
 
 ## 2. Numeric rows and variadics
 
-`<..R>` binds one row kind, including rows with numeric labels. RFC-0151 is implemented:
+`<..R>` binds one row kind, including rows with numeric labels. By RFC-0151,
 tuples are numeric-label anonymous records. There is no separate tuple-pack kind to
 disambiguate. RFC-0125's remaining positional row operations, including renumbering,
 and RFC-0247's variadic call parameters are separate questions. A tuple-shaped use of

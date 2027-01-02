@@ -212,7 +212,7 @@ Strictness needs no new check. `derives A()` already requires the empty flow to 
    `derives Clone(T), Copy(T)`. A later RFC could give the stated form a different, clearer spelling (the `where` form in the
    alternatives is one candidate) without touching `(..)`. Recommendation: leave it, and revisit when the `derives` stated form is
    next changed. **Decided 2026-11-23:** no one-word spelling; a `pub` conditionally-`Copy` type writes `derives Clone(T), Copy(T)`.
-3. **Does `(..)` apply to a user's derivation before RFC-0238 is accepted?** Only std's `Clone` and `Copy` have a field-wise
+3. **Does `(..)` apply to a user's derivation without RFC-0238?** Only std's `Clone` and `Copy` have a field-wise
    derivation today, so the marks have no user-visible effect on a user's aspect until then. Recommendation: accept this RFC for
    the two std derivations and let RFC-0238 state the rule for derivations that take arguments. **Decided 2026-11-23:** as
    recommended; RFC-0238 section 2 states it, and this implementation covers std's `Clone` and `Copy`.

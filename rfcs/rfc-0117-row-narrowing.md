@@ -17,7 +17,7 @@ impl_status: implemented
 > split happened and what the six pieces are).
 >
 > **Depends on RFC-0116 (Anonymous Record Types) and on RFC-0071 (Ownership and Move
-> Semantics).** RFC-0071 was `2-accepted` but **0% implemented** at the time this note
+> Semantics).** RFC-0071 was **0% implemented** when this note
 > was written — confirmed by direct grep of the interpreter for borrow/move-tracking
 > infrastructure. That was a sequencing dependency on already-accepted work, not a
 > ratification blocker on a draft, but it was the reason this is a separate RFC from

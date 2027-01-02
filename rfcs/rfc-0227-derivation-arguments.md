@@ -47,7 +47,7 @@ The rule of the clause, stated once:
 > `extend<P: A, Q: A, R> T<P, Q, R>: A`, with a body the compiler writes. The arguments choose which type parameters carry the
 > bound.
 
-This is a design draft. Nothing here is accepted. RFC-0224's `via` is implemented for `Copy` only (metel-core#1941) and is
+This is a design draft. Nothing here is accepted. RFC-0224's `via` works for `Copy` only (metel-core#1941) and is
 replaced when this RFC is.
 
 ---

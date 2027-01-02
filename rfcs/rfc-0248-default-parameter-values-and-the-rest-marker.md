@@ -151,7 +151,7 @@ let dial := |host| connect(host, ..);                 // port and tls take their
 let secure := |host, port| connect(host, port, ..);   // the caller chooses the port
 ```
 
-The defaults are evaluated at each call of the closure, and nothing beyond this RFC is needed. Once RFC-0205 is accepted,
+The defaults are evaluated at each call of the closure, and nothing beyond this RFC is needed. With RFC-0205,
 a hole section such as `(connect(_, ..))` is a shorthand for the first; its review has to confirm how an unannotated
 section gets its parameter types. One stored value that can be called both with and without its defaults is not covered
 here; it is left to RFC-0265.

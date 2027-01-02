@@ -148,7 +148,7 @@ spawn { log_event(data) };   // sugar for .detach() — intentional, not acciden
 **What this RFC does not settle: which mechanism actually enforces "must consume."**
 The original version of this section asserted `Fiber<T>` "is a **linear type**" and cited
 "the linearity checker (RFC-0028)" as what makes forgetting to join or detach a compile
-error. RFC-0028 is refused, and no replacement RFC for linearity exists — `linear-types.md`
+error. RFC-0028 does not provide it, and no replacement RFC for linearity exists — `linear-types.md`
 (metel-docs-internal) is exploration, not a numbered proposal, and its own open questions
 include exactly this: `structured-concurrency.md` §3 treats "which mechanism carries the
 must-join guarantee" as the central open concurrency question, reopened 2026-07-07 as
@@ -468,7 +468,7 @@ If Metel later wants scoped fibers that borrow from the enclosing scope, the unc
 
 ## Interaction with linearity — genuinely unresolved, see the note in "Fiber handles and linearity"
 
-The original version of this section cited RFC-0028 as the linearity checker enforcing `Fiber<T>`/`Thread<T>` must be joined or detached. RFC-0028 is refused. This is not restated as settled fact — see the note above and `structured-concurrency.md` §3 for the actual, live state of this question. What survives independent of which mechanism wins: `Mutex<LinearT>` and `Arc<LinearT>` should remain forbidden once `Linear` exists as a real aspect (a linear value cannot be soundly shared), and channel send remains a natural consumption point for a linear value regardless of how the fiber-handle question resolves.
+The original version of this section cited RFC-0028 as the linearity checker enforcing `Fiber<T>`/`Thread<T>` must be joined or detached. RFC-0028 no longer provides it. This is not restated as settled fact — see the note above and `structured-concurrency.md` §3 for the actual, live state of this question. What survives independent of which mechanism wins: `Mutex<LinearT>` and `Arc<LinearT>` should remain forbidden once `Linear` exists as a real aspect (a linear value cannot be soundly shared), and channel send remains a natural consumption point for a linear value regardless of how the fiber-handle question resolves.
 
 ---
 

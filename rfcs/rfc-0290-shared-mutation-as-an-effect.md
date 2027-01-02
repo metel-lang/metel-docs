@@ -15,7 +15,7 @@ tracking: 'https://github.com/metel-lang/metel-core/issues/2518'
 > entries, `where E: !{ Write<'d> }`, not a `lacks` keyword (RFC-0245 section 1).
 >
 > **Acceptance moved to v0.19.0 (language owner, 2026-12-21).** v0.18.0's Memory model settlement records the choice of
-> this model (metel-core#2518, option A) and refuses RFC-0281. This RFC and RFC-0300 are accepted with effects in v0.19.0,
+> this model (metel-core#2518, option A) and refuses RFC-0281. This RFC and RFC-0300 go to v0.19.0 with effects,
 > together with what they need: RFC-0245, RFC-0291 and the handlers of RFC-0140.
 >
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15). Section 6a
@@ -919,7 +919,7 @@ shared mutation with no trusted library code.
 
 1. Generative brands (RFC-0076) and effect rows (RFC-0245) are accepted first; this RFC is reviewed beside them.
    Destruction effects (RFC-0305) are integrated before this RFC is (section 3, Destructors).
-2. Decide section 7 (A or B) before RFC-0281 is accepted or any cell type is implemented.
+2. Decide section 7 (A or B) before any cell type is implemented.
 3. The Godot integration is checked against section 6 before acceptance (open question 6).
 4. Implementation follows the rewrite: the checker needs rows and brands, and the Core evaluator a native handler.
 

@@ -47,7 +47,7 @@ bucket: core
 > **New RFC, split out 2026-07-09** from `reports/substructural-types/linear-types.md`
 > (a living design report) as part of decomposing an oversized RFC-0012 into smaller,
 > independently reviewable pieces. Also resolves a lineage gap: RFC-0024 (Linear Types)
-> was superseded by RFC-0028 (Memory and Reference Model), and RFC-0028 was refused —
+> was superseded by RFC-0028 (Memory and Reference Model), and RFC-0028 did not keep it —
 > its own note says the foundation layer (linear types, owning pointers) "stands and
 > may be implemented," but that content was never re-homed in an active RFC. This RFC
 > is that re-homing, using the current, more developed design from `linear-types.md`

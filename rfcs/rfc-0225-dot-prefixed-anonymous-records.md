@@ -200,7 +200,7 @@ whether the existing parser-error machinery can provide the targeted suggestion.
   Whole-row literal constructor arguments use `..{ .x = 1 }`, retaining the
   dedicated `..{` introducer rather than composing `..` with `.{`. This is value
   argument syntax, distinct by context from the existing `..{ .x: i64 }` type
-  argument. RFC-0226 was superseded when its proposal was consolidated into RFC-0100.
+  argument. RFC-0226's proposal was consolidated into RFC-0100.
 
 
 - **RFC-0221:** retains dotted labels and revisits only the outer delimiter.

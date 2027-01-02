@@ -128,7 +128,7 @@ return types and its `once`/`var` qualifiers, and is move-only (RFC-0166). There
 `-> impl Callable` to avoid writing it: RFC-0161 (`dyn Callable`) is `1-under-review` and
 RFC-0037's `-> impl Aspect` applies to aspects. A factory that returns a capturing closure with a
 non-trivial type therefore has no unwritten form until RFC-0161 lands. This is a deliberate cost of
-treating the signature as the interface, and it should be revisited when RFC-0161 is accepted.
+treating the signature as the interface, and it should be revisited with RFC-0161.
 
 ### Cause of the split
 

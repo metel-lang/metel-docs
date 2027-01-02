@@ -237,7 +237,7 @@ The following blanket impls are natural but deferred pending their aspect defini
 | `extend<T: Ord> T[]: Ord` — lexicographic ordering | RFC-0062 (Ord Comparison Aspect) |
 | `extend<T: Hash> T[]: Hash` — element-wise hashing | No Hash RFC yet |
 
-Until RFC-0062 is accepted, `T[]` does not implement `Ord`. Until a Hash RFC is
+Without an `Ord` aspect (RFC-0062 proposes one), `T[]` does not implement `Ord`. Until a Hash RFC is
 accepted, `T[]` does not implement `Hash`. The blanket impls will be added to
 `std::core` when the respective aspect RFCs are accepted.
 

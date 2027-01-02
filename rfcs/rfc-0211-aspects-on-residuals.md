@@ -92,7 +92,7 @@ aspects.
    usual and its leftover class is recomputed from the surviving components.
 
 **Diagnostics.** The error is `T0012` at the use site. When a written whole-type impl exists, the note names it as the
-cause; when the aspect is derived, the note says the template is not yet available. When RFC-0214 is implemented, the note also names the residual-impl route as the way to give the
+cause; when the aspect is derived, the note says the template is not yet available. With RFC-0214, the note also names the residual-impl route as the way to give the
 aspect a meaning on the residual; until then the diagnostic does not suggest a feature that does not exist. The language keeps no edit
 history, so there is no warning at the edit.
 

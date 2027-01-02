@@ -452,7 +452,7 @@ implementation is exactly `row`, unchecked. This is the sharper statement of wha
 `unsafe` is buying: not "skip a branch", but "affix the brand without earning it."
 
 **This depends on RFC-0026 (`unsafe` blocks), which is not a solid foundation yet.**
-RFC-0026 is `0-draft`, and its own header still describes itself as deferred pending
+RFC-0026's own header describes itself as deferred pending
 RFC-0028 (Memory and Reference Model) and RFC-0046 (Linear Closure Capture) — **both of
 which are actually `6-refused`**, not open or unresolved as RFC-0026's text currently
 claims. That drift is RFC-0026's own to fix, not addressed here, but it means the

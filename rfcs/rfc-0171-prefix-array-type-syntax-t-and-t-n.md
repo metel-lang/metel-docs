@@ -197,7 +197,7 @@ window):
 
 ## Relationship to RFC-0084
 
-RFC-0084 is `6-refused`. It considered the *other* resolution to this same bracket
+RFC-0084 considered the *other* resolution to this same bracket
 mismatch — moving `[T; N]` to match `T[]`'s postfix convention — and refused it on
 Rust-familiarity and migration-cost grounds. This RFC does not reopen that specific
 proposal or dispute its refusal; it resolves the same underlying inconsistency by moving

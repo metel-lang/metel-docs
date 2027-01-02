@@ -268,7 +268,7 @@ parameter; declare `record R`".
    dropping literal-row arguments) would change brand behaviour at the argument and is not part of
    this RFC.
 2. **Variadic packs (RFC-0125).** *Resolved:* packs share the quantifier with rows, now spelled
-   `..Ts: Copy`. RFC-0125 is under review and unimplemented, so it changes spelling only.
+   `..Ts: Copy`. RFC-0125 has no implementation, so it changes spelling only.
 3. **Deprecation window or hard cut?** *Resolved: hard cut*, as RFC-0136 and RFC-0098 were. `row R`
    and `where all R: A` become targeted errors (see Diagnostics), and one parser-based rewrite
    migrates the corpus.

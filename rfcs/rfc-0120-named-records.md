@@ -20,7 +20,7 @@ impl_status: implemented
 
 > **Retargeted to v0.14.0, 2026-09-03.** RFC-0120's Summary capability is *"the declared
 > row satisfies row bounds (RFC-0118) **and** is matched by row-conditional impl
-> resolution (RFC-0121)."* RFC-0118 is `implemented`, but RFC-0121 (Open Rows —
+> resolution (RFC-0121)."* RFC-0118 is in the spec, but RFC-0121 (Open Rows —
 > row-conditional impls, which §1 and Motivation call tier 3's whole reason to exist) is
 > `under-review` and milestoned v0.14.0 (metel-core#792). A v0.13.0 RFC-0120 could deliver
 > only the `record` keyword + row-bound satisfaction — half the stated capability — so it
@@ -368,7 +368,7 @@ parameterized row.
 
    **v0.13 scope, not an open design question.** The spec's own `…legality-3` records that
    the *narrowed* `drop`-receiver spelling this relies on — `&var self: Self.{ .a, .b }` or
-   a row-parameter receiver — depends on RFC-0109/0147/0148, none of which is integrated;
+   a row-parameter receiver — depends on RFC-0109/0147/0148;
    *"until then a drop receiver is always the whole value and the required set is always
    the whole row."* So for v0.13, a `record` with custom `Drop` takes a whole-row
    `&var self` and may not partially-move it (§2), which is exactly RFC-0071 §7's existing

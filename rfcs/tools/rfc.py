@@ -2145,10 +2145,10 @@ STATUS_MENTION_RES = (
     # RFC-0074 (Shared Ownership, draft)
     re.compile(_RID + r"\s*\((?P<inner>[^()]{0,200})\)"),
     # RFC-0062, which is still `0-draft` / until RFC-0109 is accepted / RFC-0055 is now superseded
-    re.compile(_RID + r"[^.;()]{0,40}?\b(?:is|was|are|were|remains|stays|becomes|reached|reaches|moves to|moved to)\s+"
+    re.compile(_RID + r"(?:(?!RFC)[^.;()]){0,40}?\b(?:is|was|are|were|remains|stays|becomes|reached|reaches|moves to|moved to)\s+"
                r"(?:(?:still|now|already|not yet|only|a|an|the)\s+)*\*{0,2}" + _STATUS + r"(?![\w-])(?!\s+by\b)", re.I),
-    # the integrated RFC-0071 / a draft RFC-0062
-    re.compile(r"(?<![\w-])\*{0,2}" + _STATUS + r"\*{0,2}\s+" + _RID, re.I),
+    # the integrated RFC-0071 / a draft RFC-0062 (not "RFC-0034 superseded RFC-0002": a relation)
+    re.compile(r"(?<![\w-])(?!`?(?:5-)?superseded\b)\*{0,2}" + _STATUS + r"\*{0,2}\s+" + _RID, re.I),
 )
 STATUS_WORD_IN_RE = re.compile(r"(?<![\w/-])" + _STATUS + r"(?![\w-])", re.I)
 DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
@@ -2171,8 +2171,8 @@ def status_mention_findings(text, own_id=None):
             continue
         if fence or re.match(r"\s*>\s*\*\*(Status|Superseded|Refused)\b", line):
             continue
-        # A quoted example (an inline code span holding the RFC id) is not a statement.
-        line = re.sub(r"`[^`]*`", lambda c: " " * len(c.group(0)) if re.search(r"RFC-\d", c.group(0)) else c.group(0), line)
+        # A quoted example or quotation (a code span or a "..." holding an RFC id) is not a statement.
+        line = re.sub(r"`[^`]*`|\"[^\"]*\"", lambda c: " " * len(c.group(0)) if re.search(r"RFC-\d", c.group(0)) else c.group(0), line)
         for sentence in re.split(r"(?<=[.;!?])\s+", line):
             if DATE_RE.search(sentence):
                 continue
@@ -2181,7 +2181,7 @@ def status_mention_findings(text, own_id=None):
                     if own_id and normalize_id(mm.group("rid")) == own_id:
                         continue
                     if i == 0:
-                        inner = re.sub(r"(?i)supersed(?:ed|es) by[^,;]*", "", mm.group("inner"))
+                        inner = re.sub(r"(?i)`?(?:5-)?supersed(?:ed|es)`? by[^,;]*", "", mm.group("inner"))
                         if not STATUS_WORD_IN_RE.search(inner):
                             continue
                     found.append((lineno, mm.group(0)))

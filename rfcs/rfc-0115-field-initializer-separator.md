@@ -236,7 +236,7 @@ spellings during a migration window is not proposed.
 
 - **Leave `field_init` alone and let RFC-0100 remove it.** The status quo ante, and the
   thing this RFC exists to stop doing — see Motivation. Still the outcome if this RFC is
-  refused *and* RFC-0100 is accepted; the invariant then completes later, by a different
+  refused *and* RFC-0100 lands; the invariant then completes later, by a different
   route, having been unavailable in the meantime.
 - **State the invariant with `field_init` as a permanent exception.** Materially weaker: a
   rule with one exception does not settle future "which separator?" questions cheaply,

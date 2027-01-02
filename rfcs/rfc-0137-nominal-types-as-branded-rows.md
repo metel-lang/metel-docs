@@ -732,7 +732,7 @@ this corpus's append-only convention for exactly this situation.*
    **Does not block acceptance, 2026-08-25.** This RFC does not introduce a new
    instance of the question or make an existing one worse — it is the same
    corpus-wide open item RFC-0090 §9 and RFC-0118's own Open Question 4 already carry,
-   and RFC-0118 is `4-implemented` today with this exact question still open,
+   and RFC-0118 shipped with this exact question still open,
    establishing direct precedent that it doesn't gate acceptance or implementation
    elsewhere in the corpus. No reason for this RFC to be held to a stricter bar than
    RFC-0118 already was for the identical question. Stays open, tracked where it
@@ -749,7 +749,7 @@ this corpus's append-only convention for exactly this situation.*
    never varies with row content. See RFC-0121 §3 for the full rule and its scope.
    Owning implementation issue: metel-core#833. ~~**Caveat, noted 2026-08-25 on
    reversion:** this resolution's own soundness rests on RFC-0121 §3's text, and
-   RFC-0121 itself is `1-under-review`, not accepted — if RFC-0121 §3 changes before
+   RFC-0121 is not settled — if RFC-0121 §3 changes before
    RFC-0121 lands, this resolution goes stale silently. No tracking link currently
    forces a re-check; left as-is rather than opening a fifth question for a
    dependency-staleness risk this RFC shares with most of the corpus (see OQ1's own
@@ -934,7 +934,7 @@ verified fact — the required-field-set computation itself needs no change, and
 applicability-timing is assumed to resolve per call site with `T` concrete, consistent
 with metel-core#736's confirmed typechecking behavior, but unverifiable until
 drop-insertion (`#261`) exists. A third gap, sharper than Open Question 8's original
-framing, surfaced while re-examining it now that RFC-0008 is `2-accepted` rather than
+framing, surfaced while re-examining it now that RFC-0008's design is settled rather than
 dormant: coercion to `dyn Aspect` could erase a residual's row before a required-set
 check ever ran against it. Resolved with a new checkpoint in §5, the same mechanism
 §4's call boundary already uses. `PROCESS.md`'s bar for `2-accepted` is now met by

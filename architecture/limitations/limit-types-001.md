@@ -11,7 +11,7 @@ review: null
 
 ## Limitation
 
-RFC-0121 is implemented in installments (metel-core#1306), and what is left is the part
+RFC-0121's implementation comes in installments (metel-core#1306), and what is left is the part
 the Language Spec still states as design.
 
 Implemented: row parameters (`record R` used as `..R`; the separate `row` kind was removed by RFC-0186); `..R` in a record type's tail, a struct's

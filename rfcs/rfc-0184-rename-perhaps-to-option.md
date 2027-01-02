@@ -190,11 +190,11 @@ a hard cut, or one release in which `Perhaps` remains as a deprecated alias.
 
    **Decided (2026-10-26): shadowable**, like `Result` and `List` (`legality-9`). No new
    reserved-name rule; `int_03_generic_option_chain` and the shadowing fixtures keep working.
-4. **Timing relative to `?` on `Option`.** If RFC-0182 is accepted, should it be rewritten
+4. **Timing relative to `?` on `Option`.** If RFC-0182 is adopted, should it be rewritten
    to say `Option` first so the new rule never ships under the old name?
 
    **Decided (2026-10-26): yes.** RFC-0182's prose and examples were rewritten to `Option` with this
-   RFC's acceptance. RFC-0182 stays under review; only its wording changed.
+   RFC's acceptance. Only RFC-0182's wording changed.
 5. **Documentation and blog.** The v0.14.0 records post and getting-started pages show
    `Perhaps`. Are published posts rewritten, or left as dated records with a note?
 

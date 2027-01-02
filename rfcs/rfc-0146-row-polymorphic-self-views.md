@@ -260,7 +260,7 @@ Deliberately excluded, all RFC-0121 (or RFC-0114) territory:
   probably wanted eventually; deferred so this RFC stays scoped to the one position
   section 7 needs.
 
-If RFC-0121 is accepted first, this RFC becomes a short "`row R` in receiver position,
+With RFC-0121 in place first, this RFC becomes a short "`row R` in receiver position,
 lower-bounded, erased" application of it. If this RFC is wanted sooner, it carves out
 only that minimal slice — a lower-bounded row variable unified structurally at the use
 site — and RFC-0121 keeps the algebra. Either way the split is recorded here and in

@@ -390,7 +390,7 @@ the inner list belongs to the type and the outer `::<..>` to the call. A functio
 - **What it is checked against.** This RFC is stated against the integrated texts: under RFC-0232, a written function
   type in a parameter is an erased callable. RFC-0274 section 9 would make it generic over an
   environment; the quantification carries over unchanged, as a bound `F: for<'s> Call<..>` on that parameter. RFC-0275
-  and RFC-0290, RFC-0245 and RFC-0269 use it as stated here when they are integrated.
+  and RFC-0290, RFC-0245 and RFC-0269 use it as stated here.
 
 ---
 

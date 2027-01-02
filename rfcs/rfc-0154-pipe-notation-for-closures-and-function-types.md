@@ -273,7 +273,7 @@ No runtime effect; nothing leaves the compiler.
 - **RFC-0153 (Closure Mutation Axis)** — its `var` qualifier likewise (§4).
 - **RFC-0163 (Function-Type Use-Multiplicity Surface, superseded by RFC-0219 and RFC-0232)** — owns the
   type-only `copy` qualifier. This RFC deliberately does **not** pre-declare `copy` in its
-  grammar: if RFC-0163 is accepted it adds `copy` to `fun_type_qualifier` and runs its own
+  grammar: RFC-0163 adds `copy` to `fun_type_qualifier` and runs its own
   corpus sweep, prefixing whatever spelling this RFC lands. No dependency in the other
   direction.
 - **RFC-0160 (Type Aliases)** — co-lands in v0.13.0. Aliases are the

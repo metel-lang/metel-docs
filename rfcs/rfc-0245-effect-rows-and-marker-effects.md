@@ -655,7 +655,7 @@ languages and should be checked before this RFC leaves review.
    name), so it is a question for this RFC to hand over explicitly;
    (c) ~~**The spelling of a row binder in use.**~~ Answered 2026-12-24: RFC-0208 is implemented, and a binder is used bare
    (`.{ .id: i32, R }`); `..R` applied to a row is an error (`spec.types.generics.row-binders.legality-5`), and `..` extracts a
-   row from a type (`spec.types.generics.row-extraction.legality-1`). This draft, written while RFC-0208 was under review, spelled
+   row from a type (`spec.types.generics.row-extraction.legality-1`). This draft, written against an earlier RFC-0208, spelled
    uses as `..E` and said a row parameter could appear only spliced. It is respelled (`effects .{ .FileRead, E }`), with the same
    change in RFC-0290, RFC-0303 section 4 and RFC-0305; declarations keep `<..E>`. RFC-0305's `..drops(T)` waits for its spelling
    (its open question 1).

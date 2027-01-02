@@ -35,8 +35,8 @@ missing from RFC-0092 — folded into RFC-0092 §0. Its recursion/allocation/err
 open questions are now RFC-0092 Open Questions 6-8. Its aspect-inspection question
 (OQ-4) is answered more precisely by RFC-0093's `#derive(Aspect)` registration. Its
 `#cfg`-collapses-into-`comptime if` observation independently corroborates RFC-0095's
-Open Question 4 rather than needing merging into it. RFC-0055 is now superseded
-(`5-superseded/rfc-0055-comptime.md`) — kept as the first concrete proof that
+Open Question 4 rather than needing merging into it. RFC-0055
+(`rfc-0055-comptime.md`) is kept as the first concrete proof that
 `INDEX.md` and the check-before-opening-a-new-RFC rule (`PROCESS.md`) earn their keep.
 
 ---
@@ -52,8 +52,8 @@ restriction it depended on. Surfaced while deciding whether to implement Codeber
 building a bespoke restricted evaluator now, then reconciling it against `comptime let`
 later once RFC-0092 lands. Resolved instead by folding RFC-0083 into RFC-0092 §0a:
 public value exports are `pub` applied to `comptime let`, not a parallel mechanism.
-Issue #539 closed unimplemented. RFC-0083 is now superseded
-(`5-superseded/rfc-0083-public-value-exports.md`); `reference/spec/modules/index.md`'s
+Issue #539 closed unimplemented. RFC-0083
+(`rfc-0083-public-value-exports.md`) is kept as history; `reference/spec/modules/index.md`'s
 `pub let` section (added when RFC-0083 integrated) was reverted to its pre-integration
 wording ("public value exports are not supported in the current version"), since the
 feature is no longer backed by a settled RFC — the mechanism now lives in draft-stage
@@ -92,7 +92,7 @@ was found and reconciled, and where this session did most of its work.
 > re-partition.
 
 > **Re-promoted, 2026-09-03 — the deferral condition is substantially met.** RFC-0116/
-> RFC-0117/RFC-0118 are implemented/integrated and RFC-0120 is implemented; RFC-0119 (the
+> RFC-0117, RFC-0118 and RFC-0120 are in the spec; RFC-0119 (the
 > `ToRecord` floor RFC-0215 §3 (split from RFC-0089) actually depends on) is still `1-under-review` but
 > milestoned v0.13.1, ahead of where linear types are going. **RFC-0089 and RFC-0091**
 > move back to `1-under-review`, **milestoned v0.21.1** — a third design-settlement lane
@@ -119,7 +119,7 @@ was found and reconciled, and where this session did most of its work.
 > evidence only became sound after a second, independent decision.
 >
 > **RFC-0116 was unaffected throughout** — no conversions, no borrows, no provenance. The
-> one external dependency that is certain is RFC-0071 (`3-integrated`, 0% implemented), and
+> one external dependency that is certain is RFC-0071 (Ownership and Move Semantics), and
 > it gates RFC-0117 onward, not RFC-0116, which is why the split is six-way rather than
 > three-way.
 
@@ -346,7 +346,7 @@ above it are.
   reference regardless of this RFC. No longer depends on RFC-0114 for widening itself
   (RFC-0114 remains the fix for the pre-existing, RFC-0137-independent
   constructor-invariant-bypass risk). A third gap, sharper than originally framed once
-  RFC-0008 moved to `2-accepted`, was also closed: coercion to `dyn Aspect` needed its
+  RFC-0008's design settled, was also closed: coercion to `dyn Aspect` needed its
   own required-set checkpoint before erasure discards a residual's row, cross-referenced
   on RFC-0008's own side too. **All three sibling revisions its "Relationship to
   existing RFCs" commits to are complete as of 2026-08-27**: RFC-0117's nominal-type
@@ -1961,7 +1961,7 @@ generated file as the exact source of truth.
 - **RFC-0232** *(integrated 2026-12-03, amended the same day, #2287)* — Function types as regular types. A written function type is an erased object over `Call`, `CallMut` or `CallOnce` (RFC-0161), plus `Copy` for `copy`; the argument list is a positional row; a closure literal has a written function type; widening is upcasting and dropping `Copy`, with nested widening gated on metel-core#2159. Callable objects alone have a consuming call, upcasting, `Copy` and their own rule for exclusive borrows.
 - **RFC-0226** *(superseded 2026-11-11)* — Explicit and inferred nominal construction. Consolidated into RFC-0100; retained here as the proposal history.
 - **RFC-0223** *(#1854)* — Keyword arguments at every function call. `name = value` binds free, associated, method and aspect-call arguments; declarations keep `:`. Split from RFC-0100; keyword arguments remain implemented independently of its constructor-call rollback. Depends on RFC-0183 so `f(x = 1)` is never a positional assignment.
-- **RFC-0222** *(draft 2026-11-07)* — Builder aspect. `derives Builder` would give a struct a typestate builder written as a std row template, not a generated type: `Building<T, Need, Have>` tracks the fields set in its type, one generic `set(.label, v)` keyed by a comptime `Label`, and `build()` only when `Have` equals `Need`, calling `new T(..fields)` (RFC-0100/0114). No per-struct code. Named setters (`.host(v)`) and field defaults are out of scope; its own Costs section already named RFC-0209 as one of a "dependency pile" blocking acceptance, and RFC-0209 is now superseded — this RFC needs a real replacement for the grant mechanism, not just RFC-0209's resolution, before it can proceed.
+- **RFC-0222** *(draft 2026-11-07)* — Builder aspect. `derives Builder` would give a struct a typestate builder written as a std row template, not a generated type: `Building<T, Need, Have>` tracks the fields set in its type, one generic `set(.label, v)` keyed by a comptime `Label`, and `build()` only when `Have` equals `Need`, calling `new T(..fields)` (RFC-0100/0114). No per-struct code. Named setters (`.host(v)`) and field defaults are out of scope; its own Costs section already named RFC-0209 as one of a "dependency pile" blocking acceptance, and RFC-0209 is no longer pursued — this RFC needs a real replacement for the grant mechanism, not just RFC-0209's resolution, before it can proceed.
 - **RFC-0215** *(superseded 2026-12-04 by RFC-0089)* — Partial consumption of mixed-multiplicity structs. Split from RFC-0089: partial consumption through `ToRecord`, the brand-carrying conversion for fiat-linear structs, `NonLinear<T>`; keeps RFC-0089's section numbers 3 to 5. RFC-0089 is now the lattice, the `Linear` aspect and the class keywords.
 - **RFC-0218** *(integrated 2026-11-07, #1837)* — Spell visibility `pub`. Reverses section 2 of RFC-0098: the visibility keyword is `pub` again, `public` becomes the reserved legacy spelling with a fix-it. A token rename with no semantic effect; composes with the prefix keywords (`pub copy struct`). Targeted at v0.16.0.
 - **RFC-0219** *(implemented 2026-11-15, #1839, #2048)* — The `copy` function-type qualifier. A narrow split of RFC-0163 in the style of RFC-0166: `copy |T| -> U` requires a capture-proved copyable callable and lets the holder copy it; bare `|T| -> U` stays move-only; no `Erased` state. Contextual keyword. Targeted at v0.16.0 (Copy migration stage).

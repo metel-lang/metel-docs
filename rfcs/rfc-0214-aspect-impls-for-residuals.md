@@ -157,7 +157,7 @@ method, RFC-0216. `derives` stays the normal path; this is the power-user form.
 **Self-returning methods.** In a row-bounded impl `Self` is the matched residual, of unknown width. A
 method that returns `Self` or takes it by value cannot construct the missing fields, so it is an error
 in a row-bounded impl unless the missing fields are handled by a template (`where R: A`, RFC-0123) —
-a template mechanism for nominal types that RFC-0209 proposed and is now superseded, unowned until a
+a template mechanism for nominal types that RFC-0209 proposed and that is no longer pursued, unowned until a
 successor exists. `Clone` therefore needs the exact-shape form, the template, or the row-generic form with
 residual construction (RFC-0216). Methods that only read
 (`fmt`, `eq(&self, other: &Self)` over the required fields) are fine.
@@ -246,7 +246,7 @@ q.clone()                    // Doc.{ .title }: clones the present field
 let p2 := p.{ .x };          // Point.{ .x }, Copy because x is
 ```
 
-The mechanism is open. RFC-0209's row templates were to provide it and are superseded. A derivation run at comptime
+The mechanism is open. RFC-0209's row templates were to provide it and are not pursued. A derivation run at comptime
 (RFC-0238) over the present fields is the likely replacement. "Derivation" below stands for either.
 
 **Legality.**
@@ -320,7 +320,7 @@ and candidates above. This question blocks settling the proposed static-type rul
    `field.type` inside the branch, so a loop body can treat one named field specially while keeping the others
    generic.
 
-10. **The derivation mechanism of section 5**, now that RFC-0209 is superseded, and whether a user's derivable aspect gets
+10. **The derivation mechanism of section 5**, without RFC-0209's templates, and whether a user's derivable aspect gets
     the same behaviour on residuals. Presumably it does.
 11. **Residuals of generic types** and of types with row parameters: whether a derivation's condition is evaluated before
     or after narrowing.
