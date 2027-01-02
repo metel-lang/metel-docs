@@ -17,12 +17,20 @@ coverage:
   "10": { kind: untestable, reason: "Says which readers need which rules; no rule of its own." }
 status: integrated
 bucket: core
-updated: '2026-12-30'
+updated: '2027-01-02'
 tracking: 'https://github.com/metel-lang/metel-core/issues/2453'
 impl_tracking: 'https://github.com/metel-lang/metel-core/issues/2554'
 impl_status: not-started
 ---
 
+> **Revised 2027-01-02 (language owner, stage review of `[v0.18.0] Existential types`): packing is a conversion.**
+> A value converts to a sized existential where one is expected, at the unsizing conversion's positions, when its type
+> gives the witness, as it already converted to an unsized one by unsizing. `pack<C> e` is written only when the value
+> does not give every witness, takes its target from the expected type or an ascription (`pack<Red> 7 : exists<T: Tag>
+> i64`), and is an error when it is redundant; `as E` is dropped, since `as` is the cast operator. Section 2's example,
+> whose body held `T` by value and so was unsized (section 8 rule 1), is corrected. The same holds for brands: the
+> escape judgment checks every pack, written or not.
+>
 > **Status — under review (2026-12-15).** scheduled into v0.18.0 (gap analysis, language owner 2026-12-15)
 >
 > **Decided 2026-12-29 (language owner, v0.18.0 gap analysis of `[v0.18.0] Existential types`, metel-core#2453).**
@@ -160,12 +168,25 @@ the existential's spelling (`exists<F: ..> F`, `Dyn<A>`, a function type).
 
 ```metel
 let shape: Box<Dyn<Shape>> := Box::new(circle);            // packing by unsizing (section 8 rule 3)
-let pair := pack<Circle> .{ .state = circle, .area = 3 } as exists<T: Shape> .{ .state: T, .area: i64 };
+let pair: exists<T: Shape> .{ .state: &T, .area: i64 } := .{ .state = &circle, .area = 3 };   // witness: Circle
+let tag := pack<Red> 7 : exists<T: Tag> i64;               // the body never mentions T: the witness is written
 ```
 
-The hidden type can be an existential itself, or a type parameter of the function that packs. When the witness is not
-determined by the packed value's type, as for a body that mentions `T` only through a projection or not at all
-(`exists<T: A> i64`), the pack names it: `pack<C> value as E`. Unsizing never guesses a witness.
+*(Revised 2027-01-02.)* **Packing is a conversion.** A value of type `S` converts to a sized existential
+`exists<T: B> Body` where one is expected, at the positions of RFC-0172's unsizing conversion (section 6), when
+matching `S` against `Body` gives one witness for each hidden parameter; it converts to an unsized existential behind
+a pointer by unsizing (section 8 rule 3) under the same condition. The conversion never guesses: a hidden parameter
+that `Body` mentions only through a projection, or not at all (`exists<T: A> i64`), is not given by `S`, and the pack
+is then written, `pack<C1, .., Cn> e`, with one witness per hidden parameter. A written pack takes the existential
+type expected at its position, which an ascription gives where nothing else does, and is an error when the value's type
+already gives every witness, so a written `pack` always marks a witness the reader cannot see. The two branches of an
+`if` with different witnesses each convert to the expected type, as closures do (RFC-0275 section 4a). The hidden
+type can be an existential itself, or a type parameter of the function that packs.
+
+*Formerly (to 2027-01-02):* `pack<C> value as E`, written for every pack that was not an unsizing, with the
+existential type restated after `as`. The example `pack<Circle> .{ .state = circle, .area = 3 } as exists<T: Shape>
+.{ .state: T, .area: i64 }` was also unsized, since its body held `T` by value (section 8 rule 1), and could not be a
+`let`'s value.
 
 **One escape judgment.** Every pack, implicit or written, whether by unsizing or by repacking an opened value, checks
 the elaborated hidden type, including the captures of a closure and the evidence it selects:
@@ -641,6 +662,10 @@ Each of these needs a clear answer before acceptance:
     5a and 6a); a `scaled(&self, k) -> Self` call through an object returns `Box<Dyn<Shape>>`.
 11. `&Wrap<Box<Dyn<A + B>>>` to `&Wrap<Box<Dyn<A>>>` for a `Wrap` with a shared-writable field: rejected (section 6a).
     Kept for metel-core#2634: in this release `Dyn<A + B>` is itself an error (section 1).
+13. A sized existential returned from a function with no `pack` written; `exists<T: Tag> i64` with no `pack`:
+    rejected, asking for the witness; `pack<Red> 7` where the expected type gives the target, and with an ascription;
+    a `pack` whose witness the value already gives: rejected as redundant; a `pack` with no expected type: rejected;
+    two branches packing different witnesses to one expected type (section 2).
 
 ## Interactions
 
